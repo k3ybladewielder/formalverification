@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Estágio 01: Lógica Proposicional, Circuitos e Limites de Decidibilidade — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --done: #15803d;
+    --done-soft: rgba(21, 128, 61, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition: none !important; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  .breadcrumb {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin-bottom: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .breadcrumb a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .breadcrumb a:hover { color: var(--accent); }
+  h1 {
+    font-family: var(--font-serif);
+    font-size: clamp(1.85rem, 3.8vw, 2.4rem);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    margin: 0 0 12px;
+    text-align: left;
+  }
+  h2 {
+    font-family: var(--font-serif);
+    font-size: 1.4rem;
+    font-weight: 500;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    text-align: left;
+  }
+  .lead {
+    font-size: 1.05rem;
+    color: var(--text-secondary);
+    margin: 0 0 24px;
+  }
+  .status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 28px;
+    gap: 12px;
+  }
+  .status-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+  .status-toggle input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--done);
+    cursor: pointer;
+  }
+  .badge {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+  }
+  .badge.done {
+    background: var(--done-soft);
+    color: var(--done);
+    border-color: rgba(21, 128, 61, 0.25);
+  }
+  .deliverable-box {
+    background: var(--surface);
+    border-left: 2px solid var(--accent);
+    padding: 14px 16px;
+    border-radius: 0 6px 6px 0;
+    margin: 20px 0;
+  }
+  .deliverable-box strong {
+    display: block;
+    margin-bottom: 4px;
+  }
+  .topic-list {
+    padding-left: 18px;
+    margin: 12px 0;
+  }
+  .topic-list li {
+    margin-bottom: 10px;
+  }
+  .topic-list a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .topic-list a:hover { text-decoration: underline; }
+  .stage-guide h3 {
+    font-family: var(--font-serif);
+    font-size: 1.18rem;
+    font-weight: 500;
+    margin: 24px 0 8px;
+    text-align: left;
+  }
+  .stage-guide p { margin: 0 0 16px; }
+  .stage-guide a { color: var(--accent); text-decoration: none; }
+  .stage-guide a:hover { text-decoration: underline; }
+  .stage-guide ul, .stage-guide ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  .stage-guide li { margin-bottom: 6px; }
+  .stage-guide ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .stage-guide .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  .stage-guide blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  .stage-guide blockquote p:last-child { margin-bottom: 0; }
+  .stage-guide code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .stage-guide pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  .stage-guide pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .stage-guide .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .stage-guide .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .stage-guide table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  .stage-guide th, .stage-guide td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .stage-guide th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  .stage-guide hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  .pager {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 48px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    gap: 12px;
+  }
+  .pager a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .pager a:hover { text-decoration: underline; }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../index.html?lang=pt">Roadmap</a>
+        <a href="./index.html">Fase 1</a>
+        <a href="../../../docs/pt/phase-1/stage-01/README.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../pt/phase-1/stage-01.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../en/phase-1/stage-01.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../zh-cn/phase-1/stage-01.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+    <div class="breadcrumb">
+      <a href="../../../index.html?lang=pt">Roadmap</a> <span>/</span>
+      <a href="./index.html">Fase 1</a> <span>/</span>
+      <span>Estágio 01 · Semanas 1–2</span>
+    </div>
+    <h1>Lógica Proposicional, Circuitos e Limites de Decidibilidade</h1>
+    <p class="lead">Sintaxe e semântica booleana, transformação linear de Tseitin para CNF, cálculo de resolução e fronteira entre sistemas finitos e infinitos.</p>
+
+    <div class="status-bar">
+      <label class="status-toggle">
+        <input type="checkbox" id="stage-check" />
+        <span>Marcar Estágio 01 como concluído</span>
+      </label>
+      <span class="badge" id="stage-badge">Pendente</span>
+    </div>
+
+    <div class="deliverable-box">
+      <strong>Entregável de Estudo — CNF (Tseitin), Resolução &amp; Decidibilidade</strong>
+      Codificar um circuito combinacional pequeno em DIMACS CNF via Tseitin, derivar refutações manuais por resolução e classificar 6 problemas no espectro de verificação.
+    </div>
+
+    <h2>Módulos de Estudo &amp; Tópicos</h2>
+    <ul class="topic-list">
+            <li><a href="../../docs/pt/phase-1/stage-01/README.html">Visão Geral do Estágio (README)</a></li>
+      <li><a href="../../docs/pt/phase-1/stage-01/01-propositional-syntax-semantics-and-cnf.html">01 — Sintaxe, Semântica e CNF (Tseitin)</a>: Conectivos, valorações, refutação, NNF, CNF ingênua vs. Tseitin e formato DIMACS</li>
+      <li><a href="../../docs/pt/phase-1/stage-01/02-circuits-and-control-modeling.html">02 — Modelagem de Circuitos e Controlo</a>: Fios como variáveis, Half/Full-Adder, multiplexadores (<code>ite</code>) e forma SSA</li>
+      <li><a href="../../docs/pt/phase-1/stage-01/03-propositional-resolution.html">03 — Cálculo de Resolução Proposicional</a>: Regra de resolução, resolução unitária, <em>subsumption</em>, completude e $PHP_n^{n+1}$</li>
+      <li><a href="../../docs/pt/phase-1/stage-01/04-decidability-and-verification-spectrum.html">04 — Decidibilidade e Espectro da Verificação</a>: Sistemas finitos vs. infinitos, Cook–Levin, Parada, Teorema de Rice e trilema</li>
+    </ul>
+
+    <section class="stage-guide">
+<h2>1. Por que este estágio importa</h2>
+<p>Testar software da forma tradicional — executando uma bateria de casos de teste e checando se a saída bate — só prova que o programa funciona para <strong>aquelas entradas específicas</strong>. Um bug de segurança em um controlador de voo, em um protocolo de pagamento ou em um chip de CPU pode se esconder na única combinação de entrada entre $2^{64}$ possibilidades que nenhum teste unitário jamais sorteou.</p>
+<p>A <strong>verificação formal</strong> resolve esse limite substituindo a amostragem de casos por <strong>prova matemática exaustiva</strong>: em vez de rodar o programa algumas vezes, traduzimos o sistema e a regra de segurança para fórmulas lógicas e provamos matematicamente que <strong>nenhuma</strong> combinação de entradas consegue violar a regra [1].</p>
+<p>Este <strong>Estágio 01 (Semanas 1 e 2)</strong> constrói o alicerce completo a partir do zero absoluto [1, 4, 18]:</p>
+<ul><li>Como traduzir requisitos de negócio, desvios <code>if/else</code> e portas de hardware para fórmulas booleanas;</li><li>Como converter qualquer fórmula para <strong>Forma Normal Conjuntiva (CNF)</strong> em tamanho linear (via transformação de Tseitin), o formato padrão exigido pelos solucionadores SAT industriais;</li><li>Como uma máquina deduz automaticamente contradições usando o <strong>Cálculo de Resolução</strong>;</li><li>E onde está a fronteira matemática entre o que pode ser verificado 100% automaticamente (sistemas finitos) e o que é fundamentalmente indecidível (programas arbitrários), explicando por que a área se divide em cinco grandes famílias de ferramentas [1, 4].</li></ul>
+<hr />
+<h2>2. Pré-requisitos e Nivelamento Rápido (Guia de Símbolos)</h2>
+<p>Você <strong>não</strong> precisa ter cursado lógica matemática ou teoria da computação antes de começar. Use a tabela abaixo como dicionário de consulta rápida enquanto lê os quatro módulos:</p>
+<table><thead><tr><th>Símbolo / Termo</th><th>Como ler em português</th><th>Significado prático em computação</th></tr></thead><tbody><tr><td>$\top$ e $\bot$ (ou $\square$)</td><td>"Verdadeiro" (<em>top</em>) e "Falso" (<em>bottom</em>)</td><td>Os dois únicos valores booleanos (<code>True</code>/<code>1</code> e <code>False</code>/<code>0</code>); $\square$ indica cláusula vazia (contradição).</td></tr><tr><td>$\neg p$</td><td>"Não $p$" (negação)</td><td>Inverte o bit: se $p = 1$, $\neg p = 0$ (equivale a <code>!p</code> em C ou <code>not p</code> em Python).</td></tr><tr><td>$p \land q$ e $\bigwedge$</td><td>"$p$ e $q$" / "E de todos os termos"</td><td>Só é verdadeiro quando <strong>todos</strong> os operandos são verdadeiros (<code>&amp;&amp;</code> / <code>all(...)</code>).</td></tr><tr><td>$p \lor q$ e $\bigvee$</td><td>"$p$ ou $q$" / "OU de todos os termos"</td><td>É verdadeiro quando <strong>pelo menos um</strong> operando é verdadeiro (<code>||</code> / <code>any(...)</code>).</td></tr><tr><td>$p \oplus q$</td><td>"$p$ ou-exclusivo $q$" (XOR)</td><td>Verdadeiro quando $p$ e $q$ têm valores <strong>diferentes</strong> (<code>p != q</code>).</td></tr><tr><td>$p \rightarrow q$</td><td>"Se $p$, então $q$" (implicação)</td><td>Promessa contratual: só falha quando $p$ é verdadeiro e $q$ é falso ($\neg p \lor q$).</td></tr><tr><td>$p \leftrightarrow q$</td><td>"$p$ se e somente se $q$"</td><td>Equivalência: $p$ e $q$ têm exatamente o mesmo valor booleano (<code>p == q</code>).</td></tr><tr><td>$\equiv$ e $\equiv_{\text{sat}}$</td><td>"Equivalente" e "Equisatisfatível"</td><td>$\equiv$: mesma tabela-verdade; $\equiv_{\text{sat}}$: ambas são SAT ou ambas UNSAT (mesmo com variáveis extras).</td></tr><tr><td>$\in$ e $\mathcal{P}$</td><td>"Pertence a" e "Conjunto de átomos"</td><td>$p \in \mathcal{P}$ significa "$p$ é uma das variáveis booleanas do problema".</td></tr><tr><td>$\nu \models \varphi$</td><td>"A atribuição $\nu$ satisfaz $\varphi$"</td><td>Se substituirmos cada variável pelo bit escolhido em $\nu$, a fórmula $\varphi$ dá <code>True</code>.</td></tr><tr><td>$S \vdash C$</td><td>"De $S$ deduz-se sintaticamente $C$"</td><td>Aplicando regras mecânicas de reescrita sobre as fórmulas de $S$, chegamos em $C$.</td></tr><tr><td><strong>AST / DAG</strong></td><td>Árvore / Grafo Acíclico Dirigido</td><td>Estrutura de nós sem ciclos usada por compiladores para representar expressões.</td></tr></tbody></table>
+<hr />
+<h2>3. Fluxo Conceitual do Estágio 01</h2>
+<div class="mermaid">
+flowchart LR
+    Problem["Sistema / Circuito / Código sem Ciclos"] --&gt;|"Modelagem Booleana (Módulo 02)"| Prop["Fórmula Proposicional φ"]
+    Prop --&gt;|"NNF + Transformação de Tseitin (Módulo 01)"| CNF["CNF Linear em Formato DIMACS"]
+    CNF --&gt;|"Prova por Refutação ¬φ (Módulo 03)"| Res["Resolução → Cláusula Vazia ⊥"]
+    Prop --&gt;|"Tamanho do Espaço de Estados (Módulo 04)"| Bound{"Finito vs. Infinito?"}
+    Bound --&gt;|"Finito"| Dec["Decidível (NP-completo no caso SAT)"]
+    Bound --&gt;|"Infinito (Programas Gerais)"| Undec["Indecidível (Parada / Rice) → Dedutivo, BMC ou Abstrata"]
+</div>
+<hr />
+<h2>5. Como Estudar Este Estágio (Método Prático)</h2>
+<ol><li><strong>Leia cada fórmula em voz alta:</strong> todo módulo traz uma seção <em>"Como ler em português"</em> e um exemplo pequeno logo abaixo de cada fórmula matemática. Nunca pule um símbolo sem conferir seu significado no Guia de Símbolos acima.</li><li><strong>Trace no papel antes de rodar código:</strong> faça pelo menos uma conversão NNF $\to$ Tseitin (Módulo 01) e uma derivação de resolução (Módulo 03) à mão — isso fixa a intuição que os motores SAT/SMT automatizam depois.</li><li><strong>Execute os scripts Python localmente:</strong> todos os algoritmos apresentados (codificador Tseitin para DIMACS, somador de 2 bits e resolvedor por resolução) são autossuficientes em Python 3 padrão, sem dependências externas.</li></ol>
+<hr />
+<h2>6. Plano Semanal Passo a Passo (Semanas 1 e 2)</h2>
+<ul><li><strong>Semana 1 — Linguagem, Circuitos e Codificação (10–12 h):</strong><ol><li><strong>Dias 1–2:</strong> Leia o <strong>Módulo 01</strong>, faça à mão a conversão NNF $\to$ CNF de pelo menos duas fórmulas pequenas e entenda por que a distributividade explode em $2^n$ enquanto Tseitin cresce em $O(n)$.</li><li><strong>Dias 3–4:</strong> Execute o script Python do codificador Tseitin para formato DIMACS presente no Módulo 01; inspecione os arquivos <code>.cnf</code> gerados e experimente adicionar <code>Iff</code>.</li><li><strong>Dias 5–6:</strong> Leia o <strong>Módulo 02</strong>, desenhe a tabela-verdade completa do <em>Full-Adder</em> (8 linhas) e traduza um pequeno código C com <code>if/else</code> para equações SSA usando multiplexadores <code>ite</code>, identificando o caso SAT vs. UNSAT.</li></ol></li><li><strong>Semana 2 — Inferência Mecânica e Fronteiras Teóricas (10–12 h):</strong><ol><li><strong>Dias 1–3:</strong> Leia o <strong>Módulo 03</strong>, trace manualmente derivações por resolução (inclusive o caso em que a resolução unitária trava) e execute o resolvedor Python sobre $PHP_2^3$ e $PHP_3^4$.</li><li><strong>Dias 4–5:</strong> Leia o <strong>Módulo 04</strong>, acompanhe a prova por diagonalização do Problema da Parada passo a passo e escreva sua própria justificativa para cada linha da matriz de 6 problemas.</li><li><strong>Dia 6:</strong> Revise todos os itens do <strong>Checklist do Entregável</strong> abaixo antes de avançar para o Estágio 02.</li></ol></li></ul>
+<hr />
+<h2>7. Checklist do Entregável (Semanas 1 e 2)</h2>
+<p>Ao concluir este estágio, você deve ser capaz de demonstrar com segurança os quatro marcos abaixo:</p>
+<ul><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>Conversão CNF Manual e Automatizada:</strong> Reduzi uma fórmula implicacional e uma fórmula DNF para CNF via Tseitin [4], gerando arquivo <code>.cnf</code> válido no formato DIMACS.</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>Modelagem de Hardware e Software:</strong> Modelei um circuito somador ou comparador de 2 bits e um trecho <code>if/else</code> em SSA, identificando exatamente o contraexemplo quando há bug (SAT) e a prova quando o bug é corrigido (UNSAT).</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>Refutação por Resolução:</strong> Derivei à mão a cláusula vazia $\square$ ($\bot$) em uma prova por refutação [18] e testei o resolvedor Python com eliminação de tautologias e <em>subsumption</em>.</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>Matriz de Decidibilidade:</strong> Classifiquei os 6 problemas concretos de verificação segundo espaço de estados, decidibilidade, complexidade e família de ferramentas aplicável [1].</span></li></ul>
+    </section>
+
+    <div class="pager">
+      <a href="./index.html">← Visão Geral da Fase</a>
+      <a href="./stage-02.html">Estágio 02 →</a>
+    </div>
+  </main>
+  <script>
+    const STORAGE_KEY = "formal_verification_roadmap_v1";
+    const STAGE_ID = "stage-01";
+    const STATUS_DONE = "Conclu\u00eddo";
+    const STATUS_PENDING = "Pendente";
+    const checkbox = document.getElementById("stage-check");
+    const badge = document.getElementById("stage-badge");
+
+    function syncUI() {
+      const set = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+      const done = set.has(STAGE_ID);
+      checkbox.checked = done;
+      badge.textContent = done ? STATUS_DONE : STATUS_PENDING;
+      badge.classList.toggle("done", done);
+    }
+
+    checkbox.addEventListener("change", () => {
+      const set = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+      if (checkbox.checked) set.add(STAGE_ID);
+      else set.delete(STAGE_ID);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...set]));
+      syncUI();
+    });
+
+    window.addEventListener("pageshow", syncUI);
+    window.addEventListener("storage", (e) => {
+      if (e.key === STORAGE_KEY) syncUI();
+    });
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+    syncUI();
+  </script>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+</body>
+</html>

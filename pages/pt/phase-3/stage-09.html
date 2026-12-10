@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Estágio 09: Symbolic Model Checking (BDDs e BMC) — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --done: #15803d;
+    --done-soft: rgba(21, 128, 61, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition: none !important; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  .breadcrumb {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin-bottom: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .breadcrumb a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .breadcrumb a:hover { color: var(--accent); }
+  h1 {
+    font-family: var(--font-serif);
+    font-size: clamp(1.85rem, 3.8vw, 2.4rem);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    margin: 0 0 12px;
+    text-align: left;
+  }
+  h2 {
+    font-family: var(--font-serif);
+    font-size: 1.4rem;
+    font-weight: 500;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    text-align: left;
+  }
+  .lead {
+    font-size: 1.05rem;
+    color: var(--text-secondary);
+    margin: 0 0 24px;
+  }
+  .status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 28px;
+    gap: 12px;
+  }
+  .status-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+  .status-toggle input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--done);
+    cursor: pointer;
+  }
+  .badge {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+  }
+  .badge.done {
+    background: var(--done-soft);
+    color: var(--done);
+    border-color: rgba(21, 128, 61, 0.25);
+  }
+  .deliverable-box {
+    background: var(--surface);
+    border-left: 2px solid var(--accent);
+    padding: 14px 16px;
+    border-radius: 0 6px 6px 0;
+    margin: 20px 0;
+  }
+  .deliverable-box strong {
+    display: block;
+    margin-bottom: 4px;
+  }
+  .topic-list {
+    padding-left: 18px;
+    margin: 12px 0;
+  }
+  .topic-list li {
+    margin-bottom: 10px;
+  }
+  .topic-list a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .topic-list a:hover { text-decoration: underline; }
+  .stage-guide h3 {
+    font-family: var(--font-serif);
+    font-size: 1.18rem;
+    font-weight: 500;
+    margin: 24px 0 8px;
+    text-align: left;
+  }
+  .stage-guide p { margin: 0 0 16px; }
+  .stage-guide a { color: var(--accent); text-decoration: none; }
+  .stage-guide a:hover { text-decoration: underline; }
+  .stage-guide ul, .stage-guide ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  .stage-guide li { margin-bottom: 6px; }
+  .stage-guide ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .stage-guide .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  .stage-guide blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  .stage-guide blockquote p:last-child { margin-bottom: 0; }
+  .stage-guide code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .stage-guide pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  .stage-guide pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .stage-guide .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .stage-guide .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .stage-guide table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  .stage-guide th, .stage-guide td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .stage-guide th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  .stage-guide hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  .pager {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 48px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    gap: 12px;
+  }
+  .pager a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .pager a:hover { text-decoration: underline; }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../index.html?lang=pt">Roadmap</a>
+        <a href="./index.html">Fase 3</a>
+        <a href="../../../docs/pt/phase-3/stage-09/README.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../pt/phase-3/stage-09.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../en/phase-3/stage-09.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../zh-cn/phase-3/stage-09.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+    <div class="breadcrumb">
+      <a href="../../../index.html?lang=pt">Roadmap</a> <span>/</span>
+      <a href="./index.html">Fase 3</a> <span>/</span>
+      <span>Estágio 09 · Semanas 17–18</span>
+    </div>
+    <h1>Symbolic Model Checking (BDDs e BMC)</h1>
+    <p class="lead">ROBDDs canónicos, NuSMV/nuXmv (IC3/PDR), Bounded Model Checking (Biere et al., 1999), indução-k, CBMC, JBMC, Kani, Apalache e SymbiYosys.</p>
+
+    <div class="status-bar">
+      <label class="status-toggle">
+        <input type="checkbox" id="stage-check" />
+        <span>Marcar Estágio 09 como concluído</span>
+      </label>
+      <span class="badge" id="stage-badge">Pendente</span>
+    </div>
+
+    <div class="deliverable-box">
+      <strong>Entregável de Estudo — NuSMV/nuXmv &amp; BMC em C/Rust (CBMC/Kani)</strong>
+      Verificar invariantes CTL/LTL no NuSMV/nuXmv e detetar overflows, falhas de memória e panics em código C e Rust via CBMC (--unwinding-assertions) e Kani.
+    </div>
+
+    <h2>Módulos de Estudo &amp; Tópicos</h2>
+    <ul class="topic-list">
+            <li><a href="../../docs/pt/phase-3/stage-09/README.html">Visão Geral do Estágio (README)</a></li>
+      <li><a href="../../docs/pt/phase-3/stage-09/01-robdds-and-symbolic-ctl.html">01 — ROBDDs Canónicos e Verificação CTL Simbólica (NuSMV/nuXmv)</a>: Expansão de Shannon $\to$ ROBDD passo a passo (2 regras), efeito catastrófico de má ordem de variáveis, $\text{Pre}_\exists$, pontos fixos CTL, <code>arbiter.smv</code> e <strong>IC3/PDR</strong></li>
+      <li><a href="../../docs/pt/phase-3/stage-09/02-bounded-model-checking-and-k-induction.html">02 — Bounded Model Checking (BMC) e Indução-k</a>: Desenrolamento explícito $\Phi_k$ para $k=0, 1, 2$, $\mathcal{CT}$, falha da indução-$k$ sem fortalecimento (CTI) e caminhos simples</li>
+      <li><a href="../../docs/pt/phase-3/stage-09/03-cbmc-jbmc-and-kani.html">03 — BMC Direto em Código: CBMC, JBMC e Kani</a>: CFG/GOTO, conversão SSA passo a passo, <em>bit-blasting</em>, <code>--unwind</code> enganoso vs. <code>--unwinding-assertions</code> em C e <em>harnesses</em> <code>kani::any()</code> em Rust</li>
+      <li><a href="../../docs/pt/phase-3/stage-09/04-apalache-and-symbiyosys.html">04 — Apalache (TLA+ Simbólico) e Fronteira RTL com SymbiYosys</a>: Anotações <code>@type:</code> (Snowcat) e Z3 no <strong>Apalache</strong> vs. TLC; verificação de RTL Verilog/SystemVerilog com SVA, <code>prove</code> e <code>cover</code> no <strong>SymbiYosys</strong></li>
+    </ul>
+
+    <section class="stage-guide">
+<h2>Por que este estágio importa</h2>
+<p>Os verificadores explícitos do Estágio 08 (TLC e SPIN) funcionam guardando cada estado visitado individualmente numa tabela <em>hash</em> em memória RAM. Isso é excelente para protocolos abstratos de centenas de milhares de estados, mas bate numa parede física diante de hardware real ou código de produção: um circuito digital com apenas 64 <em>flip-flops</em> (registradores de 1 bit) possui $2^{64} \approx 1,8 \times 10^{19}$ estados possíveis! Enumerar estados um a um é impossível.</p>
+<p>Nos anos 1990, Edmund Clarke, Ken McMillan e colaboradores inauguraram uma revolução que mudou a indústria de semicondutores e software: o <strong>Symbolic Model Checking</strong> [1, 38]. A ideia central é parar de listar estados individualmente e passar a manipular <strong>conjuntos inteiros de milhões de estados simultaneamente como fórmulas lógicas comprimidas</strong> — primeiro com <strong>Diagramas de Decisão Binária (ROBDDs)</strong> e depois com solucionadores SAT/SMT através de <strong>Bounded Model Checking (BMC)</strong> e <strong>Indução-$k$</strong> [1, 5, 38].</p>
+<p>O <strong>Estágio 09 (Semanas 17 e 18)</strong> leva esta teoria diretamente para código e hardware reais: você construirá ROBDDs na mão e usará <strong>NuSMV/nuXmv</strong>, escreverá desenrolamentos BMC para C/C++ (<strong>CBMC</strong>), Java (<strong>JBMC</strong>) e Rust (<strong>Kani</strong>), escalará especificações TLA+ com Z3 (<strong>Apalache</strong>) e provará circuitos RTL em Verilog (<strong>SymbiYosys</strong>) [1, 5, 38].</p>
+<hr />
+<h2>Pré-requisitos e Guia de Símbolos</h2>
+<p>Este estágio baseia-se na lógica proposicional/SMT (Fase 1) e nas lógicas temporais LTL/CTL (Estágio 07). Use este guia de notação:</p>
+<table><thead><tr><th>Símbolo / Termo</th><th>Nome</th><th>Como ler em português</th><th>Significado prático</th></tr></thead><tbody><tr><td>$\chi_A(\vec{x})$</td><td>Função característica</td><td>"Fórmula booleana que vale 1 só para estados em $A$"</td><td>Representa um conjunto gigante de estados por uma única expressão lógica [38]</td></tr><tr><td>$\Delta(\vec{x}, \vec{x}')$</td><td>Relação de transição simbólica</td><td>"Equação entre estado atual $\vec{x}$ e próximo $\vec{x}'$"</td><td>Codifica todas as transições do sistema numa fórmula booleana [38]</td></tr><tr><td>ROBDD</td><td><em>Reduced Ordered BDD</em></td><td>"Grafo booleano comprimido com ordem fixa"</td><td>Estrutura canónica em DAG que comprime funções booleanas [38]</td></tr><tr><td>$\text{Pre}_\exists(Z)$</td><td>Pré-imagem existencial</td><td>"Estados que alcançam $Z$ em 1 passo"</td><td>Base simbólica de <code>EX</code> e dos pontos fixos CTL [38]</td></tr><tr><td>$\Phi_k$</td><td>Fórmula BMC até passo $k$</td><td>"Execução de até $k$ passos violando $P$"</td><td>Fórmula enviada ao SAT/SMT para caçar bugs de comprimento $\le k$ [38]</td></tr><tr><td>$\mathcal{CT}$</td><td><em>Completeness Threshold</em></td><td>"Limite de profundidade completa"</td><td>Profundidade máxima após a qual não existem novos bugs [38]</td></tr><tr><td>CTI</td><td><em>Counterexample to Induction</em></td><td>"Contraexemplo à indução"</td><td>Estado inalcançável que faz o passo indutivo $k=1$ falhar [5]</td></tr><tr><td>SSA</td><td><em>Static Single Assignment</em></td><td>"Cada variável atribuída uma única vez"</td><td>Renomeia <code>x</code> para <code>x_1, x_2...</code> para transformar C/Rust em lógica [5]</td></tr><tr><td><code>--unwinding-assertions</code></td><td>Asserção de desenrolamento</td><td>"Falha se o laço precisar de mais que $N$ voltas"</td><td>Evita falsos positivos silenciosos ao limitar loops no CBMC [5]</td></tr></tbody></table>
+<hr />
+<h2>Fluxo Conceitual do Estágio</h2>
+<div class="mermaid">
+flowchart LR
+    BDD["01 — ROBDDs Canónicos e CTL Simbólico (NuSMV / nuXmv / IC3)"] --&gt;|"Quando BDDs Explodem em Aritmética"| BMC["02 — Bounded Model Checking (Φ_k) e Indução-k"]
+    BMC --&gt;|"Aplicação Direta em Código Compilado"| CODE["03 — CBMC (C/C++), JBMC (Java) e Kani (Rust MIR)"]
+    BMC --&gt;|"TLA+ Simbólico e Hardware RTL"| EXT["04 — Apalache (TLA+ via Z3) e SymbiYosys (Verilog SVA)"]
+</div>
+<hr />
+<h2>Plano Semanal (Semanas 17 e 18)</h2>
+<ul><li><strong>Semana 17 — BDDs e Verificação Simbólica no NuSMV / nuXmv:</strong><ul><li>Leia o módulo <strong>01</strong> junto ao Capítulo 6 de Baier &amp; Katoen [1, 38].</li><li>Construa no papel a árvore de Shannon e reduza-a passo a passo para ROBDD para $f = (x_1 \land x_2) \lor x_3$, e depois compare a contagem de nós entre ordem intercalada e agrupada em $(x_1 \leftrightarrow y_1) \land (x_2 \leftrightarrow y_2)$.</li><li>Instale <strong>NuSMV</strong> ou <strong>nuXmv</strong>, execute <code>arbiter.smv</code> para $N=3, 6, 10$ clientes e meça o efeito da opção <code>-dynamic</code> no número de nós BDD alocados.</li></ul></li><li><strong>Semana 18 — BMC, Indução-$k$, CBMC, Kani e Apalache/SymbiYosys:</strong><ul><li>Leia os módulos <strong>02</strong>, <strong>03</strong> e <strong>04</strong> [5, 38].</li><li>Instale <strong>CBMC</strong> e <strong>Kani</strong> (<code>cargo kani</code>), teste <code>packet_parser.c</code> primeiro com <code>--unwind</code> insuficiente <em>sem</em> <code>--unwinding-assertions</code> (observando o falso positivo!) e depois <em>com</em> <code>--unwinding-assertions</code>, e escreva um <em>proof harness</em> em Rust validando <code>unsafe</code>.</li><li><em>(Opcional)</em> Teste uma especificação TLA+ com <code>@type:</code> no <strong>Apalache</strong> e/ou <code>counter_fifo.sv</code> no <strong>SymbiYosys</strong>.</li></ul></li></ul>
+<hr />
+<h2>Guia Rápido de Ferramentas Simbólicas</h2>
+<table><thead><tr><th>Ferramenta</th><th>Alvo de Entrada</th><th>Motor Principal</th><th>Ponto Forte</th></tr></thead><tbody><tr><td><strong>NuSMV / nuXmv</strong></td><td>Modelos <code>.smv</code></td><td>ROBDDs + SAT/IC3 [1, 38]</td><td>Prova CTL/LTL completa em sistemas de controle</td></tr><tr><td><strong>CBMC / JBMC</strong></td><td>C/C++ e <em>bytecode</em> Java</td><td>SSA + SAT/SMT (<em>bit-blasting</em>) [5]</td><td>Caça <em>overflows</em>, ponteiros nulos e <em>out-of-bounds</em></td></tr><tr><td><strong>Kani</strong></td><td>Código Rust (via MIR)</td><td>Motor CBMC [5]</td><td>Verifica blocos <code>unsafe</code> e ausência de <code>panic!</code></td></tr><tr><td><strong>Apalache / sby</strong></td><td>TLA+ / Verilog RTL</td><td>SMT (Z3) + Indução-$k$ [5]</td><td>Escala domínios inteiros grandes e prova hardware</td></tr></tbody></table>
+<hr />
+<h2>Checklist do Entregável</h2>
+<p>Ao concluir este estágio, verifique se completou todos os itens [1, 5, 38]:</p>
+<ul><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Construí no papel um ROBDD aplicando as duas regras de redução e provei a diferença exponencial de tamanho causada pela ordenação de variáveis.</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Modelei e verifiquei fórmulas CTL/LTL de um árbitro/controlador escalável no NuSMV/nuXmv medindo o impacto de <code>-dynamic</code>.</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Escrevi explicitamente $\Phi_0, \Phi_1, \Phi_2$ e um contraexemplo à indução (CTI) explicando por que indução-$k$ exige fortalecimento ou caminhos simples.</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Verifiquei código C no <strong>CBMC</strong> (demonstrando o perigo de omitir <code>--unwinding-assertions</code>) e código Rust com <code>kani::any()</code> no <strong>Kani</strong>.</span></li></ul>
+    </section>
+
+    <div class="pager">
+      <a href="./stage-08.html">← Estágio 08</a>
+      <a href="./stage-10.html">Estágio 10 →</a>
+    </div>
+  </main>
+  <script>
+    const STORAGE_KEY = "formal_verification_roadmap_v1";
+    const STAGE_ID = "stage-09";
+    const STATUS_DONE = "Conclu\u00eddo";
+    const STATUS_PENDING = "Pendente";
+    const checkbox = document.getElementById("stage-check");
+    const badge = document.getElementById("stage-badge");
+
+    function syncUI() {
+      const set = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+      const done = set.has(STAGE_ID);
+      checkbox.checked = done;
+      badge.textContent = done ? STATUS_DONE : STATUS_PENDING;
+      badge.classList.toggle("done", done);
+    }
+
+    checkbox.addEventListener("change", () => {
+      const set = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+      if (checkbox.checked) set.add(STAGE_ID);
+      else set.delete(STAGE_ID);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...set]));
+      syncUI();
+    });
+
+    window.addEventListener("pageshow", syncUI);
+    window.addEventListener("storage", (e) => {
+      if (e.key === STORAGE_KEY) syncUI();
+    });
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+    syncUI();
+  </script>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+</body>
+</html>
