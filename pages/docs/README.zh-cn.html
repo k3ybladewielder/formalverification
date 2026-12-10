@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Formal Verification Engineering — Study Roadmap — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../docs/README.zh-cn.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../pages/docs/README.pt.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../pages/docs/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../pages/docs/README.zh-cn.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>Formal Verification Engineering — Study Roadmap</h1>
+<p><a href="README.html">English (Default)</a> · <a href="README.pt.html">Português</a> · <strong>简体中文</strong></p>
+<p>本仓库提供<strong>应用软件形式化验证（32 周 · 6 个阶段 · 16 个关卡 · 64 个学习模块）</strong>的完整课程体系与文档基础，面向零基础学习者与工程师，从数理逻辑与可判定性出发，循序深入演绎证明、模型检验、抽象解释、等价性/编译器验证以及形式化综合。</p>
+<p>您也可以直接打开<a href="../../index.html"><strong>交互式学习路线图（<code>index.html</code>）</strong></a>，在浏览器中直观浏览各阶段内容并同步记录学习进度。</p>
+<h2>可用语言</h2>
+<ul><li><strong>English（<code>en/</code>，默认）：</strong> <a href="en/README.html">Overview</a> · <a href="en/syllabus.html">Complete Syllabus</a> · <a href="en/schedule.html">32-Week Schedule</a></li><li><strong>Português（<code>pt/</code>）：</strong> <a href="pt/README.html">Visão Geral</a> · <a href="pt/syllabus.html">Syllabus Completo</a> · <a href="pt/schedule.html">Cronograma de 32 Semanas</a></li><li><strong>简体中文（<code>zh-cn/</code>）：</strong> <a href="zh-cn/README.html">课程概览</a> · <a href="zh-cn/syllabus.html">完整教学大纲</a> · <a href="zh-cn/schedule.html">32周学习计划</a></li></ul>
+<hr />
+<h2>如何利用页面进行迭代式学习</h2>
+<p>本路线图围绕“主页规划 → 关卡实操 → 模块精读 → 检验打卡 → 螺旋复习”的闭环设计，将交互式主页（<a href="../../index.html"><code>index.html</code></a>）、HTML 关卡指南（<code>pages/</code>）与零前置假设 Markdown 模块（<code>docs/</code>）融为一体。</p>
+<ol><li><strong>打开交互式主页并完成基础设置</strong><ul><li>在浏览器中直接打开 <a href="../../index.html"><code>../index.html</code></a>，或在仓库根目录启动本地静态服务（<code>python3 -m http.server</code>）。</li><li>在顶部导航栏切换语言（<code>PT</code>、<code>EN</code> 或 <code>简体中文</code>）并选择浅色/深色阅读主题。语言偏好保存在浏览器的 <code>localStorage</code>（<code>fv_lang_v1</code>）中，并在所有页面间保持同步。</li></ul></li><li><strong>使用状态筛选与搜索锁定本轮学习目标</strong><ul><li>在主页使用状态筛选按钮（<code>全部</code>、<code>待学习</code>、<code>已完成</code>）聚焦未完成内容，并使用搜索框按关键词快速检索工具或概念（例如 <code>Z3</code>、<code>TLA+</code>、<code>Lean</code>、<code>Alive2</code>）。</li><li>若从零基础开始，建议按<strong>第 1 至第 6 阶段</strong>顺序推进，因为后续关卡直接建立在前期逻辑、自动机与规约基础之上。</li></ul></li><li><strong>结合关卡页面与详细模块进行深度研读</strong><ul><li>进入对应阶段页面（例如<a href="../zh-cn/phase-1/index.html">第一阶段中文页面</a>）或直接打开关卡页面（例如<a href="../zh-cn/phase-1/stage-01.html">关卡 01</a>），查看完整的关卡导学（<code>.stage-guide</code>）、先修条件、理论路径、实践交付物及任务清单。</li><li>随后在 <code>pages/docs/</code> 中阅读该关卡的 <strong>4 个详细模块</strong>（支持 KaTeX 数学公式渲染、Mermaid 架构/流程图以及顶部阅读进度条），或直接查阅 <code>docs/&lt;lang&gt;/</code> 下的 Markdown 原文。</li></ul></li><li><strong>完成实验验证后再勾选进度</strong><ul><li>只有在实际完成理论消化并运行验证实验交付物（证明脚本、形式化模型或静态分析检查）后，才在关卡页面勾选任务清单并标记关卡完成。</li><li>完成状态保存在本地 <code>localStorage</code>（<code>formal_verification_roadmap_v1</code>）中，并在主页、阶段页、关卡页以及三种语言版本之间自动同步。</li></ul></li><li><strong>螺旋式回顾与巩固基础</strong><ul><li>开启新阶段前，可点击 <code>已完成</code> 筛选器快速回顾先前阶段的定义、符号表与不变式——尤其是支撑全课程核心方法的<strong>第 1 和第 2 阶段</strong>。</li><li>建议按照<a href="zh-cn/schedule.html">32 周学习计划</a>保持每周 <strong>10–15 小时</strong> 的稳定节奏；如需重新开始新一轮学习，可随时点击 <code>重置进度</code>。</li></ul></li></ol>
+<hr />
+<h2>目录结构</h2>
+<pre><code class="language-text">formalverification/
+├── .github/
+│   └── pull_request_template.md      # 贡献者标准 Pull Request 模板
+├── index.html                        # 交互式路线图主页（PT / EN / ZH-CN）
+├── docs/
+│   ├── README.md                     # 文档总览（英文默认版）
+│   ├── README.pt.md                  # 葡萄牙语文档总览
+│   ├── README.zh-cn.md               # 简体中文文档总览
+│   ├── en/                           # 英文完整课程
+│   │   ├── README.md · syllabus.md · schedule.md
+│   │   └── phase-1/ .. phase-6/      # 16 个关卡 · 64 个理论模块
+│   ├── pt/                           # 葡萄牙语完整课程
+│   │   ├── README.md · syllabus.md · schedule.md
+│   │   └── phase-1/ .. phase-6/
+│   └── zh-cn/                        # 简体中文完整课程
+│       ├── README.md · syllabus.md · schedule.md
+│       └── phase-1/ .. phase-6/
+└── pages/
+    ├── en/ · pt/ · zh-cn/            # 带任务清单的阶段与关卡 HTML 页面
+    └── docs/                         # 由 Markdown 渲染生成的 HTML 文档页面</code></pre>
+<hr />
+<h2>贡献指南</h2>
+<p>本学习路线图是一个持续演进的开放项目，<strong>欢迎社区贡献</strong>。任何有助于提升形式化验证学习清晰度、严谨性与实践性的改进都备受鼓励。</p>
+<h3>您可以贡献的方向</h3>
+<ul><li><strong>内容纠错与讲解优化：</strong> 错别字修正、分步推导补充、KaTeX 公式校准、符号表完善或 Mermaid 图表优化。</li><li><strong>实验练习与可复现案例：</strong> 基于 <code>Z3</code>、<code>cvc5</code>、<code>Lean 4</code>、<code>Rocq</code>、<code>Dafny</code>、<code>TLA+</code>、<code>SPIN</code>、<code>CBMC</code>、<code>Kani</code>、<code>Frama-C</code>、<code>Alive2</code>、<code>Rosette</code> 与 <code>Strix</code> 的带注释反例、证明示例或小型实战项目。</li><li><strong>三语同步与术语一致：</strong> 改进 <code>docs/en/</code>、<code>docs/pt/</code>、<code>docs/zh-cn/</code> 以及总览文档（<code>README.md</code>、<code>README.pt.md</code>、<code>README.zh-cn.md</code>）之间的翻译质量与术语一致性。</li><li><strong>静态网页体验增强：</strong> 无障碍访问、模块导航、检索体验与响应式界面改进。</li></ul>
+<h3>提交 Pull Request 规范</h3>
+<p>所有 Pull Request <strong>必须遵循仓库模板 <a href="../../.github/pull_request_template.md"><code>.github/pull_request_template.md</code></a></strong>：</p>
+<ol><li>从最新的 <code>main</code> 分支切出专用分支（切勿直接向 <code>main</code> 提交更改）。</li><li>保持原子化提交（Atomic Commits）；修改课程内容时，请保持 <code>en/</code>、<code>pt/</code> 与 <code>zh-cn/</code> 的结构与语义一致。</li><li>提交前校验内部链接、LaTeX 公式与 Mermaid 图表，并在涉及文档页面更新时重新构建静态 HTML。</li><li>严格按照 <a href="../../.github/pull_request_template.md"><code>.github/pull_request_template.md</code></a> 填写 Pull Request 描述，完整包含 <strong>What Changed</strong>、<strong>Why It Changed</strong>、<strong>Results</strong> 与 <strong>Tests Performed</strong>（含 Mandatory Skills Checklist 及相关验证说明）。</li><li>保持 PR 处于待人工审阅状态，切勿自行合并。</li></ol>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>
