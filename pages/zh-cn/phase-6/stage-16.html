@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>关卡 16: 程序综合（SyGuS）与最终综合项目（Capstone） — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --done: #15803d;
+    --done-soft: rgba(21, 128, 61, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition: none !important; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  .breadcrumb {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin-bottom: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .breadcrumb a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .breadcrumb a:hover { color: var(--accent); }
+  h1 {
+    font-family: var(--font-serif);
+    font-size: clamp(1.85rem, 3.8vw, 2.4rem);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    margin: 0 0 12px;
+    text-align: left;
+  }
+  h2 {
+    font-family: var(--font-serif);
+    font-size: 1.4rem;
+    font-weight: 500;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    text-align: left;
+  }
+  .lead {
+    font-size: 1.05rem;
+    color: var(--text-secondary);
+    margin: 0 0 24px;
+  }
+  .status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 28px;
+    gap: 12px;
+  }
+  .status-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+  .status-toggle input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--done);
+    cursor: pointer;
+  }
+  .badge {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+  }
+  .badge.done {
+    background: var(--done-soft);
+    color: var(--done);
+    border-color: rgba(21, 128, 61, 0.25);
+  }
+  .deliverable-box {
+    background: var(--surface);
+    border-left: 2px solid var(--accent);
+    padding: 14px 16px;
+    border-radius: 0 6px 6px 0;
+    margin: 20px 0;
+  }
+  .deliverable-box strong {
+    display: block;
+    margin-bottom: 4px;
+  }
+  .topic-list {
+    padding-left: 18px;
+    margin: 12px 0;
+  }
+  .topic-list li {
+    margin-bottom: 10px;
+  }
+  .topic-list a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .topic-list a:hover { text-decoration: underline; }
+  .stage-guide h3 {
+    font-family: var(--font-serif);
+    font-size: 1.18rem;
+    font-weight: 500;
+    margin: 24px 0 8px;
+    text-align: left;
+  }
+  .stage-guide p { margin: 0 0 16px; }
+  .stage-guide a { color: var(--accent); text-decoration: none; }
+  .stage-guide a:hover { text-decoration: underline; }
+  .stage-guide ul, .stage-guide ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  .stage-guide li { margin-bottom: 6px; }
+  .stage-guide ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .stage-guide .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  .stage-guide blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  .stage-guide blockquote p:last-child { margin-bottom: 0; }
+  .stage-guide code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .stage-guide pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  .stage-guide pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .stage-guide .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .stage-guide .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .stage-guide table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  .stage-guide th, .stage-guide td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .stage-guide th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  .stage-guide hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  .pager {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 48px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    gap: 12px;
+  }
+  .pager a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .pager a:hover { text-decoration: underline; }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../index.html?lang=zh-cn">路线图</a>
+        <a href="./index.html">第六阶段</a>
+        <a href="../../../docs/zh-cn/phase-6/stage-16/README.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../pt/phase-6/stage-16.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../en/phase-6/stage-16.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../zh-cn/phase-6/stage-16.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+    <div class="breadcrumb">
+      <a href="../../../index.html?lang=zh-cn">路线图</a> <span>/</span>
+      <a href="./index.html">第六阶段</a> <span>/</span>
+      <span>关卡 16 · 第 31–32 周</span>
+    </div>
+    <h1>程序综合（SyGuS）与最终综合项目（Capstone）</h1>
+    <p class="lead">SyGuS（二阶逻辑 + CFG）、CEGIS 循环、cvc5（SyGuS-IF + solution fitting）、Rosette 草图综合（#10578）及多范式 Capstone 毕业项目。</p>
+
+    <div class="status-bar">
+      <label class="status-toggle">
+        <input type="checkbox" id="stage-check" />
+        <span>将 关卡 16 标记为已完成</span>
+      </label>
+      <span class="badge" id="stage-badge">待完成</span>
+    </div>
+
+    <div class="deliverable-box">
+      <strong>最终里程碑（第 32 周）— SyGuS/Rosette 与多范式联合 Capstone</strong>
+      在 cvc5 与 Rosette 中完成程序综合，并交付整合 TLA+、Frama-C/CBMC（或 Kani/Verus）以及 Alive2/SyGuS 的 Capstone 项目与完整 Assurance Case。
+    </div>
+
+    <h2>学习模块与专题</h2>
+    <ul class="topic-list">
+            <li><a href="../../docs/zh-cn/phase-6/stage-16/README.html">关卡概览（README）</a></li>
+      <li><a href="../../docs/zh-cn/phase-6/stage-16/01-sygus-formulation-and-cfgs.html">01 — SyGuS 形式化建模：二阶逻辑与上下文无关文法（CFG）</a>: $\exists f \, \forall \vec{x}. \; P[f, \vec{x}]$、背景理论 $T$、CFG $G$ 与 $L(G)$ 的作用、防止过拟合</li>
+      <li><a href="../../docs/zh-cn/phase-6/stage-16/02-cegis-and-solution-fitting.html">02 — CEGIS 归纳循环与 <em>Solution Fitting</em></a>: 通过 <em>Learner</em> + SMT <em>Verifier</em> 消去 $\exists\forall$ 交替、4 轮完整推演、合一与 <strong><em>solution fitting</strong></em></li>
+      <li><a href="../../docs/zh-cn/phase-6/stage-16/03-cvc5-sygus-and-rosette-sketching.html">03 — cvc5（SyGuS-IF）、Rosette 与问题建模对性能的影响（<code>#10578</code>）</a>: 求解器辅助编程与 <em>sketching</em>（<code>choose</code>）、符号执行以及 <strong><code>#10578</code></strong> 案例解析</li>
+      <li><a href="../../docs/zh-cn/phase-6/stage-16/04-capstone-multi-paradigm-verification.html">04 — 最终综合项目（Capstone）：多范式验证流水线</a>: 贯穿 4 个阶段的 <em>Ring Buffer</em> 完整架构（TLA+、Frama-C/CBMC 或 Kani/Verus、Alive2/SyGuS、<strong>TCB</strong>）</li>
+    </ul>
+
+    <section class="stage-guide">
+<h2>为什么这一关卡至关重要</h2>
+<p>关卡 15 针对无穷时序序列综合出了<strong>反应式控制器</strong>；而<strong>关卡 16（第 31–32 周）</strong>则将形式化综合直接应用于<strong>程序代码本身</strong>——自动生成对<strong>所有</strong>可能输入均保证正确的算术函数、循环不变式以及高性能无分支（<em>branchless</em>）例程（位技巧 <em>bit-twiddling</em>、超优化 <em>superoptimization</em>）[7, 41, 59, 60]——并以贯穿全课程的<strong>最终综合项目（<em>Capstone</em>）</strong>为 32 周学习画上句号[41]。</p>
+<p>在<strong>第 31 周</strong>，我们学习 <strong>SyGuS（<em>Syntax-Guided Synthesis</em>，语法制导综合）</strong>范式：它将二阶逻辑下的数学规约（$\exists f \, \forall \vec{x}. \; P[f, \vec{x}]$）与<strong>上下文无关文法（CFG）</strong> $G$ 给出的结构约束结合在一起[7, 59, 60]。我们将深入 <strong>CEGIS</strong> 循环、<strong>cvc5</strong> 中的 <strong><em>solution fitting</strong></em> 以及 <strong>Rosette</strong> 中的<strong>草图综合（<em>sketching</em>）</strong>如何求解这一问题——并剖析为何表述方式的选择能让同一任务的综合时间从 <strong>1.5 小时骤降至约 2 秒</strong>（案例 <code>#10578</code>）[7, 61, 62]。在<strong>第 32 周</strong>，<strong>Capstone</strong> 将把本课程全部五大领域汇集到同一个关键组件中，形成附带详尽<strong>保证论证（<em>Assurance Case</em>）</strong>与可审计<strong>可信计算基（TCB）</strong>的完整交付物[5, 11, 15, 41]。</p>
+<table><thead><tr><th>方法</th><th>工程师需要编写什么</th><th>引擎 / 算法</th><th>最佳适用场景</th></tr></thead><tbody><tr><td><strong>SyGuS（<code>cvc5</code>）</strong></td><td>规约 $\forall \vec{x}.\, P[f, \vec{x}]$ + 文法 CFG $G$</td><td>CEGIS + 合一（Unification）+ <em>Solution Fitting</em> [7, 59]</td><td>位技巧、循环不变式（<code>synth-inv</code>）、算术函数</td></tr><tr><td><strong>草图综合（<code>Rosette</code>）</strong></td><td>Racket 代码骨架 + 空洞 <code>choose</code> + <code>assert</code></td><td>部分符号执行 + 底层 SMT 求解器[61]</td><td>整体结构已知但常量或分支选择未定的例程[62]</td></tr><tr><td><strong>Capstone（第 32 周）</strong></td><td>TLA+ 模型 + 经验证 C/Rust 代码 + Alive2/SyGuS</td><td>多范式流水线 + <em>Assurance Case</em> [41]</td><td>端到端真实关键系统组件[5, 41]</td></tr></tbody></table>
+<hr />
+<h2>前置基础与符号速查指南</h2>
+<p>本关卡衔接了 SMT 逻辑（关卡 3）、霍尔逻辑不变式（关卡 5）、TLA+/CBMC/Kani 模型检测（第 3–4 阶段）以及 Alive2 等价性验证（关卡 14）。下表总结了核心符号与概念：</p>
+<table><thead><tr><th>符号 / 术语</th><th>通俗读法</th><th>在关卡 16 中的作用</th></tr></thead><tbody><tr><td>$\exists f \, \forall \vec{x}. \; P[f, \vec{x}]$</td><td>“存在函数 $f$，使得对所有输入 $\vec{x}$ 均有 $P$ 成立”</td><td><strong>二阶逻辑</strong>形式化的程序综合查询[7, 60]</td></tr><tr><td>$G$ 与 $L(G)$</td><td>上下文无关文法（$G$）及其生成语言（$L(G)$）</td><td>规定构造 $f$ 时允许使用的语法积木块[7, 60]</td></tr><tr><td><strong>CEGIS</strong></td><td><em>Counter-Example Guided Inductive Synthesis</em>（反例制导归纳综合）</td><td>在<em>学习器（Learner）</em>（提出 $f_t$）与<em>验证器（Verifier）</em>（寻找 $\vec{x}^*$）之间交替迭代的闭环[25, 61]</td></tr><tr><td>$E_t$ 与 $\vec{x}^*$</td><td>有限示例集（$E_t$）与反例（$\vec{x}^*$）</td><td>不断累积的测试点集合，直至 <em>Verifier</em> 返回 <code>UNSAT</code>[25, 61]</td></tr><tr><td><code>choose</code> / <code>??</code></td><td>符号选择空洞（<em>sketching</em>）</td><td>程序骨架中由 <strong>Rosette</strong> 自动填补的缺失片段[7, 61]</td></tr><tr><td>$P_{\text{tgt}} \sqsubseteq P_{\text{src}}$</td><td>目标程序精化源程序</td><td><em>Capstone</em> 第 3 阶段中 <strong>Alive2</strong> 的校验准则[15, 16]</td></tr><tr><td><strong>TCB</strong></td><td><em>Trusted Computing Base</em>（可信计算基）</td><td>未经形式化证明而必须<em>假定</em>其正确性的最小组件集合[5, 15]</td></tr></tbody></table>
+<div class="mermaid">
+flowchart LR
+    SyGuS["SyGuS 建模（语义规约 + CFG 文法）"] --&gt; CEGIS["CEGIS 循环（Learner &lt;-&gt; SMT Verifier）"]
+    Rosette["Rosette 草图综合（define-symbolic / choose）"] --&gt; SMT["底层求解器（Z3 / cvc5）"]
+    CEGIS --&gt; CodeSynth["按构造保证正确的综合例程"]
+    SMT --&gt; CodeSynth
+    TLA["第 1 步: TLA+ / UPPAAL（协议建模）"] --&gt; CodeVer["第 2 步: Frama-C + CBMC 或 Kani + Verus"]
+    CodeSynth -.-&gt;|"无分支子例程"| CodeVer
+    CodeVer --&gt; Equiv["第 3 步: Alive2 (alive-tv) 或程序综合"]
+    Equiv --&gt; Cap["第 4 步: Assurance Case 与 TCB（第 32 周）"]
+</div>
+<hr />
+<h2>模块索引</h2>
+<table><thead><tr><th>#</th><th>文档</th><th>理论与算法重点</th><th>工程实践与工具链影响</th></tr></thead><tbody><tr><td><strong>01</strong></td><td><a href="../../docs/zh-cn/phase-6/stage-16/01-sygus-formulation-and-cfgs.html">SyGuS 形式化建模：二阶逻辑与上下文无关文法（CFG）</a></td><td>$\exists f \, \forall \vec{x}. \; P[f, \vec{x}]$、背景理论 $T$、CFG $G$ 与 $L(G)$ 的作用、防止过拟合</td><td>在 <code>LIA</code> 与 <code>BV</code> 上编写完整的 <strong>SyGuS-IF</strong> 问题（<code>synth-fun</code>、<code>synth-inv</code>、<code>constraint</code>）[7, 54, 59, 60]</td></tr><tr><td><strong>02</strong></td><td><a href="../../docs/zh-cn/phase-6/stage-16/02-cegis-and-solution-fitting.html">CEGIS 归纳循环与 <em>Solution Fitting</em></a></td><td>通过 <em>Learner</em> + SMT <em>Verifier</em> 消去 $\exists\forall$ 交替、4 轮完整推演、合一与 <strong><em>solution fitting</strong></em></td><td>剖析 <strong>cvc5</strong> 如何在 $L(G)$ 内发现候选程序并通过 <code>UNSAT</code> 证毕全局正确性[7, 25, 59, 61]</td></tr><tr><td><strong>03</strong></td><td><a href="../../docs/zh-cn/phase-6/stage-16/03-cvc5-sygus-and-rosette-sketching.html">cvc5（SyGuS-IF）、Rosette 与问题建模对性能的影响（<code>#10578</code>）</a></td><td>求解器辅助编程与 <em>sketching</em>（<code>choose</code>）、符号执行以及 <strong><code>#10578</code></strong> 案例解析</td><td><strong>cvc5（<code>--lang=sygus2</code>）</strong>与 <strong>Rosette</strong> 可运行实例（约 2 秒 vs. 1.5 小时）[7, 59, 61, 62]</td></tr><tr><td><strong>04</strong></td><td><a href="../../docs/zh-cn/phase-6/stage-16/04-capstone-multi-paradigm-verification.html">最终综合项目（Capstone）：多范式验证流水线</a></td><td>贯穿 4 个阶段的 <em>Ring Buffer</em> 完整架构（TLA+、Frama-C/CBMC 或 Kani/Verus、Alive2/SyGuS、<strong>TCB</strong>）</td><td>第 32 周 <em>Assurance Case</em> 实战指南、课后进阶方向与学术会议索引[5, 15, 23, 41]</td></tr></tbody></table>
+<hr />
+<h2>双周学习计划（第 31–32 周）</h2>
+<ul><li><strong>第 31 周 — 程序综合（SyGuS、CEGIS 与 Rosette）：</strong><ul><li>阅读模块 <strong>01</strong>、<strong>02</strong> 与 <strong>03</strong>，理解为何 CFG $G$ 能防止生成庞大查找表，并逐轮手工推演 CEGIS 直至 <code>UNSAT</code>[7, 60]。</li><li>安装并运行 <strong><code>cvc5</code></strong>（<code>--lang=sygus2</code>）与 <strong>Racket + Rosette</strong>（<code>#lang rosette</code>），完成 <code>LIA</code> 函数、循环不变式（<code>synth-inv</code>）与位运算技巧（<code>BV</code>）任务，并复现 <code>#10578</code> 所讨论的建模性能差异[59, 62]。</li></ul></li><li><strong>第 32 周 — 最终综合项目（Capstone）：</strong><ul><li>阅读模块 <strong>04</strong> 并选定一个边界清晰的单一目标（如 SPSC <em>ring buffer</em> 或二进制数据包校验器）[41]。</li><li>串联执行全部 4 个阶段（TLA+ $\to$ Frama-C/CBMC 或 Kani/Verus $\to$ Alive2/SyGuS），并撰写包含显式 <strong>TCB</strong> 清单的 <strong><em>Assurance Case</strong></em> 报告[5, 15, 41]。</li></ul></li></ul>
+<hr />
+<h2>交付物清单</h2>
+<ul><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>使用 <strong>cvc5</strong>（<code>--lang=sygus2</code>）编写并运行 3 个 <code>.sy</code> 问题：一个 <code>LIA</code> 函数、一个循环 <code>synth-inv</code> 与一个无分支 <code>BV</code> 例程[59, 60]。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>使用 <strong>Rosette</strong>（<code>#lang rosette</code>）实现一个 <em>sketch</em>，并在实验上对比其与直接 SyGuS 建模的运行耗时[61, 62]。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>完成第 32 周 <strong>Capstone</strong>，针对同一组件交付第 1、2、3 阶段的可复现验证产物[41]。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>提交完整的 <strong><em>Assurance Case</strong></em>，回答四项核心审计问题（已证明性质、假设与边界、模型-代码对应关系、<strong>TCB</strong>）[15, 41]。</span></li></ul>
+<hr />
+<h2>完成课程的实用工程建议</h2>
+<ol><li><strong>保持 SyGuS 中的 CFG 文法精简克制：</strong> 每当 <code>.sy</code> 文件出现超时，果断裁剪冗余算子，或切换为 <strong>Rosette</strong> 中的结构化 <em>sketch</em>[59, 62]。</li><li><strong>切勿跳过 <em>Capstone</em> 第 4 阶段：</strong> 多范式验证项目的工程价值，很大程度上体现在你能否清晰界定“哪些已被证明、哪些仍留在 <strong>TCB</strong> 中”[15, 41]。</li><li><strong>保留全部可复现命令与日志：</strong> 一份专业级 <em>Assurance Case</em> 必须精确记录每一步使用的工具版本（<code>cvc5</code>、<code>frama-c</code>、<code>cbmc</code>、<code>kani</code>、<code>alive-tv</code>）与完整命令行参数[41]。</li></ol>
+<h3>32 周课程收官展望</h3>
+<p>完成关卡 16 后，你已系统走过现代形式化验证的全景版图——从命题逻辑（关卡 1）和演绎/SMT 证明（关卡 2–6），到模型检测与抽象解释（关卡 7–12）、硬件与编译器等价性验证（关卡 13–14），直至反应式综合、程序综合与多范式集成（关卡 15–16）。这套工具箱将使你能够为任何真实高可靠关键系统精准挑选验证引擎——或将多种引擎协同纳入同一份 <em>Assurance Case</em> 之中[1, 5, 41]。</p>
+<blockquote class="alert alert-note"><p><strong>NOTE</strong> — <strong>Capstone 起步提示：</strong> 先编写一个仅包含 2–3 条清晰不变式的最小 TLA+ 模型，随后再把同一不变式翻译为 ACSL/Kani 契约，最后再叠加性能优化或综合生成的子例程[41]。
+<em> <strong>推荐执行顺序：</strong> (1) 在 TLC/Apalache 中完成模型证明 $\to$ (2) 用 Frama-C/CBMC 或 Kani/Verus 验证代码 $\to$ (3) 加入综合例程或 Alive2 翻译验证 $\to$ (4) 撰写 </em>Assurance Case* 与 TCB 清单[5, 15, 41]。</p></blockquote>
+    </section>
+
+    <div class="pager">
+      <a href="./stage-15.html">← 关卡 15</a>
+      <a href="../../../index.html?lang=zh-cn">← 返回总路线图</a>
+    </div>
+  </main>
+  <script>
+    const STORAGE_KEY = "formal_verification_roadmap_v1";
+    const STAGE_ID = "stage-16";
+    const STATUS_DONE = "\u5df2\u5b8c\u6210";
+    const STATUS_PENDING = "\u5f85\u5b8c\u6210";
+    const checkbox = document.getElementById("stage-check");
+    const badge = document.getElementById("stage-badge");
+
+    function syncUI() {
+      const set = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+      const done = set.has(STAGE_ID);
+      checkbox.checked = done;
+      badge.textContent = done ? STATUS_DONE : STATUS_PENDING;
+      badge.classList.toggle("done", done);
+    }
+
+    checkbox.addEventListener("change", () => {
+      const set = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+      if (checkbox.checked) set.add(STAGE_ID);
+      else set.delete(STAGE_ID);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...set]));
+      syncUI();
+    });
+
+    window.addEventListener("pageshow", syncUI);
+    window.addEventListener("storage", (e) => {
+      if (e.key === STORAGE_KEY) syncUI();
+    });
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+    syncUI();
+  </script>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+</body>
+</html>

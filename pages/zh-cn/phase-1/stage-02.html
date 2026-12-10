@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>关卡 02: 一阶逻辑、函数式编程与依赖类型 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --done: #15803d;
+    --done-soft: rgba(21, 128, 61, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition: none !important; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  .breadcrumb {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin-bottom: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .breadcrumb a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .breadcrumb a:hover { color: var(--accent); }
+  h1 {
+    font-family: var(--font-serif);
+    font-size: clamp(1.85rem, 3.8vw, 2.4rem);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    margin: 0 0 12px;
+    text-align: left;
+  }
+  h2 {
+    font-family: var(--font-serif);
+    font-size: 1.4rem;
+    font-weight: 500;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    text-align: left;
+  }
+  .lead {
+    font-size: 1.05rem;
+    color: var(--text-secondary);
+    margin: 0 0 24px;
+  }
+  .status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 28px;
+    gap: 12px;
+  }
+  .status-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+  .status-toggle input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--done);
+    cursor: pointer;
+  }
+  .badge {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+  }
+  .badge.done {
+    background: var(--done-soft);
+    color: var(--done);
+    border-color: rgba(21, 128, 61, 0.25);
+  }
+  .deliverable-box {
+    background: var(--surface);
+    border-left: 2px solid var(--accent);
+    padding: 14px 16px;
+    border-radius: 0 6px 6px 0;
+    margin: 20px 0;
+  }
+  .deliverable-box strong {
+    display: block;
+    margin-bottom: 4px;
+  }
+  .topic-list {
+    padding-left: 18px;
+    margin: 12px 0;
+  }
+  .topic-list li {
+    margin-bottom: 10px;
+  }
+  .topic-list a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .topic-list a:hover { text-decoration: underline; }
+  .stage-guide h3 {
+    font-family: var(--font-serif);
+    font-size: 1.18rem;
+    font-weight: 500;
+    margin: 24px 0 8px;
+    text-align: left;
+  }
+  .stage-guide p { margin: 0 0 16px; }
+  .stage-guide a { color: var(--accent); text-decoration: none; }
+  .stage-guide a:hover { text-decoration: underline; }
+  .stage-guide ul, .stage-guide ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  .stage-guide li { margin-bottom: 6px; }
+  .stage-guide ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .stage-guide .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  .stage-guide blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  .stage-guide blockquote p:last-child { margin-bottom: 0; }
+  .stage-guide code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .stage-guide pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  .stage-guide pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .stage-guide .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .stage-guide .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .stage-guide table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  .stage-guide th, .stage-guide td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .stage-guide th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  .stage-guide hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  .pager {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 48px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    gap: 12px;
+  }
+  .pager a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .pager a:hover { text-decoration: underline; }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../index.html?lang=zh-cn">路线图</a>
+        <a href="./index.html">第一阶段</a>
+        <a href="../../../docs/zh-cn/phase-1/stage-02/README.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../pt/phase-1/stage-02.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../en/phase-1/stage-02.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../zh-cn/phase-1/stage-02.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+    <div class="breadcrumb">
+      <a href="../../../index.html?lang=zh-cn">路线图</a> <span>/</span>
+      <a href="./index.html">第一阶段</a> <span>/</span>
+      <span>关卡 02 · 第 3–4 周</span>
+    </div>
+    <h1>一阶逻辑、函数式编程与依赖类型</h1>
+    <p class="lead">带等词的一阶逻辑、已解释与未解释符号、合一算法（MGU）、Curry–Howard 同构以及 Lean 4 / Rocq 初始证明。</p>
+
+    <div class="status-bar">
+      <label class="status-toggle">
+        <input type="checkbox" id="stage-check" />
+        <span>将 关卡 02 标记为已完成</span>
+      </label>
+      <span class="badge" id="stage-badge">待完成</span>
+    </div>
+
+    <div class="deliverable-box">
+      <strong>第一阶段里程碑 — Lean 4 或 Rocq 形式化证明</strong>
+      追踪含 occurs check 的合一过程，并在 Lean 4 或 Rocq 中交付不含 sorry/Admitted 的逻辑定理及纯函数归纳性质证明模块。
+    </div>
+
+    <h2>学习模块与专题</h2>
+    <ul class="topic-list">
+            <li><a href="../../docs/zh-cn/phase-1/stage-02/README.html">关卡概览（README）</a></li>
+      <li><a href="../../docs/zh-cn/phase-1/stage-02/01-first-order-logic-and-interpretations.html">01 — 一阶逻辑、等词与语义解释</a>: 项、$\forall/\exists$、Tarski 语义、EUF vs. LIA、变量捕获、PNF 与 Skolem 化</li>
+      <li><a href="../../docs/zh-cn/phase-1/stage-02/02-unification-and-mgu.html">02 — 合一算法与最一般合一子（MGU）</a>: 代换、Martelli–Montanari 算法、<em>clash</em>、<em>occurs check</em> 与 Python 实现</li>
+      <li><a href="../../docs/zh-cn/phase-1/stage-02/03-functional-programming-and-curry-howard.html">03 — 纯函数式编程与 Curry–Howard 同构</a>: 全函数性、归纳类型、命题即类型（$\to, \land, \lor, \bot, \Pi, \Sigma$）与归纳法</li>
+      <li><a href="../../docs/zh-cn/phase-1/stage-02/04-lean4-and-rocq-foundations.html">04 — Lean 4 与 Rocq 实践基础</a>: 环境安装（<code>elan</code>/Rocq）、<em>Infoview</em> 解读、策略、报错诊断与第一阶段题解</li>
+    </ul>
+
+    <section class="stage-guide">
+<h2>1. 为什么本关卡至关重要</h2>
+<p>在关卡 01 中，我们处理的只是单个孤立的布尔变量（$p, q, r$）。然而，几乎没有任何真实软件契约能够塞进零散的比特里：该如何表达<em>“对于数据库中的<strong>每一个</strong>用户 $u$，如果 $u$ 处于活跃状态，那么存在一个与 $u$ 关联的有效令牌”</em>，或者<em>“函数 <code>reverse(reverse(xs))</code> 对于<strong>任意</strong>长度的列表 <code>xs</code> 都返回原列表 <code>xs</code>”</em>？</p>
+<p>为了讨论对象、函数、关系以及量词（“对所有”、“存在”），我们必须将数学表达能力提升一个台阶 [1, 19]。<strong>关卡 02（第 3–4 周）</strong>从两条相互呼应、并最终在现代验证工具中汇合的路径搭建这后半部分基础：</p>
+<ol><li><strong>一阶逻辑（FOL）与合一算法：</strong> 程序契约语言（Dafny、Frama-C/ACSL）、SMT 求解器与自动定理证明器（Vampire）的通用语言 [1, 19]；</li><li><strong>纯函数式编程、Curry–Howard 同构与交互式证明助手：</strong> 揭示纯函数式程序与数学证明在底层是如何从两个视角看待同一事物的——并最终在 <strong>Lean 4</strong> 或 <strong>Rocq</strong> 中完成环境搭建与首批经机器验证的定理证明 [20, 24, 36]。</li></ol>
+<h3>关卡 02 两半之间的桥梁</h3>
+<ul><li>在<strong>模块 01 与模块 02</strong>中，我们学习<strong>可自动化的经典逻辑</strong>（FOL、Skolem 化、合一算法），它直接驱动自动定理证明器（ATP）与 SMT 引擎。</li><li>在<strong>模块 03 与模块 04</strong>中，我们探索<strong>带类型的构造性逻辑</strong>（Curry–Howard、依赖类型、Lean 4 / Rocq），在这里人类与编译器协作，针对自然数、列表乃至完整编译器等无限结构证明性质。</li></ul>
+<hr />
+<h2>2. 前置基础与快速衔接（符号指南）</h2>
+<p>除了关卡 01 中的命题联结词（$\neg, \land, \lor, \rightarrow, \leftrightarrow, \top, \bot$），本关卡引入对象、集合、量词与类型记号。遇到新符号时可随时查阅下表：</p>
+<table><thead><tr><th>符号 / 术语</th><th>如何用通俗语言阅读</th><th>在计算中的实际含义</th></tr></thead><tbody><tr><td>$\forall x.\, P(x)$</td><td>“对所有 $x$，$P(x)$ 成立”</td><td>全称量词：等价于一个对<strong>任何</strong>输入 <code>x</code> 都成立的 <code>assert</code>。</td></tr><tr><td>$\exists x.\, P(x)$</td><td>“存在至少一个 $x$ 使得 $P(x)$ 成立”</td><td>存在量词：断言存在一个满足 <code>P(x)</code> 的“见证者（witness）”<code>x</code>。</td></tr><tr><td>$x \in D$ 与 $A \subseteq B$</td><td>“$x$ 属于 $D$” 与 “$A$ 是 $B$ 的子集”</td><td>论域集合 $D$（如 <code>D = {1, 2, 3}</code> 或 <code>Int</code>）中的元素。</td></tr><tr><td>$\mathcal{M} = (D, \mathcal{I})$</td><td>结构 / Tarski 语义解释</td><td>一个值论域 $D$ 加上一部说明每个符号具体含义的字典 $\mathcal{I}$。</td></tr><tr><td>$\{x \mapsto t\}$</td><td>“将 $x$ 替换为 $t$”</td><td>语法代换映射（类似于重命名或填充函数参数）。</td></tr><tr><td>$\sigma \circ \theta$</td><td>“复合：先 $\theta$ 后 $\sigma$”</td><td>先应用代换 $\theta$，再对所得结果应用代换 $\sigma$。</td></tr><tr><td>$\Pi$（<code>(x : A) -&gt; B x</code>）</td><td>依赖积（Pi 类型）</td><td><strong>返回类型</strong>依赖于输入<strong>值</strong> <code>x</code> 的函数（对应于 $\forall$）。</td></tr><tr><td>$\Sigma$（<code>Σ x : A, B x</code>）</td><td>依赖和（Sigma 类型）</td><td>二元组 <code>(x, proof)</code>，同时携带见证值 <code>x</code> 与关于 <code>x</code> 的证明（对应于 $\exists$）。</td></tr><tr><td><code>⊢</code>（在 <em>Infoview</em> 中）</td><td>“尚待证明”（<em>turnstile</em>）</td><td>将可用前提（上方）与当前待证目标（下方/右侧）分隔开。</td></tr><tr><td><code>:=</code> vs. <code>:</code></td><td>“定义为” vs. “具有类型”</td><td><code>x : Nat := 3</code> 读作“<code>x</code> 的类型为 <code>Nat</code>，且定义为 <code>3</code>”。</td></tr><tr><td><code>[]</code> 与 <code>x :: xs</code></td><td>“空列表”与“<code>x</code> 拼接 <code>xs</code>”</td><td>任意列表的两个归纳构造子（<code>nil</code> 与 <code>cons</code>）。</td></tr><tr><td><code>match x with</code></td><td>“对 <code>x</code> 进行分情况模式匹配”</td><td>穷尽地按归纳类型的所有构造子拆解 <code>x</code>。</td></tr><tr><td><strong>结构递归</strong></td><td>在严格更小子结构上的递归</td><td>函数仅在严格更小的部分上递归调用自身（如 <code>x :: xs</code> 的尾部 <code>xs</code>），从而保证终止。</td></tr></tbody></table>
+<hr />
+<h2>3. 关卡 02 的概念流程</h2>
+<div class="mermaid">
+flowchart LR
+    FOL["带等词的一阶逻辑（模块 01）"] --&gt;|"EUF vs. 理论（LIA）"| SMT["程序契约与 SMT 基础"]
+    FOL --&gt;|"PNF + Skolem 化 + MGU（模块 02）"| ATP["ATP 基础（归结 / 叠加演算）"]
+    FP["纯函数式编程与全函数性（模块 03）"] --&gt;|"Curry–Howard 同构"| DTT["依赖类型论（Π, Σ, =）"]
+    DTT --&gt;|"交互式证明助手（模块 04）"| ITP["Lean 4 / Rocq：经过验证的代码与证明"]
+</div>
+<hr />
+<h2>4. 主题目录</h2>
+<table><thead><tr><th>#</th><th>学习模块</th><th>核心概念</th><th>对形式化验证的意义</th></tr></thead><tbody><tr><td><strong>01</strong></td><td><a href="../../docs/zh-cn/phase-1/stage-02/01-first-order-logic-and-interpretations.html">一阶逻辑、等词与语义解释</a></td><td>项、$\forall/\exists$、Tarski 语义、EUF vs. LIA、变量捕获、PNF 与 Skolem 化</td><td>程序规约语言（ACSL/Dafny）、SMT-LIB 与自动定理证明器的语义基石</td></tr><tr><td><strong>02</strong></td><td><a href="../../docs/zh-cn/phase-1/stage-02/02-unification-and-mgu.html">合一算法与最一般合一子（MGU）</a></td><td>代换、Martelli–Montanari 算法、<em>clash</em>、<em>occurs check</em> 与 Python 实现</td><td>自动定理证明器（ATP）与类型推导（Rust/OCaml/Lean）的核心运算</td></tr><tr><td><strong>03</strong></td><td><a href="../../docs/zh-cn/phase-1/stage-02/03-functional-programming-and-curry-howard.html">纯函数式编程与 Curry–Howard 同构</a></td><td>全函数性、归纳类型、命题即类型（$\to, \land, \lor, \bot, \Pi, \Sigma$）与归纳法</td><td>阐明单一类型检查器如何同时校验可执行代码与数学证明</td></tr><tr><td><strong>04</strong></td><td><a href="../../docs/zh-cn/phase-1/stage-02/04-lean4-and-rocq-foundations.html">Lean 4 与 Rocq 实践基础</a></td><td>环境安装（<code>elan</code>/Rocq）、<em>Infoview</em> 解读、策略、报错诊断与第一阶段题解</td><td>为后续所有交互式定理证明课程搭建经过验证的实验环境</td></tr></tbody></table>
+<hr />
+<h2>5. 进入第 4 周前的准备工作</h2>
+<ul><li><strong>第 3 周（模块 01 与模块 02）：</strong> 仅需纸、笔与 Python 3.10+，用于运行和修改 Martelli–Montanari 合一算法。</li><li><strong>第 4 周（模块 03 与模块 04）：</strong> 选择 <strong>Lean 4</strong>（通过 <code>elan</code> + VS Code 的 <code>lean4</code> 插件安装——因 <em>Infoview</em> 交互体验与现代生态而优先推荐）<strong>或</strong> <strong>Rocq Prover</strong>（通过 <code>opam</code> + VsCoq/CoqIDE 安装，配合 <em>Software Foundations</em> [24]）。详细安装指南见模块 04。</li><li><strong>阅读技巧：</strong> 每当遇到多层嵌套量词公式（$\forall x \, \exists y$）时，先在一个包含 3 个数字的有限集合（$D = \{1, 2, 3\}$）上在脑中验算一遍，再看语法重写规则。这样你就永远不会搞混量词顺序！</li><li><strong>与第二阶段的衔接：</strong> 你在这里掌握的一切——特别是未解释函数（EUF）、MGU 以及策略 <code>intro</code>/<code>induction</code>/<code>rw</code>——都将在关卡 03、04 和 06 中直接投入使用。</li></ul>
+<hr />
+<h2>6. 分步周计划（第 3–4 周）</h2>
+<ul><li><strong>第 3 周 — 一阶逻辑、Skolem 化与合一算法（10–12 小时）：</strong><ol><li><strong>第 1–3 天：</strong> 阅读<strong>模块 01</strong>，在论域 $D = \{1, 2, 3\}$ 上手工求值含 $\forall/\exists$ 的公式，并逐步练习 PNF + Skolem 化转换。</li><li><strong>第 4–6 天：</strong> 阅读<strong>模块 02</strong>，追踪 Martelli–Montanari 算法在成功、<em>clash</em> 与 <em>occurs check</em> 三种情形下的执行轨迹，并实现/运行 Python 合一器（约 75 行）。</li></ol></li><li><strong>第 4 周 — Curry–Howard 与 Lean 4 / Rocq 首批定理（12–15 小时）：</strong><ol><li><strong>第 1–2 天：</strong> 阅读<strong>模块 03</strong>，在暂不使用策略的情况下，手写证明蕴含、合取与析取的 $\lambda$ 证明项，并理解为什么无限递归会摧毁逻辑一致性。</li><li><strong>第 3–6 天：</strong> 按<strong>模块 04</strong> 的指南安装环境（通过 <code>elan</code> + VS Code 安装 Lean 4，或通过 <code>opam</code> 安装 Rocq），掌握策略 <code>intro</code>、<code>cases</code>、<code>induction</code>、<code>simp</code>、<code>rw</code>、<code>exact</code> 与 <code>rfl</code>，并在严禁使用 <code>sorry</code> 或 <code>Admitted</code> 的前提下完成<strong>第一阶段里程碑</strong>的全部练习 [20, 24, 36]。</li></ol></li></ul>
+<hr />
+<h2>7. 交付物检查清单（第 3–4 周 — 第一阶段里程碑）</h2>
+<ul><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>语义与 Skolem 化：</strong> 能够在有限论域 $D = \{1,2,3\}$ 上求值量化公式，并将嵌套公式转换为 PNF + Skolem 范式 [19]。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>合一算法（Martelli–Montanari）：</strong> 能够手工追踪并在 Python 中运行成功合一（MGU）、<em>clash</em> 报错与 <em>occurs check</em> 报错的项对。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>Lean 4 或 Rocq 环境就绪：</strong> 工具链安装完成并在 VS Code 中运行正常，<em>Infoview</em> / <em>Goal buffer</em> 实时显示无误。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>第一阶段实践里程碑验证通过（零 <code>sorry</code>/<code>Admitted</code>）：</strong> 完成了命题逻辑/FOL 定理、<code>Nat</code> 上的算术性质以及 <code>List</code> 上的归纳性质证明（包括借助辅助引理证明 <code>reverse (reverse xs) = xs</code>）[20, 24, 36]。</span></li></ul>
+<hr />
+<h2>页面导航</h2>
+<ul><li><strong>上一关卡：</strong> <a href="../../docs/zh-cn/phase-1/stage-01/README.html">← 关卡 01：命题逻辑、电路建模与可判定性边界</a></li><li><strong>上级导航：</strong> <a href="../../docs/zh-cn/README.html">课程概览</a> | <a href="../../docs/zh-cn/syllabus.html">完整教学大纲</a></li><li><strong>开始阅读：</strong> <a href="../../docs/zh-cn/phase-1/stage-02/01-first-order-logic-and-interpretations.html">01 — 一阶逻辑、等词与语义解释</a></li><li><strong>下一阶段：</strong> <a href="../../docs/zh-cn/phase-2/stage-03/README.html">关卡 03：SAT 与 SMT 求解器 →</a></li></ul>
+    </section>
+
+    <div class="pager">
+      <a href="./stage-01.html">← 关卡 01</a>
+      <a href="../phase-2/stage-03.html">关卡 03 →</a>
+    </div>
+  </main>
+  <script>
+    const STORAGE_KEY = "formal_verification_roadmap_v1";
+    const STAGE_ID = "stage-02";
+    const STATUS_DONE = "\u5df2\u5b8c\u6210";
+    const STATUS_PENDING = "\u5f85\u5b8c\u6210";
+    const checkbox = document.getElementById("stage-check");
+    const badge = document.getElementById("stage-badge");
+
+    function syncUI() {
+      const set = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+      const done = set.has(STAGE_ID);
+      checkbox.checked = done;
+      badge.textContent = done ? STATUS_DONE : STATUS_PENDING;
+      badge.classList.toggle("done", done);
+    }
+
+    checkbox.addEventListener("change", () => {
+      const set = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+      if (checkbox.checked) set.add(STAGE_ID);
+      else set.delete(STAGE_ID);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...set]));
+      syncUI();
+    });
+
+    window.addEventListener("pageshow", syncUI);
+    window.addEventListener("storage", (e) => {
+      if (e.key === STORAGE_KEY) syncUI();
+    });
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+    syncUI();
+  </script>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+</body>
+</html>
