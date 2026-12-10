@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01 — Certified Compilation: CompCert &amp; CertiCoq Architecture — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-5/stage-14/01-certified-compilers-compcert-certicoq.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-5/stage-14/01-certified-compilers-compcert-certicoq.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-5/stage-14/01-certified-compilers-compcert-certicoq.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-5/stage-14/01-certified-compilers-compcert-certicoq.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>01 — Certified Compilation: CompCert &amp; CertiCoq Architecture</h1>
+<p><a href="README.html">Stage 14 Index</a> | <a href="02-llvm-ir-ub-undef-poison.html">Next: 02 — LLVM IR Semantics: UB, <code>undef</code>, <code>poison</code> &amp; Refinement</a></p>
+<hr />
+<p>Imagine an aerospace team that used Frama-C/Eva and Rocq to mathematically prove that the C or functional code of a satellite's flight controller never divides by zero or overflows memory. Next, the team compiles that code with <code>gcc -O2</code> or <code>clang -O2</code> to generate the machine binary. An uncomfortable question arises: <strong>if the compiler has a silent bug (<em>miscompilation</em>), all formal verification effort on the source code goes down the drain—because the final executable will do something different from the proved code!</strong> [15, 16].</p>
+<p>Because we do not want to require engineers to write a separate mathematical specification for the binary behavior of every program, we use equivalence checking: we prove that the compiled binary preserves the behavior of the source code ($P_{\text{tgt}} \sqsubseteq P_{\text{src}}$) [15]. To guarantee this, computer science created two complementary strategies: <strong>Certified Compilers</strong> (<strong>CompCert</strong> and <strong>CertiCoq</strong>, proved once and for all in Rocq) and <strong>Translation Validation</strong> (<strong>Alive2</strong>, which automatically checks each individual compilation) [15].</p>
+<hr />
+<h2>Concepts &amp; Terminology</h2>
+<h3>1. Assurance Strategies and Trusted Computing Base</h3>
+<ul><li><strong>Trusted Computing Base (TCB):</strong> The minimal set of tools and assumptions that we are forced to trust without an internal mechanical proof. In an ordinary compiler, the entire compiler (millions of lines of C++) sits inside the TCB. Shrinking the TCB means removing the compiler from the list of things we must trust blindly.</li><li><strong>Certified Compilation:</strong> Strategy in which the compiler itself is programmed and mathematically proved inside an interactive proof assistant (such as <strong>Rocq</strong>, formerly called Coq) [15]. One proves, <em>once and for all</em>, the theorem: <em>"for any valid source program $P_{\text{src}}$ that has no Undefined Behavior, the target code $P_{\text{tgt}}$ produced by the compiler preserves all observable semantics of $P_{\text{src}}$"</em> [15].</li><li><strong>Translation Validation:</strong> Strategy in which the compiler remains written in unverified C++ (to preserve speed and dozens of aggressive optimizations), while each specific pair $(P_{\text{src}}, P_{\text{tgt}})$ produced during a compilation is checked <em>a posteriori</em> by an automatic SMT verifier (such as <strong>Alive2</strong>) [15].</li></ul>
+<h3>2. CompCert, Intermediate Representations, and Simulation</h3>
+<ul><li><strong>CompCert:</strong> Optimizing certified compiler for a broad subset of <strong>ISO C99</strong>, created and proved in <strong>Coq/Rocq</strong> by Xavier Leroy and colleagues [15].</li><li><strong>CompCert Intermediate Representations (IRs):</strong> A compiler does not jump directly from C to processor instructions (x86/ARM); it translates code step by step through intermediate languages progressively closer to hardware. In CompCert, the main stages are <strong>Clight</strong>, <strong>Cminor</strong>, and <strong>RTL</strong> (<em>Register Transfer Language</em>) before emitting <strong>Assembly</strong> [15].</li><li><strong>Simulation Diagram (<em>Forward / Backward Simulation</em>):</strong> Inductive mathematical technique used to prove that a pass $T_i$ between two languages ($L_i \rightsquigarrow L_{i+1}$) preserves behavior step by step without having to compare entire programs all at once [15].</li><li><strong>CertiCoq:</strong> Certified compiler in <strong>Rocq</strong> that translates pure functional programs written in <strong>Gallina</strong> (Rocq's own language) directly to <strong>C</strong> or <strong>WebAssembly (Wasm)</strong>, preserving proofs made in the proof assistant all the way down to executable code [15].</li></ul>
+<hr />
+<h2>1. CompCert Staged Architecture (<em>Clight</em> $\to$ <em>Cminor</em> $\to$ <em>RTL</em> $\to$ <em>Assembly</em>)</h2>
+<p>Why does CompCert use roughly 20 small passes instead of proving "C equals x86" in one shot? Because reasoning simultaneously about complex C expressions, stack allocation, algebraic optimizations, and CPU registers in a single proof would be humanly impossible. Each intermediate language removes <strong>one</strong> layer of complexity at a time [15]:</p>
+<div class="mermaid">
+flowchart LR
+    C["ISO C99 (CompCert C)"] --&gt;|"Removes expr. side effects"| Clight["Clight (Clean Typed C AST)"]
+    Clight --&gt;|"Stack layout and memory"| Cminor["Cminor (No C types, explicit memory)"]
+    Cminor --&gt;|"Converts trees to graphs"| RTL["RTL (CFG Graph + Pseudo-Registers)"]
+    RTL --&gt;|"CSE, ConstProp, DeadCode, RegAlloc"| LTL["LTL / Linear / Mach (Physical registers)"]
+    LTL --&gt;|"Final emission"| ASM["Assembly: x86 / ARM / RISC-V / PowerPC"]
+</div>
+<p>Let us make this concrete with a small C snippet showing what happens at each stage:</p>
+<pre><code class="language-c">// Original C code (CompCert C)
+int adjust(int x) {
+    int y = 0;
+    if (x &gt; 0) {
+        y = (x++) + 1;
+    }
+    return y;
+}</code></pre>
+<ol><li><strong>CompCert C $\to$ Clight:</strong> In standard C, <code>(x++) + 1</code> mixes arithmetic with a hidden side effect (<code>x++</code>) and depends on subtle evaluation-order rules (<em>sequence points</em>). <strong>Clight</strong> rewrites this into a structured form where expressions are pure and side effects become explicit separate statements (<code>tmp = x; x = x + 1; y = tmp + 1</code>).</li><li><strong>Clight $\to$ Cminor:</strong> <strong>Cminor</strong> strips high-level C types (<code>struct</code>, <code>union</code>, complex signatures) and converts any local variable whose address is taken (<code>&amp;x</code>) into an explicit numerical offset inside the <strong>stack frame</strong> memory block. Expressions now operate directly on integer words, pointers, and explicit memory loads/stores.</li><li><strong>Cminor $\to$ RTL (<em>Register Transfer Language</em>):</strong> Structured control flow (<code>if</code>, <code>while</code>) is lowered into a <strong>Control-Flow Graph (CFG)</strong> composed of numbered nodes with simple three-address instructions over unbounded virtual <strong>pseudo-registers</strong>:<ul><li>Node <code>L1</code>: if <code>r1 &gt; 0</code> go to <code>L2</code>, else go to <code>L3</code>;</li><li>Node <code>L2</code>: <code>r2 = r1 + 1</code> $\to$ go to <code>L4</code>;</li><li>Node <code>L3</code>: <code>r2 = 0</code> $\to$ go to <code>L4</code>;</li><li>Node <code>L4</code>: <code>return r2</code>. It is precisely on <strong>RTL</strong> that CompCert runs its classical optimizations: constant propagation, common subexpression elimination (CSE), dead-code elimination, and <em>inlining</em>.</li></ul></li><li><strong>RTL $\to$ LTL / Linear / Mach $\to$ Assembly:</strong> The unbounded pseudo-registers are mapped onto the processor's limited physical registers (e.g., <code>EAX</code>, <code>RBX</code> on x86—with <em>spilling</em> to the stack when more variables are live than physical registers), the graph is linearized into instruction sequences with conditional branches, and finally real <strong>Assembly</strong> is emitted for x86, ARM, RISC-V, or PowerPC [15].</li></ol>
+<h3>Why Is Each Arrow Proved Separately?</h3>
+<p>Because proving equivalence between <code>CompCert C</code> and <code>Clight</code> only requires reasoning about expression side effects (without worrying about x86 registers), whereas proving <code>RTL</code> $\to$ <code>LTL</code> only requires reasoning about register allocation (without worrying about C <code>if</code>/<code>while</code> syntax). By chaining ~20 small modular theorems through transitivity, CompCert delivers a complete end-to-end formal proof from C source to Assembly [15]!</p>
+<table><thead><tr><th>CompCert Stage / IR</th><th>What It Represents</th><th>Main Proved Transformation</th></tr></thead><tbody><tr><td><strong>CompCert C</strong></td><td>Formalized subset of ISO C99</td><td>Operational semantics with nondeterministic expression evaluation</td></tr><tr><td><strong>Clight</strong></td><td>C AST without side effects inside expressions</td><td>Splits embedded assignments (<code>x++</code>) into clear sequential statements</td></tr><tr><td><strong>Cminor</strong></td><td>Imperative language without C types</td><td>Converts <code>struct</code>s and address-taken variables into explicit stack offsets</td></tr><tr><td><strong>RTL</strong></td><td>Control-flow graph (CFG) + unbounded pseudo-registers</td><td>Where optimizations run (CSE, constant propagation, DCE, <em>inlining</em>)</td></tr><tr><td><strong>LTL / Linear / Mach</strong></td><td>Linear flow + real physical registers</td><td>Register allocation (<em>spilling</em>), call prologue/epilogue (ABI)</td></tr><tr><td><strong>Assembly</strong></td><td>Native x86, ARM, RISC-V, PowerPC instructions</td><td>Final emission maintaining end-to-end semantic preservation [15]</td></tr></tbody></table>
+<h3>How CompCert Models Memory Across Stages (Bridge to Alive2)</h3>
+<p>A crucial design choice that makes CompCert so influential (and directly inspired Alive2's memory model in Module <code>03</code>) is its <strong>block-based memory model</strong>:</p>
+<ul><li>Rather than treating RAM as one giant flat byte array, CompCert represents each allocation (global variable, stack array, or <code>malloc</code>) as a <strong>separate logical block</strong> identified by a pair <code>(block_id, offset)</code>.</li><li>Pointers belonging to different blocks can never alias accidentally through integer address arithmetic, and writing outside <code>[0, block_size)</code> is undefined.</li><li>During <strong>Clight $\to$ Cminor</strong>, only variables whose address is taken (<code>&amp;x</code>) receive their own stack block; ordinary local variables remain in virtual pseudo-registers, dramatically reducing aliasing proof effort in subsequent passes!</li></ul>
+<hr />
+<h2>2. Simulation Diagrams (<em>Forward</em> and <em>Backward Simulation</em>)</h2>
+<p>How do we prove in Rocq that each arrow $T_i : L_i \to L_{i+1}$ does not alter program behavior? CompCert uses <strong>simulation diagrams</strong> [15]—the compiler counterpart of <strong>bisimulation</strong> from Stage 13, Module <code>03</code>!</p>
+<div class="mermaid">
+flowchart LR
+    S0["Source State s_i"] --&gt;|"Source step (trace t)"| S1["Next Source State s'_i"]
+    S0 ---|"Invariant R(s_i, s_{i+1})"| T0["Target State s_{i+1}"]
+    T0 --&gt;|"0 or more target steps (same trace t)"| T1["Next Target State s'_{i+1}"]
+    S1 ---|"Invariant R(s'_i, s'_{i+1})"| T1
+</div>
+<p>Formally, we define a coupling invariant $\mathcal{R}(s_i, s_{i+1})$ relating a program state before the pass ($L_i$) and a program state after the pass ($L_{i+1}$):</p>
+<div class="math-block">$$\forall s_i, s'_i, s_{i+1}, t:\quad \Big( \mathcal{R}(s_i, s_{i+1}) \;\land\; s_i \xrightarrow{t}_{L_i} s'_i \Big) \implies \exists s'_{i+1}:\; \Big( s_{i+1} \xrightarrow{t}^*_{L_{i+1}} s'_{i+1} \;\land\; \mathcal{R}(s'_i, s'_{i+1}) \Big)$$</div>
+<blockquote><p><strong>How to read this in plain English:</strong> "Whenever states before and after the pass are aligned by invariant $\mathcal{R}$ and the source program takes a step producing external event $t$ (for example, an I/O call or silent step $\varepsilon$), the target program can take zero or more steps producing the <strong>exact same</strong> external event $t$ and ending in new states still aligned by $\mathcal{R}$!" <em> <strong>Concrete example (Constant Propagation in RTL):</strong> Suppose the pass replaced <code>x := 3; y := x + 2; return y</code> with <code>x := 3; y := 5; return y</code>.   </em> <strong>Invariant $\mathcal{R}$:</strong> <em>"register <code>x</code> in the target always holds <code>3</code>, all other live registers hold the same value as in the source, and memory matches"</em>.   <em> <strong>Step 1 (<code>x := 3</code>):</strong> Both store <code>3</code> in <code>x</code>; $\mathcal{R}$ continues to hold.   </em> <strong>Step 2 (<code>y := x + 2</code> vs. <code>y := 5</code>):</strong> In the source, <code>x</code> is <code>3</code> by $\mathcal{R}$, so <code>y</code> receives <code>3 + 2 = 5</code>; in the target, <code>y</code> receives <code>5</code> directly. Both states remain aligned by $\mathcal{R}$!   * <strong>Step 3 (<code>return y</code>):</strong> Both emit the observable return event <code>5</code>.</p></blockquote>
+<h3><em>Forward</em> vs. <em>Backward Simulation</em> and <em>Trusted Computing Base</em> (TCB)</h3>
+<ul><li><strong>Forward Simulation:</strong> Given a step of the <strong>source</strong> $P_{\text{src}}$, there exists a matching move in the <strong>target</strong> $P_{\text{tgt}}$ (diagram above). It is much more natural to prove manually in Rocq because the proof follows the structure of the source semantics.</li><li><strong>Backward Simulation:</strong> Given any possible step of the <strong>target</strong> $P_{\text{tgt}}$, either the source hits UB or the source can reproduce it. That is precisely the definition of <strong>semantic refinement ($P_{\text{tgt}} \sqsubseteq P_{\text{src}}$)</strong>! CompCert proves a general theorem in Rocq showing that because the target language (assembly) is deterministic and the source has no UB, every <em>forward simulation</em> automatically converts into a <em>backward simulation</em> [15].</li><li><strong>Beware Silent Loops (<em>Stuttering</em>):</strong> When an optimization deletes dead code and the target takes <strong>0 steps</strong> ($s_{i+1} = s'_{i+1}$), you must supply a well-founded decreasing measure ($\mu(s'_i) &lt; \mu(s_i)$) to prevent infinitely many source steps from being mapped to zero target steps—ensuring loops are neither destroyed nor invented!</li><li><strong>What Still Remains in CompCert's TCB?</strong> Even in a certified compiler, there is no "zero trust": we still trust the formalization of C semantics and target ISA (x86/ARM) written in Rocq, Rocq's small proof-checking kernel, and the external <em>assembler</em>/<em>linker</em> that convert textual assembly into an executable ELF binary.</li></ul>
+<h3>Step-by-Step Simulation Diagram with <em>Stuttering</em> (Dead Code)</h3>
+<p>Consider a Dead Code Elimination (DCE) pass:</p>
+<ul><li><strong>Source ($P_{\text{src}}$):</strong> <code>(1) x := 10;</code> $\to$ <code>(2) tmp := x + 5;</code> $\to$ <code>(3) return x;</code></li><li><strong>Target ($P_{\text{tgt}}$):</strong> <code>(1) x := 10;</code> $\to$ <code>(2) return x;</code></li></ul>
+<p>Here <code>tmp</code> is never read. We define coupling invariant $\mathcal{R}(s_{\text{src}}, s_{\text{tgt}})$ as: <em>"variable <code>x</code> and the relevant program counter match (ignoring <code>tmp</code>)"</em>, and measure $\mu$ as the number of remaining source instructions.</p>
+<ol><li>At step <code>(1) x := 10</code>, source and target both take 1 step, set <code>x = 10</code>, and preserve $\mathcal{R}$.</li><li>At source step <code>(2) tmp := x + 5</code>, the target takes <strong>0 steps</strong> (<em>stuttering</em>!). $\mathcal{R}$ remains valid because $\mathcal{R}$ ignores <code>tmp</code>, and $\mu$ drops from <code>2</code> to <code>1</code>—proving the target cannot stall forever!</li><li>At step <code>(3) return x</code>, both emit the observable return value <code>10</code>.</li></ol>
+<blockquote class="alert alert-note"><p><strong>NOTE</strong> — <strong>Hybrid Strategy Inside CompCert Itself:</strong> Even inside CompCert, some algorithms (such as graph-coloring register allocation or <em>instruction scheduling</em>) are easy to implement quickly in OCaml, yet very laborious to prove directly in Rocq. For those, CompCert itself uses internal <em>translation validation</em>: the OCaml algorithm proposes an allocation, and a small certified verifier in Rocq checks whether that specific allocation preserves live variables before accepting it!</p></blockquote>
+<hr />
+<h2>3. CertiCoq: Carrying Gallina Proofs All the Way to C and WebAssembly</h2>
+<p>While CompCert focuses on imperative <strong>C</strong> code, engineers who develop systems or algorithms proved directly in <strong>Rocq</strong> (Stage 6) face another bottleneck: Rocq's standard extraction to OCaml or Haskell <strong>is not formally verified</strong> and still depends on the unverified runtime and garbage collector of those languages [15].</p>
+<p><strong>CertiCoq</strong> solves this problem by building a certified compiler in Rocq for functional programs written in <strong>Gallina</strong> [15]:</p>
+<div class="mermaid">
+flowchart LR
+    Gallina["Gallina (Code + Proofs in Rocq)"] --&gt;|"MetaRocq Reification"| AST["Formalized AST in Rocq"]
+    AST --&gt;|"Erasure"| Clean["Removes Dependent Types and Proofs"]
+    Clean --&gt;|"ANF / CPS + Closure Conversion"| Low["Low-Level Functional IR + Certified GC"]
+    Low --&gt;|"Codegen"| Out["C (compilable by CompCert) or WebAssembly (Wasm)"]
+</div>
+<ol><li><strong>Reification (via MetaRocq):</strong> Converts Gallina terms (for instance, a recursive function <code>sum_list : list nat -&gt; nat</code> together with a proof that it preserves an invariant) into a formalized syntax tree inside Rocq itself.</li><li><strong>Erasure:</strong> Strips dependent types and proof terms that exist only for static checking and do not affect runtime computation (e.g., proofs that an index is in bounds vanish from compiled code).</li><li><strong>ANF/CPS Transformations &amp; <em>Closure Conversion</em>:</strong> Lowers higher-order functions (<code>map</code>, <code>fold</code>), pattern matching, and recursion into explicit low-level representations with certified garbage-collection support.</li><li><strong>C or WebAssembly Codegen:</strong> Emits <strong>C</strong> code (which can even be fed into CompCert to produce end-to-end certified Assembly!) or <strong>WebAssembly (Wasm)</strong> executable in browsers/sandboxed runtimes with a semantic preservation theorem proved in Rocq [15].</li></ol>
+<p>Thus, combining <strong>Rocq + CertiCoq + CompCert</strong>, a theorem proved about a functional data structure in Gallina traverses the entire compilation chain down to x86/ARM machine code without relying on unverified OCaml/Haskell compilers!</p>
+<h3>Flow Comparison: Traditional Extraction vs. CertiCoq + CompCert</h3>
+<table><thead><tr><th>Pipeline Stage</th><th>Standard Rocq Flow</th><th>Certified Flow (<strong>CertiCoq + CompCert</strong>) [15]</th></tr></thead><tbody><tr><td><strong>Logic Proof</strong></td><td>Checked by Rocq's kernel</td><td>Checked by Rocq's kernel</td></tr><tr><td><strong>Gallina Translation</strong></td><td>Unverified extraction to OCaml/Haskell</td><td><strong>CertiCoq</strong> (proved in Rocq down to C)</td></tr><tr><td><strong>Native Compilation</strong></td><td><code>ocamlopt</code> / GHC (unverified)</td><td><strong>CompCert</strong> (proved in Rocq down to x86/ARM)</td></tr><tr><td><strong>Runtime / GC</strong></td><td>Complex OCaml/Haskell runtime</td><td>Certified garbage collector + minimal C code</td></tr></tbody></table>
+<p>Notice that in the standard flow, a bug in the extractor or OCaml compiler could still compromise the property proved in Gallina; in the <strong>CertiCoq + CompCert</strong> chain, every stage carries a formal proof linked by composition [15].</p>
+<hr />
+<h2>4. Why a Traditional Compiler Like LLVM Needs Alive2 (and Cannot Be Rewritten in Rocq)</h2>
+<p>Given CompCert's elegance, an obvious question arises: <strong>why not rewrite all of LLVM in Rocq and eliminate compiler bugs forever?</strong> There are four decisive practical reasons [15]:</p>
+<ol><li><strong>Scale and Velocity of Evolution:</strong> LLVM consists of tens of millions of lines of C++, hundreds of optimization passes (<code>InstCombine</code>, <code>GVN</code>, <code>LoopVectorize</code>, etc.), and receives hundreds of commits per week. Proving a single new pass in Rocq can take months of doctoral-level effort; industry cannot wait months for each new vectorization optimization targeting a new CPU generation.</li><li><strong>Multiple Languages and Architectures:</strong> CompCert compiles a clean subset of ISO C99. LLVM must support C, C++23, Rust, Swift, Julia, Zig, CUDA, and dozens of hardware targets.</li><li><strong>Peak Performance (<code>-O3</code>):</strong> To extract the last 15–30% of performance in numerical kernels and modern systems, LLVM uses interprocedural analyses, aggressive aliasing, and complex heuristics that would be prohibitively expensive to formalize in interactive proofs.</li><li><strong>Proof Cost vs. SMT Automation:</strong> That is exactly why <strong>Alive2</strong> shines as a complement to CompCert [15]: rather than proving the compiler's C++ implementation once and for all, Alive2 automatically checks <strong>the concrete output</strong> of each LLVM pass (<code>P_src ~&gt; P_tgt</code>) using Z3, catching real bugs in upstream LLVM in seconds!</li></ol>
+<table><thead><tr><th>Comparison Criterion</th><th>Certified Compilation (<strong>CompCert</strong> / <strong>CertiCoq</strong>) [15]</th><th><em>Translation Validation</em> (<strong>Alive2</strong> over LLVM) [15, 16]</th></tr></thead><tbody><tr><td><strong>What Is Proved?</strong></td><td>The <strong>entire compiler</strong> (holds for <em>every</em> input program)</td><td><strong>Each individual pass/compilation</strong> ($P_{\text{src}} \rightsquigarrow P_{\text{tgt}}$)</td></tr><tr><td><strong>Proof Engine</strong></td><td>Interactive proof assistant (<strong>Rocq</strong>); simulation diagrams</td><td>Automatic SMT solver (<strong>Z3</strong>); refinement formula</td></tr><tr><td><strong>Loop Coverage</strong></td><td><strong>Unbounded / Complete</strong> (via inductive invariants)</td><td><strong>Bounded</strong> (unrolls loops up to finite bound $k$)</td></tr><tr><td><strong>Evolution Speed</strong></td><td>Slow (proving a new optimization takes weeks/months in Rocq)</td><td>Very fast (keeps pace with upstream LLVM day to day)</td></tr><tr><td><strong>Ecosystem / Performance</strong></td><td>ISO C99 (CompCert) or Gallina (CertiCoq); solid performance</td><td>C, C++, Rust, Swift, Julia, Zig; peak <code>-O2</code>/<code>-O3</code> performance</td></tr><tr><td><strong>Residual TCB</strong></td><td>Formal semantics + Rocq logical kernel + <em>assembler</em></td><td>Alive2 encoding + Z3 + unrolling bound</td></tr></tbody></table>
+<h3>Practical Selection Guide: When to Use Each</h3>
+<ul><li><strong>Use CompCert</strong> when writing <strong>safety-critical certified C</strong> (DO-178C avionics, rail, medical devices, nuclear energy), when you can restrict code to clean ISO C99, and when you want to eliminate the compiler as a bug source for <em>every</em> possible input [15].</li><li><strong>Use CertiCoq</strong> when you have already formalized critical algorithms or checkers in <strong>Rocq/Gallina</strong> and need an executable binary via <strong>C</strong> or <strong>WebAssembly</strong> without trusting unverified OCaml extraction [15].</li><li><strong>Use LLVM + Alive2</strong> when you need <strong>peak performance (<code>-O2</code>/<code>-O3</code>)</strong>, <strong>C++ / Rust / Swift / Julia</strong>, or when you are a compiler developer/auditor validating new passes or hunting <em>miscompilations</em> in the LLVM pipeline [15, 16].</li></ul>
+<hr />
+<h2>5. Pitfalls in Interpreting Certified Compilers</h2>
+<ol><li><strong>Assuming CompCert Proves Your C Code:</strong> CompCert preserves source semantics <strong>provided the source code has no Undefined Behavior (UB)</strong> [15]. If your C program has an out-of-bounds access or <em>signed overflow</em>, CompCert is completely free to generate arbitrary code. Therefore, CompCert complements—rather than replaces—tools like <strong>Frama-C/Eva + WP</strong> or prior proofs in Rocq.</li><li><strong>Ignoring FFI, Inline Assembly, and the Linker:</strong> CompCert's proof covers only code compiled by CompCert within its formalized semantics; external C/assembly libraries or the final <em>linker</em> remain in the TCB or require axiomatized contracts.</li><li><strong>Confusing Certified Optimization with LLVM <code>-O3</code>:</strong> In cycle-critical code (e.g., vectorized cryptography or LLM inference), CompCert lacks many cutting-edge LLVM optimizations—making <strong>LLVM + Alive2</strong> the dominant pragmatic combination [15].</li></ol>
+<hr />
+<h2>Conceptual Lab (Week 28 — Part 2)</h2>
+<ol><li>Build an <strong>architectural decision matrix</strong> justifying which approach to adopt (<strong>CompCert</strong>, <strong>CertiCoq</strong>, or <strong>LLVM + Alive2</strong>) for three projects [15]:<ul><li><em>(a)</em> Safety-critical embedded firmware in ISO C99 for railway control;</li><li><em>(b)</em> High-performance cryptographic library in Rust with SIMD vectorization via LLVM;</li><li><em>(c)</em> Functional verifier written in Rocq that must run inside a web browser via WebAssembly.</li></ul></li><li>Draw by hand a complete simulation diagram for a dead-code elimination pass (<code>a := 1; b := a + 2; return a</code> $\rightsquigarrow$ <code>a := 1; return a</code>), explicitly stating the coupling invariant $\mathcal{R}$ and decreasing measure $\mu$ for the silent (<em>stuttering</em>) step.</li><li>Compare the resulting TCB of <strong>CertiCoq + GCC</strong> vs. <strong>CertiCoq + CompCert</strong>, explaining which link is eliminated in the second option [15].</li></ol>
+<hr />
+<h2>References</h2>
+<ul><li><strong>[15]</strong> Nuno P. Lopes, Juneyoung Lee, Chung-Kil Hur, Zhengyang Liu, John Regehr, <em>Alive2: Bounded Translation Validation for LLVM</em> (CompCert, CertiCoq, and contrast with Translation Validation).</li><li><strong>[16]</strong> Nuno P. Lopes &amp; John Regehr, <em>Alive2 — LLVM Dev Meeting Slides</em>.</li></ul>
+<hr />
+<h2>Navigation</h2>
+<ul><li><strong>Up:</strong> <a href="README.html">Stage 14 Index</a></li><li><strong>Next:</strong> <a href="02-llvm-ir-ub-undef-poison.html">02 — LLVM IR Semantics: UB, <code>undef</code>, <code>poison</code> &amp; Refinement</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

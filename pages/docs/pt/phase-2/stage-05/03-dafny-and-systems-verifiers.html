@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 — Dafny, Frama-C/WP (ACSL), Why3, KeY, Verus e Creusot — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-2/stage-05/03-dafny-and-systems-verifiers.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-2/stage-05/03-dafny-and-systems-verifiers.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-2/stage-05/03-dafny-and-systems-verifiers.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-2/stage-05/03-dafny-and-systems-verifiers.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>03 — Dafny, Frama-C/WP (ACSL), Why3, KeY, Verus e Creusot</h1>
+<p><a href="README.html">Índice do Estágio</a> | <a href="02-loop-invariants-and-framing.html">Anterior: 02 — Invariantes de Ciclo Indutivos, Framing e Terminação</a> | <a href="04-proof-stabilization-and-lemmas.html">Próximo: 04 — Engenharia e Estabilização de Provas por Lemas</a></p>
+<hr />
+<p>Embora <strong>Dafny</strong>, <strong>Frama-C/WP</strong>, <strong>Why3</strong>, <strong>KeY</strong>, <strong>Verus</strong> e <strong>Creusot</strong> compartilhem o mesmo motor lógico por baixo (Lógica de Hoare + $wp$ + SMT), tentar verificar uma função simples de troca (<code>swap</code>) ou busca em cada um deles revela uma diferença dramática: <strong>o modelo de memória da linguagem-alvo define metade do seu trabalho de prova!</strong> [5, 32, 33, 35].</p>
+<p>Em <strong>Dafny</strong>, inteiros não dão <em>overflow</em> e referências seguem regras limpas com <em>framing</em> explícito. Em <strong>C (Frama-C/WP)</strong>, dois ponteiros podem apontar para o mesmo lugar (<em>aliasing</em>), um endereço pode estar fora da memória alocada (<em>dangling pointer</em>) e qualquer soma pode causar Comportamento Indefinido (UB) por <em>signed overflow</em>! Já em <strong>Rust (Verus/Creusot)</strong>, o próprio compilador garante posse exclusiva (<code>&amp;mut</code>), eliminando dezenas de anotações manuais de memória [5].</p>
+<hr />
+<h2>Conceitos Fundamentais e Terminologia</h2>
+<ul><li><strong>Dafny:</strong> Linguagem projetada de ponta a ponta para verificação dedutiva (K. Rustan M. Leino). Compila código + contratos para <strong>Boogie IR</strong> $\to$ <strong>Z3</strong>, e transpila o código executável (sem partes <code>ghost</code>) para C#, Go, Java, Python ou JS [5, 33].</li><li><strong>Frama-C / WP e ACSL:</strong> Plataforma aberta industrial para analisar código <strong>ISO C real</strong>. As especificações são escritas dentro de comentários especiais <code>/*@ ... */</code> na linguagem <strong>ACSL</strong> (<em>ANSI/ISO C Specification Language</em>). O <em>plugin</em> <strong>WP</strong> gera VCs via <strong>Why3</strong> para Alt-Ergo, Z3 e cvc5 [5, 35].</li><li><strong>Modelos de Memória do WP (<code>Typed</code>, <code>Hoare</code>) e Predicados ACSL:</strong><ul><li><code>\valid(p)</code> / <code>\valid_read(p)</code>: o ponteiro <code>p</code> aponta para um bloco de memória legitimamente alocado para escrita/leitura (não é <code>NULL</code> nem fora dos limites).</li><li><code>\separated(p, q)</code>: os blocos apontados por <code>p</code> e <code>q</code> são fisicamente disjuntos na RAM (zero <em>aliasing</em>).</li><li><code>assigns</code>: lista de locais modificáveis (<code>assigns \nothing;</code> indica função pura sem efeitos colaterais de memória) [35].</li><li><code>-wp-rte</code>: ativa a geração automática de obrigações para <strong>Runtime Errors (RTE)</strong> — garantindo ausência de <em>signed integer overflow</em>, divisão por zero, <em>shifts</em> inválidos e acesso fora de limites [11, 35].</li></ul></li><li><strong>Why3 e WhyML:</strong> Plataforma multi-provador intermediária com linguagem funcional/imperativa própria (<strong>WhyML</strong>). Envia as mesmas VCs para múltiplos solucionadores em paralelo (Z3, cvc5, Alt-Ergo, Vampire, E e até Rocq/Isabelle) e serve de <em>backend</em> para Frama-C/WP e Creusot [5].</li><li><strong>KeY (Java + JML):</strong> Verificador para <strong>Java</strong> com contratos <strong>JML</strong> (<em>Java Modeling Language</em>), usando Lógica Dinâmica de Java para modelar objetos, herança e exceções [5, 32].</li><li><strong>Verus e Creusot (Rust):</strong> Verificadores dedutivos para <strong>Rust</strong> que usam o sistema de <em>ownership</em> e <em>borrowing</em> do <code>rustc</code> para provar separação de memória mutável automaticamente [5].</li></ul>
+<hr />
+<h2>1. Arquitetura Comparativa do Ecossistema <em>Auto-Active</em></h2>
+<div class="mermaid">
+flowchart LR
+    DAF["Dafny (.dfy)"] --&gt; BOO["Boogie IR"] --&gt; Z3A["Z3"]
+    FC["C + ACSL (.c)"] --&gt; WP["Frama-C / WP (Typed Heap + RTE)"] --&gt; WHY["Why3 Multi-Prover"]
+    CRE["Rust (.rs) - Creusot"] --&gt; WHY
+    WHYM["WhyML (.mlw)"] --&gt; WHY
+    WHY --&gt; ALT["Alt-Ergo / Z3 / cvc5 / Vampire / Rocq"]
+    VER["Rust (.rs) - Verus"] --&gt; VIR["Verus IR (Ownership-aware)"] --&gt; Z3B["Z3"]
+    KEY["Java + JML (.java)"] --&gt; DL["KeY (Java Dynamic Logic)"] --&gt; SMT["Z3 / CVC / Taclets"]
+</div>
+<table><thead><tr><th>Ferramenta</th><th>Linguagem Alvo</th><th>Especificação</th><th>Tratamento de Ponteiros / <em>Aliasing</em></th><th>Motores Principais</th></tr></thead><tbody><tr><td><strong>Dafny</strong> [5, 33]</td><td>Dafny (compila p/ C#/Go/Py/JS)</td><td>Nativa (<code>requires</code>/<code>ensures</code>/<code>modifies</code>)</td><td>Referências gerenciadas + <code>modifies</code>/<code>fresh</code></td><td>Boogie $\to$ Z3</td></tr><tr><td><strong>Frama-C / WP</strong> [5, 35]</td><td><strong>ISO C</strong></td><td><strong>ACSL</strong> (<code>/*@ ... */</code>)</td><td>Explícito: <code>\valid</code>, <code>\separated</code>, <code>assigns</code>, <code>-wp-rte</code></td><td>Why3 $\to$ Alt-Ergo, Z3, cvc5</td></tr><tr><td><strong>Why3</strong> [5]</td><td>WhyML</td><td>Nativa (WhyML)</td><td>Regiões funcionais/mutáveis controladas</td><td>Z3, cvc5, Alt-Ergo, Vampire, Rocq</td></tr><tr><td><strong>KeY</strong> [5, 32]</td><td><strong>Java</strong></td><td><strong>JML</strong> (<code>/*@ ... @*/</code>)</td><td><em>Dynamic Frames</em> sobre <em>heap</em> Java</td><td>Regras/Taclets + Z3</td></tr><tr><td><strong>Verus / Creusot</strong> [5]</td><td><strong>Rust</strong></td><td>Atributos/macros Rust</td><td><strong>Por construção:</strong> <code>&amp;mut</code> proíbe <em>aliasing</em> em compilação</td><td>Z3 (Verus) / Why3 (Creusot)</td></tr></tbody></table>
+<hr />
+<h2>2. Exemplo Completo Dafny: Busca Binária (Erro Comum vs. Corrigida)</h2>
+<p>Vamos ver na prática o que acontece quando tentamos verificar a Busca Binária em Dafny cometendo os dois erros mais comuns de iniciantes, e depois como corrigi-los [33].</p>
+<h3>Versão A — Com Dois Erros Comuns (Rejeitada pelo Dafny!)</h3>
+<pre><code class="language-dafny">predicate Sorted(a: array&lt;int&gt;)
+  reads a
+{
+  forall i, j :: 0 &lt;= i &lt; j &lt; a.Length ==&gt; a[i] &lt;= a[j]
+}
+
+method BinarySearchBuggy(a: array&lt;int&gt;, key: int) returns (idx: int)
+  requires Sorted(a)
+  ensures 0 &lt;= idx &lt; a.Length ==&gt; a[idx] == key
+  ensures idx == -1 ==&gt; forall k :: 0 &lt;= k &lt; a.Length ==&gt; a[k] != key
+{
+  var lo := 0;
+  var hi := a.Length;
+  while lo &lt; hi
+    invariant 0 &lt;= lo &lt;= hi &lt;= a.Length
+    // ERRO 1: esqueceu de dizer que key nao esta em [0..lo) nem em [hi..a.Length)!
+  {
+    var mid := (lo + hi) / 2;
+    if a[mid] &lt; key {
+      lo := mid; // ERRO 2 (off-by-one!): se hi = lo + 1, mid == lo -&gt; loop infinito!
+    } else if a[mid] &gt; key {
+      hi := mid;
+    } else {
+      return mid;
+    }
+  }
+  return -1;
+}</code></pre>
+<p>Saída do Dafny ao tentar verificar <code>BinarySearchBuggy</code>:</p>
+<pre><code class="language-text">binary_search_buggy.dfy(14,2): Error: cannot prove termination; try supplying a decreases clause
+binary_search_buggy.dfy(27,2): Error: a postcondition could not be proved on this return path
+binary_search_buggy.dfy(9,2): Related location: this is the postcondition that could not be proved</code></pre>
+<p><em>O Dafny pegou dois bugs reais na hora:</em> (1) <code>lo := mid</code> sem <code>+ 1</code> entra em <strong>loop infinito</strong> quando <code>lo = 0, hi = 1</code> (<code>mid = 0</code>, então <code>hi - lo</code> não diminui!); e (2) ao sair em <code>return -1</code>, sem o invariante sobre os trechos descartados, o Z3 não consegue provar que <code>key</code> não estava no array!</p>
+<h3>Versão B — Busca Binária Completa e Verificada</h3>
+<pre><code class="language-dafny">predicate Sorted(a: array&lt;int&gt;)
+  reads a
+{
+  forall i, j :: 0 &lt;= i &lt; j &lt; a.Length ==&gt; a[i] &lt;= a[j]
+}
+
+method BinarySearch(a: array&lt;int&gt;, key: int) returns (idx: int)
+  requires Sorted(a)
+  ensures 0 &lt;= idx &lt; a.Length ==&gt; a[idx] == key
+  ensures idx == -1 ==&gt; forall k :: 0 &lt;= k &lt; a.Length ==&gt; a[k] != key
+  ensures idx &gt;= 0 || idx == -1
+{
+  var lo := 0;
+  var hi := a.Length;
+  while lo &lt; hi
+    invariant 0 &lt;= lo &lt;= hi &lt;= a.Length
+    // Técnica da fatia processada: tudo fora de [lo..hi) ja foi descartado!
+    invariant forall k :: 0 &lt;= k &lt; lo || hi &lt;= k &lt; a.Length ==&gt; a[k] != key
+    decreases hi - lo
+  {
+    var mid := lo + (hi - lo) / 2;
+    if a[mid] &lt; key {
+      // Como a esta ordenado e a[mid] &lt; key, nenhum k &lt;= mid pode ser igual a key
+      lo := mid + 1;
+    } else if a[mid] &gt; key {
+      hi := mid;
+    } else {
+      return mid;
+    }
+  }
+  return -1;
+}</code></pre>
+<p>Execução e saída esperada:</p>
+<pre><code class="language-bash">$ dafny verify binary_search.dfy
+Dafny program verifier finished with 2 verified, 0 errors</code></pre>
+<hr />
+<h2>3. Exemplo Completo em C / ACSL com Frama-C WP (<code>\valid</code>, <code>\separated</code>, <code>assigns</code>, <code>-wp-rte</code>)</h2>
+<p>Agora levamos a verificação para <strong>C real</strong>, onde não há <em>garbage collector</em> nem arrays seguros [35]:</p>
+<pre><code class="language-c">#include &lt;limits.h&gt;
+
+/*@
+  requires \valid(a) &amp;&amp; \valid(b);
+  requires \separated(a, b);
+  assigns *a, *b;
+  ensures *a == \old(*b) &amp;&amp; *b == \old(*a);
+*/
+void swap(int* a, int* b) {
+    int tmp = *a;
+    *a = *b;
+    *b = tmp;
+}
+
+/*@
+  requires n &gt;= 0;
+  requires \valid_read(arr + (0 .. n - 1));
+  assigns \nothing;
+  behavior found:
+    assumes \exists integer k; 0 &lt;= k &lt; n &amp;&amp; arr[k] == key;
+    ensures 0 &lt;= \result &lt; n &amp;&amp; arr[\result] == key;
+  behavior not_found:
+    assumes \forall integer k; 0 &lt;= k &lt; n ==&gt; arr[k] != key;
+    ensures \result == -1;
+  complete behaviors;
+  disjoint behaviors;
+*/
+int linear_search(const int* arr, int n, int key) {
+    /*@
+      loop invariant 0 &lt;= i &lt;= n;
+      loop invariant \forall integer k; 0 &lt;= k &lt; i ==&gt; arr[k] != key;
+      loop assigns i;
+      loop variant n - i;
+    */
+    for (int i = 0; i &lt; n; i++) {
+        if (arr[i] == key) {
+            return i;
+        }
+    }
+    return -1;
+}</code></pre>
+<p>Execução com <code>-wp-rte</code> (checa <em>signed overflow</em>, divisão por zero e ponteiros!) [11, 35]:</p>
+<pre><code class="language-bash">$ frama-c -wp -wp-rte -wp-prover alt-ergo,z3 search_and_swap.c
+[kernel] Parsing search_and_swap.c (with preprocessing)
+[rte:annot] annotating function swap
+[rte:annot] annotating function linear_search
+[wp] 18 goals scheduled
+[wp] Proved goals:   18 / 18
+  Qed:               7
+  Alt-Ergo:         11</code></pre>
+<p><em>O que <code>Proved goals: 18 / 18</code> significa?</em> Tanto os contratos funcionais (<code>ensures</code>, <code>complete/disjoint behaviors</code>, invariantes, <code>loop variant</code>) quanto <strong>todas</strong> as asserções injetadas pelo RTE (<code>i + 1 &lt;= INT_MAX</code>, validade de <code>arr[i]</code>, <code>*a</code>, <code>*b</code>) foram matematicamente provados sem nenhuma hipótese oculta!</p>
+<hr />
+<h2>4. Comparação Direta: C/ACSL vs. Rust (Verus e Creusot)</h2>
+<p>Observe a mesma função <code>swap</code> escrita em <strong>Verus</strong> (Rust) e <strong>Creusot</strong> (Rust) [5]:</p>
+<pre><code class="language-rust">// Em Verus (Rust): sem \valid e sem \separated!
+fn swap(a: &amp;mut i32, b: &amp;mut i32)
+    ensures
+        *a == *old(b),
+        *b == *old(a),
+{
+    let tmp = *a;
+    *a = *b;
+    *b = tmp;
+}</code></pre>
+<pre><code class="language-rust">// Em Creusot (Rust): usa profecias de memoria (final values ^a)
+#[ensures(^a == *b &amp;&amp; ^b == *a)]
+fn swap(a: &amp;mut i32, b: &amp;mut i32) {
+    let tmp = *a;
+    *a = *b;
+    *b = tmp;
+}</code></pre>
+<p><strong>Compare com o C acima:</strong></p>
+<ul><li>Em C, precisávamos de <code>\valid(a) &amp;&amp; \valid(b)</code>, <code>\separated(a, b)</code> e <code>assigns *a, *b;</code> (4 linhas só de higiene de ponteiros!).</li><li>Em Rust, <code>&amp;mut i32</code> garante em tempo de compilação que os ponteiros são válidos, não são nulos, e <strong>nunca apontam para o mesmo endereço</strong> (<em>aliasing</em> impossível!). A função fica tão limpa quanto em Dafny, mas compila direto para código de sistemas nativo sem <em>garbage collector</em> [5]!</li></ul>
+<hr />
+<h2>Armadilhas Comuns</h2>
+<ol><li><strong>Esquecer <code>-wp-rte</code> no Frama-C/WP:</strong> Sem <code>-wp-rte</code>, o WP assume otimisticamente que operações aritméticas em C nunca sofrem <em>overflow</em> e que ponteiros são seguros onde não há checagem explícita — deixando passar <em>Undefined Behavior</em> real [11, 35]!</li><li><strong>Omitir <code>complete behaviors;</code> / <code>disjoint behaviors;</code> em ACSL:</strong> Usar blocos <code>behavior</code> sem provar que eles cobrem todos os casos (<code>complete</code>) pode deixar um caso de borda sem nenhuma verificação de pós-condição.</li><li><strong>Omitir <code>\separated</code> ao manipular múltiplos ponteiros:</strong> Mesmo que um <code>swap</code> com <code>tmp</code> pareça funcionar sem <code>\separated</code> isoladamente, qualquer algoritmo que receba dois arrays (ex.: <code>merge(a, b, out)</code>) falha imediatamente se <code>out</code> puder se sobrepor a <code>a</code> ou <code>b</code> [35].</li></ol>
+<hr />
+<h2>Roteiro de Laboratório (Semanas 9 e 10)</h2>
+<ol><li><strong>Semana 9 (Dafny):</strong> Verifique <code>BinarySearch</code> (versão corrigida) e implemente o algoritmo de partição de 3 cores (<em>Dutch National Flag</em>) provando ordenação por regiões e preservação de elementos via <code>multiset(a[..]) == old(multiset(a[..]))</code> [33].</li><li><strong>Semana 10 (Frama-C/WP + Comparação):</strong><ul><li>Instale <strong>Frama-C</strong> + Why3 + Alt-Ergo/Z3 [5, 35].</li><li>Verifique em C com <code>-wp -wp-rte</code>: <code>swap</code>, <code>linear_search</code> e uma função <code>reverse_array</code> com <code>\separated</code> e <code>assigns</code> exatos [35].</li><li>Porte <code>swap</code> ou <code>linear_search</code> para <strong>Why3</strong> (WhyML), <strong>Verus/Creusot</strong> (Rust) ou <strong>KeY</strong> (Java/JML) e registe quantas linhas de anotação de memória foram eliminadas pelo sistema de tipos da linguagem [5].</li></ul></li></ol>
+<hr />
+<h2>Referências</h2>
+<ul><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub (<a href="https://github.com/hohieuai/awesome-formal-verification">Repo</a>)</li><li><strong>[11]</strong> A gentle introduction to C code verification using the Frama-C platform (<a href="https://baptiste-pollien.fr/uploads/frama-c_verification_process.pdf">PDF</a>)</li><li><strong>[32]</strong> Deductive Software Verification — The KeY Book (Chapter 16 Tutorial) (<a href="https://formal.kastel.kit.edu/pschmitt/Chapter-16-Tutorial.pdf">PDF</a>)</li><li><strong>[33]</strong> Book Review: Program Proofs - Formal Methods Europe (<a href="https://www.fmeurope.org/2023/11/16/book-review-program-proofs/">Link</a>)</li><li><strong>[35]</strong> Introduction to C program proof with Frama-C and its WP plugin (Allan Blanchard) (<a href="https://allan-blanchard.fr/publis/frama-c-wp-tutorial-master-en.pdf">PDF</a>)</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

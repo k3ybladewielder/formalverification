@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 — Sequential Equivalence (SEC) &amp; Tooling Boundaries — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-5/stage-13/03-sequential-equivalence-concepts.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-5/stage-13/03-sequential-equivalence-concepts.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-5/stage-13/03-sequential-equivalence-concepts.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-5/stage-13/03-sequential-equivalence-concepts.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>03 — Sequential Equivalence (SEC) &amp; Tooling Boundaries</h1>
+<p><a href="README.html">Stage 13 Index</a> | <a href="02-symbolic-simulation-ternary-abstraction.html">Previous: 02 — Symbolic Simulation &amp; Ternary Abstraction <code>{0, 1, X}</code></a> | <a href="04-bridge-to-compiler-equivalence.html">Next: 04 — Bridge to Software: From Boolean Equality to Refinement</a></p>
+<hr />
+<p>In Modules <code>01</code> and <code>02</code>, the circuits under evaluation had no memory: the output at the current instant depended solely on the input at the current instant. Yet almost every useful digital system—counters, traffic-light controllers, <em>pipelines</em>, and full processors—contains <strong>internal memory</strong> in the form of <strong><em>flip-flops</em> (synchronous registers)</strong> [4].</p>
+<p>When the output at clock cycle $t$ depends on the state accumulated $q_t$ in the <em>flip-flops</em>—and an optimization alters the number or placement of those <em>flip-flops</em> (for instance, applying <strong><em>retiming</strong></em> or changing state encoding)—Combinational Equivalence Checking (CEC) stops working. We then enter the domain of <strong>Sequential Equivalence Checking (SEC)</strong> [4].</p>
+<blockquote class="alert alert-important"><p><strong>IMPORTANT</strong> — <strong>Explicit Documentary Calibration (Schedule Gap #3):</strong> As explicitly noted in the base schedule, the core curriculum sources rigorously detail combinational equivalence and symbolic simulation [4], <strong>without including operational manuals for dedicated industrial RTL SEC tools</strong>. This module therefore consolidates the mathematical foundations (sequential machines, <em>retiming</em>, product machines, and bisimulation) derived from the sources [4] without extrapolating about absent tools, preparing the practical transition to equivalence validation in software compilers in Stage 14 [4, 15].</p></blockquote>
+<hr />
+<h2>Concepts &amp; Terminology</h2>
+<h3>1. Sequential Circuits, <em>Flip-Flops</em>, and <em>Retiming</em></h3>
+<ul><li><strong><em>Flip-Flop</em> (1-bit Synchronous Register):</strong> Basic memory element in digital hardware. It stores 1 bit of internal state $q_t \in \{0, 1\}$. On every tick of the clock signal (<em>clock edge</em>), the <em>flip-flop</em> captures the value present on its input $d_t$ and exposes it on its output in the next cycle: $q_{t+1} = d_t$.</li><li><strong>Sequential Circuit (Mealy / Moore Machine):</strong> Synchronous system formally defined by the tuple $M = (S, s_{\text{init}}, I, O, \delta, \lambda)$, where:<ul><li>$S$ is the set of all possible <em>flip-flop</em> states (if there are $r$ <em>flip-flops</em>, $S = \{0, 1\}^r$);</li><li>$s_{\text{init}} \in S$ is the initial state right after the <em>reset</em> pulse;</li><li>$I$ and $O$ are the sets of primary inputs and outputs;</li><li>$\delta : S \times I \to S$ is the next-state function ($q_{t+1} = \delta(q_t, i_t)$);</li><li>$\lambda : S \times I \to O$ is the output function ($y_t = \lambda(q_t, i_t)$) [4]. <em>(In a <strong>Moore</strong> machine, $\lambda(q_t)$ depends only on the current state; in a <strong>Mealy</strong> machine, $\lambda(q_t, i_t)$ may also depend on the current input.)</em></li></ul></li><li><strong><em>Retiming</em>:</strong> Classic physical synthesis optimization that <strong>moves <em>flip-flops</em> forward or backward across combinational gates</strong> to balance maximum delay between stages and increase maximum clock frequency without altering cycle-by-cycle input-output behavior [4].</li><li><strong>Register Correspondence:</strong> Favorable case in which $P_0$ and $P_n$ have the exact same <em>flip-flops</em> in the exact same positions (identical state encoding and no <em>retiming</em> between them). When a 1-to-1 correspondence exists, we can treat register outputs as extra inputs and reduce verification back to <strong>CEC</strong> [4].</li></ul>
+<h3>2. Product Machine and Bisimulation</h3>
+<ul><li><strong>Product Machine ($M_1 \times M_2$):</strong> Synchronous construction that places two sequential machines $M_1$ and $M_2$ side by side. The product machine receives <strong>a single input $i_t$</strong> per cycle, feeds that input simultaneously to $M_1$ and $M_2$, advances both states in parallel, and checks whether their outputs match ($\lambda_1(s_1, i) = \lambda_2(s_2, i)$) [4].</li><li><strong>Bisimulation Relation ($R \subseteq S_1 \times S_2$):</strong> Mathematical relation between pairs of states of $M_1$ and $M_2$ guaranteeing that paired states $(s_1, s_2) \in R$ are externally indistinguishable: for every possible input, they produce the same output and transition to a new pair of states that remains in $R$ [4].</li></ul>
+<hr />
+<h2>1. Why CEC Fails When State and <em>Retiming</em> Are Present</h2>
+<p>Consider two implementations of a simple circuit with two Boolean inputs $(x_t, c_t)$ at each clock cycle $t = 0, 1, 2, \dots$:</p>
+<ul><li><strong>Original Version ($M_1$):</strong> First computes $x_t \land c_t$ and then stores the result in <strong>1 <em>flip-flop</strong></em> $r$, whose output is $y_1(t) = r_t$:<ul><li>Initial state (<em>reset</em>): $r_0 = 0$.</li><li>Next state: $r_{t+1} = x_t \land c_t$.</li><li>Output: $y_1(t) = r_t$.</li></ul></li><li><strong>Retimed Version ($M_2$):</strong> Moves the <em>flip-flop</em> behind the <code>AND</code> gate, placing <strong>2 <em>flip-flops</strong></em> $r_x$ and $r_c$ directly on the inputs and running the <code>AND</code> gate after the registers:<ul><li>Initial state (<em>reset</em>): $(r_{x,0},\; r_{c,0}) = (0, 0)$.</li><li>Next state: $r_{x,t+1} = x_t$ and $r_{c,t+1} = c_t$.</li><li>Output: $y_2(t) = r_{x,t} \land r_{c,t}$.</li></ul></li></ul>
+<div class="mermaid">
+flowchart LR
+    subgraph M1 ["M1 (1 Flip-Flop on Output)"]
+        X1["xt, ct"] --&gt; AND1["AND"] --&gt; FF1["Flip-Flop r (q0=0)"] --&gt; Y1["y1(t) = r_t"]
+    end
+    subgraph M2 ["M2 (Retiming: 2 Flip-Flops on Inputs)"]
+        X2["xt, ct"] --&gt; FF2["Flip-Flops rx, rc (0,0)"] --&gt; AND2["AND"] --&gt; Y2["y2(t) = rx_t AND rc_t"]
+    end
+    Y1 --&gt; CMP["Comparator: y1(t) == y2(t) in every cycle t"]
+    Y2 --&gt; CMP
+</div>
+<p><strong>Why does a combinational <em>miter</em> (CEC) fail here?</strong> Because $M_1$ has <strong>1 register</strong> ($r$) and $M_2$ has <strong>2 registers</strong> ($r_x, r_c$)! There is no 1-to-1 correspondence between the <em>flip-flops</em>! If we tried comparing only the combinational next-state block, one side computes <code>x &amp; c</code> (1 bit) while the other copies <code>x</code> and <code>c</code> (2 bits).</p>
+<p>Still, trace step by step the first 5 cycles for an input sequence $(x_t, c_t)$:</p>
+<table><thead><tr><th>Cycle $t$</th><th>Input $(x_t, c_t)$</th><th>State of $M_1$ ($r_t$)</th><th>Output $y_1(t)$</th><th>State of $M_2$ $(r_{x,t}, r_{c,t})$</th><th>Output $y_2(t) = r_{x,t} \land r_{c,t}$</th><th>Equal?</th></tr></thead><tbody><tr><td>$t = 0$</td><td><code>(1, 0)</code></td><td><code>0</code> (<em>reset</em>)</td><td><strong><code>0</code></strong></td><td><code>(0, 0)</code> (<em>reset</em>)</td><td><code>0 &amp; 0 =</code> <strong><code>0</code></strong></td><td>Yes</td></tr><tr><td>$t = 1$</td><td><code>(1, 1)</code></td><td><code>1 &amp; 0 = 0</code></td><td><strong><code>0</code></strong></td><td><code>(1, 0)</code></td><td><code>1 &amp; 0 =</code> <strong><code>0</code></strong></td><td>Yes</td></tr><tr><td>$t = 2$</td><td><code>(0, 1)</code></td><td><code>1 &amp; 1 = 1</code></td><td><strong><code>1</code></strong></td><td><code>(1, 1)</code></td><td><code>1 &amp; 1 =</code> <strong><code>1</code></strong></td><td>Yes</td></tr><tr><td>$t = 3$</td><td><code>(1, 1)</code></td><td><code>0 &amp; 1 = 0</code></td><td><strong><code>0</code></strong></td><td><code>(0, 1)</code></td><td><code>0 &amp; 1 =</code> <strong><code>0</code></strong></td><td>Yes</td></tr><tr><td>$t = 4$</td><td><code>(0, 0)</code></td><td><code>1 &amp; 1 = 1</code></td><td><strong><code>1</code></strong></td><td><code>(1, 1)</code></td><td><code>1 &amp; 1 =</code> <strong><code>1</code></strong></td><td>Yes</td></tr></tbody></table>
+<p>Even with different numbers of <em>flip-flops</em>, outputs $y_1(t)$ and $y_2(t)$ are identical for <strong>every finite or infinite input sequence</strong>!</p>
+<h3>Second Example: State Encoding Change (Binary vs. <em>One-Hot</em>)</h3>
+<p>Another classic case where CEC fails and SEC is indispensable occurs in <strong>re-encoding finite-state machines (FSMs)</strong>:</p>
+<ul><li><strong>$M_A$ (Binary Encoding — 2 <em>flip-flops</em>):</strong> A 3-phase cyclic controller (<code>GREEN -&gt; YELLOW -&gt; RED -&gt; GREEN</code>) uses 2 bits: <code>00</code> = Green, <code>01</code> = Yellow, <code>10</code> = Red (note that code <code>11</code> should never be reached).</li><li><strong>$M_B$ (<em>One-Hot</em> Encoding — 3 <em>flip-flops</em>):</strong> Synthesis converts the machine to 3 <em>flip-flops</em> (one bit per phase) because on FPGAs this reduces combinational logic between registers: <code>100</code> = Green, <code>010</code> = Yellow, <code>001</code> = Red.</li></ul>
+<p>Once again, $M_A$ has <strong>2 <em>flip-flops</strong></em> and $M_B$ has <strong>3 <em>flip-flops</strong></em>. Moreover, state <code>11</code> in $M_A$ (and states <code>000</code>, <code>110</code>, etc., in $M_B$) never occur starting from <em>reset</em>. The equivalence relation must pair only <strong>reachable states</strong>:</p>
+<div class="math-block">$$R_{\text{FSM}} = \big\{ (\text{00}, \text{100}),\; (\text{01}, \text{010}),\; (\text{10}, \text{001}) \big\}$$</div>
+<p>If you try to prove equivalence starting from an arbitrary pair outside $R_{\text{FSM}}$ (such as <code>11</code> vs. <code>000</code>), a naive checker will report a false counterexample! Only by proving that $(s_{A,\text{init}}, s_{B,\text{init}}) \in R_{\text{FSM}}$ and that transitions never leave $R_{\text{FSM}}$ do we obtain the correct proof.</p>
+<hr />
+<h2>2. Product Machine and Bisimulation Proof</h2>
+<p>To formally prove that $M_1$ and $M_2$ agree across all future cycles, we construct the <strong>product machine</strong> $M_1 \times M_2$ and check a <em>safety</em> property over time [4]:</p>
+<div class="math-block">$$\text{SEC}(M_1, M_2) \iff (M_1 \times M_2) \models \Box \big( \lambda_1(s_1, i) = \lambda_2(s_2, i) \big)$$</div>
+<blockquote><p><strong>How to read this in plain English:</strong> "$M_1$ and $M_2$ are sequentially equivalent if and only if, in the product machine $M_1 \times M_2$ started at $(s_{1,\text{init}}, s_{2,\text{init}})$, <strong>always</strong> ($\Box$) across all clock cycles the output of $M_1$ equals the output of $M_2$ for any input $i$." * <strong>Concrete example:</strong> In the circuit above, starting from $r_0 = 0$ and $(r_{x,0}, r_{c,0}) = (0, 0)$, the output pair $(y_1(t), y_2(t))$ can never take <code>(0, 1)</code> or <code>(1, 0)</code> in any cycle $t \ge 0$.</p></blockquote>
+<p>Formally, the product machine $M_\times = M_1 \times M_2$ has:</p>
+<ul><li><strong>State space:</strong> $S_\times = S_1 \times S_2$ (pairs of states $(s_1, s_2)$);</li><li><strong>Initial state:</strong> $(s_{1,\text{init}}, s_{2,\text{init}})$;</li><li><strong>Joint transition:</strong> $\delta_\times((s_1, s_2), i) = (\delta_1(s_1, i),\; \delta_2(s_2, i))$;</li><li><strong>Error condition (<em>Sequential Miter</em>):</strong> $\text{err}(s_1, s_2, i) \iff \lambda_1(s_1, i) \neq \lambda_2(s_2, i)$.</li></ul>
+<h3>Proving for Infinite Time: Bisimulation Relation $R$</h3>
+<p>Because testing cycles up to $t = \infty$ is impossible, we seek a <strong>bisimulation relation</strong> (relational equivalence invariant) $R \subseteq S_1 \times S_2$ satisfying three conditions [4]:</p>
+<ol><li><strong>Initialization:</strong> $(s_{1,\text{init}}, s_{2,\text{init}}) \in R$.</li><li><strong>Output Agreement:</strong> $\forall (s_1, s_2) \in R,\; \forall i \in I.\; \lambda_1(s_1, i) = \lambda_2(s_2, i)$.</li><li><strong>Inductive Preservation:</strong> $\forall (s_1, s_2) \in R,\; \forall i \in I.\; \big(\delta_1(s_1, i),\; \delta_2(s_2, i)\big) \in R$.</li></ol>
+<blockquote><p><strong>How to read this in plain English:</strong> "If the initial states are related by $R$ (1), every pair in $R$ produces equal outputs (2), and every transition takes pairs in $R$ back into $R$ (3), then by mathematical induction no error is reachable in finite or infinite time." <em> <strong>Concrete example (</em>Retiming<em>):</strong> We define the relation:   $$R = \big\{ \big(r,\; (r_x, r_c)\big) \;\big|\; r = (r_x \land r_c) \big\}$$   1. </em>Initialization:<em> $0 = (0 \land 0)$ holds.   2. </em>Output agreement:<em> $y_1 = r = r_x \land r_c = y_2$ holds directly by definition of $R$.   3. </em>Preservation:* After any input $(x, c)$, the next state is $r' = x \land c$ and $(r'_x, r'_c) = (x, c)$, satisfying $r' = r'_x \land r'_c$. Complete proof for infinitely many cycles!</p></blockquote>
+<hr />
+<h2>3. Inductive Verification of the Product Machine in Python + Z3</h2>
+<p>We can check the 3 axioms of bisimulation $R$ automatically in seconds using Z3—just as an inductive checker does over the product machine—and also test what happens when we inject a subtle bug into $M_2$ (for example, initializing <code>rc</code> to <code>True</code> at <em>reset</em> or using <code>Or</code> instead of <code>And</code>):</p>
+<pre><code class="language-python">from z3 import Bool, And, Or, Implies, Not, Solver, unsat, sat
+
+
+def check_retiming_bisimulation(buggy_reset=False):
+    r, rx, rc, x, c = Bool("r"), Bool("rx"), Bool("rc"), Bool("x"), Bool("c")
+
+    # Candidate bisimulation relation R(r, rx, rc)
+    def R(st_r, st_rx, st_rc):
+        return st_r == And(st_rx, st_rc)
+
+    # Initial condition: M1 starts with r=0; M2 starts with (0,0) or bug (0,1)
+    init_r, init_rx, init_rc = False, False, buggy_reset
+    init_ok = R(init_r, init_rx, init_rc)
+
+    # Output agreement: R =&gt; (y1 == y2)
+    out_ok = Implies(R(r, rx, rc), r == And(rx, rc))
+
+    # Preservation under transition: R(current) =&gt; R(next)
+    r_next, rx_next, rc_next = And(x, c), x, c
+    step_ok = Implies(R(r, rx, rc), R(r_next, rx_next, rc_next))
+
+    s = Solver()
+    # Negate the validity of the 3 axioms (for some current state and input)
+    s.add(Not(And(init_ok, out_ok, step_ok)))
+    res = s.check()
+    if res == unsat:
+        print(f"[UNSAT] Bisimulation R proved for all cycles t &gt;= 0 (buggy_reset={buggy_reset}).")
+    elif res == sat:
+        print(f"[SAT] Bisimulation axiom violated! Counterexample/state: {s.model()}")
+
+
+if __name__ == "__main__":
+    check_retiming_bisimulation(buggy_reset=False)
+    check_retiming_bisimulation(buggy_reset=True)</code></pre>
+<p>Note that if we set <code>rc = 1</code> at <em>reset</em> (<code>buggy_reset=True</code>), when <code>x = 1, c = 0</code> at cycle <code>t = 0</code>, <code>M1</code> has <code>r = 0</code>, <code>M2</code> has <code>(0, 1)</code> (which still gives <code>0 &amp; 1 = 0</code>), but if <code>rx</code> and <code>rc</code> both start at <code>1</code>, already at cycle <code>0</code> the outputs diverge (<code>y1 = 0</code> vs. <code>y2 = 1</code>)—and Z3 flags the violation immediately!</p>
+<hr />
+<h2>4. Connection to Phase 3 and Calibration of the Documentary Gap</h2>
+<p>Because $\text{SEC}(M_1, M_2)$ reduces temporal equivalence to <em>safety checking</em> $\Box(\lambda_1 = \lambda_2)$ over $M_1 \times M_2$, the symbolic algorithms from <strong>Stage 9</strong> connect directly here [4]:</p>
+<ul><li><strong>BMC (<em>Bounded Model Checking</em>):</strong> Unrolls $M_1 \times M_2$ for $k$ clock cycles ($k$-<em>step sequential miter</em>) to catch defects near <em>reset</em>.</li><li><strong>$k$-Induction and IC3/PDR:</strong> Attempt to synthesize the relational invariant $R$ automatically without unrolling the system forever.</li></ul>
+<h3>Cycle-by-Cycle Equivalence vs. <em>Pipelining</em> (Shifted Latency)</h3>
+<p>Consider a common optimization in processors and AI accelerators: splitting a slow computation (e.g., a 1-cycle multiplier $M_{\text{1-cycle}}$) into <strong>2 <em>pipeline</em> stages</strong> ($M_{\text{2-cycle}}$) to double the clock frequency.</p>
+<ul><li>At cycle $t$, $M_{\text{1-cycle}}$ delivers the answer at cycle $t+1$;</li><li>Meanwhile, $M_{\text{2-cycle}}$ delivers that same answer only at cycle $t+2$!</li></ul>
+<table><thead><tr><th>Cycle $t$</th><th>Input $x_t$</th><th>Output $M_{\text{1-cycle}}$</th><th>Output $M_{\text{2-cycle}}$</th><th>Direct Comparison ($\lambda_1(t) = \lambda_2(t)$)</th></tr></thead><tbody><tr><td><code>0</code></td><td><code>5</code></td><td><code>0</code> (reset)</td><td><code>0</code> (reset)</td><td>Yes</td></tr><tr><td><code>1</code></td><td><code>8</code></td><td><strong><code>25</code></strong> ($5^2$)</td><td><strong><code>0</code></strong> (still in stage 1)</td><td><strong>Naive failure!</strong></td></tr><tr><td><code>2</code></td><td><code>3</code></td><td><strong><code>64</code></strong> ($8^2$)</td><td><strong><code>25</code></strong> ($5^2$ came out now!)</td><td><strong>Naive failure!</strong></td></tr></tbody></table>
+<p>If we compare the two machines directly at the same cycle $t$, the product machine flags divergence at cycle <code>1</code>! To verify <em>pipelining</em>, we must <strong>align the reference</strong> by inserting an artificial delay register on the output of $M_{\text{1-cycle}}$ (or compare complete transactions via a <code>valid</code> signal), turning the problem back into a synchronous bisimulation!</p>
+<p>However, returning to <strong>Documentary Calibration #3</strong> highlighted at the beginning:</p>
+<ul><li>In <strong>RTL hardware</strong>, commercial SEC tools employ advanced proprietary heuristics (<em>pipeline</em> alignment, <em>clock-gating</em>, and <em>reset</em> detection) that are not included in this curriculum's references [4].</li><li>In <strong>software</strong>, the equivalent problem—comparing two versions of a program with different internal states (variables moved from stack to registers, reordered instructions, unrolled loops)—has state-of-the-art open tooling and exhaustive documentation in our sources: <strong>CompCert</strong> and <strong>Alive2</strong> [4, 15]. That is the transition we make in Module <code>04</code>.</li></ul>
+<hr />
+<h2>5. Conceptual Pitfalls in Sequential Equivalence</h2>
+<ol><li><strong>Applying CEC Where <em>Retiming</em> Occurred:</strong> Directly comparing registers by name in a combinational <em>miter</em> when a <em>flip-flop</em> changed position produces immediate false counterexamples [4].</li><li><strong>Ignoring Registers Without <em>Reset</em>:</strong> If some <em>flip-flops</em> start at an indeterminate value before an initialization sequence, starting the product machine from arbitrary states triggers spurious pre-initialization divergences.</li><li><strong>Confusing Cycle-by-Cycle Equivalence with Transactional Equivalence:</strong> <em>Pipelining</em> optimizations shift the output by $+1$ or more cycles; in such cases, cycle-by-cycle equality ($\lambda_1(t) = \lambda_2(t)$) fails and must be replaced by transactional alignment or a <em>valid/ready</em> protocol.</li></ol>
+<hr />
+<h2>Transition Summary (Week 26 — Part 2)</h2>
+<table><thead><tr><th>Criterion</th><th>CEC (Modules 01–02)</th><th>SEC (This Module)</th><th>General Model Checking (Phase 3)</th></tr></thead><tbody><tr><td><strong>Memory / State</strong></td><td>None (no <em>flip-flops</em>)</td><td>Finite (<em>flip-flops</em> in $M_1 \times M_2$)</td><td>Finite or infinite (arbitrary systems)</td></tr><tr><td><strong>Proof Target</strong></td><td>Boolean equality $P_n \Leftrightarrow P_0$</td><td>Temporal safety $\Box(\lambda_1 = \lambda_2)$</td><td>General LTL / CTL properties ($\Box, \Diamond$)</td></tr><tr><td><strong>Specification</strong></td><td>Reference circuit $P_0$</td><td>Reference machine $M_1$</td><td>Formulas written from scratch by the engineer</td></tr></tbody></table>
+<ol><li><strong>CEC ($P_n \Leftrightarrow P_0$)</strong> decides memoryless equivalence via <em>miter</em> and SAT/SMT [4].</li><li><strong>SEC</strong> turns temporal equivalence into safety $\Box(\lambda_1 = \lambda_2)$ over the product machine $M_1 \times M_2$, characterized by a bisimulation relation $R$ [4].</li><li><strong>In software</strong>, that bisimulation relation evolves into <strong>simulation diagrams</strong> (in CompCert) and <strong>asymmetric semantic refinement ($P_{\text{tgt}} \sqsubseteq P_{\text{src}}$)</strong> (in Alive2) [4, 15].</li></ol>
+<h3>Quick Reinforcement Exercise</h3>
+<p>Before moving to Module <code>04</code>:</p>
+<ol><li>In the <code>check_retiming_bisimulation</code> script, change <code>r_next</code> to <code>Or(x, c)</code> while keeping <code>M2</code> with <code>And(rx, rc)</code>, and run it to inspect the counterexample generated by Z3.</li><li>Check by hand why the 3-state machine <code>GREEN -&gt; YELLOW -&gt; RED</code> in <em>one-hot</em> encoding preserves $R_{\text{FSM}}$ at every step starting from <code>(00, 100)</code>.</li></ol>
+<hr />
+<h2>References</h2>
+<ul><li><strong>[4]</strong> John Harrison, <em>Formal Verification</em> (Cambridge Notes — Combinational Equivalence, State Machines, and Symbolic Simulation).</li><li><strong>[15]</strong> Nuno P. Lopes, Juneyoung Lee, Chung-Kil Hur, Zhengyang Liu, John Regehr, <em>Alive2: Bounded Translation Validation for LLVM</em> (Transition to compiler equivalence checking).</li></ul>
+<hr />
+<h2>Navigation</h2>
+<ul><li><strong>Up:</strong> <a href="README.html">Stage 13 Index</a></li><li><strong>Previous:</strong> <a href="02-symbolic-simulation-ternary-abstraction.html">02 — Symbolic Simulation &amp; Ternary Abstraction <code>{0, 1, X}</code></a></li><li><strong>Next:</strong> <a href="04-bridge-to-compiler-equivalence.html">04 — Bridge to Software: From Boolean Equality to Refinement</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

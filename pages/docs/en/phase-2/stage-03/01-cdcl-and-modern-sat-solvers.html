@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01 — CDCL Algorithm &amp; Modern SAT Solvers — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-2/stage-03/01-cdcl-and-modern-sat-solvers.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-2/stage-03/01-cdcl-and-modern-sat-solvers.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-2/stage-03/01-cdcl-and-modern-sat-solvers.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-2/stage-03/01-cdcl-and-modern-sat-solvers.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>01 — CDCL Algorithm &amp; Modern SAT Solvers</h1>
+<p><a href="README.html">Stage Index</a> | <a href="02-dpll-t-and-smt-theories.html">Next: 02 — DPLL(T) Architecture &amp; Core SMT Theories</a></p>
+<hr />
+<p>Imagine an everyday engineering problem: you manage <strong>60 Boolean <em>feature flags</strong></em> on a production server, governed by hundreds of dependency and conflict rules ("if <code>flag_cache</code> is enabled and <code>flag_strict_auth</code> is disabled, <code>flag_audit</code> must be enabled", etc.). If you try brute-forcing all combinations, there are $2^{60} \approx 1.15 \times 10^{18}$ configurations—which would take centuries even on a supercomputer. A naive recursive trial-and-error algorithm (classical <em>backtracking</em>) also stalls frequently because, if a real conflict depends on two flags chosen near the top of the search tree, it wastes exponential time trying millions of combinations of 40 unrelated flags in the middle (<em>thrashing</em>).</p>
+<p>Yet a modern SAT solver like <strong>CaDiCaL</strong> or <strong>Kissat</strong> solves verification instances with <strong>millions</strong> of clauses and hundreds of thousands of variables in seconds [1, 5, 25]. That revolution came from transitioning from classical <strong>DPLL</strong> to <strong>CDCL (<em>Conflict-Driven Clause Learning</em>)</strong>, combined with data structures designed to avoid touching memory unnecessarily (<em>Two-Watched Literals</em>) and independent proof certificates (<code>DRAT</code>/<code>LRAT</code>) [5, 25].</p>
+<hr />
+<h2>Core Concepts &amp; Terminology</h2>
+<p>Before tracing the algorithm step by step, every term and symbol used in this module is defined from scratch below:</p>
+<h3>1. Basic Vocabulary of Boolean Search</h3>
+<ul><li><strong>Boolean Atom ($x_i$) and Literal ($l$):</strong> An atom is a variable that can only evaluate to true ($\top$ / <code>1</code>) or false ($\bot$ / <code>0</code>). A <strong>literal</strong> is a positive atom ($x_i$) or its negation ($\neg x_i$, also written $\overline{x_i}$).</li><li><strong>Clause ($C$) and CNF:</strong> A <strong>clause</strong> is a logical "OR" ($\lor$) of literals, for example $(x_1 \lor \neg x_2 \lor x_3)$. A formula is in <strong>CNF</strong> (<em>Conjunctive Normal Form</em>) when it is a logical "AND" ($\land$) of clauses—every clause must hold simultaneously.</li><li><strong>Partial Assignment ($M$):</strong> An ordered list (a chronological trail/stack) of literals assumed true so far. For instance, $M = [x_1^d@1, \neg x_2@1]$ means $x_1$ was chosen as true at level 1 and $x_2$ was deduced false at the same level.</li><li><strong>Decision Level (<code>dl</code>):</strong> An integer counter of how many heuristic choices ("controlled guesses") are currently active on trail $M$.<ul><li><strong>Level <code>0</code></strong> contains only literals forced to be true from the very start (original unit clauses), with no guesses.</li><li>Each new decision increments <code>dl</code> by 1 (<code>dl + 1</code>). We write $l^d@k$ for a literal <strong>decided</strong> at level $k$, and $l@k$ for a literal <strong>propagated</strong> (forced by deduction) at level $k$.</li></ul></li><li><strong>Unit Clause &amp; BCP (<em>Boolean Constraint Propagation</em>):</strong> Given a partial assignment $M$, a clause $(l_1 \lor l_2 \lor \dots \lor l_m)$ is <strong>unit</strong> when $m - 1$ of its literals are already false under $M$, and the single remaining literal $l_i$ is still unassigned. For the whole formula not to fail, $l_i$ <strong>must</strong> be true—so the solver assigns $l_i = \top$ automatically. Repeating this deduction in a cascade until no unit clauses remain is called <strong>BCP</strong> [5, 18].</li><li><strong>Two-Watched Literals (2WL):</strong> A data structure invented in the Chaff solver and popularized by MiniSat [5, 25]. Instead of counting how many false literals exist in every clause, the solver picks <strong>only two literals</strong> per clause to "watch". As long as neither watched literal becomes false, it is mathematically impossible for the clause to have $m-1$ false literals—so the solver <strong>does not even look</strong> at that clause during assignments or undoing (<em>backjumping</em>) [25].</li></ul>
+<h3>2. Conflict Analysis &amp; Learning</h3>
+<ul><li><strong>Conflict ($\kappa$) &amp; Conflicting Clause:</strong> Occurs when <em>all</em> literals of some clause in the formula become false under the current assignment $M$.</li><li><strong>Implication Graph:</strong> A directed acyclic graph (DAG) recording the "family tree" of each deduction:<ul><li>Each vertex is an assigned literal $l@dl$.</li><li>Decisions ($l^d@dl$) have no incoming edges.</li><li>For each propagated literal $l@dl$ forced by an antecedent / reason clause $C = (\overline{a_1} \lor \dots \lor \overline{a_r} \lor l)$, there are edges entering $l@dl$ from vertices $a_1, \dots, a_r$ (whose assignments made the other literals of $C$ false).</li><li>The final node $\kappa$ receives incoming edges from the negations of all literals in the conflicting clause.</li></ul></li><li><strong>UIP &amp; 1-UIP (<em>First Unique Implication Point</em>):</strong> In the implication graph, look at the vertices at the current decision level (<code>dl</code>). A <strong>UIP</strong> is any vertex that acts as a "mandatory bottleneck": <strong>every</strong> path starting at the latest decision $l^d@dl$ and reaching conflict $\kappa$ passes through it. The decision $l^d@dl$ itself is always a (trivial) UIP; the <strong>1-UIP</strong> is the UIP closest to conflict $\kappa$ (the first one encountered when walking backward from $\kappa$) [5, 25].</li><li><strong>Learned Clause &amp; Asserting Clause:</strong> A new clause derived by applying resolution steps starting from the conflicting clause until <strong>exactly one</strong> literal from the current decision level remains (the complement of the 1-UIP). Because it contains only one literal from the current level and all others are false at strictly lower levels, it is called an <em>asserting clause</em>: immediately after backtracking, it becomes unit!</li><li><strong>Non-Chronological <em>Backjumping</em> &amp; Assertion Level:</strong> Unlike DPLL (which only steps back from <code>dl</code> to <code>dl - 1</code>), CDCL jumps directly to the <strong>second-highest decision level</strong> present in the learned clause (the <em>assertion level</em>; or level <code>0</code> if the learned clause is unit). Everything decided between the <em>assertion level</em> and <code>dl</code> is discarded in one shot [5, 25].</li></ul>
+<h3>3. Heuristics, Restarts &amp; Certificates</h3>
+<ul><li><strong>VSIDS (<em>Variable State Independent Decaying Sum</em>) &amp; LRB:</strong> Heuristics that score each variable according to how frequently it appears in recent conflicts (periodically applying exponential decay to older scores). Thus, the engine prioritizes variables involved in the current "bottleneck" of the problem [5].</li><li><strong>LBD (<em>Literal Block Distance</em>) &amp; Restarts:</strong> <strong>LBD</strong> measures how many distinct decision levels appear in a learned clause (the smaller the LBD, the more "compact" and valuable the clause; LBD = 2 is a <em>glue clause</em>). <strong>Restarting</strong> clears trail $M$ back to level <code>0</code> <strong>while keeping all learned clauses</strong>, preventing bad early choices from trapping the search (using Luby sequences or Glucose-style adaptive triggers).</li><li><strong>Clause Deletion:</strong> Keeping millions of learned clauses slows down BCP. Periodically, the solver deletes rarely used clauses with high LBD.</li><li><strong>DRAT / LRAT Certificates:</strong> Audit files emitted when the result is <code>UNSAT</code>. They record step by step which clauses were derived (and deleted) so a tiny, independent checker (<code>drat-trim</code> or <code>cake_lpr</code>) can verify the solver had no bugs [5].</li><li><strong>MiniSat, Kissat &amp; CaDiCaL:</strong> <strong>MiniSat</strong> is the classic educational solver (~1,500 lines of C++) that popularized CDCL; <strong>Kissat</strong> is a heavily optimized C solver built for competitions; <strong>CaDiCaL</strong> is a modern, clean, incremental engine used, among other places, inside Lean 4's <code>bv_decide</code> tactic [5].</li></ul>
+<hr />
+<h2>1. From Classical DPLL to the CDCL Transition System</h2>
+<p>In <strong>classical DPLL (1962)</strong>, the algorithm maintains a chronological binary tree: it picks a variable $p$, propagates unit clauses, and on conflict undoes only the very last choice made. If the true cause of failure was $x_1 = \top$ at level 1, while $x_2, x_3, \dots, x_{40}$ were decided afterward, DPLL tests all $2^{39}$ combinations of those 39 irrelevant variables before returning to level 1!</p>
+<p><strong>CDCL</strong> replaces that rigid tree with a state transition system $(M, F)$, where $M$ is the trail of assigned literals and $F$ is the clause database (original $\cup$ learned):</p>
+<div class="math-block">$$\text{Decide}: \quad (M, F) \;\Longrightarrow\; (M \, l^d, F) \quad \text{if } l \notin M \text{ and } \overline{l} \notin M$$</div>
+<ul><li><strong>How to read in plain English:</strong> If neither literal $l$ nor its negation $\overline{l}$ appears in the current assignment $M$, the solver chooses $l$ as true, appends $l^d$ to the end of $M$, and increments the decision level (<code>dl</code>).</li><li><strong>Concrete example:</strong> With $F = \{(x_1 \lor x_2), (\neg x_1 \lor x_3)\}$ and $M = []$, we decide $x_1 = \top$, yielding $M = [x_1^d@1]$.</li></ul>
+<div class="math-block">$$\text{Propagate}: \quad (M, F) \;\Longrightarrow\; (M \, l_C, F) \quad \text{if } (C \lor l) \in F \text{ and } \overline{C} \subseteq M \text{ and } l, \overline{l} \notin M$$</div>
+<ul><li><strong>How to read in plain English:</strong> If there is a clause $(C \lor l)$ in $F$ such that the negations of all literals in $C$ are already in $M$ (meaning all of $C$ is false) and $l$ is still unassigned, then $l$ is forced to be true and recorded in $M$ with a link to reason clause $C$.</li><li><strong>Concrete example:</strong> With $M = [x_1^d@1]$ and clause $(\neg x_1 \lor x_3)$, the negation of $\neg x_1$ is $x_1 \in M$, so $x_3$ is propagated at level 1: $M = [x_1^d@1, x_3@1]$.</li></ul>
+<div class="math-block">$$\text{Learn \&amp; Backjump}: \quad (M_{\le k} \, M_{&gt; k}, F) \;\Longrightarrow\; (M_{\le k} \, l'_{D \lor l'}, F \cup \{D \lor l'\})$$</div>
+<ul><li><strong>How to read in plain English:</strong> Upon detecting a conflict, we derive learned clause $(D \lor l')$ via the <strong>1-UIP</strong> cut, where $l'$ is the only literal at the current level and all literals in $D$ became false at level $\le k$ (<em>assertion level</em> $k$). We add $(D \lor l')$ to $F$, erase everything above level $k$ from the trail ($M_{&gt;k}$), and immediately propagate $l'$ at level $k$!</li><li><strong>Concrete example:</strong> If we are at level 5 and learn $(\neg x_1 \lor \neg x_4)$ where $x_1$ was assigned at level 1 and $x_4$ at level 5, the second-highest level is $k = 1$. We jump straight from level 5 to level 1 (discarding levels 2, 3, 4, and 5!) and propagate $\neg x_4@1$.</li></ul>
+<hr />
+<h2>2. Why <em>Two-Watched Literals</em> (2WL) Avoids Visiting Clauses</h2>
+<p>Consider a 5-literal clause: $C = (x_1 \lor \neg x_2 \lor x_3 \lor x_4 \lor \neg x_5)$. Suppose we have 1 million such clauses and the solver decides $x_3 = \bot$ and later backjumps, undoing $x_3$. If we used a <code>num_false</code> counter per clause, we would have to visit every clause containing $x_3$ both when assigning and when undoing!</p>
+<p>With <strong>Two-Watched Literals</strong>:</p>
+<ol><li>We pick only 2 watched literals, say $w_1 = x_1$ and $w_2 = \neg x_2$. We register $C$ only on the lists <code>watch[¬x1]</code> and <code>watch[x2]</code> (triggered when $w_1$ or $w_2$ becomes false).</li><li><strong>Core invariant:</strong> As long as neither $w_1$ nor $w_2$ is false, there are at least 2 literals in $C$ that <em>are not false</em>—so $C$ cannot possibly be unit or conflicting!</li><li>If $x_3$ becomes false, <strong>nobody visits $C$</strong>!</li><li>If $w_1 = x_1$ becomes false ($x_1 = \bot$):<ul><li>We check the other watched literal $w_2 = \neg x_2$. If $\neg x_2$ is already true, $C$ is already satisfied—we do nothing.</li><li>Otherwise, we scan $C$ for another literal that is not false (for example, $x_4$). If found, we <strong>move the pointer</strong> from $w_1$ to $x_4$ and stop.</li><li>If <strong>no</strong> other literal is non-false, then all literals except $w_2$ are false! If $w_2$ is unassigned, we <strong>propagate $w_2$</strong>; if $w_2$ is also false, we have a <strong>conflict</strong>!</li></ul></li><li><strong>Backjumping bonus:</strong> When jumping back to an earlier level and popping values from trail $M$, <strong>we do not touch the 2WL pointers</strong>! Undoing assignments only turns false literals back into unassigned ones, automatically preserving the invariant that the 2 watched literals are not false.</li></ol>
+<hr />
+<h2>3. Complete Manual CDCL Trace: Implication Graph &amp; 1-UIP Derivation</h2>
+<p>Let us walk <strong>step by step</strong> through a complete example with multiple decision levels to see the implication graph, the 1-UIP cut, and non-chronological <em>backjumping</em> working together.</p>
+<p>Consider the clause set $F$:</p>
+<ul><li>$C_1 = (\neg x_1 \lor x_2)$</li><li>$C_2 = (\neg x_1 \lor x_3)$</li><li>$C_3 = (\neg x_4 \lor \neg x_2 \lor x_5)$</li><li>$C_4 = (\neg x_4 \lor x_6)$</li><li>$C_5 = (\neg x_5 \lor \neg x_6 \lor x_7)$</li><li>$C_6 = (\neg x_5 \lor \neg x_7)$</li></ul>
+<h3>Step-by-step execution:</h3>
+<ol><li><strong>Level 1 — Decision:</strong> We pick $x_1 = \top$, i.e., $x_1^d@1$.<ul><li><strong>BCP:</strong> $C_1 = (\neg x_1 \lor x_2)$ becomes unit $\implies$ propagates $x_2@1$ (reason $C_1$).</li><li><strong>BCP:</strong> $C_2 = (\neg x_1 \lor x_3)$ becomes unit $\implies$ propagates $x_3@1$ (reason $C_2$).</li><li>No unit clauses remain. Trail: $M = [x_1^d@1, x_2@1, x_3@1]$.</li></ul></li><li><strong>Level 2 — Decision:</strong> We pick $x_8 = \top$, i.e., $x_8^d@2$ (a variable irrelevant to the upcoming conflict!). No propagation occurs.</li><li><strong>Level 3 — Decision:</strong> We pick $x_4 = \top$, i.e., $x_4^d@3$.<ul><li><strong>BCP on $C_3$:</strong> Since $x_4@3$ and $x_2@1$ are true, $C_3 = (\neg x_4 \lor \neg x_2 \lor x_5)$ propagates $x_5@3$ (reason $C_3$).</li><li><strong>BCP on $C_4$:</strong> $C_4 = (\neg x_4 \lor x_6)$ propagates $x_6@3$ (reason $C_4$).</li><li><strong>BCP on $C_5$:</strong> $C_5 = (\neg x_5 \lor \neg x_6 \lor x_7)$ propagates $x_7@3$ (reason $C_5$).</li><li><strong>Conflict on $C_6$:</strong> In $C_6 = (\neg x_5 \lor \neg x_7)$, both $x_5@3$ and $x_7@3$ are true—both literals in $C_6$ became false! Conflict $\kappa$ at level <code>dl = 3</code>.</li></ul></li></ol>
+<h3>Implication Graph at Conflict</h3>
+<div class="mermaid">
+flowchart LR
+    X1["x1^d @1"] --&gt;|"C1"| X2["x2 @1"]
+    X1 --&gt;|"C2"| X3["x3 @1"]
+    X8["x8^d @2"]
+    X4["x4^d @3"] --&gt;|"C3"| X5["x5 @3 (1-UIP!)"]
+    X2 --&gt;|"C3"| X5
+    X4 --&gt;|"C4"| X6["x6 @3"]
+    X5 --&gt;|"C5"| X7["x7 @3"]
+    X6 --&gt;|"C5"| X7
+    X5 --&gt;|"C6"| K(("Conflict κ"))
+    X7 --&gt;|"C6"| K
+</div>
+<p>Look at the nodes at the current level (<code>dl = 3</code>): $x_4^d@3$, $x_5@3$, $x_6@3$, $x_7@3$.</p>
+<ul><li><strong>Which node is the 1-UIP?</strong> Notice that all paths from $x_4^d@3$ to $\kappa$ pass through $x_4^d@3$, whereas two paths leave $x_4^d@3$: one via $x_5@3 \to \kappa$ and another via $x_6@3 \to x_7@3 \to \kappa$. Therefore, $x_5@3$ is <strong>not</strong> on the path through $x_6@3$! The only mandatory bottleneck at level 3 for all paths to $\kappa$ is $x_4^d@3$ (which here coincides with the level-3 decision—let us run the backward resolution algorithm to confirm!).</li></ul>
+<h3>Deriving the Learned Clause via Backward Resolution</h3>
+<p>We start from the conflicting clause $C_{\text{conf}} = C_6 = (\neg x_5 \lor \neg x_7)$, which has <strong>two</strong> level-3 literals ($\neg x_5$ and $\neg x_7$). As long as more than one literal belongs to level 3, we resolve on the literal assigned most recently in trail $M$:</p>
+<ol><li>In trail $M = [\dots, x_4^d@3, x_5@3, x_6@3, x_7@3]$, the most recently assigned literal appearing in $C_{\text{conf}}$ is $x_7@3$ (reason $C_5 = \neg x_5 \lor \neg x_6 \lor x_7$).<ul><li>Resolving $(\neg x_5 \lor \neg x_7)$ with $(\neg x_5 \lor \neg x_6 \lor x_7)$ eliminates $x_7$:</li></ul></li></ol>
+<div class="math-block">$$\text{Resolvent}_1 = (\neg x_5 \lor \neg x_6)$$</div>
+<ul><li>How many level-3 literals remain? Two ($x_5@3$ and $x_6@3$). Keep going!</li></ul>
+<ol><li>The most recently assigned remaining literal is $x_6@3$ (reason $C_4 = \neg x_4 \lor x_6$).<ul><li>Resolving $(\neg x_5 \lor \neg x_6)$ with $(\neg x_4 \lor x_6)$ eliminates $x_6$:</li></ul></li></ol>
+<div class="math-block">$$\text{Resolvent}_2 = (\neg x_4 \lor \neg x_5)$$</div>
+<ul><li>Still two level-3 literals ($x_4@3$ and $x_5@3$). Keep going!</li></ul>
+<ol><li>The most recently assigned remaining literal is $x_5@3$ (reason $C_3 = \neg x_4 \lor \neg x_2 \lor x_5$).<ul><li>Resolving $(\neg x_4 \lor \neg x_5)$ with $(\neg x_4 \lor \neg x_2 \lor x_5)$ eliminates $x_5$:</li></ul></li></ol>
+<div class="math-block">$$C_{\text{learned}} = (\neg x_2 \lor \neg x_4)$$</div>
+<ol><li><strong>Stop!</strong> How many level-3 literals are in $C_{\text{learned}} = (\neg x_2 \lor \neg x_4)$? <strong>Exactly one:</strong> $\neg x_4$ (level 3), while $\neg x_2$ belongs to level <strong>1</strong>!</li></ol>
+<p><em>(Note: if $x_6$ did not exist in the previous step and $C_5$ were simply $(\neg x_5 \lor x_7)$, step 1's resolution would yield $(\neg x_5)$, which already has 1 literal from level 3—proving $x_5$ would be the 1-UIP and stopping before reaching $x_4$!)</em></p>
+<h3>Non-Chronological <em>Backjumping</em></h3>
+<ul><li>The learned clause is $C_7 = (\neg x_2 \lor \neg x_4)$.</li><li>The highest level in $C_7$ is <code>3</code> ($\neg x_4$), and the <strong>second-highest level</strong> (<em>assertion level</em>) is <strong><code>1</code></strong> ($\neg x_2$).</li><li>CDCL <strong>jumps directly from level 3 to level 1</strong>, erasing both decision $x_4^d@3$ and the irrelevant decision $x_8^d@2$!</li><li>At level 1, $x_2@1$ is already true, so $C_7 = (\neg x_2 \lor \neg x_4)$ becomes <strong>immediately unit</strong> and propagates $\neg x_4@1$! Everything depending on $(x_2 \land x_4)$ has been pruned in one shot for the rest of the search.</li></ul>
+<hr />
+<h2>4. Complete CDCL Loop (Flowchart)</h2>
+<div class="mermaid">
+flowchart TD
+    START(["Start: Level 0 + Initial BCP"]) --&gt; DEC{"All variables assigned?"}
+    DEC --&gt;|"Yes"| SAT(["Return SAT + Model"])
+    DEC --&gt;|"No"| PICK["Decide: Pick literal via VSIDS / LRB (dl + 1)"]
+    PICK --&gt; BCP["BCP via Two-Watched Literals"]
+    BCP --&gt; CONF{"Conflict κ detected?"}
+    CONF --&gt;|"No"| DEC
+    CONF --&gt;|"Yes"| DL0{"Decision level == 0?"}
+    DL0 --&gt;|"Yes"| UNSAT(["Return UNSAT + DRAT/LRAT Proof"])
+    DL0 --&gt;|"No"| ANALYZE["Analyze Implication Graph (1-UIP)"]
+    ANALYZE --&gt; LEARN["Add Learned Clause + Backjump to Assertion Level"]
+    LEARN --&gt; RESTART{"Restart / Cleanup criterion?"}
+    RESTART --&gt;|"Yes"| DO_RST["Restart (keep learned) / Delete high-LBD clauses"]
+    DO_RST --&gt; BCP
+    RESTART --&gt;|"No"| BCP
+</div>
+<hr />
+<h2>5. DIMACS CNF Format &amp; Practice with CaDiCaL / MiniSat</h2>
+<p>SAT solvers read the textual <strong>DIMACS CNF</strong> format. The first non-comment line is <code>p cnf &lt;num_vars&gt; &lt;num_clauses&gt;</code>, and each following line lists space-separated integers terminated by <code>0</code> (positive integers denote $x_i$, negative denote $\neg x_i$):</p>
+<pre><code class="language-text">c Simple example: (x1 OR x2) AND (NOT x1 OR x3) AND (NOT x2 OR NOT x3)
+p cnf 3 3
+1 2 0
+-1 3 0
+-2 -3 0</code></pre>
+<h3>Complete Python Generator: Graph Coloring + Tseitin + Symmetry Breaking</h3>
+<p>The program below generates two DIMACS instances for the complete graph $K_4$ (4 mutually connected vertices): with $k=3$ colors it is impossible (<code>UNSAT</code>), and with $k=4$ it is satisfiable (<code>SAT</code>). It also includes a linear <strong>Tseitin</strong> encoding example for a chained <code>XOR</code> circuit, avoiding exponential blowup [4, 25]:</p>
+<pre><code class="language-python">def encode_k_coloring(
+    num_vertices: int,
+    edges: list[tuple[int, int]],
+    k: int,
+    path: str,
+    break_symmetry: bool = True,
+) -&gt; None:
+    """Encodes graph k-coloring in DIMACS CNF with optional symmetry breaking."""
+    def var(v: int, c: int) -&gt; int:
+        return v * k + c + 1  # Variables 1 .. num_vertices * k
+
+    clauses: list[list[int]] = []
+
+    # 1. At-Least-One: each vertex v has at least one color
+    for v in range(num_vertices):
+        clauses.append([var(v, c) for c in range(k)])
+
+    # 2. At-Most-One (pairwise): each vertex v has at most one color
+    for v in range(num_vertices):
+        for c1 in range(k):
+            for c2 in range(c1 + 1, k):
+                clauses.append([-var(v, c1), -var(v, c2)])
+
+    # 3. Edge constraint: adjacent u and v cannot share the same color
+    for u, v in edges:
+        for c in range(k):
+            clauses.append([-var(u, c), -var(v, c)])
+
+    # 4. Symmetry breaking: fix vertex 0 to color 0 (prunes k! permutations)
+    if break_symmetry and num_vertices &gt; 0 and k &gt; 0:
+        clauses.append([var(0, 0)])
+
+    num_vars = num_vertices * k
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(f"c {k}-coloring V={num_vertices} E={len(edges)}\n")
+        f.write(f"p cnf {num_vars} {len(clauses)}\n")
+        for cl in clauses:
+            f.write(" ".join(map(str, cl)) + " 0\n")
+
+
+def encode_tseitin_xor(a: int, b: int, out: int) -&gt; list[list[int]]:
+    """Tseitin clauses for out &lt;-&gt; (a XOR b): only 4 linear clauses."""
+    return [
+        [-out, -a, -b],
+        [-out, a, b],
+        [out, -a, b],
+        [out, a, -b],
+    ]
+
+
+if __name__ == "__main__":
+    k4_edges = [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)]
+    encode_k_coloring(4, k4_edges, 3, "k4_3col.cnf")
+    encode_k_coloring(4, k4_edges, 4, "k4_4col.cnf")
+    print("Generated k4_3col.cnf (UNSAT) and k4_4col.cnf (SAT).")</code></pre>
+<h3>Commands &amp; Annotated Expected Output</h3>
+<pre><code class="language-bash">python3 gen_coloring.py
+cadical k4_4col.cnf
+cadical k4_3col.cnf k4_3col.drat
+drat-trim k4_3col.cnf k4_3col.drat</code></pre>
+<p>Typical annotated output from <strong>CaDiCaL</strong>:</p>
+<pre><code class="language-text">c --- [ resolving ] ----------------------------------------------------------
+s SATISFIABLE
+v 1 -2 -3 -4 -5 6 -7 -8 -9 -10 11 -12 -13 -14 -15 16 0
+c conflicts:                 0   (    0.00 /sec)
+c propagations:             16   ( 16000.0 /sec)</code></pre>
+<ul><li>How to read <code>v 1 -2 -3 -4 ... 16 0</code>: every positive integer is a variable set to true in the model found! Here <code>1</code> ($v_0$ color 0), <code>6</code> ($v_1$ color 1), <code>11</code> ($v_2$ color 2), and <code>16</code> ($v_3$ color 3) are true, forming a valid 4-coloring of $K_4$.</li><li>For <code>k4_3col.cnf</code>, CaDiCaL prints <code>s UNSATISFIABLE</code> and writes the proof certificate to <code>k4_3col.drat</code>. Then <code>drat-trim</code> audits every derivation step and prints <code>s VERIFIED</code>, guaranteeing impossibility is mathematically true even if there were a bug in CaDiCaL's heuristics [5].</li></ul>
+<hr />
+<h2>Common Pitfalls</h2>
+<ol><li><strong>Naive distributivity instead of Tseitin:</strong> Expanding $(a_1 \land b_1) \lor \dots \lor (a_n \land b_n)$ by distributivity creates $2^n$ clauses before the solver even begins. Always use <strong>Tseitin</strong> (introducing one auxiliary variable per subexpression) to keep formula size linear [4, 25].</li><li><strong>Quadratic <em>At-Most-One</em> encoding for large domains:</strong> Generating pairwise $-\!x_i \lor -\!x_j$ clauses for $N = 10\,000$ values produces $\approx 5 \times 10^7$ clauses. Above $N \approx 20$, use sequential-counter or binary encodings in $\mathcal{O}(N)$ clauses.</li><li><strong>Forgetting symmetry breaking in combinatorial problems:</strong> If colors $\{0, 1, 2, 3\}$ or servers $\{S_1, \dots, S_k\}$ are interchangeable, the solver may explore $k!$ identical variations of the same failure. Fixing the first element (<code>var(0, 0)</code>) cuts orders of magnitude off the conflict count.</li><li><strong>Trusting <code>UNSAT</code> without a certificate in critical systems:</strong> Aggressive inprocessing passes have occasionally suffered rare bugs in competitions. Require <strong>DRAT/LRAT</strong> certificate generation and verification in critical pipelines [5].</li></ol>
+<hr />
+<h2>Lab Guide (Week 5)</h2>
+<ol><li>Install <strong>CaDiCaL</strong> (or <strong>MiniSat</strong>) and <code>drat-trim</code> [5].</li><li>Adapt the Python script above to solve <em>N-Queens</em> ($N = 8, 12, 20$) or dependency-constrained task scheduling in DIMACS CNF.</li><li>Compare conflict counts and runtime in CaDiCaL with and without symmetry breaking, and compare a 15-<code>XOR</code> expression encoded via distributivity vs. Tseitin [4, 5].</li><li>Generate the DRAT certificate for <code>k4_3col.cnf</code> (or a <em>Pigeonhole Principle</em> $PHP_{n}^{n+1}$ instance) and verify it with <code>drat-trim</code>.</li></ol>
+<hr />
+<h2>References</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI (<a href="https://is.muni.cz/el/fi/jaro2018/IA159/um/01_intro.pdf?stahnout=1;dk%3DeqQQqZ1V">PDF</a>)</li><li><strong>[4]</strong> Formal verification - University of Cambridge / John Harrison (<a href="https://www.cl.cam.ac.uk/~jrh13/papers/mark10.pdf">PDF</a>)</li><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub (<a href="https://github.com/hohieuai/awesome-formal-verification">Repo</a>)</li><li><strong>[18]</strong> Automated Reasoning - Stanford Encyclopedia of Philosophy (<a href="https://plato.stanford.edu/archives/fall2016/entries/reasoning-automated/">Article</a>)</li><li><strong>[25]</strong> Appendix: Essential Tools &amp; Resources — Program Synthesis (<a href="https://leanpub.com/read/neural-symbolic/appendix-essential-tools--resources">Text</a>)</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

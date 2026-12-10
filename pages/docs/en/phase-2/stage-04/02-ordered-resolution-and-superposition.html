@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 — Ordered Resolution &amp; Superposition Calculus — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-2/stage-04/02-ordered-resolution-and-superposition.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-2/stage-04/02-ordered-resolution-and-superposition.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-2/stage-04/02-ordered-resolution-and-superposition.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-2/stage-04/02-ordered-resolution-and-superposition.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>02 — Ordered Resolution &amp; Superposition Calculus</h1>
+<p><a href="README.html">Stage Index</a> | <a href="01-clausification-and-refutation.html">Previous: 01 — Clausification, Refutation &amp; Saturation Proving</a> | <a href="03-given-clause-vampire-e-prover.html">Next: 03 — Given Clause Algorithm, Vampire (AVATAR/ALASCA) &amp; E Prover</a></p>
+<hr />
+<p>Try imagining how a pure resolution prover (from Module 01) attempts to prove a simple equality from algebra or code: <em>"if $a = b$ and $b = c$, and we have $f(g(a)) = d$, prove $f(g(c)) = d$"</em>. Without built-in support for equality (<code>=</code>), you must explicitly add all equality axioms to the clause set:</p>
+<ul><li>Reflexivity: $x = x$</li><li>Symmetry: $x = y \rightarrow y = x$</li><li>Transitivity: $x = y \land y = z \rightarrow x = z$</li><li>Congruence for <strong>every</strong> function and predicate: $x = y \rightarrow f(x) = f(y)$, $x = y \rightarrow g(x) = g(y)$, etc.</li></ul>
+<p>The result is an immediate disaster: the symmetry axiom turns into an infinite generator of mirrored equations ($a = b \leadsto b = a \leadsto a = b$), and transitivity combines <em>any</em> pair of equalities in the database, drowning the prover in millions of clauses within seconds! The <strong>Superposition Calculus</strong> (developed by Bachmair and Ganzinger in the 1990s) resolves this bottleneck by baking equality directly into the inference rules and using <strong>term orderings (KBO and LPO)</strong> to force all rewrites in a single strictly decreasing direction—while preserving refutational completeness [6, 17, 19].</p>
+<hr />
+<h2>Core Concepts &amp; Terminology</h2>
+<ul><li><strong>Ordered Resolution:</strong> A refinement of binary resolution that imposes an ordering on literals within each clause: resolving is permitted only on the <strong>maximal literal</strong> of a clause (or on a negative literal explicitly marked by a <strong>selection function</strong> <code>sel</code>) [17, 19].</li><li><strong>Simplification Ordering ($\succ$):</strong> A strict rule for comparing two terms (deciding whether $s \succ t$, "term $s$ is strictly more complex/larger than $t$") satisfying 4 mathematical properties [17, 19]:<ol><li><strong>Well-founded:</strong> No infinite descending chain $t_1 \succ t_2 \succ t_3 \succ \dots$ exists (guarantees simplification always terminates!).</li><li><strong>Monotonic under context:</strong> If $s \succ t$, then $f(\dots, s, \dots) \succ f(\dots, t, \dots)$.</li><li><strong>Stable under substitution:</strong> If $s \succ t$, then $s\sigma \succ t\sigma$ for any substitution $\sigma$.</li><li><strong>Subterm property:</strong> Every compound term is strictly greater than any of its proper subterms (e.g., $f(x) \succ x$). Furthermore, on variable-free (<em>ground</em>) terms, $\succ$ is <strong>total</strong> (it always compares two distinct terms).</li></ol></li><li><strong>KBO (<em>Knuth–Bendix Ordering</em>):</strong> A simplification ordering based on <strong>positive numerical weights</strong> assigned to each symbol and variable ($w(f), w(x) \ge w_0 &gt; 0$) plus a precedence over symbols. It compares total term weight first; on ties (provided every variable occurs at least as many times on the left as on the right), it breaks ties by root precedence and then lexicographically left-to-right [17, 19].</li><li><strong>LPO (<em>Lexicographic Path Ordering</em>):</strong> A weight-free simplification ordering driven purely by a <strong>precedence</strong> hierarchy among function symbols (e.g., $\text{inv} \succ m \succ e$) and structural recursion on subterms [17, 19]. Ideal when one side duplicates variables (such as distributivity).</li><li><strong>Superposition (Ordered Paramodulation):</strong> The core rule for equality: uses an oriented equation ($l = r$ with $l\theta \succ r\theta$) to <strong>replace $l$ with $r$</strong> inside a non-variable subterm of the larger side of another clause [17, 19].</li><li><strong>Demodulation:</strong> A <strong>destructive simplification</strong> rule (deletes the old clause!). Given an orientable unit equation $l = r$ ($l\sigma \succ r\sigma$), any occurrence of $l\sigma$ in another clause is rewritten in place to $r\sigma$, replacing the older, larger clause with the new smaller one [17, 19].</li></ul>
+<hr />
+<h2>1. The Rules of the Superposition Calculus (Explained &amp; Exemplified)</h2>
+<p>We treat any predicate $P(\vec{t})$ as a Boolean equality $P(\vec{t}) = \top$, so every positive literal has the form $s = t$ and every negative literal has the form $s \neq t$ [17, 19]. The notation $s[u]$ means "a term $s$ containing subterm $u$ at a specific position", and $s[r]$ is the result of replacing that $u$ with $r$.</p>
+<h3>A. Superposition (Right and Left)</h3>
+<div class="math-block">$$\frac{C \lor l = r \qquad D \lor s[u] \bowtie t}{(C \lor D \lor s[r] \bowtie t)\theta} \qquad \text{where } \bowtie \in \{=, \neq\},\; u \notin \mathcal{V},\; \theta = \text{mgu}(l, u)$$</div>
+<ul><li><strong>How to read in plain English:</strong> If the first clause asserts "$C$ or $l = r$", and the second asserts "$D$ or $s$ (containing a piece $u$ that is <strong>not</strong> a bare variable) relates to $t$", and there is an MGU $\theta$ matching $l$ with $u$, then we derive a new clause replacing $u$ by $r$—<strong>provided</strong> three ordering locks hold:<ol><li>$l\theta \not\preceq r\theta$ (we only rewrite from the <strong>larger</strong> side $l$ to the <strong>smaller</strong> side $r$, never backward!).</li><li>$s[u]\theta \not\preceq t\theta$ (we only touch the larger side of the second equation).</li><li>The participating literals are <strong>maximal</strong> (or negative selected) in their respective clauses.</li></ol></li><li><strong>Why forbid $u$ from being a variable ($u \notin \mathcal{V}$)?</strong> Consider the rule $x \cdot e = x$. If we allowed matching $l = r$ inside the bare variable $x$, we could apply the rule inside itself infinitely many times (<code>((x * e) * e) * e ...</code>) without making progress! Forbidding overlaps into variables cuts off combinatorial blowup while preserving refutational completeness [17, 19].</li></ul>
+<h3>B. Ordered Resolution &amp; Ordered Factoring</h3>
+<div class="math-block">$$\frac{C \lor A \qquad D \lor \neg B}{(C \lor D)\theta} \quad (\theta = \text{mgu}(A, B)) \qquad\qquad \frac{C \lor A_1 \lor A_2}{(C \lor A_1)\theta} \quad (\theta = \text{mgu}(A_1, A_2))$$</div>
+<ul><li><strong>How to read in plain English:</strong><ul><li><em>Ordered Resolution:</em> Combine two clauses only if $A$ and $\neg B$ are the maximal (or selected) literals after applying $\theta$.</li><li><em>Ordered Factoring:</em> If a clause contains two literals of the same polarity that unify, merge them into a single literal.</li></ul></li><li><strong>Concrete example (why Factoring is mandatory):</strong> Consider $\{P(x) \lor P(y),\; \neg P(u) \lor \neg P(v)\}$. If you only use Binary Resolution, combining the two clauses produces $P(y) \lor \neg P(v)$ (still 2 literals!) forever, never reaching $\square$! Factoring $P(x) \lor P(y)$ ($\theta = \{y \mapsto x\}$) yields $P(x)$; factoring the second yields $\neg P(u)$; resolving both yields $\square$!</li></ul>
+<h3>C. Equality Reflexivity</h3>
+<div class="math-block">$$\frac{C \lor s \neq t}{C\theta} \quad (\theta = \text{mgu}(s, t))$$</div>
+<ul><li><strong>How to read in plain English:</strong> If a clause contains a contradictory disequality $s \neq t$ where $s$ and $t$ unify via $\theta$, that disequality becomes false under $\theta$ and can be dropped from the clause, leaving $C\theta$.</li><li><strong>Concrete example:</strong> In $P(a) \lor f(x) \neq f(b)$? Does not unify; but from $P(a) \lor f(x) \neq f(a)$ with $\theta = \{x \mapsto a\}$, only $P(a)$ remains!</li></ul>
+<hr />
+<h2>2. KBO vs. LPO in Practice: Concrete Calculation Table</h2>
+<p>Let us test 4 classic pairs with uniform weights $w = 1$ in <strong>KBO</strong> and precedence $\text{ack} \succ \text{mult} \succ \text{add} \succ \text{inv} \succ m \succ e$:</p>
+<table><thead><tr><th>Equation ($L = R$)</th><th><strong>KBO</strong> Analysis (weights 1)</th><th><strong>LPO</strong> Analysis ($\text{inv} \succ m$, $\text{mult} \succ \text{add}$)</th><th>Which orients better?</th></tr></thead><tbody><tr><td><code>m(m(x,y),z) = m(x,m(y,z))</code></td><td>Weight 5 vs 5; same vars; 1st arg <code>m(x,y)</code> (3) &gt; <code>x</code> (1) $\implies L \succ R$</td><td>Same root (<code>m</code>); 1st arg <code>m(x,y)</code> $\succ x$ by subterm property $\implies L \succ R$</td><td>Tie: both orient $L \to R$</td></tr><tr><td><code>inv(m(x,y)) = m(inv(y),inv(x))</code></td><td>Weight 4 vs 5 $\implies$ <strong>orients backward ($R \to L$)</strong>!</td><td>Root <code>inv</code> $\succ$ <code>m</code> and <code>inv(m(x,y))</code> $\succ$ <code>inv(y), inv(x)</code> $\implies L \succ R$</td><td><strong>LPO</strong> pushes <code>inv</code> toward the leaves!</td></tr><tr><td><code>mult(x, add(y,z)) = add(mult(x,y), mult(x,z))</code></td><td>Var <code>x</code> occurs <strong>1 time</strong> in $L$ and <strong>2 times</strong> in $R$ $\implies$ <strong>KBO fails</strong> (incomparable)!</td><td>Root <code>mult</code> $\succ$ <code>add</code> and $L \succ \text{mult}(x,y), \text{mult}(x,z)$ $\implies L \succ R$</td><td><strong>LPO</strong> is essential for distributivity!</td></tr><tr><td><code>ack(s(m), 0) = ack(m, s(0))</code></td><td>Equal weight; lexicographic tiebreak <code>s(m) &gt; m</code> $\implies L \succ R$</td><td>Same root; 1st arg <code>s(m)</code> $\succ m$ $\implies L \succ R$</td><td>Both orient $L \to R$</td></tr></tbody></table>
+<p><em>(Note on KBO: in the <code>inv(m(x, y))</code> case, KBO would only orient $L \succ R$ if we assigned weight $w(\text{inv}) = 0$, which is permitted for unary symbols maximal in precedence [17, 19].)</em></p>
+<hr />
+<h2>3. Complete Step-by-Step Superposition Example: Proving <code>m(x, e) = x</code></h2>
+<p>Suppose a group is axiomatized using <strong>left axioms only</strong>:</p>
+<ul><li><strong>(A1)</strong> Associativity: $m(m(x_1, y_1), z_1) = m(x_1, m(y_1, z_1))$</li><li><strong>(A2)</strong> Left identity: $m(e, x_2) = x_2$</li><li><strong>(A3)</strong> Left inverse: $m(\text{inv}(x_3), x_3) = e$</li></ul>
+<p>We want to prove the right-identity <strong>conjecture</strong>: $\forall x.\; m(x, e) = x$. We negate the conjecture ($\exists x.\, m(x,e) \neq x$) and Skolemize with a fresh constant $c$:</p>
+<ul><li><strong>(N1)</strong> $m(c, e) \neq c$</li></ul>
+<p>Under KBO (weights 1, $\text{inv} \succ m \succ e \succ c$), all of (A1), (A2), and (A3) orient <strong>left to right</strong>! Follow the exact 6 steps to $\square$:</p>
+<ol><li><strong>Superposition of (A3) into (A1):</strong><ul><li>In (A1), subterm $u = m(x_1, y_1)$ on the larger side matches $l = m(\text{inv}(x_3), x_3)$ via $\theta_1 = \{x_1 \mapsto \text{inv}(x_3),\; y_1 \mapsto x_3\}$.</li><li>We replace $u$ with $r = e$: $m(e, z_1) = m(\text{inv}(x_3), m(x_3, z_1))$.</li><li><strong>Demodulation by (A2)</strong> ($m(e, z_1) \to z_1$) and reorientation ($l \succ r$):</li></ul></li></ol>
+<div class="math-block">$$\mathbf{(C1)}\quad m(\text{inv}(x_3), m(x_3, z_1)) = z_1$$</div>
+<ol><li><strong>Superposition of (A3) inside (C1):</strong><ul><li>In (C1), subterm $u = m(x_3, z_1)$ matches (A3) $m(\text{inv}(x_4), x_4) = e$ via $\theta_2 = \{x_3 \mapsto \text{inv}(x_4),\; z_1 \mapsto x_4\}$.</li><li>We replace $u$ with $e$:</li></ul></li></ol>
+<div class="math-block">$$\mathbf{(C2)}\quad m(\text{inv}(\text{inv}(x_4)), e) = x_4$$</div>
+<ol><li><strong>Superposition of (C2) inside (C1) to cancel double inverse:</strong><ul><li>In renamed (C1) $m(\text{inv}(x_5), m(x_5, z_5)) = z_5$, we match subterm $u = m(x_5, z_5)$ with the larger side of (C2) $m(\text{inv}(\text{inv}(x_4)), e) = x_4$ via $\theta_3 = \{x_5 \mapsto \text{inv}(\text{inv}(x_4)),\; z_5 \mapsto e\}$:</li></ul></li></ol>
+<div class="math-block">$$\mathbf{(C3)}\quad m(\text{inv}(\text{inv}(\text{inv}(x_4))), x_4) = e$$</div>
+<ul><li>Superposing <strong>(C3)</strong> into <strong>(C1)</strong> with $x_3 \mapsto \text{inv}(\text{inv}(x_4))$ and simplifying with <strong>(C2)</strong> directly produces the double-inverse cancellation lemma in Vampire: $\text{inv}(\text{inv}(x)) = x$ (<strong>C4</strong>)!</li></ul>
+<ol><li><strong>Demodulation of (C2) by (C4) ($\text{inv}(\text{inv}(x)) \to x$):</strong><ul><li>Rewriting $\text{inv}(\text{inv}(x_4))$ to $x_4$ in (C2) $m(\text{inv}(\text{inv}(x_4)), e) = x_4$ yields:</li></ul></li></ol>
+<div class="math-block">$$\mathbf{(C5)}\quad m(x_4, e) = x_4$$</div>
+<ol><li><strong>Demodulation of (N1) by (C5):</strong><ul><li>Rewrites $m(c, e) \neq c$ to: $c \neq c$.</li></ul></li><li><strong>Equality Reflexivity:</strong><ul><li>Eliminates $c \neq c$, deriving <strong>$\square$</strong>!</li></ul></li></ol>
+<div class="mermaid">
+flowchart LR
+    EQ["Equation: inv(mult(x,y)) = mult(inv(y), inv(x))"] --&gt; ORD{"Compare sides via KBO / LPO"}
+    ORD --&gt;|"LPO: inv &gt;&gt; mult"| DIR1["Orient: inv(mult(x,y)) -&gt; mult(inv(y), inv(x))"]
+    ORD --&gt;|"KBO equal weights"| DIR2["Orient: mult(inv(y), inv(x)) -&gt; inv(mult(x,y))"]
+    DIR1 &amp; DIR2 --&gt; DEMOD["Demodulation rewrites and deletes larger clauses"]
+</div>
+<hr />
+<h2>4. Generating Rules vs. Simplifying Rules</h2>
+<p>Every superposition-based ATP strictly separates its rules into two families [17, 19]:</p>
+<ol><li><strong>Generating Rules:</strong> Superposition, Ordered Resolution, Factoring, Reflexivity. They create <strong>new</strong> clauses while keeping the old ones in the database.</li><li><strong>Simplifying Rules:</strong> <em>Demodulation</em> (unit-equality rewriting), <em>Subsumption</em>, <em>Tautology Deletion</em>. They <strong>replace or delete</strong> old clauses in favor of strictly smaller versions under the ordering $\succ$!</li></ol>
+<hr />
+<h2>Common Pitfalls</h2>
+<ol><li><strong>Commutativity axiom $x \cdot y = y \cdot x$:</strong> Neither KBO nor LPO can orient $x \cdot y \succ y \cdot x$ for all variables, because swapping $x$ and $y$ flips the result! The calculus remains complete (<em>ordered rewriting</em> still applies to distinct <em>ground</em> terms, such as $b \cdot a \succ a \cdot b$), yet you cannot delete $x \cdot y = y \cdot x$ via plain demodulation.</li><li><strong>Allowing superposition into variables ($u \in \mathcal{V}$):</strong> Spawns infinite redundant inferences with zero gain in completeness.</li><li><strong>Inverted LPO precedence:</strong> Placing "basic" symbols (like <code>s</code> or <code>+</code>) above recursive functions (like <code>mult</code> or <code>ack</code>) orients recursive definitions backward—expanding terms endlessly instead of reducing them.</li></ol>
+<hr />
+<h2>Lab Guide</h2>
+<ol><li>Verify in the KBO vs. LPO table why $w(\text{inv}) = 0$ in KBO (with $\text{inv}$ maximal in precedence) lets KBO orient $\text{inv}(m(x, y)) \succ_{\text{KBO}} m(\text{inv}(y), \text{inv}(x))$ without violating well-foundedness.</li><li>Carry out the explicit superposition steps of <strong>(A3)</strong> into <strong>(C1)</strong> with $x_3 \mapsto \text{inv}(\text{inv}(x))$ and $z_1 \mapsto x$ using <strong>(C2)</strong> to confirm the derivation of $\text{inv}(\text{inv}(x)) = x$.</li><li>Run <code>vampire --proof tptp -to kbo</code> vs. <code>-to lpo</code> on the group theory problem and compare how many clauses are generated under each ordering.</li></ol>
+<hr />
+<h2>References</h2>
+<ul><li><strong>[6]</strong> AVATAR Modulo Theories - EasyChair (<a href="https://easychair.org/publications/paper/7/open">Paper</a>)</li><li><strong>[17]</strong> The Vampire Diary - arXiv (<a href="https://arxiv.org/html/2506.03030v3">Paper</a>)</li><li><strong>[19]</strong> First-Order Theorem Proving and VAMPIRE (Kovács &amp; Voronkov) (<a href="https://www.fabiomogavero.com/teaching/articles/KV13%20-%20Kovacs,%20Voronkov%20-%20First-Order%20Theorem%20Proving%20and%20Vampire.pdf">PDF</a>)</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

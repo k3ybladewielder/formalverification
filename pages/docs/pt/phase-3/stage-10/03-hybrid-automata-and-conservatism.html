@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 — Autómatos Híbridos e Hibridização Conservativa — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-3/stage-10/03-hybrid-automata-and-conservatism.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-10/03-hybrid-automata-and-conservatism.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-10/03-hybrid-automata-and-conservatism.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-10/03-hybrid-automata-and-conservatism.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>03 — Autómatos Híbridos e Hibridização Conservativa</h1>
+<p><a href="README.html">Índice do Estágio 10</a> | <a href="02-timed-automata-and-uppaal.html">Anterior: 02 — Autómatos Temporizados, Matrizes de Zonas (DBM) e UPPAAL</a> | <a href="04-probabilistic-and-statistical-mc.html">Próximo: 04 — Sistemas Probabilísticos e Statistical Model Checking</a></p>
+<hr />
+<p>No Módulo 02, todos os relógios tinham uma regra rígida e confortável: avançavam sempre à taxa exata $\dot{c} = 1$. Mas o mundo físico real raramente obedece a cronómetros simples! Num veículo autónomo, num controlador de temperatura ou num avião, um computador discreto (software com modos <code>Acelerar</code>, <code>Travar</code>, <code>Ligado</code>, <code>Desligado</code>) controla variáveis físicas contínuas — posição $x$, velocidade $v$, ângulo $\theta$, temperatura $T$ — que evoluem segundo <strong>Equações Diferenciais Ordinárias (EDOs)</strong> como $\dot{x} = v$ ou $\dot{v} = -g$ [4, 9].</p>
+<p>Um sistema que mistura <strong>saltos discretos de software</strong> com <strong>evolução contínua por equações diferenciais</strong> chama-se <strong>Sistema Híbrido</strong>, modelado formalmente por um <strong>Autómato Híbrido</strong> [4, 9]. Diferentemente dos autómatos temporizados, verificar se um autómato híbrido atinge um estado de colisão é <strong>matematicamente indecidível</strong> — o que obriga os algoritmos modernos a usar <strong>sobreaproximações conservativas</strong> e <strong>hibridização</strong> [9].</p>
+<blockquote class="alert alert-note"><p><strong>NOTE</strong> — <strong>Alerta Explícito de Lacuna Documental (SpaceEx):</strong> Conforme estabelecido na introdução do cronograma (<em>Cronograma de Verificação Formal</em>, lacuna documental #1), embora o verificador híbrido <strong>SpaceEx</strong> integre a hierarquia de referência teórica desta área, as fontes base consultadas <strong>não contêm documentação operacional nem guiões práticos específicos para o SpaceEx</strong>, cobrindo apenas os princípios matemáticos subjacentes (hibridização conservativa e conjuntos alcançáveis não-convexos) [4, 9]. Por isso, este módulo foca-se integralmente no rigor conceitual e algorítmico da análise de alcançabilidade conservativa, enquanto a prática laboratorial desta quinzena utiliza o equivalente aberto documentado para sistemas temporizados (<strong>UPPAAL</strong>) [11, 12].</p></blockquote>
+<hr />
+<h2>Conceitos e Terminologia</h2>
+<h3>1. Anatomia de um Autómato Híbrido</h3>
+<ul><li><strong>Equação Diferencial Ordinária (EDO — $\dot{x} = f(x)$):</strong> A notação $\dot{x}$ ("x ponto") significa a derivada $\frac{dx}{dt}$, isto é, <strong>a velocidade instantânea com que a variável contínua $x$ muda no tempo</strong> [9].<ul><li><em>Como ler $\dot{T} = -0{,}1(T - 20)$ em português:</em> <strong>"A taxa de variação da temperatura $T$ é proporcional à diferença entre $T$ e a temperatura ambiente $20^\circ\text{C}$ (arrefecimento contínuo)."</strong></li></ul></li><li><strong>Autómato Híbrido ($HA$):</strong> Máquina com localizações discretas $q \in Q$ (modos de operação), variáveis contínuas $\vec{x} \in \mathbb{R}^n$, e para cada localização:<ol><li>Um <strong>Fluxo (<em>Flow</em>):</strong> EDO $\dot{\vec{x}} = f_q(\vec{x})$ (ou inclusão diferencial $\dot{\vec{x}} \in F_q(\vec{x})$ quando há incerteza nos parâmetros) [9].</li><li>Um <strong>Invariante de Domínio ($\text{Inv}(q)$):</strong> região onde o sistema tem permissão de continuar fluindo (ex.: $T \ge 18$).</li><li><strong>Saltos Discretos (<em>Jumps</em>):</strong> setas com <strong>Guarda</strong> (quando pode saltar, ex.: $T \le 18$) e <strong>Mapa de Reset</strong> (como $\vec{x}$ muda instantaneamente no salto, ex.: $v' := -0{,}8 v$) [9].</li></ol></li><li><strong>Trajetória Híbrida:</strong> Alternância entre <strong>fluir continuamente</strong> ao longo das curvas da EDO dentro de $\text{Inv}(q)$ por um tempo $\Delta t$ e dar um <strong>salto discreto instantâneo</strong> quando uma guarda é atingida [9].</li><li><strong>Fenómeno de Zenão (<em>Zeno Behavior</em>):</strong> Quando um autómato híbrido executa <strong>infinitos saltos discretos num intervalo de tempo físico finito</strong> — paralisando o relógio físico! (Ver exemplo concreto na Secção 1.1.)</li></ul>
+<h3>2. Indecidibilidade, Hibridização e Geometria</h3>
+<ul><li><strong>Conjunto Alcançável ($\text{Reach}(HA)$):</strong> Todos os estados $(q, \vec{x})$ que o sistema físico pode atingir a partir dos estados iniciais $X_0$ [9].</li><li><strong>Sobreaproximação Conservativa ($\widehat{\text{Reach}} \supseteq \text{Reach}(HA)$):</strong> Como não podemos calcular o conjunto exato $\text{Reach}(HA)$ para EDOs gerais, calculamos uma "casca geométrica" garantidamente <strong>maior ou igual</strong> ao conjunto real (<em>sound</em>) [4, 9]. Se essa casca não tocar a zona de perigo (<code>Unsafe</code>), o sistema real <strong>garantidamente nunca colide</strong>; se tocar, pode ser bug real ou folga da aproximação!</li><li><strong>Hibridização (<em>Hybridization</em>):</strong> Técnica que divide o espaço contínuo em pequenas células e, dentro de cada célula, troca uma EDO não-linear difícil ($\dot{x} = \sin(x) + x^2$) por uma <strong>EDO linear/polinomial simples + um erro máximo rigoroso</strong> ($\dot{x} \in A_i x + b_i \oplus [-\varepsilon, +\varepsilon]$) que engloba 100% da dinâmica real [9].</li><li><strong>Efeito de Embrulho (<em>Wrapping Effect</em>):</strong> Crescimento artificial e explosivo da folga geométrica quando envolvemos um conjunto inclinado ou curvo dentro de uma caixa retangular alinhada aos eixos repetidas vezes passo após passo [9].</li></ul>
+<hr />
+<h2>1. Exemplos Intuitivos: Termostato, Bola Quicando e o Fenómeno de Zenão</h2>
+<h3>1.1 Exemplo 1: Bola Quicando (<em>Bouncing Ball</em>) e Zenão</h3>
+<p>Considere uma bola solta da altura $x = 10\text{ m}$ com velocidade $v = 0\text{ m/s}$ sob gravidade $g = 9{,}8\text{ m/s}^2$ e coeficiente de restituição $r = 0{,}5$:</p>
+<ul><li><strong>Modo Único (<code>Caindo</code>):</strong> Invariante $x \ge 0$; Fluxo contínuo $\dot{x} = v$ e $\dot{v} = -9{,}8$.</li><li><strong>Salto de Quique (<code>Caindo -&gt; Caindo</code>):</strong> Guarda $x = 0 \land v &lt; 0$; Reset $v' := -0{,}5\, v$ (inverte a velocidade perdendo 50% a cada batida).</li></ul>
+<div class="mermaid">
+flowchart LR
+    Q0["Modo: Caindo (x &gt;= 0) | Fluxo: x_dot = v, v_dot = -9.8"] --&gt;|"Guarda: x == 0 ∧ v &lt; 0 / Reset: v' := -0.5*v"| Q0
+</div>
+<p>Agora calcule quanto tempo leva cada quique!</p>
+<ul><li>Queda inicial: $t_0 = \sqrt{20/9{,}8} \approx 1{,}43\text{ s}$.</li><li>1.º quique (sobe e desce): $t_1 = 0{,}5 \times (2 t_0) = 1{,}43\text{ s}$.</li><li>2.º quique: $t_2 = 0{,}5\, t_1 = 0{,}715\text{ s}$.</li><li>$k$-ésimo quique: $t_k = (0{,}5)^k (2 t_0)$.</li></ul>
+<p>Qual é o tempo total após <strong>infinitos</strong> quiques? É uma série geométrica convergente:</p>
+<div class="math-block">$$T_{\text{total}} = t_0 + \sum_{k=1}^{\infty} (0{,}5)^k (2 t_0) = 3 t_0 \approx \mathbf{4{,}29\text{ segundos}}!$$</div>
+<p>O modelo ideal executa <strong>infinitos saltos discretos antes de $t = 4{,}3\text{ s}$</strong> e nunca chega a $t = 5\text{ s}$! Isso é o <strong>fenómeno de Zenão</strong>. Numa verificação realista, precisamos adicionar um modo <code>Repouso</code> ($\dot{x}=0, \dot{v}=0$) quando $|v|$ cair abaixo de um limiar mínimo $\epsilon$ [9].</p>
+<h3>1.2 Por que Autómatos Híbridos são Indecidíveis?</h3>
+<p>Nos autómatos temporizados (Módulo 02), todos os relógios têm derivada $\dot{c} = 1$, logo as diferenças $c_i - c_j$ ficam constantes durante o fluxo e só há um número finito de regiões de equivalência. Assim que permitimos duas velocidades diferentes ($\dot{x} = 1$ e $\dot{y} = 2$) ou equações não-lineares, a razão entre variáveis permite simular dois contadores inteiros arbitrários (<strong>Máquina de Minsky</strong>) — que equivale a máquinas de Turing e torna o Problema da Parada / alcançabilidade <strong>matematicamente indecidível</strong> [9]!</p>
+<hr />
+<h2>2. Como Funciona a Hibridização Conservativa Passo a Passo</h2>
+<p>Como o problema exato é indecidível e simulações numéricas comuns (como Euler ou Runge-Kutta RK4) testam apenas <strong>um ponto inicial isolado</strong> (esquecendo incertezas de sensores e arredondamento), precisamos da <strong>análise de alcançabilidade conservativa (<em>flowpipe computation</em>)</strong> [4, 9]:</p>
+<div class="mermaid">
+flowchart LR
+    NL["EDO Não-Linear Real (x_dot = f(x))"] --&gt;|"1. Particionar espaço + erro garantido"| HYB["2. Hibridização Conservativa (f(x) ∈ A_i x + b_i ⊕ E_i)"]
+    HYB --&gt;|"3. Propagar por passo δ (Zonotopos / Taylor Models)"| FLOW["Tubo de Fluxo (Reach_hat ⊇ Reach)"]
+    FLOW --&gt; CHK{"Reach_hat ∩ Unsafe == ∅ ?"}
+    CHK --&gt;|"Sim"| SAFE["Garantia Sound: Sistema Seguro!"]
+    CHK --&gt;|"Não"| REF["Refinar passo δ / partição ou checar bug real"]
+</div>
+<h3>Passo a Passo numa EDO Não-Linear ($\dot{x} = x^2$)</h3>
+<p>Suponha que um sistema evolui segundo $\dot{x} = x^2$ partindo de $x(0) \in [0{,}9, \; 1{,}1]$ e queremos verificar o conjunto alcançável no domínio local $\Omega = [0{,}8, \; 1{,}3]$:</p>
+<ol><li><strong>Linearização/Polinomialização Local:</strong> No ponto médio $x_0 = 1$, a reta tangente a $f(x) = x^2$ é $\tilde{f}(x) = 1 + 2(x - 1) = 2x - 1$.</li><li><strong>Calcular o Erro Conservativo Garantido ($\varepsilon$):</strong> Qual é a diferença máxima $|f(x) - \tilde{f}(x)| = |x^2 - (2x - 1)| = (x - 1)^2$ dentro de $\Omega = [0{,}8, \; 1{,}3]$?<ul><li>O máximo ocorre em $x = 1{,}3$: $(1{,}3 - 1)^2 = \mathbf{0{,}09}$!</li></ul></li><li><strong>Substituir pela Inclusão Híbrida Conservativa:</strong></li></ol>
+<div class="math-block">$$\dot{x} \in (2x - 1) + [0, \; 0{,}09] \qquad \text{(para todo } x \in [0{,}8, \; 1{,}3]\text{)}$$</div>
+<p>Agora temos uma <strong>dinâmica linear afim simples</strong> com ruído limitado $[0, 0{,}09]$! Toda trajetória real de $\dot{x} = x^2$ está <strong>garantidamente contida</strong> dentro das trajetórias desta equação linear, preservando <em>soundness</em> total!</p>
+<h3>Escolha do Domínio Geométrico do <em>Flowpipe</em></h3>
+<table><thead><tr><th>Representação Geométrica</th><th>Definição Intuitiva</th><th>Vantagem vs. Limitação</th></tr></thead><tbody><tr><td><strong>Caixas / Intervalos</strong></td><td>Retângulos alinhados aos eixos ($l_i \le x_i \le u_i$)</td><td>Muito rápidos ($O(n)$), mas sofrem <strong>wrapping effect</strong> catastrófico em qualquer rotação [9]</td></tr><tr><td><strong>Zonotopos</strong></td><td>Centro + soma ponderada de vetores geradores ($c + \sum \beta_i g_i$)</td><td>Excelentes para EDOs lineares (sem <em>wrapping effect</em> na rotação!), mas difíceis de intersectar com guardas lineares</td></tr><tr><td><strong>Poliedros Convexos</strong></td><td>Interseção de semi-espaços ($A\vec{x} \le \vec{b}$)</td><td>Intersectam perfeitamente com guardas lineares, porém custo explode com a dimensão $n$</td></tr><tr><td><strong>Conjuntos Polinomiais Não-Convexos / <em>Taylor Models</strong></em></td><td>Polinómio de ordem alta $p(\vec{x})$ + resto intervalar $I$</td><td>Capturam <strong>curvatura não-linear</strong> sem inflar a casca, evitando falsos alarmes em fluxos curvos (<em>conservative polynomialization</em>) [9]</td></tr></tbody></table>
+<hr />
+<h2>3. Armadilhas Críticas</h2>
+<ol><li><strong>Confundir Simulação RK4 com Verificação Formal:</strong> Rodar 10.000 simulações numéricas mostra pontos isolados e <strong>não</strong> prova ausência de colisão entre os pontos amostrados nem sob erros de sensor. Apenas métodos conservativos garantem <em>soundness</em> [4, 9].</li><li><strong>Ignorar o <em>Wrapping Effect</em>:</strong> Usar caixas simples em trajetórias rotacionais faz a envoltória explodir para $[-\infty, +\infty]$ em poucos segundos simulados, tornando impossível provar segurança [9].</li><li><strong>Esquecer a Lacuna Documental do SpaceEx:</strong> Não tente inventar comandos ou arquivos de configuração do SpaceEx fora da documentação oficial; no roteiro deste plano de estudos, os laboratórios executáveis de tempo contínuo são feitos com <strong>UPPAAL</strong> (Módulo 02), e o estudo híbrido é estritamente teórico/comparativo [4, 9, 11].</li></ol>
+<hr />
+<h2>4. Roteiro de Estudo Conceitual (Semana 20 — Parte 2)</h2>
+<p>Respeitando explicitamente a <strong>lacuna documental #1</strong> sobre o SpaceEx [4, 9, 11]:</p>
+<ol><li><strong>Leitura Teórica Dirigida:</strong><ul><li>Estude a técnica de <strong>polinomialização/hibridização conservativa com conjuntos não-convexos</strong> na referência [9] e a síntese de sistemas híbridos nas notas de Cambridge [4].</li></ul></li><li><strong>Seção da Nota Comparativa (Entregável da Semana 20):</strong><ul><li>Responda por escrito com clareza:<ol><li>Por que $\dot{c} = 1$ mantém o UPPAAL decidível via DBMs enquanto $\dot{x} = f(x)$ leva à indecidibilidade?</li><li>Como a hibridização no exemplo $\dot{x} = x^2$ garante que nenhuma trajetória real escapa do conjunto aproximado $\widehat{\text{Reach}}$?</li><li>Por que conjuntos polinomiais não-convexos vencem caixas e poliedros quando a dinâmica é curva e não-linear [9]?</li></ol></li></ul></li></ol>
+<hr />
+<h2>Referências</h2>
+<ul><li><strong>[4]</strong> Formal verification - Department of Computer Science and Technology (University of Cambridge / John Harrison).</li><li><strong>[9]</strong> Reachability Analysis of Nonlinear Systems using Conservative Polynomialization and Non-Convex Sets.</li><li><strong>[11]</strong> A gentle introduction to C code verification using the Frama-C platform (referência cruzada de calibração laboratorial).</li><li><strong>[12]</strong> UPPAAL Lec 02 1 Timed Automata - YouTube.</li></ul>
+<hr />
+<h2>Navegação</h2>
+<ul><li><strong>Topo:</strong> <a href="README.html">Índice do Estágio 10</a></li><li><strong>Anterior:</strong> <a href="02-timed-automata-and-uppaal.html">02 — Autómatos Temporizados, Matrizes de Zonas (DBM) e UPPAAL</a></li><li><strong>Próximo:</strong> <a href="04-probabilistic-and-statistical-mc.html">04 — Sistemas Probabilísticos e Statistical Model Checking (SMC)</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 — 纯函数式编程与 Curry–Howard 同构 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-1/stage-02/03-functional-programming-and-curry-howard.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-1/stage-02/03-functional-programming-and-curry-howard.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-1/stage-02/03-functional-programming-and-curry-howard.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-1/stage-02/03-functional-programming-and-curry-howard.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>03 — 纯函数式编程与 Curry–Howard 同构</h1>
+<p><a href="README.html">关卡目录</a> | <a href="02-unification-and-mgu.html">上一篇：02 — 合一算法与最一般合一子（MGU）</a> | <a href="04-lean4-and-rocq-foundations.html">下一篇：04 — Lean 4 与 Rocq 实践基础</a></p>
+<hr />
+<p>假设你写了一个函数 <code>ordenar(xs)</code>，并希望证明它绝不会丢失或重复任何元素。在传统模式中，你先用 C 或 Python 写出 <code>ordenar</code>，随后必须在另一个外部逻辑工具中用另一种语言手工重新翻译该函数——这带来了逻辑翻译与真实代码并不一致的风险！</p>
+<p>而在 <strong>Lean 4</strong> 与 <strong>Rocq</strong> 等工具所采用的范式中，<strong>同一门语言</strong>既可以表达可执行算法，又可以表达数学证明 [20, 24]！函数、二元组和 <code>match</code> 怎么可能直接就是逻辑定理？其中的钥匙就是 <strong>Curry–Howard 同构</strong>：<strong>命题即类型（Propositions as Types）</strong>，而<strong>证明即栖居于这些类型中的纯全函数程序（Proofs as Programs）</strong> [20]。</p>
+<hr />
+<h2>核心概念与术语</h2>
+<ul><li><strong>纯函数（Pure Function）：</strong> 没有副作用（不修改全局变量、不写文件、不读网络）且满足<strong>引用透明性</strong>的函数：以相同参数调用时总返回相同的值，从而在任意表达式中都可用其返回值直接替换函数调用。</li><li><strong>全函数（Total Function）：</strong> 对于其输入类型的<em>每一个</em>合法输入，都<strong>总能在有限步内终止</strong>的纯函数（无 <code>while True</code>、无无限递归、无异常抛出）。</li><li><strong>归纳类型（Inductive Type）：</strong> 通过详尽列出所有<strong>构造子（Constructors）</strong>（构造该类型值的唯一合法方式）来定义的类型。例如：<code>Nat</code> 有两个构造子：<code>zero</code>（零）与 <code>succ (k : Nat)</code>（后继 $k + 1$）。</li><li><strong>结构递归（Structural Recursion）：</strong> 一种递归风格，要求每次递归调用都作用于从某构造子拆解出的严格更小的子结构上（例如在 <code>succ k</code> 分支中调用 <code>f k</code>，或在 <code>x :: xs</code> 分支中调用 <code>f xs</code>）。由于所有有限数据都具有有限深度，结构递归<strong>必然终止</strong>。</li><li><strong>穷尽覆盖与严格正性（Exhaustiveness &amp; Strict Positivity）：</strong> 每个 <code>match</code> 必须覆盖该类型的<strong>所有</strong>构造子，且任何归纳类型都不能将自身置于负位置（如 <code>inductive Bad | mk : (Bad → False) → Bad</code>），从而避免逻辑悖论。</li><li><strong>依赖类型（Dependent Type）：</strong> 可以由具体<strong>值</strong>（而不仅仅由另一个类型）参数化的类型。例如：<code>Vec α n</code> 是长度<strong>恰好</strong>为 <code>n : Nat</code> 的向量类型。</li><li><strong>$\Pi$ 类型（依赖积，Dependent Product）：</strong> 在 Lean 中写作 <code>(x : A) → B x</code>，在 Rocq 中写作 <code>forall x : A, B x</code>。它是其返回类型 <code>B x</code> 依赖于传入值 <code>x</code> 的函数类型——对应于 $\forall x : A.\, B(x)$ [20]。</li><li><strong>$\Sigma$ 类型（依赖和，Dependent Sum）：</strong> 写作 <code>Σ x : A, B x</code>（或 <code>{ x : A // B x }</code>）。它是携带一个见证对象 <code>w : A</code> 连同关于 <code>w</code> 的证明 <code>hw : B w</code> 的依赖二元组 <code>⟨w, hw⟩</code>——对应于 $\exists x : A.\, B(x)$ [20]。</li></ul>
+<hr />
+<h2>1. 为什么必须要求纯洁性与全函数性？（死循环悖论）</h2>
+<p>在把逻辑映射到类型之前，先看看如果我们试图把普通编程语言（如 Python、Java 或允许无限递归的 Haskell）当作定理证明器会发生什么：</p>
+<pre><code class="language-text">-- 如果一门逻辑语言允许不带终止性证明的递归：
+def prova_falsa () : False :=
+  prova_falsa ()   -- 永不终止，却满足了返回类型 "False"！</code></pre>
+<p>如果验证器把 <code>prova_falsa</code> 接纳为类型 <code>False</code>（$\bot$，即谬误/矛盾）的一个合法值，那么宇宙间任何假命题（<code>1 == 2</code>、“不存在溢出”）都将变成“可证明的”！此外，若变量能在证明的第 1 行和第 2 行之间发生全局突变，第 1 行已经证明的前提到了第 2 行就可能不再为真！</p>
+<p>因此，Lean 4 与 Rocq 的可信逻辑核（<em>kernel</em>）严格强制执行以下三项铁律 [20, 24]：</p>
+<ol><li><strong>不可变性与纯洁性</strong>（值不会发生改变）；</li><li><strong>终止性检查</strong>（所有递归必须在结构上或依良基测度严格递减）；</li><li><strong>穷尽模式覆盖</strong>（<code>match</code> 中绝不能遗漏任何分支）。</li></ol>
+<hr />
+<h2>2. 从零构建 Curry–Howard 对应（逐个联结词剖析）</h2>
+<p>可以这样理解：<strong>命题 $P$ 是一份契约（一个类型）；证明 $P$ 就是构造并向编译器提交一个类型恰好为 $P$ 的合法对象</strong>。如果根本无法构造出该类型的任何对象（该类型是<em>空</em>的），那么这个命题就不可证明！</p>
+<h3>1. 蕴含（$A \rightarrow B$）= 函数（<code>A → B</code>）</h3>
+<p>什么能证明<em>“如果 $A$，则 $B$”</em>？一个接收任意 <code>A</code> 的证明 <code>ha : A</code> 作为输入、并构造出 <code>B</code> 的证明作为输出的<strong>函数</strong>！</p>
+<pre><code class="language-lean">-- 肯定前件式（Modus Ponens）：如果你有 (A -&gt; B) 且有 A，那么你就拥有 B
+def modus_ponens (A B : Prop) (f : A → B) (ha : A) : B :=
+  f ha
+
+-- 传递性：若 A -&gt; B 且 B -&gt; C，则 A -&gt; C（即函数复合！）
+def impl_trans (A B C : Prop) (f : A → B) (g : B → C) : A → C :=
+  fun ha =&gt; g (f ha)</code></pre>
+<p><strong>如何用通俗语言阅读：</strong> “为证明 $A \rightarrow C$，假设我们收到了 $A$ 的一个证明 <code>ha</code>；先应用 <code>f</code> 得到 $B$，再应用 <code>g</code> 返回 $C$。”</p>
+<h3>2. 合取（$A \land B$）= 二元组 / 积类型（<code>And A B</code> 或 <code>Prod A B</code>）</h3>
+<p>要证明“$A$ <strong>且</strong> $B$”，你需要交付一个包含两份证明的<strong>二元组</strong> <code>⟨ha, hb⟩</code>！而要<em>使用</em>一个假设 <code>h : A ∧ B</code>，只需提取 <code>h.left : A</code> 或 <code>h.right : B</code>：</p>
+<pre><code class="language-lean">-- 逻辑柯里化：证明 (A ∧ B → C) → (A → B → C)
+def curry_logic (A B C : Prop) (f : A ∧ B → C) : A → B → C :=
+  fun ha hb =&gt; f ⟨ha, hb⟩</code></pre>
+<p><strong>类型检查器验证 <code>curry_logic</code> 的分步过程：</strong></p>
+<ol><li>接收 <code>f : A ∧ B → C</code> 后，待构造目标的类型为 <code>A → (B → C)</code>。</li><li><code>fun ha =&gt; ...</code> 引入 <code>ha : A</code>，将目标化简为 <code>B → C</code>。</li><li><code>fun hb =&gt; ...</code> 引入 <code>hb : B</code>，将目标化简为 <code>C</code>。</li><li><code>⟨ha, hb⟩</code> 构造了一个类型为 <code>A ∧ B</code> 的二元组；将 <code>f</code> 应用于该二元组，正好得到类型 <code>C</code>。类型校验通过！</li></ol>
+<p>在 <strong>Rocq</strong> 中，同样的思想使用 <code>fun</code> 与 <code>conj</code>（用 <code>conj ha hb</code> 代替 <code>⟨ha, hb⟩</code>）：</p>
+<pre><code class="language-coq">Definition curry_logic (A B C : Prop) (f : A /\ B -&gt; C) : A -&gt; B -&gt; C :=
+  fun ha hb =&gt; f (conj ha hb).</code></pre>
+<h3>3. 析取（$A \lor B$）= 和类型 / <code>Either</code>（<code>Or A B</code>）</h3>
+<p>要证明“$A$ <strong>或</strong> $B$”，我们选定其中一侧并打上标签：<code>Or.inl ha</code>（来自左侧）或 <code>Or.inr hb</code>（来自右侧）。要<em>使用</em>假设 <code>h : A ∨ B</code>，则通过 <code>match</code> 分别处理两个分支：</p>
+<pre><code class="language-lean">-- 析取交换律：若已知 (A ∨ B)，则返回 (B ∨ A)
+def or_swap (A B : Prop) (h : A ∨ B) : B ∨ A :=
+  match h with
+  | Or.inl ha =&gt; Or.inr ha   -- 若 A 来自左侧，将其放到 (B ∨ A) 的右侧
+  | Or.inr hb =&gt; Or.inl hb   -- 若 B 来自右侧，将其放到 (B ∨ A) 的左侧</code></pre>
+<h3>4. 真（$\top$）、假（$\bot$）与否定（$\neg A$）</h3>
+<ul><li><strong>$\top$（<code>True</code> / <code>Unit</code>）：</strong> 只有 <strong>1 个构造子</strong>（<code>True.intro</code> / <code>()</code>）的类型。永远有值栖居。</li><li><strong>$\bot$（<code>False</code> / <code>Empty</code>）：</strong> 拥有 <strong>0 个构造子</strong>的 <code>enum</code>！没有任何办法凭空构造出一个 <code>False</code> 类型的值。然而，如果有人交给你一个不可能存在的 <code>h : False</code>，<code>False.elim h</code>（或 0 个分支的 <code>match h with</code>！）就能生成任意类型 <code>C</code>（<em>爆炸原理 / Ex Falso Quodlibet</em>）。</li><li><strong>否定（$\neg A \triangleq A \rightarrow \text{False}$）：</strong> 断言“非 $A$”，就是提供一个函数，它能把任何假想的 $A$ 之证明转化为矛盾 <code>False</code>！</li></ul>
+<pre><code class="language-lean">-- 无矛盾律：P ∧ ¬P → False
+def absurd_pair (P : Prop) (h : P ∧ (P → False)) : False :=
+  h.right h.left   -- 将函数 (P -&gt; False) 应用于 P 的证明！</code></pre>
+<h3>5. 量词（$\forall$ 与 $\exists$）= $\Pi$ 类型与 $\Sigma$ 类型</h3>
+<ul><li><strong>全称量词（$\forall x : A, P(x)$）$\equiv$ $\Pi$ 类型（<code>(x : A) → P x</code>）：</strong> 对于<em>任意</em>值 <code>x : A</code>，都能构造出 <code>P x</code> 之具体证明的函数。</li><li><strong>存在量词（$\exists x : A, P(x)$）$\equiv$ $\Sigma$ 类型（<code>Σ x : A, P x</code> / <code>Exists</code>）：</strong> 包含具体<strong>见证者</strong> <code>w</code> 与 <code>P w</code> 之证明的二元组。例如，要证明 $\exists x : \mathbb{N}.\; x + 3 = 5$，只需交付二元组 <code>⟨2, rfl⟩</code>！</li></ul>
+<pre><code class="language-lean">  -- Sigma 类型（构造性存在量词）的具体示例：
+  def existe_solucao : ∃ x : Nat, x + 3 = 5 := ⟨2, rfl⟩
+
+  -- 要使用存在性假设 h : ∃ x, P x，可用 match/let 拆开见证者：
+  def usar_existe {α : Type} {P Q : α → Prop}
+      (h : ∃ x, P x) (f : ∀ x, P x → ∃ y, Q y) : ∃ y, Q y :=
+    let ⟨w, hw⟩ := h
+    f w hw</code></pre>
+<table><thead><tr><th>数理逻辑</th><th>依赖类型论</th><th>证明项 / 构造示例</th></tr></thead><tbody><tr><td>命题 $P$</td><td>类型 $P$（位于 <code>Prop</code> 或 <code>Type</code>）</td><td>任意良类型项 <code>h : P</code></td></tr><tr><td>真（$\top$） / 假（$\bot$）</td><td><code>True</code>（1 个构造子） / <code>False</code>（0 个构造子）</td><td><code>True.intro</code> / 0 分支消去</td></tr><tr><td>$A \rightarrow B$ 与 $\neg A$</td><td><code>A → B</code> 与 <code>A → False</code></td><td><code>fun ha =&gt; ...</code></td></tr><tr><td>$A \land B$ 与 $A \lor B$</td><td><code>And A B</code>（二元组）与 <code>Or A B</code>（<code>Either</code>）</td><td><code>⟨ha, hb⟩</code> 与 <code>Or.inl ha</code> / <code>Or.inr hb</code></td></tr><tr><td>$\forall x : A, P(x)$ / $\exists x : A, P(x)$</td><td>$\Pi$ 类型：<code>(x : A) → P x</code> / $\Sigma$ 类型：<code>⟨w, hw⟩</code></td><td>依赖函数 /（见证者, 证明）二元组</td></tr></tbody></table>
+<h3>构造性德摩根律：在没有排中律时哪些命题成立？</h3>
+<p>在经典逻辑中，$\neg\neg A \rightarrow A$（双重否定消去）和 $A \lor \neg A$（排中律）总是被接受的。但在纯 Curry–Howard（<strong>构造性逻辑</strong>）中，要栖居于 <code>A ∨ (A → False)</code>，你必须交出<strong>要么</strong>一份真正的 <code>A</code> 的证明，<strong>要么</strong>一份真正的 <code>¬A</code> 的证明——你不能对一个尚未解决的开放问题“凭空猜对错”！看看哪些定律可以通过纯证明项构造性地证出：</p>
+<ul><li><strong>$\neg(A \lor B) \rightarrow (\neg A \land \neg B)$（成立！）：</strong> 若假设 <code>A ∨ B</code> 会导出 <code>False</code>，那么仅假设 <code>A</code>（包装成 <code>Or.inl</code>）同样会导出 <code>False</code>，对 <code>B</code> 亦然：</li></ul>
+<pre><code class="language-lean">  def de_morgan_1 (A B : Prop) (h : (A ∨ B) → False) : (A → False) ∧ (B → False) :=
+    ⟨fun ha =&gt; h (Or.inl ha), fun hb =&gt; h (Or.inr hb)⟩</code></pre>
+<ul><li><strong>$(\neg A \lor \neg B) \rightarrow \neg(A \land B)$（成立！）：</strong> 如果你已经知道 <code>A</code> 为假或 <code>B</code> 为假，那么两者绝不可能同时为真：</li></ul>
+<pre><code class="language-lean">  def de_morgan_2 (A B : Prop) (h : (A → False) ∨ (B → False)) : (A ∧ B) → False :=
+    fun ⟨ha, hb⟩ =&gt; match h with
+      | Or.inl hna =&gt; hna ha
+      | Or.inr hnb =&gt; hnb hb</code></pre>
+<ul><li><strong>但请注意：</strong> 逆命题 $\neg(A \land B) \rightarrow (\neg A \lor \neg B)$ 以及双重否定消去 $\neg\neg A \rightarrow A$ <strong>没有</strong>纯构造性证明项（在 Lean/Rocq 中，它们必须引入经典公理 <code>Classical.em</code>！）。</li></ul>
+<div class="mermaid">
+flowchart LR
+    Code["纯函数式代码 + 归纳类型"] --&gt;|"同一类型 = 同一命题"| Prop["逻辑定理（Π, Σ, →, ∧, ∨）"]
+    Proof["全函数 / 结构递归"] --&gt;|"类型检查器（Kernel）"| Valid["经过机器验证的数学证明！"]
+</div>
+<hr />
+<h2>3. 实践中的依赖类型与“归纳即递归”</h2>
+<h3>在编译期预防缓冲区溢出（<code>Vec α n</code>）</h3>
+<p>在 C 或 Python 中，数组只携带指针或数据，长度 <code>n</code> 散落在另一个独立的整数变量里——只要出现一个下标差一错误（<code>off-by-one</code>），就会在生产环境读取内存垃圾或抛出 <code>IndexError</code>。在依赖类型论中，我们可以定义由自然数精确索引长度的向量类型 <strong><code>Vec α n</code></strong>：</p>
+<pre><code class="language-lean">-- Vec α n 仅有两个构造子：
+--   nil  : 长度恰好为 0 的空向量
+--   cons : 将一个元素 (a : α) 拼接到 (Vec α k) 前端，生成 (Vec α (k + 1))
+inductive Vec (α : Type) : Nat → Type where
+  | nil  : Vec α 0
+  | cons : {k : Nat} → α → Vec α k → Vec α (k + 1)
+
+-- 函数 safeHead 仅接受长度 &gt;= 1 (n + 1) 的向量！
+def safeHead {α : Type} {n : Nat} : Vec α (n + 1) → α
+  | Vec.cons x _ =&gt; x   -- Vec.nil 分支在此处绝无可能；编译器甚至不会要求处理它！</code></pre>
+<p>如果有人试图调用 <code>safeHead Vec.nil</code>，代码在生成任何可执行文件之前就会<strong>在编译期被直接拒绝</strong>！完全不需要在运行时写 <code>if (len == 0) throw ...</code>。</p>
+<h3>自然数上的数学归纳法 = 依赖递归</h3>
+<p>我们如何针对<strong>无穷多个</strong>自然数 <code>Nat</code> 证明性质？根据 Curry–Howard 同构，<strong>数学归纳法从字面意义上讲就是依赖结构递归</strong> [20, 24]！请并排对比对自然数求和的递归函数与针对 <code>Nat</code> 的归纳证明：</p>
+<pre><code class="language-lean">-- A 侧：计算两个自然数之和的普通递归函数（返回 Nat）
+def myAdd : Nat → Nat → Nat
+  | 0, m =&gt; m
+  | k + 1, m =&gt; (myAdd k m) + 1
+
+-- B 侧：归纳证明 (myAdd n 0 = n) 本质上是关于 n 的依赖递归函数！
+theorem myAdd_zero (n : Nat) : myAdd n 0 = n :=
+  match n with
+  | 0 =&gt; rfl                                -- 基础情况：类型为 (myAdd 0 0 = 0)
+  | k + 1 =&gt;                                -- 归纳步：
+      let ih : myAdd k 0 = k := myAdd_zero k -- 对 k 的递归调用 = 归纳假设！
+      congrArg Nat.succ ih                   -- 若 (myAdd k 0 = k)，则 (myAdd k 0 + 1 = k + 1)</code></pre>
+<p>看看 <code>let ih := myAdd_zero k</code>：中学数学里的“归纳假设”，实际上<strong>就是证明函数在更小的自然数 <code>k</code> 上的递归调用</strong>！由于 <code>k</code> 严格小于 <code>k + 1</code>，编译器知道递归必将终止，从而为无穷多个自然数全部确认了定理的成立 [20, 24]。</p>
+<h3>列表（<code>List α</code>）上的归纳法 = 对 <code>nil</code> 与 <code>cons</code> 的结构递归</h3>
+<p>完全相同的原则可以推广到<strong>任何</strong>归纳数据结构（列表、二叉树、编译器 AST）！下面请看列表长度函数及其对应性质 <code>myLength (myAppend xs ys) = myLength xs + myLength ys</code> 的证明：</p>
+<pre><code class="language-lean">def myAppend {α : Type} : List α → List α → List α
+  | [], ys =&gt; ys
+  | x :: xs, ys =&gt; x :: myAppend xs ys
+
+def myLength {α : Type} : List α → Nat
+  | [] =&gt; 0
+  | _ :: xs =&gt; myLength xs + 1
+
+-- 纯函数式证明（不使用策略）：与 [] / x :: xs 拥有完全相同的 match 结构！
+theorem myLength_append {α : Type} (xs ys : List α) :
+    myLength (myAppend xs ys) = myLength xs + myLength ys :=
+  match xs with
+  | [] =&gt;
+      -- myLength (myAppend [] ys) = myLength ys = 0 + myLength ys
+      (Nat.zero_add (myLength ys)).symm
+  | _ :: xs' =&gt;
+      -- 对尾部 xs' 的递归调用生成归纳假设 ih！
+      let ih := myLength_append xs' ys
+      -- 两边同时 +1 并调整算术结合律
+      Eq.trans (congrArg Nat.succ ih) (Nat.succ_add (myLength xs') (myLength ys)).symm</code></pre>
+<p>亲手写出这些纯证明项能让你彻底看清“底层究竟发生了什么”：其中没有任何魔法。然而，手动调整 <code>Nat.succ_add</code> 和 <code>.symm</code> 等算术细节很快就会变得繁琐——这正是我们在<strong>模块 04</strong> 中转向<strong>策略模式（Tactic Mode）</strong>（<code>induction</code>、<code>simp</code>、<code>rw</code>）的原因，让证明助手自动为我们构造这些庞大的 $\lambda$ 项！</p>
+<hr />
+<h2>实验指导</h2>
+<ol><li>仅使用函数 <code>fun</code> 与二元组 <code>⟨..., ...⟩</code>（不使用策略），手写以下命题的证明项：<ul><li><code>(A → B) → (B → C) → (A → C)</code></li><li><code>(A → B → C) → (A ∧ B → C)</code> <em>（反柯里化，uncurrying）</em></li><li><code>P ∨ Q → (P → R) → (Q → R) → R</code> <em>（析取消去）</em></li></ul></li><li>用一段话解释为什么 <code>def loop : False := loop</code> 这样的函数会摧毁证明助手的逻辑一致性，以及为什么结合结构递归的 <code>match</code> 能够彻底杜绝这一问题。</li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[20]</strong> <em>Theorem Proving in Lean 4</em>（第 2、3 章：<em>Dependent Type Theory</em> 与 <em>Propositions and Proofs</em>）。</li><li><strong>[24]</strong> Benjamin C. Pierce et al. — <em>Software Foundations</em>, Vol. 1: <em>Logical Foundations</em>。</li><li><strong>[36]</strong> David Thrane Christiansen — <em>Functional Programming in Lean</em>。</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

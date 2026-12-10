@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>关卡 07：迁移系统与时序逻辑（LTL 与 CTL） — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-3/stage-07/README.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-07/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-07/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-07/README.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>关卡 07：迁移系统与时序逻辑（LTL 与 CTL）</h1>
+<p><a href="../../README.html">返回课程概览</a> | <a href="../../syllabus.html">完整教学大纲</a></p>
+<hr />
+<h2>为什么本关卡至关重要</h2>
+<p>单元测试与集成测试<strong>仅能执行程序员挑选的寥寥几个场景</strong>。在顺序代码中这就已经会留下盲区；而在并发系统中——共享内存的线程、网络协议或分布式服务——调度器可以按几乎无穷多种方式交错执行指令。一个仅当 <em>Thread B</em> 恰好在 <em>Thread A</em> 读取与写入计数器之间打断它时才会触发的竞态条件（<em>race condition</em>），可能在 100% 的 CI 测试中全部通过，却在生产环境中每千万次执行失败一次。</p>
+<p>与第二阶段中要求人工编写循环不变式或在 Rocq/Lean 4 等证明助手中手工构造证明的演绎方法不同，<strong>模型检测（Model Checking）</strong>是一种<strong>全自动</strong>验证技术 [1, 14, 38]：你将系统描述为一个严谨的操作模型——<strong>迁移系统（$TS$）</strong>——并用<strong>时序逻辑</strong>（<strong>LTL</strong> 或 <strong>CTL</strong>）写出随时间演化的需求规约。验证器会系统地探索<em>所有</em>可能的交错路径；一旦某条性质被破坏，它便会返回一条具体的<strong>反例（Counterexample）</strong>，逐步展示如何复现该错误 [1, 38]。</p>
+<p><strong>关卡 07（第 13–14 周）</strong>从零开始构建所有模型检测的数学根基：如何将并发进程转化为迁移系统，如何区分安全性（<em>safety</em>）、活性（<em>liveness</em>）与公平性（<em>fairness</em>）性质，如何毫无歧义地读写 LTL 与 CTL 公式，以及基于无穷字自动机（<strong>Büchi 自动机</strong>）的算法如何将时序性质的验证完全自动化 [8, 14, 38]。</p>
+<hr />
+<h2>先修知识与符号速查表</h2>
+<p>学习本关卡无需模态逻辑或无穷自动机的前置背景，只需具备集合论与布尔逻辑基础（第一阶段）。下表可作为贯穿本关卡的快速参考：</p>
+<table><thead><tr><th>符号 / 术语</th><th>名称</th><th>中文读法</th><th>直观含义</th></tr></thead><tbody><tr><td>$TS$</td><td>迁移系统</td><td>“状态与迁移模型”</td><td>形式化图结构 $(S, Act, \to, I, AP, L)$，刻画系统能够执行的全部行为 [38]</td></tr><tr><td>$s \xrightarrow{\alpha} s'$</td><td>带标号迁移</td><td>“从状态 $s$ 经动作 $\alpha$ 迁移到 $s'$”</td><td>一个原子计算步骤 [38]</td></tr><tr><td>$AP$ 与 $L(s)$</td><td>原子命题与标注</td><td>“在状态 $s$ 中为真的事实”</td><td>可观测性质（如 <code>crit_0</code>、<code>lock == 1</code>）[38]</td></tr><tr><td>$\Sigma^\omega$ / $(2^{AP})^\omega$</td><td>无穷字（$\omega$-字）</td><td>“永不终止的序列”</td><td>反应式系统或通信协议的持续运行轨迹 [38]</td></tr><tr><td>$TS_1 \parallel TS_2$</td><td>交错并发（<em>Interleaving</em>）</td><td>“$TS_1$ 与 $TS_2$ 异步并行”</td><td>每次仅由一个进程推进单步，调度顺序任意 [38]</td></tr><tr><td>$\Box \varphi$ / <code>G p</code></td><td><em>Always</em> / <em>Globally</em></td><td>“<strong>始终</strong>成立 $\varphi$（在所有未来时刻）”</td><td>贯穿整条执行轨迹的不变式 [8, 38]</td></tr><tr><td>$\Diamond \varphi$ / <code>F p</code></td><td><em>Eventually</em> / <em>Finally</em></td><td>“<strong>最终</strong>将成立 $\varphi$（终有一刻）”</td><td>某件事终将发生的活性承诺 [8, 38]</td></tr><tr><td>$\bigcirc \varphi$ / <code>X p</code></td><td><em>Next</em></td><td>“在<strong>下一</strong>状态成立 $\varphi$”</td><td>精确指代紧邻的下一个状态 [38]</td></tr><tr><td>$\varphi \, U \, \psi$</td><td>强 <em>Until</em></td><td>“$\varphi$ 保持成立<strong>直到</strong> $\psi$ 发生（且 $\psi$ 必须发生）”</td><td>既保证 $\varphi$ 的持续性，又强制要求 $\psi$ 最终出现 [38]</td></tr><tr><td>$\varphi \, W \, \psi$</td><td>弱 <em>Until</em>（<em>Weak Until</em>）</td><td>“$\varphi$ 保持成立<strong>直到</strong> $\psi$ 发生（或永远保持）”</td><td>与 <code>U</code> 类似，但不强制要求 $\psi$ 必须发生 [38]</td></tr><tr><td>$\varphi \, R \, \psi$</td><td><em>Release</em></td><td>“$\varphi$ <strong>释放</strong> $\psi$”</td><td>$\psi$ 必须保持成立直至（并包含）$\varphi$ 发生的时刻 [38]</td></tr><tr><td>$A$ / $E$</td><td>路径量词</td><td>“<strong>对所有</strong>路径” / “<strong>存在</strong>一条路径”</td><td>用于 CTL，以描述未来分支计算树 [38]</td></tr></tbody></table>
+<hr />
+<h2>本关卡概念流程</h2>
+<div class="mermaid">
+flowchart LR
+    TS["01 — 迁移系统与交错并发 (TS = (S, Act, -&gt;, I, AP, L))"] --&gt;|"生成无穷路径与轨迹"| SLF["02 — 安全性、活性与公平性 (坏前缀, Lasso, WF / SF)"]
+    SLF --&gt;|"无歧义形式化需求"| TEMP["03 — 时序逻辑 (LTL, CTL 与 CTL*)"]
+    TEMP --&gt;|"对 LTL 公式取反 (¬φ)"| NBA["04 — Büchi 自动机与乘积图 (TS x A_¬φ + NDFS)"]
+    NBA -.-&gt;|"返回反例 (Lasso 环)"| TS
+</div>
+<hr />
+<h2>专题索引</h2>
+<table><thead><tr><th>#</th><th>文档</th><th>理论与算法重点</th><th>对模型检测的影响</th></tr></thead><tbody><tr><td><strong>01</strong></td><td><a href="01-transition-systems-and-concurrency.html">迁移系统与并发建模</a></td><td>六元组 $TS = (S, Act, \to, I, AP, L)$、原子步、共享计数器的 <em>lost update</em>、交错组合（$TS_1 \parallel TS_2$）与 <em>handshaking</em></td><td>为将并发代码与协议翻译为可验证的状态图提供操作语义基础 [38]</td></tr><tr><td><strong>02</strong></td><td><a href="02-safety-liveness-and-fairness.html">安全性（Safety）、活性（Liveness）与公平性（Fairness）</a></td><td><em>Deadlock</em> vs. <em>livelock</em> vs. <em>starvation</em>、坏前缀（<em>safety</em>）、<em>lasso</em>（<em>liveness</em>）、Alpern–Schneider 分解定理与弱/强公平性</td><td>避免由不切实际的调度器引起的虚假饥饿反例 [38]</td></tr><tr><td><strong>03</strong></td><td><a href="03-ltl-and-ctl-temporal-logics.html">时序逻辑 LTL、CTL 与 CTL*</a></td><td>算子 $X, U, W, R, \Box/G, \Diamond/F$、量词 $A, E$、自然语言 $\leftrightarrow$ 公式双向翻译，以及表达能力不可比性证明（$\Diamond\Box p$ vs. <code>AG EF p</code>）</td><td>支撑编写精确规约并在 LTL 与 CTL 引擎间做出正确选型 [8, 38]</td></tr><tr><td><strong>04</strong></td><td><a href="04-buchi-automata-and-ltl-checking.html">Büchi 自动机与基于自动机的 LTL 检测</a></td><td>$\omega$-字、NBA、手工翻译 $\neg\varphi \mapsto \mathcal{A}_{\neg\varphi}$、同步乘积 $TS \otimes \mathcal{A}_{\neg\varphi}$ 与嵌套深度优先搜索（NDFS）</td><td>逐步阐明 SPIN 与 NuSMV 等工具如何定位 <em>lasso</em> 反例 [8, 38]</td></tr></tbody></table>
+<hr />
+<h2>每周学习计划（第 13–14 周）</h2>
+<ul><li><strong>第 13 周 — 操作语义基础与性质分类：</strong><ul><li>结合 Baier &amp; Katoen 第 2、3 章精读模块 <strong>01</strong> 与 <strong>02</strong> [14, 38]。</li><li>在纸上构造带有 <em>lost update</em> 缺陷的并发计数器 $TS$，随后构建 <strong>Peterson</strong> 算法或双进程<strong>二元信号量</strong>系统的完整 $TS$。</li><li>完成 10 条自然语言需求在 <em>safety</em>、<em>liveness</em>、<em>weak fairness</em> 与 <em>strong fairness</em> 之间的分类练习，并标出坏前缀与 <em>lasso</em>。</li></ul></li><li><strong>第 14 周 — 时序逻辑与 Büchi 自动机：</strong><ul><li>结合 Baier &amp; Katoen 第 4、5、6 章精读模块 <strong>03</strong> 与 <strong>04</strong> [8, 38]。</li><li>将第 13 周的 10 条需求分别翻译为 LTL 与 CTL 公式，并论证仅在其中一种逻辑中可表达的情形（$\Diamond\Box p$ 与 <code>AG EF p</code>）。</li><li>手工构造 $\neg(\Box\Diamond p) \equiv \Diamond\Box\neg p$ 的 Büchi 自动机，与 3 状态 $TS$ 做同步乘积，并逐步推演 NDFS 算法直至找到反例 <em>lasso</em>。</li></ul></li></ul>
+<hr />
+<h2>本关卡初学者常见误区</h2>
+<ol><li><strong>把非确定性与概率混为一谈：</strong> 在经典 $TS$ 中，一个状态有两条出边意味着<em>“验证器必须同时检查这两条分支”</em>，而不是<em>“各占 50% 概率”</em>。</li><li><strong>企图用 <em>fairness</em> “修补” <em>safety</em> 错误：</strong> 公平性（WF/SF）仅过滤满足 <em>liveness</em> 的无穷循环；它永远无法消除有限的坏前缀 [38]。</li><li><strong>把 $\Diamond\Box p$ 误译为 <code>AF AG p</code>：</strong> 在 CTL 中，<code>AF AG p</code> 严格更强，会在带有可延迟稳定环的系统中错误地判为失败 [38]。</li></ol>
+<hr />
+<h2>交付物自检清单</h2>
+<p>完成本关卡后，请确认你已掌握并交付以下全部内容 [8, 14, 38]：</p>
+<ul><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>构建了 Peterson 算法或二元信号量系统的完整六元组 $TS = (S, Act, \to, I, AP, L)$（包含每个状态的 $L(s)$），并绘制出完整可达状态图。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>能结合具体例子清晰解释 <em>deadlock</em>、<em>livelock</em> 与 <em>starvation</em> 的区别，并说明为何 <em>Weak Fairness</em> 无法消除竞争信号量中的饥饿现象。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>将 10 条自然语言需求翻译为 LTL 与 CTL，并通过反例证明为何 $\Diamond\Box p$ 在 CTL 中无等价公式，而 <code>AG EF p</code> 在 LTL 中无等价公式。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>手工构造了 NBA $\mathcal{A}_{\Diamond\Box\neg p}$，计算了同步乘积 $TS \otimes \mathcal{A}_{\Diamond\Box\neg p}$，并完整推演 NDFS 展示所接受的 <em>lasso</em>。</span></li></ul>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>顶部：</strong> <a href="../../README.html">课程概览</a> | <a href="../../syllabus.html">完整教学大纲</a></li><li><strong>上一关卡：</strong> <a href="../../phase-2/stage-06/README.html">← 关卡 06：交互式定理证明器（ITP）</a></li><li><strong>开始阅读：</strong> <a href="01-transition-systems-and-concurrency.html">01 — 迁移系统与并发建模</a></li><li><strong>下一关卡：</strong> <a href="../stage-08/README.html">关卡 08：显式状态模型检测（TLA+ 与 SPIN） →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

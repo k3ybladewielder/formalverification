@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 — LLVM IR 语义：UB、undef、poison 与精化 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-5/stage-14/02-llvm-ir-ub-undef-poison.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-5/stage-14/02-llvm-ir-ub-undef-poison.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-5/stage-14/02-llvm-ir-ub-undef-poison.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-5/stage-14/02-llvm-ir-ub-undef-poison.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>02 — LLVM IR 语义：UB、<code>undef</code>、<code>poison</code> 与精化</h1>
+<p><a href="README.html">返回关卡 14 目录</a> | <a href="01-certified-compilers-compcert-certicoq.html">上一节：01 — 经验证编译：CompCert 与 CertiCoq 架构</a> | <a href="03-alive2-bounded-translation-validation.html">下一节：03 — Alive2：有界翻译验证实战</a></p>
+<hr />
+<p>如果去问一位现代编译器（如 LLVM）的开发者，它最难排查的漏洞（<em>miscompilations</em>）从何而来，答案很少是简单的算术加减写错了。绝大多数漏洞都源自 <strong>LLVM IR</strong> 中三大机制之间微妙的相互作用：<strong>立即未定义行为（立即 UB）</strong>、非确定性值（<strong><code>undef</code></strong>）以及延迟错误值（<strong><code>poison</code></strong>）[15, 16, 52]。</p>
+<p>一条在纸面上看起来显而易见的代数改写——例如把 <code>select c, a, false</code> 换成 <code>and c, a</code>，或把 <code>2 * x</code> 换成 <code>x + x</code>——如果破坏了 <code>undef</code> 与 <code>poison</code> 精确的传播规则，在数学上就可能是<strong>完全非法的</strong>[15, 16]。本模块从零剖析 <strong>SSA 形式的 LLVM IR</strong>，并逐行构建 <strong>Alive2</strong> 用来捕获这类缺陷的完整语义模型[15, 16, 52]。</p>
+<hr />
+<h2>核心概念与术语表</h2>
+<h3>1. LLVM IR 与 SSA 基础</h3>
+<ul><li><strong>LLVM IR（<em>Intermediate Representation</em>，中间表示）：</strong> LLVM 生态（编译 C/C++ 的 Clang、编译 Rust 的 <code>rustc</code>、Swift、Zig）共同使用的带类型中间语言。它介于高级语言与机器汇编之间，就像一种“拥有无穷多个虚拟寄存器的可移植汇编语言”。</li><li><strong>SSA 形式（<em>Static Single Assignment</em>，静态单赋值）：</strong> LLVM IR 的核心结构特性，要求<strong>程序文本中的每一个虚拟寄存器（<code>%x</code>、<code>%r</code>、<code>%tmp</code>）在且仅在唯一一条指令中被赋值</strong>。我们绝不会写 <code>%x = %x + 1</code>，而是写 <code>%x1 = add i32 %x0, 1</code>。当 <code>if/else</code> 的两条路径汇合时，一条名为 <strong><code>phi</code></strong> 的特殊指令会根据控制流来源块选择对应的寄存器。</li><li><strong>整数类型（<code>i1</code>、<code>i32</code>、<code>i64</code>）：</strong> <code>i1</code> 表示 1 比特布尔值（<code>true</code>/<code>1</code> 或 <code>false</code>/<code>0</code>）；<code>i32</code> 表示 32 位补码机器字（类型本身不区分有符号或无符号——决定符号语义的是指令本身，例如有符号除法 <code>sdiv</code> vs. 无符号除法 <code>udiv</code>）。</li></ul>
+<h3>2. LLVM IR 中的三级未定义性 + <code>freeze</code></h3>
+<ul><li><strong>立即 UB（<em>Immediate Undefined Behavior</em>）：</strong> 一旦执行便立即取消对整个程序其余部分任何约束的行为（例如除以零 <code>sdiv i32 %x, 0</code>、读写空指针/非法指针，或以 <code>poison</code> 为条件跳转 <code>br i1 poison, ...</code>）[15, 16]。只要 $P_{\text{src}}$ 到达了立即 UB，任意 $P_{\text{tgt}}$ 都合法[15, 16]。</li><li><strong><code>undef</code>（独立非确定值）：</strong> 建模该类型下的一组任意比特（例如栈上尚未初始化的局部变量的未知内容）。<strong>致命陷阱：</strong> 同一个 <code>undef</code> 寄存器或常量在<strong>每一次独立读取时都可能返回不同的数值</strong>！[15, 16]</li><li><strong><code>poison</code>（延迟错误值）：</strong> 当一条指令违反了某项优化标志（如 <code>nsw</code>、<code>nuw</code>、<code>exact</code> 或移位量 $\ge$ 位宽）但<strong>尚未触发立即 UB</strong> 时产生的特殊值[15, 16]。<code>poison</code> 不会当场让程序崩溃，而是安静地待在虚拟寄存器中，沿着算术/逻辑运算<strong>向后传播</strong>，直到抵达某个可观测操作（如 <code>br</code>、除法或访存），在那一刻才引爆为<strong>立即 UB</strong>[15, 16]。</li><li><strong><code>freeze %x</code>（值冻结指令）：</strong> LLVM 专门引入用于驯服 <code>undef</code> 与 <code>poison</code> 的指令。若 <code>%x</code> 是普通整数 <code>5</code>，<code>freeze %x</code> 返回 <code>5</code>；若 <code>%x</code> 是 <code>poison</code> 或 <code>undef</code>，<code>freeze %x</code> 会选取<strong>某一个任意但确定的具体值</strong>（例如 <code>42</code>）并将其<strong>锁定</strong>供该寄存器后续所有读取使用，从而消除 <code>poison</code> 并杜绝同一变量多次读取不一致的问题[15, 16]。</li><li><strong><code>nsw</code>、<code>nuw</code>、<code>exact</code> 标志：</strong><ul><li><code>nsw</code>（<em>No Signed Wrap</em>）：承诺运算不发生有符号溢出；若溢出，结果变为 <strong><code>poison</code></strong>。</li><li><code>nuw</code>（<em>No Unsigned Wrap</em>）：承诺运算不发生无符号溢出；若溢出，结果变为 <strong><code>poison</code></strong>。</li><li><code>exact</code>：用于除法（<code>sdiv exact</code>）或右移（<code>lshr exact</code>），承诺余数为零或被移出的比特全为零；若违背，结果变为 <strong><code>poison</code></strong>。</li></ul></li></ul>
+<hr />
+<h2>1. 逐行拆解：立即 UB vs. <code>undef</code> vs. <code>poison</code> vs. <code>freeze</code></h2>
+<p>为了彻底不再混淆这四个概念，请逐行分析下面四个带注释的示例。</p>
+<h3>示例 1：为什么 <code>poison</code> 不直接触发立即 UB（投机执行 / LICM 案例）</h3>
+<p>考察下面这段位于循环或条件分支内的 C 代码：</p>
+<pre><code class="language-c">int exemplo_licm(int cond, int x) {
+    int y = 0;
+    if (cond) {
+        y = x + 1; // 在 C 中，仅当 cond != 0 时有符号溢出才是 UB
+    }
+    return cond ? y : 0;
+}</code></pre>
+<p>下面是编译器应用<strong>投机代码外提（<em>LICM / Hoisting</em>）</strong>优化后生成的 LLVM IR——它将 <code>add nsw</code> 加法提到了分支跳转 <code>br</code> <em>之前</em>[16]：</p>
+<pre><code class="language-llvm">define i32 @exemplo_spec(i1 %cond, i32 %x) {
+entry:
+  %inc = add nsw i32 %x, 1               ; 第 1 行：无条件执行！若 x = INT_MAX，%inc = poison（并非 UB！）
+  br i1 %cond, label %then, label %else  ; 第 2 行：检查 %cond（不依赖 %inc）
+then:
+  ret i32 %inc                           ; 第 3 行：若 %cond = true，使用 %inc（此时在源程序中 x 也不可能是 INT_MAX）
+else:
+  ret i32 0                              ; 第 4 行：若 %cond = false，%inc 被丢弃！完全无 UB！
+}</code></pre>
+<p>逐步追踪两组可能输入：</p>
+<ul><li><strong>输入 1（<code>%cond = true</code>, <code>%x = 10</code>）：</strong> 第 1 行算出 <code>%inc = 11</code>；第 2 行跳往 <code>%then</code>；第 3 行返回 <code>11</code>。一切良定义。</li><li><strong>输入 2（<code>%cond = false</code>, <code>%x = INT_MAX</code>）：</strong> 在原始 C 代码中，<code>if (cond)</code> 为假，因此 <code>x + 1</code> 从未执行（<strong>零 UB！</strong>）。在优化后的 LLVM IR 中，第 1 行<em>在 <code>if</code> 之前执行</em>并带着 <code>nsw</code> 计算了 <code>INT_MAX + 1</code>。如果 <code>add nsw</code> 直接触发<strong>立即 UB</strong>，这项优化就会在原本无错的地方凭空制造 UB！正因为 <code>add nsw</code> 只产生 <strong><code>poison</code></strong>（静默停留在 <code>%inc</code> 中的延迟错误），第 2 行得以跳往 <code>%else</code>，第 4 行返回 <code>0</code>，<code>poison</code> 在从未触及 <code>br</code>、<code>sdiv</code>、<code>store</code> 或 <code>ret</code> 的情况下安全消亡[15, 16]！</li></ul>
+<h3>示例 2：多次读取 <code>undef</code> 的危险（<code>2 * x</code> vs. <code>x + x</code> 与 <code>x ^ x</code> vs. <code>0</code>）</h3>
+<p>看以下两个 LLVM IR 函数[15, 16]：</p>
+<pre><code class="language-llvm">; P_src: 将 %x 乘以 2
+define i32 @mul2(i32 %x) {
+  %r = mul i32 %x, 2               ; 仅读取 %x 一次并乘 2 -&gt; 结果永远是偶数！
+  ret i32 %r
+}
+
+; P_tgt: 试图把乘法“优化”成自加
+define i32 @add_self(i32 %x) {
+  %r = add i32 %x, %x              ; 读取了 %x 两次！
+  ret i32 %r
+}</code></pre>
+<p>对任意普通整数（<code>%x = 5</code>），两者都返回 <code>10</code>。现在传入 <strong><code>%x = undef</code></strong>：</p>
+<ul><li>在 <code>@mul2(undef)</code> 中：<code>undef</code> 仅被读取一次（比如取到 <code>3</code>），于是 <code>3 * 2 = 6</code>。<strong>所有可能结果必定都是偶数！</strong></li><li>在 <code>@add_self(undef)</code> 中：由于每次使用 <code>undef</code> 都是独立的，第一次读取 <code>%x</code> 可能拿到 <code>1</code>，而第二次读取 <code>%x</code> 可能拿到 <code>2</code>！结果：<code>1 + 2 = 3</code>（<strong>奇数！</strong>）。</li><li>因为 <code>@add_self(undef)</code> 可能返回 <code>3</code>，而 <code>@mul2(undef)</code> 绝无可能返回 <code>3</code>，所以 <strong><code>@add_self</code> 不能精化 <code>@mul2</code></strong>！（反之，<code>add %x, %x</code> $\rightsquigarrow$ <code>mul %x, 2</code> <strong>则是合法的</strong>，因为 $\{\text{偶数}\} \subseteq \mathbb{Z}_{2^{32}}$！）</li><li><strong>同样的道理也适用于 <code>xor i32 %x, %x</code> $\rightsquigarrow$ <code>0</code> 与其逆变换：</strong> 若 <code>@src</code> 返回 <code>0</code> 而 <code>@tgt</code> 计算 <code>xor i32 %x, %x</code>，当 <code>%x = undef</code> 时，第一次读取可能得 <code>0x00000001</code>、第二次得 <code>0x00000002</code>，最终返回 <code>3</code> 而非 <code>0</code>！</li><li><strong>如何用 <code>freeze</code> 修复？</strong> 只要写成 <code>%xf = freeze i32 %x; %r = add i32 %xf, %xf</code>，<code>freeze</code> 会在两次读取前把 <code>%xf</code> 锁定为同一个具体数值，从而保证结果恒为偶数（且 <code>xor %xf, %xf</code> 恒为 <code>0</code>）！</li></ul>
+<h3>示例 3：<code>poison</code> 传播直至触发 UB vs. <code>select</code>（以及 <code>freeze</code> 如何挽救）</h3>
+<p>比较下面几条操作 <code>i1</code> 布尔值的 LLVM IR 指令：</p>
+<pre><code class="language-llvm">; P_src: 使用 select（不会从未被选中的分支传播 poison）
+define i1 @usa_select(i1 %c, i1 %a) {
+  %r = select i1 %c, i1 %a, i1 false  ; 第 1 行：若 %c = false 且 %a = poison，返回干净的 false！
+  ret i1 %r                           ; 第 2 行：返回 false
+}
+
+; P_tgt_bug: 试图化简为按位 AND
+define i1 @usa_and(i1 %c, i1 %a) {
+  %r = and i1 %c, %a                  ; 第 1 行：若 %c = false 且 %a = poison，返回 POISON！
+  ret i1 %r                           ; 第 2 行：返回 poison（比源程序更“毒”！）
+}
+
+; P_tgt_ok: 在 AND 之前先冻结 %a
+define i1 @usa_and_freeze(i1 %c, i1 %a) {
+  %af = freeze i1 %a                  ; 第 1 行：若 %a = poison，将其锁定为某个固定比特（0 或 1）
+  %r = and i1 %c, %af                 ; 第 2 行：and false, (0 或 1) 恒等于 false！
+  ret i1 %r                           ; 第 3 行：返回 false（100% 等价！）
+}</code></pre>
+<p>现在设想调用方在拿到返回值后紧接着执行 <code>br i1 %r, label %A, label %B</code>：</p>
+<ul><li>对于 <code>@usa_select(false, poison)</code>：<code>%r</code> 为 <code>false</code>，程序干净地跳转至 <code>%B</code>。</li><li>对于 <code>@usa_and(false, poison)</code>：<code>%r</code> 为 <strong><code>poison</code></strong>，于是 <code>br i1 poison</code> 立即引爆为 <strong>立即 UB</strong>[15, 16]！</li><li>对于 <code>@usa_and_freeze(false, poison)</code>：<code>freeze</code> 阻断了 <code>poison</code> 穿过 <code>and</code>，保证返回 <code>false</code> 并维持精化关系 $P_{\text{tgt}} \sqsubseteq P_{\text{src}}$！</li></ul>
+<h3>示例 4：实践中 <code>undef</code> 与 <code>poison</code> 的本质区别</h3>
+<p>假设我们想把 <code>select i1 %c, i32 %x, i32 undef</code> 优化为 <code>%x</code>（即<em>“如果在 <code>false</code> 分支上值原本是未定义的，我能不能干脆直接永远返回 <code>%x</code>？”</em>）：</p>
+<ul><li>如果 <code>%x</code> 是 <code>5</code> 且 <code>%c = false</code>，<code>undef</code> 原本就可以选出 <code>5</code>——看起来似乎没问题！</li><li>但如果 <code>%x = poison</code> 且 <code>%c = false</code> 呢？此时 <code>select false, poison, undef</code> 返回的是 <strong><code>undef</code></strong>，而直接返回 <code>%x</code> 返回的却是 <strong><code>poison</code></strong>！由于 <code>poison</code> 比 <code>undef</code> <em>更加未定义</em>，<strong><code>poison</code> 不能精化 <code>undef</code></strong>！正是这类微妙缺陷促使 LLVM 社区耗时多年逐步将 <code>undef</code> 迁移至 <code>poison</code> + <code>freeze</code>[15, 16]。</li></ul>
+<hr />
+<h2>2. <code>poison</code> 传播流程图与完整精化规则表</h2>
+<div class="mermaid">
+flowchart TD
+    Op["违反标志（例如 add nsw INT_MAX, 1）"] --&gt;|"生成"| Poison["poison 值"]
+    Poison --&gt;|"算术 / 位运算 / icmp (add, and, xor)"| Prop["向输出传播 poison"]
+    Poison --&gt;|"select cond, a, b 指令"| Sel{"poison 位于何处?"}
+    Sel --&gt;|"cond = poison"| Prop
+    Sel --&gt;|"cond = true, b = poison"| Clean["返回 a（不会传播 b 的 poison！）"]
+    Poison --&gt;|"freeze %x 指令"| Frozen["冻结为任意具体比特（不含 poison）"]
+    Poison --&gt;|"可观测点（br、除以 0/poison、poison 指针访存）"| UB["触发立即 UB"]
+</div>
+<p>下表总结了 Alive2 形式化模型中的值与指令精化规则[15, 16, 52]：</p>
+<table><thead><tr><th>$P_{\text{src}}$ 中的值 / 情形</th><th>$P_{\text{tgt}}$ 中合法的取值（满足 $P_{\text{tgt}} \sqsubseteq P_{\text{src}}$）</th><th>原因</th></tr></thead><tbody><tr><td>$v_{\text{src}} = \text{立即 UB}$</td><td><strong>任意行为</strong>（具体值、<code>undef</code>、<code>poison</code> 或 UB）</td><td>源程序出现 UB 赋予编译器完全自由</td></tr><tr><td>$v_{\text{src}} = \text{poison}$</td><td><strong>不引入新 UB 的任意值</strong>（任意整数、<code>undef</code> 或 <code>poison</code>）</td><td><code>poison</code> 是值未定义性的顶元素</td></tr><tr><td>$v_{\text{src}} = \text{undef}$</td><td>任意具体整数（如 <code>0</code>、<code>42</code>）或 <code>undef</code>（<strong>不能</strong>是 <code>poison</code>！）</td><td><code>poison</code> 比 <code>undef</code> 更未定义，故不能精化 <code>undef</code></td></tr><tr><td>$v_{\text{src}} = 7$（具体值）</td><td><strong>必须精确等于 <code>7</code></strong>（且无新 UB）</td><td>确定值要求比特级精确相等</td></tr><tr><td><code>add nsw</code> $\rightsquigarrow$ <code>add</code></td><td><strong>合法！</strong></td><td>移除了一处生成 <code>poison</code> 的可能，使目标程序更有定义</td></tr><tr><td><code>add</code> $\rightsquigarrow$ <code>add nsw</code></td><td><strong>非法！</strong>（除非已证明无溢出）</td><td>在原本良定义的模加法中引入了 <code>poison</code></td></tr><tr><td><code>select c, a, false</code> $\rightsquigarrow$ <code>and c, a</code></td><td><strong>非法！</strong></td><td>当 <code>c = false</code> 且 <code>a = poison</code> 时，<code>select</code> 得 <code>false</code>，而 <code>and</code> 得 <code>poison</code></td></tr><tr><td><code>select c, a, false</code> $\rightsquigarrow$ <code>and c, (freeze a)</code></td><td><strong>合法！</strong></td><td><code>freeze</code> 阻断了 <code>poison</code> 泄漏</td></tr></tbody></table>
+<hr />
+<h2>3. Alive2 在 Z3 中的精化公式</h2>
+<p>在 Alive2 的 SMT 引擎中[15, 52]，每一个 $w$ 位整数值都被编码为一个二元组 <code>(val, np)</code>：</p>
+<ul><li><code>val</code>：长度为 $w$ 的位向量 <code>BitVec(w)</code>（例如 32 位）；</li><li><code>np</code>：一个布尔变量（<em>not poison</em>），当值为良定义时为 <code>true</code>，当值为 <code>poison</code> 时为 <code>false</code>。</li></ul>
+<p>此外，每个函数还维护一个布尔条件 <code>src_ub</code> 与 <code>tgt_ub</code>，表示执行流是否抵达了任何<strong>立即 UB</strong> 指令。Alive2 向 Z3 询问：对于<strong>所有</strong>输入 $\vec{x}$、初始内存 $M$ 与非确定性选择，以下条件是否恒成立[15, 52]：</p>
+<div class="math-block">$$\neg \text{src\_ub} \implies \Big( \neg \text{tgt\_ub} \;\land\; \text{mem\_eq}(M_{\text{src}}, M_{\text{tgt}}) \;\land\; \big(\text{src\_np} \implies (\text{tgt\_np} \land \text{src\_val} = \text{tgt\_val})\big) \Big)$$</div>
+<blockquote><p><strong>如何用通俗语言阅读：</strong> “如果源函数<strong>没有</strong>触发立即 UB（$\neg \text{src\_ub}$），那么：(1) 目标函数<strong>也不得</strong>触发立即 UB（$\neg \text{tgt\_ub}$），<strong>并且</strong> (2) 两者的最终可观测内存必须完全一致，<strong>并且</strong> (3) 如果源函数的返回值<strong>不是</strong> <code>poison</code>（$\text{src\_np}$），那么目标函数的返回值<strong>也不能</strong>是 <code>poison</code>（$\text{tgt\_np}$），且两者的比特值必须相等（$\text{src\_val} = \text{tgt\_val}$）。” * <strong>具体示例：</strong> 在 <code>@usa_select</code> vs. <code>@usa_and</code> 中取 <code>%c = false, %a = poison</code>：此时 $\text{src\_ub} = \text{false}$，$\text{src\_np} = \text{true}$（因为 <code>select</code> 返回 <code>false</code>），但 $\text{tgt\_np} = \text{false}$（因为 <code>and</code> 返回 <code>poison</code>）！蕴含式失效，Z3 立即揪出错误编译！</p></blockquote>
+<h3>Python + Z3 原型：Alive2 的 <code>(val, np)</code> 编码</h3>
+<p>为了让上述公式触手可及，下面这个小型脚本在 Z3 中实现了 1 比特 <code>(val, np)</code> 值编码，精准复现了 <code>select</code> $\rightsquigarrow$ <code>and</code> 缺陷的捕获以及通过 <code>freeze</code> 完成的修复：</p>
+<pre><code class="language-python">from z3 import Bool, And, Or, Not, Implies, If, Solver, unsat, sat
+
+def verify_select_to_and(use_freeze=False):
+    # 输入 %c 与 %a 表示为 1 比特的 (val, np) 对 + 用于 freeze 的自由比特
+    c_val, c_np = Bool("c_val"), Bool("c_np")
+    a_val, a_np = Bool("a_val"), Bool("a_np")
+    freeze_choice = Bool("freeze_choice")
+
+    # P_src: select i1 %c, i1 %a, false
+    # 若 %c 为 poison (not c_np)，结果为 poison；若 c_val=True 则复制 a；否则为 (False, True)
+    src_np = And(c_np, If(c_val, a_np, True))
+    src_val = If(c_val, a_val, False)
+
+    # P_tgt: and i1 %c, (%a 或 freeze(%a))
+    if use_freeze:
+        eff_a_val = If(a_np, a_val, freeze_choice)
+        eff_a_np = True
+    else:
+        eff_a_val, eff_a_np = a_val, a_np
+
+    # 在 LLVM IR 中，and 会从任意操作数传播 poison！
+    tgt_np = And(c_np, eff_a_np)
+    tgt_val = And(c_val, eff_a_val)
+
+    # 精化条件：若 src 不是 poison，则 tgt 也不能是 poison 且比特值必须相等
+    ref_ok = Implies(src_np, And(tgt_np, src_val == tgt_val))
+
+    s = Solver()
+    s.add(Not(ref_ok))
+    res = s.check()
+    print(f"use_freeze={use_freeze}:", "UNSAT (合法!)" if res == unsat else f"SAT (缺陷!): {s.model()}")
+
+if __name__ == "__main__":
+    verify_select_to_and(use_freeze=False)
+    verify_select_to_and(use_freeze=True)</code></pre>
+<hr />
+<h2>4. 阅读 LLVM IR 时的常见陷阱</h2>
+<ol><li><strong>误以为无标志的 <code>add</code> 会有溢出 UB：</strong> 与 C 语言不同，LLVM IR 中<strong>不带</strong> <code>nsw</code>/<code>nuw</code> 的 <code>add i32 %a, %b</code> 永远是模算术（在 $2^{32}$ 上静默回绕，既不产生 <code>poison</code> 也不产生 UB）。只有 <code>nsw</code>/<code>nuw</code> 才会生成 <code>poison</code>；而无标志的 <code>sdiv</code> 在除数为 <code>0</code> 或发生 <code>INT_MIN / -1</code> 时就已经直接触发<strong>立即 UB</strong>[15, 16]。</li><li><strong>忘记 <code>ret poison</code> 本身不触发 UB 但会破坏精化：</strong> 返回 <code>poison</code> 在函数内部本身并不是立即 UB；但如果源函数返回 <code>0</code>（<code>src_np = true</code>）而目标函数返回 <code>poison</code>（<code>tgt_np = false</code>），目标函数就会因 <em>more poisonous than source</em> 而被判定非法。</li><li><strong>混淆函数参数中的 <code>undef</code> 与 <code>freeze</code>：</strong> 若 <code>%x</code> 可能是 <code>undef</code>，在 <code>xor i32 %x, %x</code> 中连续两次使用同一个变量 <code>%x</code> 并不能保证结果为 <code>0</code>！在现代 LLVM 中，<code>undef</code> 正在逐步被 <code>poison</code> + <code>freeze</code> 取代，正是为了彻底消灭这一历史漏洞根源[15, 16]。</li></ol>
+<hr />
+<h2>实验练习（第 27 周 — 第 1 部分）</h2>
+<ol><li>编写两个小巧的 LLVM IR（<code>.ll</code>）文件：<ul><li>测试对 A：<code>select i1 %c, i1 %a, i1 false</code> $\rightsquigarrow$ <code>and i1 %c, %a</code>（因 <code>poison</code> 泄漏而非法）[15, 16]；</li><li>测试对 B：<code>select i1 %c, i1 %a, i1 false</code> $\rightsquigarrow$ <code>%af = freeze i1 %a; and i1 %c, %af</code>（合法！）。</li></ul></li><li>手工在公式 $\neg \text{src\_ub} \implies (\dots)$ 上推演 <code>(%c, %a)</code> 的哪组取值会导致测试对 A 出现 <code>src_np = true</code> 且 <code>tgt_np = false</code>，以及为什么 <code>freeze</code> 能在测试对 B 中保证 <code>tgt_np = true</code>[15, 52]。</li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[15]</strong> Nuno P. Lopes et al., <em>Alive2: Bounded Translation Validation for LLVM</em>.</li><li><strong>[16]</strong> Nuno P. Lopes &amp; John Regehr, <em>Alive2 — LLVM Dev Meeting Slides</em>（<code>undef</code>、<code>poison</code>、UB、<code>freeze</code> 与精化）。</li><li><strong>[52]</strong> Nuno P. Lopes et al., <em>Alive2: Bounded translation validation for LLVM</em>（里斯本大学论文版）。</li></ul>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>返回上级：</strong> <a href="README.html">关卡 14 目录</a></li><li><strong>上一节：</strong> <a href="01-certified-compilers-compcert-certicoq.html">01 — 经验证编译：CompCert 与 CertiCoq 架构</a></li><li><strong>下一节：</strong> <a href="03-alive2-bounded-translation-validation.html">03 — Alive2：有界翻译验证实战</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 — Industrial Case Study: Distributed Systems at AWS — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-3/stage-08/03-aws-distributed-systems-case-study.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-08/03-aws-distributed-systems-case-study.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-08/03-aws-distributed-systems-case-study.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-08/03-aws-distributed-systems-case-study.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>03 — Industrial Case Study: Distributed Systems at AWS</h1>
+<p><a href="README.html">Stage 08 Index</a> | <a href="02-tla-plus-and-tlc.html">Previous: 02 — Temporal Logic of Actions in TLA+ &amp; TLC Model Checker</a> | <a href="04-spin-promela-and-debugging.html">Next: 04 — SPIN, Promela &amp; Counterexample Debugging</a></p>
+<hr />
+<p>For decades, a myth held back formal methods adoption outside aerospace and microprocessors: <em>"Formal verification requires a team of PhDs, takes years to prove a single program, and cannot keep up with agile software engineering."</em> In 2015, <strong>Amazon Web Services (AWS)</strong> engineers—Chris Newcombe, Tim Rath, Fan Zhang, Bogdan Munteanu, Marc Brooker, and Michael Deardeuff—shattered that myth by publishing <em>"How Amazon Web Services Uses Formal Methods"</em> in <em>Communications of the ACM</em> [5].</p>
+<p>The paper showed how ordinary distributed-systems engineers learned <strong>TLA+ and TLC</strong> and uncovered severe, subtle flaws in foundational cloud services—<strong>S3</strong>, <strong>DynamoDB</strong>, <strong>EBS (<em>Elastic Block Store</em>)</strong>, and <strong>internal distributed lock managers</strong>—bugs that had survived rigorous expert design reviews and extensive automated test suites [5].</p>
+<hr />
+<h2>Concepts and Terminology</h2>
+<h3>1. Distributed-Systems Failure Vocabulary</h3>
+<ul><li><strong><em>Crash-Stop</em> vs. <em>Crash-Recovery</em> Failures:</strong> Under <em>crash-stop</em>, a crashed server never returns; under <em>crash-recovery</em> (cloud reality), the server reboots losing all volatile RAM while keeping only what it had previously flushed to disk before the crash.</li><li><strong>Network Partition:</strong> When cables, switches, or congestion isolate two server groups: Group A thinks Group B is dead, and Group B thinks Group A is dead, even though both remain alive and serving clients.</li><li><strong><em>Split-Brain</em>:</strong> The worst nightmare of replicated storage: during a partition or extreme message delay, two distinct servers simultaneously believe they are the <strong>exclusive leader</strong> (or lease holder) and accept conflicting writes, corrupting customer data.</li><li><strong><em>Lease</em> and <em>Epoch</em> / <em>Term</em>:</strong> A <em>lease</em> is a lock with an expiration deadline; an <em>epoch</em> is a monotonically increasing counter identifying leadership generations, preventing a delayed old leader from overwriting decisions of a newer leader.</li><li><strong>Small Scope Hypothesis:</strong> A crucial empirical observation behind TLC usage: nearly all logical bugs in distributed protocols already manifest in tiny instances—e.g., 2 to 3 nodes, a handful of messages, and 1 or 2 faults [5].</li></ul>
+<hr />
+<h2>1. Why Tests and Reviews Fail on Distributed Systems</h2>
+<p>At AWS, services like S3, DynamoDB, and EBS run continuously across tens of thousands of machines. Events deemed "rare" in a lab (packet drops, long GC pauses, reboots mid-reconfiguration) happen <strong>every day</strong> at global scale [5]. In that environment, traditional methods fail for three structural reasons [5]:</p>
+<ol><li><strong>Unit, Integration, and <em>Fuzz</em> Testing:</strong> Even injecting random faults millions of times, a randomized test picks <strong>one</strong> trace out of trillions of combinations. If a bug requires a specific sequence of <strong>dozens of concurrent steps</strong> in a rare order, the odds of random testing hitting that sequence are practically zero.</li><li><strong>Human Code and Design Reviews:</strong> Engineers reason very well about the "happy path" and about a single isolated failure ("what if the leader crashes right now?"). Yet when three asynchronous events intersect—<em>Node A hits a network delay + Node B starts a configuration change + Node C reboots from disk and reads a stale message</em>—human intuition loses track of state combinations.</li><li><strong>Asymmetric Cost of Failure:</strong> In cloud infrastructure, a protocol bug rarely shows up as a clean <code>HTTP 500</code>; it can cause <strong>silent data loss</strong> or <strong>permanent replica divergence</strong>, both catastrophic for the business [5].</li></ol>
+<h3>1.1 Concrete Example of How a Protocol Bug Escapes Review</h3>
+<p>Consider a simplified distributed lock protocol using <em>leases</em>, where only the current holder may write to a storage volume:</p>
+<ol><li>Server <strong>A</strong> acquires the <em>lease</em> at epoch <code>e = 1</code>.</li><li><strong>A</strong> hits a long pause (or network delay) and still believes its <em>lease</em> is valid.</li><li>The coordinator detects that <strong>A</strong>'s <em>lease</em> expired and grants a new <em>lease</em> at epoch <code>e = 2</code> to server <strong>B</strong>.</li><li><strong>B</strong> starts writing data to the volume.</li><li><strong>At that exact instant</strong>, the delayed write message that <strong>A</strong> sent in epoch <code>1</code> arrives at the storage volume—and if the volume does not validate epoch <code>e</code> inside each atomic write operation (or if <strong>A</strong> fails to reload the epoch after a partial reboot), <strong>A</strong>'s stale write overwrites <strong>B</strong>'s fresh write!</li></ol>
+<p>A human reviewer inspects <strong>A</strong>'s code, sees <code>if (has_lease) write();</code>, and approves! A quick unit test where the lease never expires mid-write also passes! <strong>TLC</strong>, by explicitly modeling arbitrary message delays (<code>msgs&#x27; = msgs \cup {m}</code>) and lease expiration, discovers this interleaving in seconds:</p>
+<div class="mermaid">
+sequenceDiagram
+    participant A as "Server A (Epoch 1)"
+    participant Coord as "Lease Coordinator"
+    participant B as "Server B (Epoch 2)"
+    participant Disk as "Storage Volume"
+
+    A-&gt;&gt;Coord: Acquires lease (epoch = 1)
+    A-&gt;&gt;A: Long pause / network delay after checking "has_lease"
+    Note over Coord: Timeout! Coordinator expires A's lease
+    Coord-&gt;&gt;B: Grants new lease (epoch = 2)
+    B-&gt;&gt;Disk: Writes block X (new value, epoch = 2)
+    A-&gt;&gt;Disk: Delayed write from A arrives (epoch = 1)!
+    Note over Disk: If disk fails to check epoch = 2, A corrupts block X!
+</div>
+<p>If <strong>B</strong> additionally reboots (<em>crash-recovery</em>) and loses a volatile variable holding the last known epoch, we get the exact class of multi-step asynchronous failure sequences that traditional testing misses [5].</p>
+<hr />
+<h2>2. What AWS Discovered with TLA+ (Newcombe et al., 2015)</h2>
+<p>Newcombe et al. (2015) [5] documented the practical adoption of TLA+ (and PlusCal) + TLC by AWS engineers across multiple core systems:</p>
+<table><thead><tr><th>AWS Service / Component</th><th>What Was Modeled in TLA+</th><th>Documented Discovery and Impact</th></tr></thead><tbody><tr><td><strong>S3</strong></td><td>Internal state-management, replication, and fault-tolerance protocols</td><td>Uncovered subtle <em>bugs</em> in new algorithms still at the design stage; gave teams confidence to apply aggressive optimizations without breaking invariants [5]</td></tr><tr><td><strong>DynamoDB</strong></td><td>Replication and group membership / multi-replica consensus protocol</td><td>Found a <strong>real bug with a 35-step counterexample</strong> involving simultaneous failures and reconfigurations that had already passed all design reviews [5]!</td></tr><tr><td><strong>EBS (<em>Elastic Block Store</em>)</strong></td><td>Replicated volume management and crash recovery</td><td>Identified corner-case recovery bugs that would have taken months to surface in testing or appeared only under extreme production load [5]</td></tr><tr><td><strong>Internal Distributed Lock Manager</strong></td><td><em>Lease</em> and failure-detection protocol</td><td>Exposed mutual-exclusion violations under message and clock delays, guiding fixes prior to deployment [5]</td></tr></tbody></table>
+<div class="mermaid">
+flowchart TD
+    DESIGN["Design Doc &amp; Human Review"] --&gt;|"Formalization in TLA+ (100 to 1000 lines)"| SPEC["Mathematical Spec + Invariants"]
+    SPEC --&gt;|"Exhaustive Search by TLC (Small Scope)"| TLC["TLC Checker (BFS / DFS)"]
+    TLC --&gt;|"Counterexample Found (e.g. 35 steps in DynamoDB)"| FIX["Fix Algorithm Before Coding"]
+    FIX --&gt; SPEC
+    TLC --&gt;|"0 Errors + Validated Optimizations"| PROD["Confident Production Implementation"]
+</div>
+<h3>2.1 Why Did They Choose TLA+ Over Other Approaches?</h3>
+<p>In the paper, the authors explain that they evaluated interactive theorem provers (such as Rocq/Isabelle, covered in Stage 06), yet chose <strong>TLA+ / TLC</strong> for distributed-protocol design because [5]:</p>
+<ul><li>Systems engineers learn TLA+ and write useful specifications within <strong>roughly 2 to 3 weeks</strong> of study/practice, without needing a PhD in logic [5].</li><li>Typical AWS specifications run <strong>100 to 1,000 lines</strong>, concise enough to evolve alongside the design [5].</li><li>TLC's error feedback is <strong>immediate and concrete</strong> (a numbered sequence of states leading to the bug), whereas manual proofs take far longer whenever the algorithm changes.</li></ul>
+<hr />
+<h2>3. Four Engineering Lessons from the AWS Case Study</h2>
+<p>The methodological conclusions of Newcombe et al. (2015) form the gold standard for industrial model checking [5]:</p>
+<ol><li><strong>Verify the <em>Design</em>, Not Just the Code:</strong> Catching a 35-step protocol flaw <em>before</em> writing thousands of lines of production code saves months of rewrites and prevents severe production outages [5].</li><li><strong>Rely on the <em>Small Scope Hypothesis</em> to Hunt Logical Bugs:</strong> TLC does not mathematically prove the $N = 10{,}000$ server case, yet DynamoDB's famous 35-step bug and the S3/EBS flaws all manifested in tiny models (few nodes and few simultaneous faults) where TLC can be exhaustive [5].</li><li><strong>Formal Verification Unlocks Aggressive Optimizations:</strong> This benefit often surprises beginners. Without formal verification, conservative teams keep slow locks and redundant synchronizations out of fear of breaking something when optimizing. With a TLC-validated specification, AWS engineers could <strong>strip out unnecessary steps and locks</strong> with mathematical confidence that invariants still held [5].</li><li><strong>Mind the <em>Code-to-Model Gap</em>:</strong> TLA+ verifies the <strong>abstract algorithm</strong>, not C++/Java/Rust code, compiler behavior, or memory bugs! Faithful implementation requires engineering discipline to close that gap: tying specs to trace validation tests and applying code verifiers such as <strong>CBMC / Kani</strong> (Stage 09) and <strong>Frama-C</strong> (Stage 12) to the real code.</li></ol>
+<hr />
+<h2>4. Critical Pitfalls</h2>
+<ol><li><strong>Trying to Model Implementation Details in TLA+:</strong> Putting JSON parsers, TCP sockets, and thread pools inside a TLA+ model blows up TLC's state space in seconds. Model exclusively the <strong>essential logical state</strong> (epochs, quorums, disk vs. volatile memory, in-flight messages).</li><li><strong>Forgetting Adversarial Environment Actions:</strong> If your TLA+ model only allows flawless send and receive with no <code>Crash</code>, message loss, duplication, or reordering, TLC will approve a brittle protocol that breaks on the first unplugged cable in production.</li><li><strong>Thinking TLA+ Replaces Code Verification:</strong> Even with a spotless TLA+ model (<code>0 errors</code>), C/Rust code can still suffer <em>buffer overflow</em>, <em>integer overflow</em>, or coding mistakes—which is exactly why we study CBMC, Kani, and CPAchecker in Stages 09 and 10!</li></ol>
+<hr />
+<h2>5. Lab Guide (Week 15 — Part 3)</h2>
+<p>Connect Newcombe et al. (2015) [5] directly to your TLC practice:</p>
+<ol><li><strong>Guided Reading:</strong><ul><li>Read <em>"How Amazon Web Services Uses Formal Methods"</em> (Newcombe et al., CACM 2015, referenced in [5]) and summarize in one paragraph: (a) how AWS relied on the <em>Small Scope Hypothesis</em>; (b) how TLA+ enabled optimizations in S3; and (c) why the team preferred automated TLC for initial design.</li></ul></li><li><strong>AWS-Style Failure Experiment on <code>TwoPhase.tla</code>:</strong><ul><li>Take <code>TwoPhase.tla</code> from Module 02 and add a realistic crash action: <code>TMCrash == tmState = &quot;init&quot; /\ tmState&#x27; = &quot;crashed&quot; /\ UNCHANGED ...</code> (the coordinator crashes before sending <code>Commit</code>/<code>Abort</code>).</li><li>Check in TLC what happens to the liveness property (<code>AllCommitIfNoAbort</code>): the protocol <strong>blocks indefinitely</strong> with RMs stuck in <code>&quot;prepared&quot;</code>! This demonstrates in practice why systems like DynamoDB require coordinator-fault-tolerant protocols (such as Paxos/Raft).</li></ul></li></ol>
+<hr />
+<h2>References</h2>
+<ul><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub (includes <em>How Amazon Web Services Uses Formal Methods</em>, Newcombe et al., <em>Communications of the ACM</em>, 2015).</li></ul>
+<hr />
+<h2>Navigation</h2>
+<ul><li><strong>Top:</strong> <a href="README.html">Stage 08 Index</a></li><li><strong>Previous:</strong> <a href="02-tla-plus-and-tlc.html">02 — Temporal Logic of Actions in TLA+ &amp; TLC Model Checker</a></li><li><strong>Next:</strong> <a href="04-spin-promela-and-debugging.html">04 — SPIN, Promela &amp; Counterexample Debugging</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

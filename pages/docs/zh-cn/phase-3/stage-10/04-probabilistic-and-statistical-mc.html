@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04 — 概率系统与统计模型检测（SMC） — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-3/stage-10/04-probabilistic-and-statistical-mc.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-10/04-probabilistic-and-statistical-mc.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-10/04-probabilistic-and-statistical-mc.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-10/04-probabilistic-and-statistical-mc.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>04 — 概率系统与统计模型检测（SMC）</h1>
+<p><a href="README.html">返回关卡 10 目录</a> | <a href="03-hybrid-automata-and-conservatism.html">上一节：03 — 混成自动机与保守混成化近似</a> | <a href="../../phase-4/stage-11/README.html">下一节：关卡 11（第四阶段） →</a></p>
+<hr />
+<p>设想一个工作在受干扰 Wi-Fi 网络中的重传协议：每个发送出去的数据包有 $80\%$ 的概率抵达终点，有 $20\%$ 的概率在空中丢失。如果我们在经典 LTL 或 CTL（关卡 07）中建模，丢包就成了一个非确定性选择——于是验证器会报告<strong>有可能</strong>永远丢包，导致 <code>AF delivered</code> 直接失败！然而在真实工程中，我们要问的是一个<strong>定量</strong>问题：<em>“数据包在至多 3 次尝试内成功送达的精确概率是多少？是否至少达到 $99\%$？”</em></p>
+<p>为了用数字回答这些问题，我们为迁移系统引入概率（<strong>DTMC</strong>、<strong>CTMC</strong> 与 <strong>MDP</strong>），并用概率逻辑 <strong>PCTL</strong> 替代布尔量词 <code>A</code>/<code>E</code> [13, 38]。当模型庞大到无法求解精确矩阵方程时，<strong>统计模型检测（SMC）</strong>便将<strong>蒙特卡洛（Monte Carlo）</strong>模拟与序贯统计假设检验（<strong>Wald 的 SPRT</strong>）结合起来，在受控误差界下完成判定 [13]。</p>
+<blockquote class="alert alert-note"><p><strong>NOTE</strong> — <strong>明确文献边界警示（UPPAAL SMC）：</strong> 正如课程总规划引言所规定（<em>Cronograma de Verificação Formal</em>，文献边界说明 #2），本次参考的基础文献涵盖了随机时间系统、概率自动机与马尔可夫链的通用理论 [13, 38]，但<strong>并未包含 UPPAAL SMC 模块的具体操作界面文档，也未对该工具内部的蒙特卡洛统计检验细节进行展开</strong>。因此，本模块依托 Baier &amp; Katoen 的概率系统章节以及统计验证文献，以严谨的概念性推演方式展开学习 [13, 38]。</p></blockquote>
+<hr />
+<h2>核心概念与术语</h2>
+<h3>1. 概率模型（从零解析）</h3>
+<ul><li><strong>离散时间马尔可夫链（DTMC）：</strong> 无非确定性的迁移系统：在每个状态 $s$ 下，出边迁移具有<strong>固定概率</strong> $\mathbf{P}(s, s') \in [0, 1]$，且总和精确为 $1$（$\sum_{s'} \mathbf{P}(s, s') = 1$）[13, 38]。（转移仅依赖当前状态——马尔可夫性！）</li><li><strong>连续时间马尔可夫链（CTMC）：</strong> 与离散步不同，迁移边上标注的是<strong>指数转移速率</strong> $\mathbf{R}(s, s') &gt; 0$（例如失效率 $\lambda = 0.01\text{ 次/小时}$）。系统在状态 $s$ 的停留时间服从总退出速率为 $E(s) = \sum_{s'} \mathbf{R}(s, s')$ 的指数分布，保持<em>无记忆性（memoryless）</em> [13, 38]。</li><li><strong>马尔可夫决策过程（MDP / 概率自动机）：</strong> 将两个世界合二为一！在状态 $s$ 下，首先存在并发动作之间的<strong>非确定性选择</strong>（例如进程 A 行动或进程 B 行动）；一旦选定动作 $\alpha$，下一状态便由概率分布 $\mathbf{P}(s, \alpha, s')$ 抽样决定 [13, 38]。</li><li><strong>调度器（<em>Scheduler</em> / <em>Adversary</em>）：</strong> 负责消解 MDP 中所有非确定性选择的策略，从而将 MDP 诱导为一条 DTMC，使我们能够计算遍及所有可能调度器的<strong>最坏情况</strong>（$\mathbb{P}_{\min}$）与<strong>最好情况</strong>（$\mathbb{P}_{\max}$）[13, 38]。</li></ul>
+<h3>2. PCTL 逻辑与验证算法</h3>
+<ul><li><strong>PCTL（<em>Probabilistic CTL</em>）：</strong> 用概率算子 $\mathbb{P}_{\bowtie p}[\varphi]$ 替换 CTL 中的量词 <code>A</code>（“全部”）与 <code>E</code>（“存在”），其中 $\bowtie \in \{&lt;, \le, \ge, &gt;\}$ 且 $p \in [0, 1]$ [13, 38]。<ul><li><em>$\mathbb{P}_{\ge 0.99}[\Diamond^{\le 3} \text{delivered}]$ 的自然语言读法：</em> <strong>“系统在至多 3 步内到达 <code>delivered</code> 的概率大于或等于 $0.99$（$99\%$）。”</strong></li></ul></li><li><strong>精确数值验证：</strong> 通过求解<strong>线性方程组</strong>（针对 DTMC/CTMC）或值迭代 / 线性规划（针对 MDP）来精确算出概率 [13, 38]。</li><li><strong>统计模型检测（SMC）：</strong> 不再在内存中构建庞大矩阵，而是生成成百上千条彼此独立的随机执行样本（<strong>蒙特卡洛模拟</strong>），并借助统计假设检验（如 <strong>Wald 的 SPRT</strong>）在受控误差 $(\alpha, \beta)$ 下判定 $\mathbb{P}(\varphi) \ge \theta$ [13]。</li></ul>
+<hr />
+<h2>1. 对比 DTMC、CTMC 与 MDP——以及 $\mathbb{P}_{=1}[\Diamond p]$ vs. <code>AF p</code> 的悖论</h2>
+<table><thead><tr><th>形式化模型</th><th>是否包含非确定性？</th><th>如何度量时间？</th><th>典型实例</th></tr></thead><tbody><tr><td><strong>DTMC</strong></td><td><strong>否</strong>（纯概率）</td><td>离散步数（$0, 1, 2, \dots$）</td><td>丢包率 $p=0.2$ 的信道；公平骰子</td></tr><tr><td><strong>CTMC</strong></td><td><strong>否</strong></td><td>连续时间（指数分布）</td><td>$M/M/1$ 排队系统；磁盘物理失效率</td></tr><tr><td><strong>MDP</strong></td><td><strong>是</strong>（并发动作）</td><td>离散（或带时钟扩展）</td><td>两个抛硬币的并发进程 + 交错调度 [13, 38]</td></tr></tbody></table>
+<h3>1.1 微妙的差异：“几乎必然”（$\mathbb{P}_{=1}[\Diamond p]$）$\neq$ “总是”（<code>AF p</code>）</h3>
+<p>考虑反复抛一枚均匀硬币（$1/2$ 正面、$1/2$ 反面）直到出现<strong>反面</strong>（<code>p</code>）：</p>
+<ul><li><strong>在 CTL 逻辑中（<code>AF p</code>）：</strong> 存在一条<strong>永远只出正面</strong>的无穷路径（<code>正面, 正面, 正面, ...</code>）！因此 <code>AF p</code> 为<strong>假</strong>！</li><li><strong>在 PCTL 逻辑中（$\mathbb{P}_{=1}[\Diamond p]$）：</strong> 无穷次全部抛出正面的概率是多少？$\lim_{n\to\infty} (1/2)^n = \mathbf{0}$！因此最终出现反面的概率是 $1 - 0 = \mathbf{1}$！由此，即使在 <code>AF p</code> 失败的模型上，$\mathbb{P}_{=1}[\Diamond p]$（“几乎必然到达 $p$”）依然为<strong>真</strong> [13, 38]！</li></ul>
+<hr />
+<h2>2. 逐步手工计算 DTMC 中的可达概率</h2>
+<p>让我们手工求解一个 <strong>4 状态 DTMC</strong>，它刻画了一个<strong>最多允许 2 次尝试</strong>的发送协议（若两次均失败则进入 <code>fail</code>），每次传输成功概率为 <strong>$0.8$</strong>、丢包概率为 <strong>$0.2$</strong>：</p>
+<ul><li>状态集：$S = \{ s_0\text{（尝试 1）}, \; s_1\text{（尝试 2）}, \; s_2\text{（<code>done</code> / 成功）}, \; s_3\text{（<code>fail</code>）} \}$。</li><li>迁移概率：<ul><li>从 $s_0$ 出发：以概率 $0.8$ 到 $s_2$（<code>done</code>）；以概率 $0.2$ 到 $s_1$。</li><li>从 $s_1$ 出发：以概率 $0.8$ 到 $s_2$（<code>done</code>）；以概率 $0.2$ 到 $s_3$（<code>fail</code>）。</li><li>从 $s_2$ 与 $s_3$ 出发：吸收自环 $s_2 \xrightarrow{1.0} s_2$ 与 $s_3 \xrightarrow{1.0} s_3$。</li></ul></li></ul>
+<p>我们要计算从每个状态 $s_i$ 出发到达 $s_2$ 的精确概率 $x_i = \mathbb{P}_{s_i}(\Diamond \, \text{done})$：</p>
+<ol><li><strong>终态边界条件：</strong><ul><li>已经处于 <code>done</code>：$x_2 = 1$。</li><li>已落入无路可去往 <code>done</code> 的 <code>fail</code>：$x_3 = 0$。</li></ul></li><li><strong>中间状态的线性方程</strong>（$x_i = \sum_{s'} \mathbf{P}(s_i, s') \cdot x_{s'}$）[38]：<ul><li>对 $s_1$：$x_1 = 0.8 \cdot x_2 + 0.2 \cdot x_3 = 0.8(1) + 0.2(0) = \mathbf{0.80}$。</li><li>对 $s_0$：$x_0 = 0.8 \cdot x_2 + 0.2 \cdot x_1 = 0.8(1) + 0.2(0.80) = 0.80 + 0.16 = \mathbf{0.96}$！</li></ul></li><li><strong>PCTL 判定：</strong><ul><li>在 $s_0$ 上，性质 $\mathbb{P}_{\ge 0.95}[\Diamond \text{done}]$ 为<strong>真</strong>（$0.96 \ge 0.95$）！</li><li>在 $s_0$ 上，性质 $\mathbb{P}_{\ge 0.99}[\Diamond \text{done}]$ 为<strong>假</strong>（$0.96 &lt; 0.99$——若要达标需允许 3 次尝试，概率为 $1 - 0.2^3 = 0.992$！）。</li></ul></li></ol>
+<hr />
+<h2>3. 统计模型检测（SMC）如何工作（蒙特卡洛 + SPRT）</h2>
+<p>当系统拥有 $10^{12}$ 个状态或采用了非指数分布（如 <em>uniform</em> 或 <em>Weibull</em> 分布，破坏了 CTMC 性质）时，组装上述线性方程组会瞬间撑爆内存 [13]。<strong>SMC</strong> 通过逐条模拟轨迹解决这一难题（相对于 $|S|$ 的内存开销仅为 <strong>$O(1)$</strong>！）[13]：</p>
+<div class="mermaid">
+flowchart LR
+    MOD["纯随机模型 (DTMC / CTMC)"] --&gt;|"生成独立随机轨迹 i"| SIM["蒙特卡洛模拟器 (z_i ∈ {0, 1})"]
+    SIM --&gt;|"累计 m 个样本中的成功次数 d_m"| SPRT["Wald 序贯检验 SPRT (似然比 Λ_m)"]
+    SPRT --&gt;|"落入未决区域"| SIM
+    SPRT --&gt;|"Λ_m &lt;= β/(1-α)"| H0["接受 H0: P(φ) &gt;= p0"]
+    SPRT --&gt;|"Λ_m &gt;= (1-β)/α"| H1["接受 H1: P(φ) &lt;= p1"]
+</div>
+<h3>3.1 Wald 序贯检验（SPRT）数值实例</h3>
+<p>假设我们要在无差异间隔 $\delta = 0.05$（即检验 $H_0: p_0 = 0.95$ vs. $H_1: p_1 = 0.85$）与最大误差 $\alpha = 0.05$（假阴性）和 $\beta = 0.05$（假阳性）的条件下，判定送达概率是否至少为 $\theta = 0.90$ [13]：</p>
+<ul><li><strong>SPRT 停机阈值：</strong><ul><li>下阈值（接受 $H_0$，系统达标）：$B = \frac{\beta}{1-\alpha} = \frac{0.05}{0.95} \approx \mathbf{0.0526}$。</li><li>上阈值（拒绝 $H_0$，接受 $H_1$）：$A = \frac{1-\beta}{\alpha} = \frac{0.95}{0.05} = \mathbf{19.0}$。</li></ul></li><li><strong>经过 $m$ 次模拟、其中 $d_m$ 次成功（$z_i = 1$）后的似然比：</strong></li></ul>
+<div class="math-block">$$\Lambda_m = \frac{p_1^{d_m} (1 - p_1)^{m - d_m}}{p_0^{d_m} (1 - p_0)^{m - d_m}} = \left(\frac{0.85}{0.95}\right)^{d_m} \left(\frac{0.15}{0.05}\right)^{m - d_m} \approx (0.8947)^{d_m} \cdot (3.0)^{m - d_m}$$</div>
+<ul><li><strong>逐步模拟推演：</strong><ul><li>假设前 $m = 27$ 次模拟<strong>全部成功</strong>（$d_{27} = 27$，零失败）： $\Lambda_{27} = (0.8947)^{27} \approx 0.0496 \le 0.0526$！</li><li>SPRT 在<strong>第 27 次模拟时立即停机</strong>，并在受控置信度下接受 $H_0$！相反，如果前 5 次执行中就出现了 3 次失败（$m=5, d_5=2$）：$\Lambda_5 = (0.8947)^2 \cdot (3.0)^3 \approx 21.6 \ge 19.0$——算法<strong>仅用 5 次模拟即刻停机</strong>并拒绝该性质！</li></ul></li></ul>
+<hr />
+<h2>4. 关键陷阱</h2>
+<ol><li><strong>将 SMC 直接应用于含开放非确定性的 MDP：</strong> 若模型中存在并发进程且未指定调度器选择的概率分布，蒙特卡洛模拟器就会按均匀分布随机挑选调度器，从而<strong>掩盖对抗性的最坏情况</strong>！SMC 仅适用于完全封闭的纯随机模型 [13, 38]。</li><li><strong>用朴素蒙特卡洛检验极罕见事件（$p = 10^{-9}$）：</strong> 如果某次故障十亿次才出现一次，朴素采样需要数百亿次模拟才能见到它一次。此类场景应使用精确数值验证或重要性采样（<em>importance sampling</em>）技术。</li><li><strong>在 SMC 中使用无时间上界的性质：</strong> 每次蒙特卡洛模拟必须在有限步数或有限时间内结束以返回 $z_i \in \{0, 1\}$。务必验证带时间/步数上界的性质（$\Diamond^{\le T} \text{goal}$）或几乎必然终止的性质。</li></ol>
+<hr />
+<h2>5. 概念研读路线与对比笔记（第 20 周 — 第三部分）</h2>
+<p>严格遵守关于 UPPAAL SMC 的<strong>文献边界 #2</strong> [13, 38]：</p>
+<ol><li><strong>数学推演练习（Baier &amp; Katoen，第 10 章）：</strong><ul><li>重新求解第 2 节中的 DTMC 线性方程，此时允许<strong>无穷次重传</strong>（$s_0 \xrightarrow{0.8} \text{done}$，$s_0 \xrightarrow{0.2} s_0$），计算 $\mathbb{P}_{s_0}(\Diamond \text{done})$ 并将其与 <code>AF done</code> 进行对比。</li></ul></li><li><strong>关卡 10 最终对比笔记（交付物）：</strong><ul><li>撰写一份 1 页篇幅的技术对比总结，从以下四个维度对比 <strong>精确 UPPAAL（DBM）</strong>[12]、<strong>混成系统保守混成化</strong> [9] 与 <strong>统计模型检测（SMC）</strong>[13]：(a) 可判定性；(b) 保证类型（精确 <em>soundness</em> vs. 过近似 vs. 统计置信度 $(\alpha, \beta)$）；(c) 非确定性处理能力；(d) 内存消耗。</li></ul></li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[4]</strong> Formal verification - Department of Computer Science and Technology (University of Cambridge / John Harrison).</li><li><strong>[9]</strong> Reachability Analysis of Nonlinear Systems using Conservative Polynomialization and Non-Convex Sets.</li><li><strong>[12]</strong> UPPAAL Lec 02 1 Timed Automata - YouTube.</li><li><strong>[13]</strong> Principles of model checking - Semantic Scholar (Baier &amp; Katoen).</li><li><strong>[38]</strong> Christel Baier &amp; Joost-Pieter Katoen, <em>Principles of Model Checking</em>, MIT Press（第 10 章：<em>Probabilistic Systems</em>）。</li></ul>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>顶部：</strong> <a href="README.html">返回关卡 10 目录</a></li><li><strong>上一节：</strong> <a href="03-hybrid-automata-and-conservatism.html">03 — 混成自动机与保守混成化近似</a></li><li><strong>下一阶段：</strong> <a href="../../phase-4/stage-11/README.html">第四阶段 — 关卡 11：语义近似理论与抽象域 →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

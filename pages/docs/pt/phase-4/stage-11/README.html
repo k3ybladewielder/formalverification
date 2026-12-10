@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Estágio 11: Teoria das Aproximações Semânticas e Domínios Abstratos — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-4/stage-11/README.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-4/stage-11/README.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-4/stage-11/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-4/stage-11/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>Estágio 11: Teoria das Aproximações Semânticas e Domínios Abstratos</h1>
+<p><a href="../../README.html">Voltar para Visão Geral</a> | <a href="../../syllabus.html">Syllabus Completo</a> | <a href="../../schedule.html">Cronograma</a></p>
+<hr />
+<h2>Por que este estágio importa</h2>
+<p>Testes de software executam um programa para <strong>algumas dezenas ou milhares de entradas</strong> escolhidas por humanos ou geradores aleatórios — mas um programa real com variáveis inteiras de 32 ou 64 bits admite triliões ou infinitas entradas possíveis [1]. Por outro lado, o <em>model checking</em> (Fase 3) procura explorar exatamente o espaço de estados, arriscando esgotar a memória ou nunca terminar quando o programa manipula inteiros ilimitados ou laços longos [1, 3].</p>
+<p>A <strong>Interpretação Abstrata</strong>, formulada por Patrick e Radhia Cousot em 1977, resolve esse impasse substituindo <strong>valores individuais</strong> por <strong>conjuntos abstratos compactos</strong> (como sinais, intervalos $[l, u]$ ou restrições lineares $\pm x \pm y \le c$) e executando o programa diretamente sobre esses conjuntos [3, 43]. Ao sacrificar deliberadamente a completude (aceitando ocasionais <strong>falsos alarmes</strong>), ela entrega análises <strong>100% automáticas, sempre terminantes e <em>sound</strong></em> — ou seja, <strong>livres de falsos negativos</strong> dentro das hipóteses do modelo, escalando para bases de código industriais de milhões de linhas [1, 3, 4].</p>
+<p><strong>Estágio 11 (Semanas 21 e 22)</strong> constrói do zero absoluto toda a base matemática dessa teoria: teoria da ordem, reticulados completos, pontos fixos, Conexões de Galois, espectro de domínios numéricos, aceleração por <em>widening</em>/<em>narrowing</em> e a dualidade moderna com lógicas de subaproximação (<em>Incorrectness Logic</em>) [3, 43].</p>
+<hr />
+<h2>Pré-requisitos e Guia de Símbolos</h2>
+<p>Não é necessário conhecimento prévio de teoria da ordem ou álgebra abstrata: cada módulo define todos os símbolos passo a passo com exemplos numéricos. Basta familiaridade básica com grafos de fluxo de controlo (<code>if/else</code>, <code>while</code>) e notação elementar de conjuntos ($\in, \subseteq, \cup, \cap, \emptyset, \mathbb{Z}$).</p>
+<table><thead><tr><th>Símbolo</th><th>Nome Técnico</th><th>Como ler em português</th><th>Significado Prático na Análise Estática</th></tr></thead><tbody><tr><td>$\mathcal{P}(\Sigma)$</td><td>Conjunto das partes de $\Sigma$</td><td>"Conjunto de todos os subconjuntos de estados"</td><td>Todos os grupos possíveis de estados de memória num ponto do código [3, 43]</td></tr><tr><td>$\sqsubseteq$ / $\sqsubseteq^\sharp$</td><td>Ordem parcial (concreta / abstrata)</td><td>"É mais preciso que" / "está contido em"</td><td>Compara precisão: $[1, 2] \sqsubseteq^\sharp [0, 5]$ (mais restrito = mais preciso)</td></tr><tr><td>$\sqcup$ / $\sqcup^\sharp$</td><td>Supremo (<em>join</em>)</td><td>"Fusão" ou "união conservativa"</td><td>Combina dois caminhos após um <code>if/else</code>: $[1, 2] \sqcup^\sharp [5, 7] = [1, 7]$</td></tr><tr><td>$\sqcap$ / $\sqcap^\sharp$</td><td>Ínfimo (<em>meet</em>)</td><td>"Interseção" ou "filtro de restrições"</td><td>Filtra um estado por uma guarda <code>x &lt; 5</code>: $[0, 10] \sqcap^\sharp (-\infty, 4] = [0, 4]$</td></tr><tr><td>$\bot$ / $\bot^\sharp$</td><td><em>Bottom</em> (mínimo)</td><td>"Estado vazio" / "código inalcançável"</td><td>Nenhum estado concreto satisfaz este ponto (ramo morto)</td></tr><tr><td>$\top$ / $\top^\sharp$</td><td><em>Top</em> (máximo)</td><td>"Qualquer valor possível" / "sem informação"</td><td>O analisador não sabe restringir a variável (ex.: $[-\infty, +\infty]$)</td></tr><tr><td>$\alpha(c)$</td><td>Função de abstração</td><td>"Melhor resumo abstrato do conjunto $c$"</td><td>Converte estados reais em representação compacta: $\alpha(\{-3, 2, 7\}) = [-3, 7]$</td></tr><tr><td>$\gamma(a)$</td><td>Função de concretização</td><td>"Todos os valores reais que $a$ representa"</td><td>Expande um resumo abstrato nos estados concretos: $\gamma([1, 3]) = \{1, 2, 3\}$</td></tr><tr><td>$F$ / $F^\sharp$</td><td>Transformador (concreto / abstrato)</td><td>"Passo de execução sobre estados"</td><td>Atualiza os valores antes $\to$ depois de instruções e desvios</td></tr><tr><td>$\nabla$</td><td><em>Widening</em> (alargamento)</td><td>"Salto acelerado para garantir terminação"</td><td>Extrapola limites instáveis de laços (ex.: $[0,0] \nabla [0,1] = [0, +\infty)$)</td></tr><tr><td>$\triangle$</td><td><em>Narrowing</em> (estreitamento)</td><td>"Refinamento descendente pós-ponto fixo"</td><td>Usa guardas do laço para recuperar limites perdidos (ex.: $[0, +\infty) \triangle [0, 10] = [0, 10]$)</td></tr></tbody></table>
+<hr />
+<h2>Diagrama de Arquitetura Conceitual</h2>
+<div class="mermaid">
+flowchart LR
+    Concrete["Semantica Coletora Concreta C = P(Sigma)"] --&gt;|"Abstracao alpha"| Abstract["Dominio Abstrato A (Sinais, Intervalos, Octogonos, Poliedros)"]
+    Abstract --&gt;|"Concretizacao gamma"| Concrete
+    Abstract --&gt;|"Transformador Abstrato F#"| Fixpoint["Iteracao de Ponto Fixo em Reticulado"]
+    Fixpoint --&gt;|"Cadeias Infinitas -&gt; Widening (nabla)"| Widened["Pos-Ponto Fixo Sound (lfp F &lt;= gamma(a))"]
+    Widened --&gt;|"Narrowing (triangle) + Particionamento"| Refined["Alarmes Reduzidos (Menos Falsos Positivos)"]
+    Under["Logicas de Subaproximacao (Incorrectness Logic)"] -.-&gt;|"Complemento: 0 Falsos Positivos"| Refined
+</div>
+<hr />
+<h2>Índice de Tópicos</h2>
+<table><thead><tr><th>#</th><th>Documento</th><th>Foco Teórico e Matemático</th><th>Impacto Prático na Análise Estática</th></tr></thead><tbody><tr><td><strong>01</strong></td><td><a href="01-complete-lattices-and-fixed-points.html">Reticulados Completos, Pontos Fixos e Semântica Coletora</a></td><td>Construção do zero do reticulado de Sinais (diagrama de Hasse), ordens parciais, $\sqcup, \sqcap, \bot, \top$, semântica coletora $\mathcal{P}(\Sigma)$, Knaster–Tarski e iteração manual de Kleene</td><td>Formaliza o que significa "executar sobre conjuntos de valores" e demonstra por que o cálculo exato é impossível em geral [1, 3, 43]</td></tr><tr><td><strong>02</strong></td><td><a href="02-galois-connections-and-soundness.html">Conexões de Galois e Teorema de Soundness</a></td><td>Par $(\alpha, \gamma)$ entre $\mathcal{P}(\mathbb{Z})$ e Intervalos com verificação numérica explícita, transformadores <em>sound</em> vs. <em>unsound</em>, Teorema Fundamental de Aproximação</td><td>Garante matematicamente que qualquer pós-ponto fixo abstrato cobre 100% dos estados reais, eliminando falsos negativos [3, 43]</td></tr><tr><td><strong>03</strong></td><td><a href="03-abstract-domains-spectrum.html">Espectro de Domínios Abstratos: Não-Relacionais e Relacionais</a></td><td>Tabela completa de aritmética intervalar ($+, -, \times, /$ com $0$ no intervalo), falhas em <code>y = x</code> e <code>if (i &lt; n) a[i]</code>, geometria $(x, y)$ de Zonas/Octógonos/Poliedros e Produto Reduzido</td><td>Explica o compromisso custo-precisão ($O(n)$ vs. $O(n^3)$ vs. exponencial) e como domínios relacionais eliminam falsos alarmes [3, 43]</td></tr><tr><td><strong>04</strong></td><td><a href="04-widening-narrowing-and-underapproximation.html">Widening, Narrowing, Particionamento e Subaproximação</a></td><td>Traço linha a linha de <code>while (i &lt; 10) i++</code> (sem $\nabla$, com $\nabla$ em 2 passos, e com $\triangle$), analisador completo em Python e <em>Incorrectness Logic</em></td><td>Garante terminação finita em laços reais, recupera limites exatos e contrasta provas <em>sound</em> com detetores sem falsos positivos [1, 3, 43]</td></tr></tbody></table>
+<hr />
+<h2>Plano Semanal (Semanas 21 e 22)</h2>
+<ul><li><strong>Semana 21 — Fundamentos Algébricos, Galois e Motor Intervalar [43]:</strong><ul><li>Ler os Módulos <strong>01</strong> e <strong>02</strong> junto aos capítulos iniciais de <em>Static Program Analysis</em> (Møller &amp; Schwartzbach) e notas de <em>Principles of Abstract Interpretation</em> (Cousot) [43].</li><li>Derivar no papel o diagrama de Hasse do domínio de Sinais e verificar manualmente a condição de adjunção $\alpha(c) \sqsubseteq^\sharp a \iff c \sqsubseteq \gamma(a)$ em exemplos concretos.</li><li>Implementar o núcleo da classe <code>Interval</code> em Python (<code>join</code>, <code>meet</code>, <code>add</code>, <code>sub</code>, <code>mul</code>, <code>div</code> com tratamento seguro do zero).</li></ul></li><li><strong>Semana 22 — Domínios Relacionais, <em>Widening</em>/<em>Narrowing</em> e Entregável [3, 43]:</strong><ul><li>Ler os Módulos <strong>03</strong> e <strong>04</strong>, reproduzindo geometricamente no plano $(x, y)$ a diferença entre Caixas (Intervalos), Zonas, Octógonos e Poliedros.</li><li>Integrar <code>widen</code> ($\nabla$) e <code>narrow</code> ($\triangle$) ao interpretador abstrato de grafo de fluxo de controlo (CFG) em Python para a mini-linguagem <code>while</code>.</li><li>Executar os experimentos comparativos (<code>while (i &lt; 10)</code> e <code>while (i &lt; 100)</code>) e redigir o documento técnico comparando Intervalos vs. Octógonos em <code>if (i &lt; n) a[i]</code>.</li></ul></li></ul>
+<hr />
+<h2>Checklist do Entregável</h2>
+<p>Ao finalizar o Estágio 11, confirme que você possui:</p>
+<ul><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Diagrama de Hasse manual do reticulado de Sinais e tabela de verificação da Conexão de Galois para Intervalos;</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Analisador estático didático em Python (<code>Interval</code> + interpretador de CFG com atribuições, <code>assume</code> e laços <code>while</code>) funcional e testado;</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Log de execução demonstrando: (1) iteração sem <em>widening</em> passo a passo; (2) convergência acelerada com <em>widening</em> ($\nabla$) para $[0, +\infty)$; e (3) recuperação exata do limite via <em>narrowing</em> ($\triangle$);</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Nota técnica curta demonstrando passo a passo por que Intervalos geram falso alarme em <code>if (i &lt; n) a[i]</code> e como Octógonos ($i - n \le -1$) eliminam o alarme;</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Quadro resumo contrastando Sobreaproximação (Cousot &amp; Cousot) e Subaproximação (<em>Incorrectness Logic</em> de O'Hearn).</span></li></ul>
+<hr />
+<h2>Referências</h2>
+<blockquote><p><em> <strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI (<a href="https://is.muni.cz/el/fi/jaro2018/IA159/um/01_intro.pdf?stahnout=1;dk%3DeqQQqZ1V">PDF</a>) </em> <strong>[3]</strong> Theoretical Advances and Emerging Applications in Abstract Interpretation — Dagstuhl Report 23281 (<a href="https://drops.dagstuhl.de/storage/04dagstuhl-reports/volume13/issue07/23281/DagRep.13.7.66/DagRep.13.7.66.pdf">PDF</a>) <em> <strong>[4]</strong> Formal verification — University of Cambridge / John Harrison (<a href="https://www.cl.cam.ac.uk/~jrh13/papers/mark10.pdf">PDF</a>) </em> <strong>[43]</strong> The Compiler Science Behind Abstract Interpretation — e textos base <em>Static Program Analysis</em> (Møller &amp; Schwartzbach) e <em>Principles of Abstract Interpretation</em> (P. Cousot) (<a href="https://systemscoder.substack.com/p/the-compiler-science-behind-abstract">Link</a>)</p></blockquote>
+<hr />
+<h2>Navegação</h2>
+<ul><li><strong>Anterior:</strong> <a href="../../phase-3/stage-10/README.html">Estágio 10: Model Checking de Software (CEGAR), Tempo Real, Híbrido e Estocástico ←</a></li><li><strong>Acima:</strong> <a href="../../README.html">Visão Geral</a> | <a href="../../syllabus.html">Syllabus Completo</a> | <a href="../../schedule.html">Cronograma</a></li><li><strong>Começar Leitura:</strong> <a href="01-complete-lattices-and-fixed-points.html">01 — Reticulados Completos, Pontos Fixos e Semântica Coletora</a></li><li><strong>Próximo Estágio:</strong> <a href="../stage-12/README.html">Estágio 12: Ferramentas Industriais de Análise Estática (Frama-C/Eva, Infer e IKOS) →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01 — CEGAR 循环、惰性抽象与 Craig 插值（CPAchecker） — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-3/stage-10/01-cegar-and-craig-interpolation.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-10/01-cegar-and-craig-interpolation.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-10/01-cegar-and-craig-interpolation.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-10/01-cegar-and-craig-interpolation.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>01 — CEGAR 循环、惰性抽象与 Craig 插值（CPAchecker）</h1>
+<p><a href="README.html">返回关卡 10 目录</a> | <a href="02-timed-automata-and-uppaal.html">下一节：02 — 时间自动机、差分约束矩阵（DBM）与 UPPAAL</a></p>
+<hr />
+<p>在关卡 09 中，<strong>CBMC</strong> 通过将循环展开至固定上限 <code>--unwind N</code> 来验证 C 代码。但试想一个包含 <code>while (nondet()) { ... }</code> 的 C 语言服务器或操作系统驱动程序，其循环次数<strong>没有已知上界</strong>：它可能运行 3 次、100 万次甚至无穷次！如果你运行 <code>cbmc --unwind 10</code>，它至多只能证明前 10 轮；而如果加上 <code>--unwinding-assertions</code>，CBMC 只会直接失败并报告<em>“循环可能超过 10 轮！”</em></p>
+<p>如何全自动地验证一个拥有<strong>无穷</strong>状态空间的 C 程序？包括 <strong>SLAM</strong>（微软）、<strong>BLAST</strong> 以及 <strong>CPAchecker</strong>（SV-COMP 竞赛的常胜冠军）在内的工具给出的革命性方案被称为 <strong>CEGAR</strong>（<em>Counterexample-Guided Abstraction Refinement</em>，反例引导的抽象精化）：我们先构造一个极小且高度简化的<strong>布尔抽象</strong>程序，每当该简化版本产生误报时，就利用数理逻辑（<strong>Craig 插值</strong>）自动学习<em>恰好</em>缺失的那条关键事实 [1, 5]。</p>
+<hr />
+<h2>核心概念与术语</h2>
+<h3>1. 布尔抽象与虚假反例</h3>
+<ul><li><strong>谓词抽象（<em>Predicate Abstraction</em>）：</strong> 不再追踪 32 位整数的精确数值（每个变量有 40 亿种取值！），而只跟踪一组有限的真/假判定问题，称为<strong>谓词（predicates）</strong>，例如 $P = \{ \text{lock == 1}, \; \text{x &gt;= 0} \}$ [1]。若有 $m$ 个谓词，每行代码最多只有 $2^m$ 个抽象状态！</li><li><strong>无漏报过近似（<em>Sound Over-Approximation</em>）：</strong> 当某个必要谓词尚未加入 $P$ 时（例如最初 $P = \emptyset$），抽象模型会把 <code>if (...)</code> 条件视为<strong>非确定性选择</strong>（“两条分支都可能走！”）。因此，抽象模型包含了真实程序的<strong>所有</strong>行为，<em>外加一些实际不可能发生的额外路径</em>。由此带来黄金推论：若 <code>ERROR</code> 在抽象模型中不可达，它在真实 C 程序中也 <strong>100% 不可能到达</strong>（<em>soundness</em>）[1]！</li><li><strong>虚假反例（<em>Spurious Counterexample</em>）：</strong> 验证器在抽象模型中找到的一条通往 <code>ERROR</code> 的路径，但由于它违背了被抽象掉的变量数值约束，在真实 C 代码中<strong>绝不可能执行</strong> [1]。</li></ul>
+<h3>2. 精化、Craig 插值与惰性抽象</h3>
+<ul><li><strong>CEGAR 循环：</strong> 四个自动迭代的阶段：<strong>（1）抽象</strong>（基于当前谓词构建模型）$\to$ <strong>（2）检测</strong>（在抽象模型上搜索）$\to$ <strong>（3）验证</strong>（用 SMT 求解器检验找到的路径）$\to$ <strong>（4）精化</strong>（若路径虚假，则补充新谓词）[1]。</li><li><strong>Craig 插值公式（Craig Interpolant）：</strong> 经典数理逻辑定理（William Craig，1957）：若两条公式 $A$ 与 $B$ 合起来不可满足（$A \land B$ 为 <strong>UNSAT</strong>），则必然存在一条中间公式 $I$（即<strong>插值公式</strong>），它<strong>仅使用同时出现在 $A$ 与 $B$ 中的公共变量</strong>，且满足 $A \models I$ 与 $I \land B \models \bot$ [1]。<ul><li><em>自然语言读法：</em> <strong>“$I$ 是对过去历史 $A$ 的完美摘要——它已经足够证明通往错误的未来 $B$ 是不可能的，同时又自动遗忘了过时的临时变量！”</strong></li></ul></li><li><strong>惰性抽象（<em>Lazy Abstraction</em>）与 ARG：</strong> 与每轮 CEGAR 都推倒重来重新构建整张抽象图不同，<strong>BLAST</strong> 与 <strong>CPAchecker</strong> 等工具维护一张<strong>抽象可达图（ARG）</strong>，仅沿着虚假反例路径上的节点<strong>局部</strong>添加由 $I$ 提炼出的新谓词 [1, 5]。</li></ul>
+<hr />
+<h2>1. 逐步推演完整 CEGAR 循环（10 行 C 程序示例）</h2>
+<p>让我们手工在一个带有潜在无界循环的真实 C 程序上完整运行一遍 CEGAR 循环：</p>
+<pre><code class="language-c">/* safe_loop.c — 10 linhas de código com ciclo não-limitado */
+int main(void) {
+    int x = 1;
+    int y = 0;
+    while (__VERIFIER_nondet_int()) {
+        y = x + 1;
+        x = y;
+    }
+    if (x &lt;= 0) {
+        reach_error(); /* Linha 10: Queremos provar que NUNCA chega aqui! */
+    }
+    return 0;
+}</code></pre>
+<p>请留意为何固定步数的 <em>unwinding</em> 在此束手无策：<code>while</code> 可以执行 $0, 1, 2, \dots, 10^{9}$ 次！看看 <strong>CPAchecker</strong> 如何借助 CEGAR 与 Craig 插值在 2 轮内证明安全：</p>
+<div class="mermaid">
+flowchart TD
+    P["C 程序 + 初始精度 P = {}"] --&gt; ABS["1. 抽象: 使用当前谓词构建 ARG"]
+    ABS --&gt; MC["2. 检测: reach_error() 在 ARG 中可达吗?"]
+    MC --&gt;|"否"| SAFE["TRUE: 程序 100% 安全!"]
+    MC --&gt;|"是: 得到路径 π"| SMT["3. SMT 验证: π 的 SSA 公式是否 SAT?"]
+    SMT --&gt;|"SAT"| BUG["FALSE: 发现附带具体输入的真实缺陷!"]
+    SMT --&gt;|"UNSAT (虚假反例!)"| CRAIG["4. Craig 插值: 在 A 与 B 间计算 I"]
+    CRAIG --&gt;|"ARG 局部精化"| ABS
+</div>
+<h3>第 1 轮：初始抽象（$P = \emptyset$）$\to$ 虚假反例</h3>
+<ol><li><strong>抽象：</strong> 从零谓词起步（$P = \emptyset$，初始抽象状态仅为 <code>true</code>）。由于对 <code>x</code> 和 <code>y</code> 一无所知，验证器把 <code>if (x &lt;= 0)</code> 当成自由选择（“可真可假！”）。</li><li><strong>在 ARG 中检测：</strong> 验证器立刻找到一条捷径（进入 <code>while</code> 0 次）直达错误：</li></ol>
+<div class="math-block">$$\pi_1 : \quad \ell_3\text{（`x = 1`）} \longrightarrow \ell_4\text{（`y = 0`）} \longrightarrow \text{退出 while} \longrightarrow \ell_9\text{ assume(`x &lt;= 0`)} \longrightarrow \text{reach\_error()}$$</div>
+<ol><li><strong>在 SMT 中验证 $\pi_1$：</strong> 按关卡 09 的方式将 $\pi_1$ 转为 SSA 形式：</li></ol>
+<div class="math-block">$$\underbrace{(x_0 = 1) \land (y_0 = 0)}_{A\text{（if 之前的前缀）}} \;\land\; \underbrace{(x_0 \le 0)}_{B\text{（直至错误的后缀）}}$$</div>
+<ul><li>可满足吗？<strong>UNSAT！</strong>（<code>1 &lt;= 0</code> 为假！）。因此 $\pi_1$ 是一条<strong>虚假反例</strong>！</li></ul>
+<ol><li><strong>使用 Craig 插值精化：</strong><ul><li>我们有 $A \equiv (x_0 = 1 \land y_0 = 0)$ 与 $B \equiv (x_0 \le 0)$。</li><li>公共变量交集是什么？$\text{Vars}(A) \cap \text{Vars}(B) = \{x_0\}$（注意 $y_0$ <strong>并未</strong>出现在 $B$ 中，因此插值公式禁止提及 $y_0$！）。</li><li>计算出插值公式 $I_1$：<strong><code>x_0 &gt;= 1</code></strong>（对应原变量 <code>x &gt; 0</code>）。</li><li>核对 Craig 三条定理 [1]：<ol><li>$A \models I_1$：$(x_0 = 1 \land y_0 = 0) \implies x_0 \ge 1$？<strong>成立！</strong></li><li>$I_1 \land B \models \bot$：$(x_0 \ge 1) \land (x_0 \le 0)$ 是 UNSAT？<strong>成立！</strong></li><li>$\text{Vars}(I_1) \subseteq \{x_0\}$？<strong>成立！</strong></li></ol></li><li><strong>ARG 局部精化：</strong> CPAchecker 仅向从入口通往 $\ell_9$ 的这条分支节点局部添加谓词 <strong><code>x &gt;= 1</code></strong>！现在，如果从入口直接跳过循环（0 轮），<code>x &gt;= 1</code> 就会拦截掉 <code>x &lt;= 0</code>！</li></ul></li></ol>
+<h3>第 2 轮：穿过 <code>while</code> 的新路径 $\to$ 第二个插值 $\to$ 完备证明！</h3>
+<ol><li><strong>在 ARG 中检测：</strong> 虽然进入 <code>while</code> 之前有了 <code>x &gt;= 1</code>，但如果在 <code>while</code> 里转 <strong>1 圈</strong>呢？循环体内部（<code>y = x + 1; x = y;</code>）的节点此时精度仍为空，因此抽象模型在 <code>x = y</code> 之后丢失了关于 <code>x</code> 的信息，再次提出经过 1 轮循环的路径 $\pi_2$：</li></ol>
+<div class="math-block">$$\pi_2 : \quad x_0 = 1 \to y_1 = x_0 + 1 \to x_1 = y_1 \to \text{assume}(x_1 \le 0) \to \text{reach\_error()}$$</div>
+<ol><li><strong>在 SMT 中验证 $\pi_2$：</strong><ul><li>在 <code>y_1 = x_0 + 1</code> 之后切分公式： $A' \equiv (x_0 = 1 \land y_1 = x_0 + 1)$ 与 $B' \equiv (x_1 = y_1 \land x_1 \le 0)$。</li><li>$A' \land B'$ 为 <strong>UNSAT</strong>！切分边界处的公共变量为 $\text{Vars}(A') \cap \text{Vars}(B') = \{y_1\}$。</li><li><strong><code>y = x + 1</code> 之后的边界插值：</strong> <strong><code>y_1 &gt;= 1</code></strong>（即 <code>y &gt;= 1</code>，因为 $x_0 = 1 \implies y_1 = 2 \ge 1$，且 <code>y_1 &gt;= 1</code> 与 $x_1 = y_1 \land x_1 \le 0$ 矛盾！）。</li><li>在紧接着的下一步（<code>x = y</code>），插值再次回归为 <strong><code>x &gt;= 1</code></strong>！</li></ul></li><li><strong>ARG 中的不动点（覆盖 — <em>Covering</em>）：</strong><ul><li>在下一轮搜索中，执行 <code>x = 1</code> 后，位于 <code>while</code> 入口之前的节点具有抽象状态 <code>x &gt;= 1</code>。</li><li>穿过一轮 <code>while</code> 循环体回到 <code>while</code> 头部时，新节点的抽象状态依然是 <strong><code>x &gt;= 1</code></strong>！</li><li>由于绕回来的新节点状态（<code>x &gt;= 1</code>）被循环头部的旧节点（<code>x &gt;= 1</code>）<strong>包含/覆盖（covered）</strong>，CPAchecker 直接<strong>在 ARG 中闭合环路</strong>（<em>covering</em>）并<strong>永久停止继续展开</strong>！</li><li><code>reach_error()</code> 彻底不可达 $\implies$ 针对 <code>while</code> 的<strong>无穷多轮迭代</strong>得出 <strong><code>Verification result: TRUE</code></strong>！</li></ul></li></ol>
+<hr />
+<h2>2. CPAchecker 实战示例（SV-COMP 规范：<code>lock_protocol.c</code>）</h2>
+<p>在年度软件验证竞赛 <strong>SV-COMP</strong> 中，C 程序约定使用 <code>__VERIFIER_nondet_int()</code> 表示符号化输入，并用 <code>reach_error()</code> 标记错误点。下面是 <strong>SLAM / BLAST / CPAchecker</strong> 最经典的锁协议基准案例 [1, 5]：</p>
+<pre><code class="language-c">/* lock_protocol.c — Protocolo de trava estilo SLAM / BLAST / CPAchecker */
+extern int __VERIFIER_nondet_int(void);
+extern void abort(void);
+void reach_error() { abort(); }
+
+int main(void) {
+    int lock = 0;
+    int new_val = __VERIFIER_nondet_int();
+    int old_val;
+
+    do {
+        if (lock != 0) {
+            reach_error(); /* Bug: double-lock! */
+        }
+        lock = 1;
+        old_val = new_val;
+
+        if (__VERIFIER_nondet_int()) {
+            lock = 0;
+            new_val++;
+        }
+    } while (new_val != old_val);
+
+    /* Pós-condição: ao sair do ciclo, lock DEVE ser 1! */
+    if (lock != 1) {
+        reach_error();
+    }
+    return 0;
+}</code></pre>
+<p>在终端运行：</p>
+<pre><code class="language-bash">cpachecker --predicateAnalysis lock_protocol.c</code></pre>
+<p>只需短短几轮 CEGAR 迭代，Craig 插值便会自动综合出两个核心谓词 <code>(lock == 1)</code> 与 <code>(new_val == old_val)</code>——精准捕捉到<em>“唯有 <code>new_val == old_val</code> 时才会退出循环，而这只发生在 <code>lock</code> 保持为 <code>1</code> 的分支上”</em>这一关联关系——最终返回 <strong><code>Verification result: TRUE</code></strong>！若将 <code>new_val++;</code> 注释掉，SMT 验证器会立即找到一条可满足路径（在 <code>lock == 0</code> 时退出循环），返回 <strong><code>Verification result: FALSE</code></strong> 并生成 <code>Counterexample.1.txt</code>。</p>
+<hr />
+<h2>3. 关键陷阱</h2>
+<ol><li><strong>谓词发散（<em>Predicate Divergence</em>）：</strong> 由于验证通用 C 程序是不可判定的（第一阶段），CEGAR 并不保证一定终止！在类似 <code>while (x &lt; 1000) x++;</code> 的循环中，天真的插值器可能会不断学出 <code>x != 0</code>、<code>x != 1</code>、<code>x != 2</code>……把循环展开一千次直到超时！解法：将谓词分析与区间/八边形数值抽象域结合（第四阶段）[1, 5]。</li><li><strong>忘记 CPAchecker 当前激活的规约：</strong> 默认情况下（<code>unreach-call.prp</code>），<code>--predicateAnalysis</code> <strong>仅</strong>检查 <code>reach_error()</code> 是否可达——除非你显式传入 <code>no-overflow.prp</code> 或 <code>valid-memsafety.prp</code> 规约文件，否则它<strong>不会</strong>自动报告有符号整数溢出或非法指针！</li><li><strong>简化的指针别名（<em>Aliasing</em>）建模：</strong> 若程序通过指针修改内存（<code>*p = 0</code>），路径公式必须借助数组理论或精确的指针指向分析（<em>points-to analysis</em>），否则会产生错误结果。</li></ol>
+<hr />
+<h2>4. 实验指导（第 19 周）</h2>
+<p>基于第 19 周实验安排 [1, 5]：</p>
+<ol><li><strong>运行 CPAchecker：</strong><ul><li>安装 <strong>CPAchecker</strong>（需 Java 17+），分别执行 <code>cpachecker --predicateAnalysis lock_protocol.c</code> 与 <code>cpachecker --predicateAnalysis safe_loop.c</code>。</li></ul></li><li><strong>检查 ARG 与插值公式：</strong><ul><li>打开 <code>output/</code> 目录，查看报告（<code>Report.html</code> 或用 Graphviz 渲染的 <code>ARG.dot</code>）。</li><li>记录：(a) 共发生了多少次 CEGAR 精化；(b) 第 1 轮出现了哪条虚假路径；(c) ARG 的各个区域分别添加了哪些谓词 [1]。</li></ul></li><li><strong>注入真实缺陷：</strong><ul><li>在 <code>lock_protocol.c</code> 中注释掉 <code>new_val++;</code>，重新运行 CPAchecker 并逐行阅读 <code>output/Counterexample.1.txt</code> 以确认真实缺陷轨迹。</li></ul></li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI.</li><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub.</li></ul>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>顶部：</strong> <a href="README.html">返回关卡 10 目录</a></li><li><strong>下一节：</strong> <a href="02-timed-automata-and-uppaal.html">02 — 时间自动机、差分约束矩阵（DBM）与 UPPAAL</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

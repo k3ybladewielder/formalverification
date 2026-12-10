@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 — 策略语言、内嵌自动化与 ATP/SMT 桥梁 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-2/stage-06/03-tactics-and-automation-bridges.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-2/stage-06/03-tactics-and-automation-bridges.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-2/stage-06/03-tactics-and-automation-bridges.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-2/stage-06/03-tactics-and-automation-bridges.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>03 — 策略语言、内嵌自动化与 ATP/SMT 桥梁</h1>
+<p><a href="README.html">关卡目录</a> | <a href="02-cic-vs-hol-type-theories.html">上一篇：02 — 归纳构造演算（Rocq/Lean 4）对比 HOL 与 Agda</a> | <a href="04-verified-sorting-and-data-structures.html">下一篇：04 — 实践里程碑：经验证排序算法与数据结构</a></p>
+<hr />
+<p>手工编写纯粹的 $\lambda$ 项来证明一个排序算法的正确性，就像用十六进制机器码去编写 Web 服务器一样不切实际。同样地，也没有人愿意花 20 行去手工证明诸如 <code>i &lt; j → j + 1 ≤ k → i + 1 &lt; k</code> 这样显而易见的不等式，或者把一个 32 位寄存器展开成数百万步基础推导。</p>
+<p>这正是<strong>策略语言（Tactic Languages）</strong>与<strong>经认证的自动化桥梁（Certified Automation Bridges）</strong>存在的意义：它们能够交互式地操纵证明状态、自动求解线性算术（<code>omega</code>/<code>lia</code>）和自动搜索（<code>aesop</code>/<code>auto</code>），甚至把繁重问题外包给外部 SAT/ATP 求解器（通过 <code>bv_decide</code> 调用 <strong>CaDiCaL</strong>、通过 <strong>Sledgehammer</strong> 调用 <strong>Vampire/Z3</strong>）——并<strong>在可信证明核内部完成全部重构与校验</strong> [5, 20, 23, 24]。</p>
+<hr />
+<h2>核心概念与术语</h2>
+<ul><li><strong>证明状态（<code>Γ ⊢ G</code>）：</strong> Lean 4 / Rocq 编辑器每一步展示的交互面板。转门符号 <code>⊢</code> 上方（或左侧）是<strong>局部上下文</strong>（$\Gamma$：可用的变量与假设）；下方（或右侧）是当前待证的<strong>目标（<em>goal</em>）</strong> $G$。</li><li><strong>核心操作策略：</strong><ul><li><code>intro</code> / <code>intros</code>：将蕴含式的前提（<code>A → B</code>）或全称量词（<code>∀ x</code>）从目标移动到上方上下文中。</li><li><code>exact</code>：提交一个与目标类型完全匹配的局部假设或证明项以直接闭合目标。</li><li><code>apply</code>：反向应用引理 <code>L : H₁ → H₂ → G</code>——将原目标 <code>G</code> 替换为新的子目标 <code>H₁</code> 与 <code>H₂</code>。</li><li><code>cases</code> / <code>destruct</code>：按所有构造子对归纳类型假设（<code>Bool</code>、<code>A ∨ B</code>、<code>Nat</code>、<code>List</code>）进行分情况讨论。</li><li><code>induction</code>：与 <code>cases</code> 类似，但在递归分支中额外自动生成<strong>归纳假设（<code>ih</code>）</strong>。</li><li><code>rw</code> / <code>rewrite</code>：利用等式 <code>h : a = b</code> 执行替换（<code>rw [h]</code> 将 <code>a</code> 替换为 <code>b</code>；<code>rw [← h]</code> 或 <code>rewrite &lt;- H.</code> 执行反向替换）。</li><li><code>simpl</code> / <code>simp</code>：<code>simpl</code>（Rocq）按计算规则化简递归定义；<code>simp</code>（Lean 4）反复应用带有 <code>@[simp]</code> 标记的引理库，直至达到合流范式 [20, 24]。</li></ul></li><li><strong>线性算术决策器（Rocq 中的 <code>lia</code> / Lean 4 中的 <code>omega</code>）：</strong> 针对<strong>线性整数算术</strong>（Presburger 算术，基于 Omega 测试 / Fourier–Motzkin 消元法）的完备决策算法，能够为 <code>Nat</code> 与 <code>Int</code> 上的不等式系统自动生成被证明核接受的合法证明步骤 [20, 24]。</li><li><strong>自动搜索（Rocq 中的 <code>auto</code>/<code>eauto</code>；Lean 4 中的 <code>aesop</code>）：</strong> 在可配置规则库（<code>Hint Resolve</code> / <code>@[aesop]</code>）上执行的树搜索证明引擎。</li><li><strong>认证桥梁（<code>Sledgehammer</code> 与 <code>bv_decide</code>）：</strong><ul><li><strong>Sledgehammer（Isabelle/HOL）：</strong> 将当前目标与库中引理翻译为 TPTP/SMT-LIB，并行调用 Vampire、E Prover、Z3 与 cvc5，筛选出证明真正用到的少数几条引理，随后在内部通过 LCF 证明器（<code>metis</code>/<code>meson</code>/<code>smt</code>）重构出核内证明 [5]。</li><li><strong><code>bv_decide</code>（Lean 4）：</strong> 将 <code>BitVec 32</code>/<code>64</code> 或 <code>Bool</code> 表达式转换为 DIMACS CNF，调用 SAT 求解器 <strong>CaDiCaL</strong> 获取 <strong>LRAT</strong> 证书，并在 Lean 4 证明核内部通过反射直接校验该 LRAT 证书 [5, 23]！</li></ul></li></ul>
+<hr />
+<h2>1. 证明状态（<code>Γ ⊢ G</code>）完整分步追踪</h2>
+<p>追踪 Lean 4 中证明 <code>(P → Q) → (Q → R) → P → R</code> 时，每一行策略如何变换面板 <code>Γ ⊢ G</code>：</p>
+<pre><code class="language-lean">theorem imp_trans (P Q R : Prop) : (P → Q) → (Q → R) → P → R := by
+  intro hpq
+  intro hqr
+  intro hp
+  apply hqr
+  apply hpq
+  exact hp</code></pre>
+<table><thead><tr><th>执行的策略行</th><th>产生的证明状态（<code>Γ ⊢ G</code>）</th><th>发生了什么</th></tr></thead><tbody><tr><td><em>（初始）</em></td><td><code>P Q R : Prop ⊢ (P → Q) → (Q → R) → P → R</code></td><td>初始目标</td></tr><tr><td><code>intro hpq</code></td><td><code>..., hpq : P → Q ⊢ (Q → R) → P → R</code></td><td>将 <code>P → Q</code> 移入上下文</td></tr><tr><td><code>intro hqr</code></td><td><code>..., hpq : P → Q, hqr : Q → R ⊢ P → R</code></td><td>将 <code>Q → R</code> 移入上下文</td></tr><tr><td><code>intro hp</code></td><td><code>..., hpq : P → Q, hqr : Q → R, hp : P ⊢ R</code></td><td>将 <code>P</code> 移入上下文；还需证明 <code>R</code></td></tr><tr><td><code>apply hqr</code></td><td><code>..., hpq : P → Q, hqr : Q → R, hp : P ⊢ Q</code></td><td>因为 <code>hqr : Q → R</code>，要证 <code>R</code> 只需证明 <code>Q</code>！</td></tr><tr><td><code>apply hpq</code></td><td><code>..., hpq : P → Q, hqr : Q → R, hp : P ⊢ P</code></td><td>因为 <code>hpq : P → Q</code>，要证 <code>Q</code> 只需证明 <code>P</code>！</td></tr><tr><td><code>exact hp</code></td><td><em>（No goals）</em></td><td><code>hp : P</code> 直接闭合目标！</td></tr></tbody></table>
+<h3>Rocq 与 Lean 4 常用策略速查对照表</h3>
+<table><thead><tr><th>证明动作</th><th>Rocq（<code>Ltac</code>）</th><th>Lean 4</th></tr></thead><tbody><tr><td>引入变量/假设</td><td><code>intros x H.</code></td><td><code>intro x h</code>（或 <code>rintro</code>）</td></tr><tr><td>用精确证明项闭合目标</td><td><code>exact H.</code></td><td><code>exact h</code></td></tr><tr><td>反向应用引理</td><td><code>apply L.</code></td><td><code>apply l</code></td></tr><tr><td>直接计算归约相等</td><td><code>reflexivity.</code></td><td><code>rfl</code></td></tr><tr><td>保留等式的情景分拆</td><td><code>destruct x eqn:E.</code></td><td><code>cases h : x with | ...</code></td></tr><tr><td>结构归纳</td><td><code>induction l as [| x xs IH].</code></td><td><code>induction l with | nil =&gt; ... | cons x xs ih =&gt; ...</code></td></tr><tr><td>按等式重写</td><td><code>rewrite H.</code> / <code>rewrite &lt;- H.</code></td><td><code>rw [h]</code> / <code>rw [← h]</code></td></tr><tr><td>计算化简</td><td><code>simpl.</code> / <code>autorewrite</code></td><td><code>dsimp</code> / <code>simp [defs]</code></td></tr><tr><td>线性整数算术</td><td><code>lia.</code></td><td><code>omega</code></td></tr><tr><td>自动搜索</td><td><code>auto.</code> / <code>eauto.</code></td><td><code>aesop</code></td></tr><tr><td>认证 <em>bit-blasting</em></td><td><em>（经由 SMTCoq）</em></td><td><code>bv_decide</code></td></tr></tbody></table>
+<hr />
+<h2>2. 并列示例：策略、<code>omega</code>/<code>lia</code> 与 <code>bv_decide</code></h2>
+<h3>Lean 4 示例（<code>induction</code> + <code>simp</code> + <code>omega</code> + <code>bv_decide</code>）</h3>
+<pre><code class="language-lean">import Std.Tactic.BVDecide
+
+-- 1. Propriedade de listas combinando indução, simp e omega
+theorem length_append_rev {α : Type} (xs ys : List α) :
+    (xs ++ ys).reverse.length = xs.length + ys.length := by
+  induction xs with
+  | nil =&gt; simp
+  | cons x xs ih =&gt;
+    simp [List.reverse_cons, ih]
+    omega
+
+-- 2. Truque clássico de troca por XOR em 32 bits verificado via CaDiCaL + LRAT!
+theorem bv_swap_xor (x y : BitVec 32) :
+    let x1 := x ^^^ y
+    let y1 := x1 ^^^ y
+    let x2 := x1 ^^^ y1
+    x2 = y ∧ y1 = x := by
+  bv_decide
+
+-- 3. Identidade bit-twiddling (x &amp;&amp;&amp; (x - 1) == 0 quando x e potencia de 2):
+theorem bv_pow2_mask (x : BitVec 32) (h : x = 16#32) :
+    (x &amp;&amp;&amp; (x - 1#32)) = 0#32 := by
+  bv_decide</code></pre>
+<h3>Rocq 示例（<code>induction</code> + <code>simpl</code> + <code>lia</code>）</h3>
+<pre><code class="language-coq">Require Import Coq.Lists.List Coq.Arith.PeanoNat Coq.micromega.Lia.
+Import ListNotations.
+
+Theorem length_app_rev : forall (A : Type) (xs ys : list A),
+  length (rev (xs ++ ys)) = length xs + length ys.
+Proof.
+  intros A xs ys.
+  induction xs as [| x xs' IH].
+  - simpl. rewrite length_rev. reflexivity.
+  - simpl. rewrite length_app, IH. simpl. lia.
+Qed.</code></pre>
+<p>请注意线性算术自动化的巨大收益：如果没有 <code>lia</code> / <code>omega</code>，最后一步需要手工调用 <code>Nat.add_succ</code> 与加法结合律；而借助 <code>lia</code>/<code>omega</code>，决策器会自动生成被证明核认可的合法证明项 [20, 24]。</p>
+<hr />
+<h2>3. <code>Sledgehammer</code> 与 <code>bv_decide</code> 如何在不污染证明核的情况下工作</h2>
+<div class="mermaid">
+sequenceDiagram
+    autonumber
+    participant User as "Lean 4 / Isabelle 证明脚本"
+    participant Bridge as "认证桥梁（bv_decide / Sledgehammer）"
+    participant Ext as "外部引擎（CaDiCaL / Vampire / Z3）"
+    participant Kernel as "逻辑证明核（Lean / LCF）"
+
+    User-&gt;&gt;Bridge: 棘手目标（如 BitVec 32 或 FOL）
+    Bridge-&gt;&gt;Ext: 将取反目标翻译为 DIMACS CNF 或 TPTP
+    Ext--&gt;&gt;Bridge: 返回证书（LRAT 证明或引理列表）
+    Bridge-&gt;&gt;Kernel: 校验 LRAT / 重构内部 LCF 证明（metis）
+    Kernel--&gt;&gt;User: 目标闭合，同时 100% 维持最小 TCB 保证！
+</div>
+<ul><li><strong>为什么这是一项革命性突破？</strong> CaDiCaL 拥有数万行高度优化的 C++ 代码；Vampire 与 Z3 更是长达数十万行。但它们<strong>全都不在 TCB 之内</strong>！<ul><li>在 Lean 4 的 <strong><code>bv_decide</code></strong> 中，一个<em>在 Lean 自身内部被证明正确</em>的微型校验器会检查 CaDiCaL 返回的 <strong>LRAT</strong> 证书是否真正从 <code>BitVec</code> 公式推导出了空子句。哪怕 CaDiCaL 存在漏洞，LRAT 校验器也会当场拒绝该证书 [5, 23]！</li><li>在 Isabelle 的 <strong>Sledgehammer</strong> 中，Z3/Vampire <em>仅返回实际用到的 3 到 4 条引理名称</em>；随后 Isabelle 仅把这几条引理交给内部 LCF 证明器（<code>metis</code>、<code>meson</code>、<code>blast</code>），在证明核内部重构出货真价实的 <code>thm</code> 推导 [5]。</li></ul></li></ul>
+<hr />
+<h2>4. 归纳法第一大陷阱：忘记泛化（<code>revert</code> / <code>generalize dependent</code>）</h2>
+<p>考虑一个使用累加器 <code>acc</code> 的快速列表反转函数：</p>
+<pre><code class="language-lean">def revAcc {α : Type} : List α → List α → List α
+  | [], acc =&gt; acc
+  | x :: xs, acc =&gt; revAcc xs (x :: acc)</code></pre>
+<p>如果你在上下文固定 <code>acc</code> 的情况下直接调用 <strong><code>induction xs</code></strong> 来证明 <code>revAcc xs acc = xs.reverse ++ acc</code>，那么归纳假设（<code>ih</code>）就会被死死绑在同一个 <code>acc</code> 上（<code>revAcc xs acc = xs.reverse ++ acc</code>）！然而在递归调用中，第二个参数变成了 <code>(x :: acc)</code>——导致 <code>ih</code> 根本无法匹配！</p>
+<p><strong>强制性解法：</strong> 在执行归纳<strong>之前</strong>泛化 <code>acc</code>（Lean 4 中使用 <code>revert acc</code> 或 <code>induction xs generalizing acc</code>；Rocq 中使用 <code>generalize dependent acc.</code>）：</p>
+<pre><code class="language-lean">theorem revAcc_eq {α : Type} (xs acc : List α) :
+    revAcc xs acc = xs.reverse ++ acc := by
+  induction xs generalizing acc with
+  | nil =&gt; simp [revAcc]
+  | cons x xs ih =&gt;
+    simp [revAcc, ih (x :: acc)]  -- Agora ih vale para QUALQUER acumulador, inclusive (x :: acc)!</code></pre>
+<hr />
+<h2>常见陷阱</h2>
+<ol><li><strong>在大型上下文中滥用 <code>simp [*]</code>：</strong> 用<em>所有</em>局部假设进行化简时，一旦存在形如 <code>h : x = f x</code> 的等式就会引发无限重写循环。请优先使用 <code>simp [lema1, lema2]</code> 或 <code>simp only [...]</code> 以保持证明快速且稳定。</li><li><strong>在 <code>induction</code> 前忘记 <code>generalizing</code> / <code>generalize dependent</code>：</strong> 凡是在递归调用中发生变化的累加器、可变索引或状态，务必提前泛化 [20, 24]。</li><li><strong>混淆 <code>rfl</code> / <code>reflexivity</code> 与逻辑等式重写：</strong> <code>rfl</code> 仅在两侧经计算归约完全一致时生效；来自假设 <code>h : a = b</code> 的等式需要用 <code>rw [h]</code> 或 <code>omega</code>。</li></ol>
+<hr />
+<h2>实验指导</h2>
+<ol><li>在 <strong>Lean 4</strong> 或 <strong>Rocq</strong> 中，使用 <code>induction ... generalizing</code> / <code>generalize dependent</code> 证明 <code>app_assoc</code>、<code>rev_involutive</code> 与 <code>revAcc_eq</code> [20, 24]。</li><li>找一条包含 4 个整数变量的算术不等式，对比使用标准库引理手工证明与单行调用 <code>omega</code>（Lean 4）或 <code>lia</code>（Rocq）的工作量差异。</li><li>在 Lean 4 中导入 <code>Std.Tactic.BVDecide</code>，证明两条 32 位或 64 位的位操作恒等式（<em>bit-twiddling</em>），并在末尾运行 <code>#print axioms</code> 确认 <code>bv_decide</code> 保持了 TCB 的纯净 [5, 23]。</li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub (<a href="https://github.com/hohieuai/awesome-formal-verification">Repo</a>)</li><li><strong>[20]</strong> Theorem Proving in Lean 4 (<a href="https://leanprover.github.io/theorem_proving_in_lean4/">Livro</a>)</li><li><strong>[23]</strong> Lean 4 &amp; Proof Assistants 2026 — mathlib / Rocq (<a href="https://ttlab.hopto.org/blog/culture/2026-05-16-lean-4-proof-assistants-2026-mathlib-rocq-agda-isabelle-fstar-alphaproof-aimo-deep-dive?lang=en">Artigo</a>)</li><li><strong>[24]</strong> Software Foundations (Pierce et al.) (<a href="https://softwarefoundations.cis.upenn.edu/">Série</a>)</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

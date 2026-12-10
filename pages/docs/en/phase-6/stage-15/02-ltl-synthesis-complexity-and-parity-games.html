@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 — General LTL Complexity (2EXPTIME) and Parity Games — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-6/stage-15/02-ltl-synthesis-complexity-and-parity-games.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-6/stage-15/02-ltl-synthesis-complexity-and-parity-games.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-6/stage-15/02-ltl-synthesis-complexity-and-parity-games.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-6/stage-15/02-ltl-synthesis-complexity-and-parity-games.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>02 — General LTL Complexity (2EXPTIME) and Parity Games</h1>
+<p><a href="README.html">Stage 15 Index</a> | <a href="01-reactive-games-and-realizability.html">Previous: 01 — Infinite Games and Realizability</a> | <a href="03-gr1-synthesis-and-spectra.html">Next: 03 — GR(1) Fragment and Spectra</a></p>
+<hr />
+<p>In Stage 7 we saw that LTL <em>Model Checking</em> has <strong>PSPACE-complete</strong> complexity—requiring only "one" exponential blowup to turn $\neg\varphi$ into a <strong>Nondeterministic Büchi Automaton (NBA)</strong> [8, 38]. So why does <strong>general LTL synthesis</strong> jump to a vastly more expensive complexity class, <strong>2EXPTIME-complete</strong> [40, 57]? In this module, we explain from scratch why nondeterminism works in <em>model checking</em> yet breaks completely in a reactive game, how <strong>determinization</strong> (Safra/Piterman) triggers a second exponential blowup, and how a <strong>Parity Game</strong> works step by step [40, 57].</p>
+<h2>Core Concepts and Terminology</h2>
+<h3>1. Automata over Infinite Words ($\omega$-Automata)</h3>
+<ul><li><strong>$\omega$-Word (Infinite Run):</strong> An endless sequence of symbols $w = a_0 a_1 a_2 \dots \in \Sigma^\omega$ (where each $a_t = \vec{x}_t \cup \vec{y}_t$ is the combination of inputs and outputs at cycle $t$).</li><li><strong>Nondeterministic Büchi Automaton (NBA):</strong> A state machine with possible multiple next-state choices (nondeterminism) that accepts an infinite word if there exists <em>at least one</em> infinite run that visits the accepting state set $F$ infinitely often ($\text{Inf}(\rho) \cap F \neq \emptyset$) [8, 38]. Every LTL formula $\varphi$ compiles to an NBA of size $2^{O(|\varphi|)}$.</li><li><strong>Deterministic Büchi Automaton (DBA):</strong> Deterministic version of an NBA (for each state and input, there is <strong>exactly one</strong> next state). Unlike automata over finite words (NFA $\equiv$ DFA), <strong>DBAs are strictly less expressive than NBAs</strong>: there are simple LTL formulas (such as $\Diamond\Box p$) that no DBA can recognize!</li><li><strong>Parity Condition and DPA (<em>Deterministic Parity Automaton</em>):</strong> Deterministic automaton where each state (or transition) is assigned an integer color/priority $c \in \{0, 1, \dots, d\}$. Under the <strong>max-even</strong> convention (or <strong>min-even</strong>, depending on the tool), an infinite word is accepted if and only if the <strong>largest</strong> (or smallest) color visited infinitely often is <strong>even</strong> [57]. DPAs are fully deterministic <strong>and</strong> have the full expressive power of NBAs.</li><li><strong>Safra / Piterman Construction:</strong> Algorithm that converts an $N$-state NBA into an equivalent DPA by maintaining ordered subset trees (<em>Safra trees</em>) so no accepting branch is lost, at a cost of up to $2^{O(N \log N)}$ states [40, 57].</li></ul>
+<h3>2. Parity Games and Complexity</h3>
+<ul><li><strong>Parity Game Arena:</strong> Tuple $G = (V_0, V_1, E, c)$, where $V_0$ are Environment vertices, $V_1$ are System vertices, $E$ are transitions, and $c : V \to \{0, \dots, d\}$ assigns an integer color to each vertex [57].</li><li><strong>Positional (<em>Memoryless</em>) Strategy:</strong> A strategy $\sigma : V_1 \to V$ that chooses a move by looking <strong>only</strong> at the current arena vertex, with no extra memory. The Positional Determinacy Theorem guarantees that in every parity game, one of the two players has a purely positional winning strategy [57].</li><li><strong>2EXPTIME-Completeness:</strong> Theorem by Pnueli &amp; Rosner (1989) proving that deciding the realizability of an arbitrary LTL formula requires, in the worst case, time proportional to a tower of two exponentials in the formula size: $2^{2^{O(|\varphi|)}}$ [40, 57].</li></ul>
+<hr />
+<h2>1. Why an NBA Works in <em>Model Checking</em>, Yet Fails in Synthesis</h2>
+<p>This is the single most important question in all of Stage 15. The intuitive answer boils down to one sentence: <strong>in <em>model checking</em>, the verifier can "guess the future" over an already existing trace; in synthesis, the controller must play in the present without knowing what the Environment will do tomorrow.</strong></p>
+<h3>The Role of Nondeterminism in <em>Model Checking</em></h3>
+<p>In LTL <em>Model Checking</em> (Stage 7), we already have a closed system $TS$ and want to check whether any trace violates $\varphi$, searching for an accepting path in $TS \otimes \mathcal{A}_{\neg\varphi}$ [8, 38]. The NBA $\mathcal{A}_{\neg\varphi}$ can make a "lucky guess" along a nondeterministic branch because the graph search explores <strong>all</strong> possible paths <em>a posteriori</em>: if at least one lucky branch ends up matching the future and visiting $F$ infinitely often, the bug is found!</p>
+<h3>The Fatal Dilemma in Reactive Games</h3>
+<p>Now imagine trying to use an NBA directly as the game board of a synthesis game between Environment ($\mathcal{X} = \{p\}$) and System ($\mathcal{Y} = \{g\}$) for the stabilization formula:</p>
+<div class="math-block">$$\varphi_{\text{stab}} \equiv \Diamond \Box p \quad \text{("From some point in the future onward, } p \text{ stays true forever.")}$$</div>
+<p>A tiny 2-state NBA (initial $q_0$ and accepting $q_1 \in F$) easily recognizes $\Diamond \Box p$:</p>
+<ul><li>At $q_0$, on any input, it can stay in $q_0$ <strong>or</strong> make a "nondeterministic guess" and jump to $q_1$ (betting that <em>from now on</em> $p$ will never be false again).</li><li>At $q_1 \in F$, if $p = 1$, it stays in $q_1$; if $p = 0$, it dies (gets stuck).</li></ul>
+<p>Try placing that NBA inside a real-time game!</p>
+<ul><li>At time $t=0$, the Environment sends $p = 1$. If the System has to decide inside the NBA whether to jump from $q_0$ to $q_1$ or remain in $q_0$:<ul><li>If it <strong>jumps to $q_1$</strong> betting that $p$ has stabilized, the Environment maliciously sends $p = 0$ at step $t=1$, and the automaton gets stuck—the System loses even if the Environment would have stabilized $p=1$ from $t=2$ onward!</li><li>If it <strong>stays in $q_0$ forever</strong> out of fear of guessing wrong, it never visits $q_1 \in F$—and loses as well!</li></ul></li></ul>
+<p><strong>Conclusion:</strong> A nondeterministic automaton forces the player to pick <em>now</em> which future guess to follow [40, 57]. Therefore, the synthesis game requires a <strong>100% deterministic</strong> automaton that tracks all possibilities simultaneously without ever asking for guesses. And as we saw with $\Diamond\Box p$, a simple deterministic DBA cannot express "from some point onward, always $p$" (because a DBA cannot endlessly restart a finite guess without falsely accepting inputs where $p=0$ keeps recurring infinitely often)!</p>
+<blockquote class="alert alert-important"><p><strong>IMPORTANT</strong> — <strong>Why do DPAs solve $\Diamond \Box p$ deterministically?</strong>
+In a 2-state (or single-state transition-colored) <strong>DPA</strong> for $\Diamond\Box p$ (using the <strong>max-even</strong> or <strong>min-even</strong> convention; here we show <strong>max-even</strong>, where the winner needs the <strong>largest</strong> color seen infinitely often to be <strong>even</strong>):
+* Single deterministic state $q$: whenever it reads $p = 1$, it traverses a transition/state of color <strong>2 (even)</strong>; whenever it reads $p = 0$, it traverses a transition/state of color <strong>3 (odd)</strong>!
+<em> <strong>How to read this in plain English:</strong> If $p = 0$ occurs </em>infinitely often<em>, color <strong>3 (odd)</strong> appears infinitely often and outranks color 2 $\implies$ the largest infinite color is odd (reject!). If $p = 0$ occurs only a </em>finite* number of times and then $p = 1$ stabilizes forever, color 3 stops appearing and the largest infinite color becomes <strong>2 (even)</strong> $\implies$ accept! All of this happens 100% deterministically!</p></blockquote>
+<h3>Step-by-Step Comparison on a Concrete Trace</h3>
+<p>The table below shows the difference between the <strong>NBA</strong> (which tries to guess) and the <strong>DPA</strong> (deterministic via colors) on the trace $p = 1, 0, 1, 1, 1, \dots$ (which satisfies $\Diamond \Box p$ since it stabilizes at $1$ from $t=2$ onward):</p>
+<table><thead><tr><th>Step $t$</th><th>Input $p_t$</th><th>NBA (If jumping early to $q_1$)</th><th>NBA (If waiting in $q_0$)</th><th>DPA (Deterministic, max-even colors)</th></tr></thead><tbody><tr><td><strong>$t = 0$</strong></td><td>$p_0 = 1$</td><td>Jumps to $q_1 \in F$ (premature guess!)</td><td>Stays in $q_0$ (waiting)</td><td>Emits color <strong>2 (even)</strong>, no guessing</td></tr><tr><td><strong>$t = 1$</strong></td><td>$p_1 = 0$</td><td><strong>DIES!</strong> ($q_1$ gets stuck on $p=0$)</td><td>Stays in $q_0$</td><td>Emits color <strong>3 (odd)</strong>, stays alive</td></tr><tr><td><strong>$t = 2$</strong></td><td>$p_2 = 1$</td><td>Already dead</td><td>Jumps to $q_1 \in F$ (now right)</td><td>Emits color <strong>2 (even)</strong></td></tr><tr><td><strong>$t \ge 3$</strong></td><td>$p_t = 1$</td><td>Dead</td><td>Stays in $q_1 \in F$ forever</td><td>Emits color <strong>2 (even)</strong> forever!</td></tr><tr><td><strong>Verdict</strong></td><td>$\Diamond\Box p$ holds</td><td><strong>False negative</strong> in the real-time game!</td><td>Needed to know at $t=1$ that $t=2$ would stabilize</td><td>Largest infinite color = <strong>2 (even) $\implies$ ACCEPTS!</strong></td></tr></tbody></table>
+<hr />
+<h2>2. From LTL Formula to Parity Game: The Doubly Exponential Blowup</h2>
+<p>The classic end-to-end translation from an LTL formula $\varphi$ of size $|\varphi|$ to a controller passes through two chained exponential steps [40, 57]:</p>
+<ol><li><strong>1st Exponential ($\text{LTL} \to \text{NBA}$):</strong> Standard translation from temporal logic to a Nondeterministic Büchi Automaton with up to $N = 2^{O(|\varphi|)}$ states.</li><li><strong>2nd Exponential ($\text{NBA} \to \text{DPA}$):</strong> Safra (1988) or Piterman (2006) determinization, which expands the $N$ NBA states into a DPA with up to $N^{O(N)} = 2^{O(N \log N)}$ states and $O(N)$ colors [40, 57]. Substituting $N = 2^{O(|\varphi|)}$:</li></ol>
+<div class="math-block">$$|\mathcal{D}_\varphi| \approx 2^{O\bigl(2^{|\varphi|} \cdot |\varphi|\bigr)} = 2^{2^{O(|\varphi|)}}$$</div>
+<p><strong>How to read this in plain English:</strong> <em>"If the formula grows by $1$ operator, the NBA can double in size ($2^n$); when determinizing that already huge NBA, the resulting DPA can be exponential in the size of the NBA—that is, a tower of two exponentials ($2^{2^n}$)."</em> <strong>Concrete example:</strong> A small formula with $|\varphi| = 10$ operators can produce an NBA with $\sim 10^3$ states and, in the theoretical worst case of Safra's construction, a DPA with over $2^{1000}$ states—completely impossible to fit in the memory of any computer in the universe!</p>
+<h3>Why Does Safra's (or Piterman's) Construction Cost $2^{O(N \log N)}$?</h3>
+<p>To grasp the intuition without getting bogged down in heavy proofs: when determinizing a classic NFA (over <em>finite</em> words), it suffices to track the <strong>subset of active states</strong> ($2^N$ states in the DFA). In an NBA (over <em>infinite</em> words), however, tracking only the subset of active states is not enough—because we do not know whether the accepting set $F$ was visited along <em>one single continuous run</em> or whether branches keep dying and spawning without ever completing a cycle through $F$!</p>
+<ul><li>Safra's brilliant insight (1988) was to maintain, instead of a flat subset, an <strong>ordered tree of subsets</strong> (<em>Safra tree</em>) with at most $N$ nodes [40, 57].</li><li>Whenever some branches visit $F$, the tree spawns a <strong>new child node</strong> to monitor those branches separately; when all branches inside a node hit $F$ simultaneously, the node flashes <strong>green</strong> (even color!) and its children are absorbed; when a branch dies, it is removed (odd color!).</li><li>Since up to $N$ nodes can be ordered and grouped into trees in roughly $N! \approx 2^{O(N \log N)}$ distinct ways, the final DPA reaches up to $2^{O(N \log N)}$ states—and since $N = 2^{O(|\varphi|)}$, we land squarely on $2^{2^{O(|\varphi|)}}$ [40, 57].</li></ul>
+<div class="mermaid">
+flowchart LR
+    LTL["LTL Formula phi (size |phi|)"] --&gt;|"1st Exponential: 2^O(|phi|)"| NBA["Nondeterministic Buchi Automaton (NBA)"]
+    NBA --&gt;|"2nd Exponential: Safra / Piterman"| DPA["Deterministic Parity Automaton (DPA, 2^2^O(|phi|))"]
+    DPA --&gt;|"Split each transition into X (V_0) and Y (V_1)"| PG["Parity Game Arena (V_0, V_1, E, c)"]
+    PG --&gt;|"Zielonka / Tangle / Strategy Iteration"| Win{"Does System win from initial state?"}
+    Win --&gt;|"Yes (Positional Strategy)"| Mealy["Mealy Transducer (Extraction + Minimization)"]
+    Win --&gt;|"No"| Unreal["Unrealizable Specification (Environment Counterstrategy)"]
+</div>
+<hr />
+<h2>3. Step-by-Step Worked Example: Solving a Parity Game (Zielonka's Algorithm)</h2>
+<p>Let's solve a complete <strong>Parity Game</strong> by hand under the <strong>max-even</strong> convention (<em>Player 1 / System wins if the largest color visited infinitely often is even; Player 0 / Environment wins if it is odd</em>) [57].</p>
+<p><em>(Note on conventions: some textbooks use <strong>min-even</strong> or <strong>max-even</strong>; here we adopt <strong>max-even</strong> because it is the classic convention used in Zielonka's algorithm and easy to read visually—just look for the largest number visited infinitely often! When checking another tool, always verify in its manual whether it uses <code>min</code> or <code>max</code> and whether <code>0</code> favors the System or the Environment.)</em></p>
+<p>Before starting the calculation, recall how the <strong>Attractor ($\text{Attr}_i(U)$)</strong> of a player $i \in \{0, 1\}$ toward a target set $U$ is defined formally:</p>
+<ul><li><strong>Base:</strong> every vertex in $U$ is already in $\text{Attr}_i(U)$.</li><li><strong>Inductive step:</strong> a vertex $v$ enters $\text{Attr}_i(U)$ if:<ul><li>$v \in V_i$ (it is player $i$'s turn) and <strong>at least one</strong> outgoing edge from $v$ enters the already captured set; <strong>or</strong></li><li>$v \in V_{1-i}$ (it is the opponent's turn) and <strong>all</strong> outgoing edges from $v$ (with at least one existing) enter the already captured set.</li></ul></li></ul>
+<p>Consider the arena $G = (V_0, V_1, E, c)$ with 5 vertices and colors $\{0, 1, 2\}$:</p>
+<ul><li><strong>Environment vertices ($V_0$):</strong> $A$ (color <code>1</code>), $C$ (color <code>0</code>).</li><li><strong>System vertices ($V_1$):</strong> $B$ (color <code>2</code>), $D$ (color <code>1</code>), $E_{\text{loop}}$ (color <code>1</code>).</li><li><strong>Edges ($E$):</strong><ul><li>From $A \in V_0$: the Environment chooses to go to $B$ <strong>or</strong> to $D$.</li><li>From $B \in V_1$: the System can only return to $A$.</li><li>From $D \in V_1$: the System chooses to go to $C$ <strong>or</strong> to $E_{\text{loop}}$.</li><li>From $C \in V_0$: the Environment can only go to $A$.</li><li>From $E_{\text{loop}} \in V_1$: infinite self-loop back to $E_{\text{loop}}$.</li></ul></li></ul>
+<div class="mermaid">
+flowchart LR
+    A["A (Environment V0, color 1)"] --&gt;|"Env choice"| B["B (System V1, color 2)"]
+    B --&gt; A
+    A --&gt;|"Env choice"| D["D (System V1, color 1)"]
+    D --&gt;|"Sys choice"| C["C (Environment V0, color 0)"]
+    C --&gt; A
+    D --&gt;|"Sys choice"| E["E_loop (System V1, color 1)"]
+    E --&gt; E
+</div>
+<p><strong>How to read the winning condition in plain English:</strong></p>
+<ul><li>Cycle $A \to B \to A$: colors seen infinitely often are $\{1, 2\}$. The largest is <strong>2 (even)</strong> $\implies$ <strong>System wins!</strong></li><li>Cycle $A \to D \to C \to A$: colors seen infinitely often are $\{1, 1, 0\}$. The largest is <strong>1 (odd)</strong> $\implies$ <strong>Environment wins!</strong></li><li>Self-loop on $E_{\text{loop}}$: the only infinite color is <strong>1 (odd)</strong> $\implies$ <strong>Environment wins!</strong></li></ul>
+<p>Let's apply <strong>Zielonka's Recursive Algorithm</strong> step by step to find the System's winning region ($W_1$) and the Environment's winning region ($W_0$):</p>
+<ol><li><strong>Step 1 — Isolate the highest priority in the arena ($d = 2$, even $\implies$ favors System / Player 1):</strong><ul><li>Set of highest-color vertices: $U_2 = \{v \in V \mid c(v) = 2\} = \{B\}$.</li><li>Compute the <strong>System Attractor</strong> $\text{Attr}_1(\{B\})$—from which vertices can the System force reaching $B$?<ul><li>$B \in \text{Attr}_1(\{B\})$.</li><li>$A \in V_0$ belongs to the Environment and has an edge to $D \notin \{B\}$, so the Environment escapes to $D$. No other vertex enters!</li><li>Thus, $\text{Attr}_1(\{B\}) = \{B\}$.</li></ul></li></ul></li><li><strong>Step 2 — Remove $\text{Attr}_1(\{B\})$ and solve the remaining subgame $G' = G \setminus \{B\}$:</strong><ul><li>Now $G'$ has vertices $\{A, C, D, E_{\text{loop}}\}$, with colors $\{0, 1\}$.</li><li>Note that in $G'$, vertex $A \in V_0$ has only one remaining outgoing edge: $D$!</li><li>Highest color in $G'$ is $d' = 1$ (odd $\implies$ favors <strong>Environment / Player 0</strong>).</li><li>Set of color-$1$ vertices: $U_1 = \{A, D, E_{\text{loop}}\}$.</li><li>Compute $\text{Attr}_0(U_1)$: the only vertex outside $U_1$ is $C \in V_0$, whose sole outgoing edge goes to $A \in U_1$. Therefore, <strong>all</strong> vertices in $G'$ belong to $\text{Attr}_0(U_1) = \{A, C, D, E_{\text{loop}}\}$!</li><li>The subgame $G' \setminus \text{Attr}_0(U_1)$ is empty; hence, in $G'$, the <strong>Environment wins from every vertex</strong> ($W'_0 = \{A, C, D, E_{\text{loop}}\}$, $W'_1 = \emptyset$).</li></ul></li><li><strong>Step 3 — Combine the subgame result with color $d=2$:</strong><ul><li>Since $W'_0 \neq \emptyset$, we check whether the Environment can force entry into its winning region $W'_0$ inside the full arena $G$ (computing $\text{Attr}_0(W'_0)$ in $G$):<ul><li>$W'_0 = \{A, C, D, E_{\text{loop}}\}$ already contains $A$.</li><li>The only remaining vertex is $B \in V_1$, whose sole outgoing edge goes to $A \in W'_0$!</li><li>Therefore $\text{Attr}_0(W'_0) = \{A, B, C, D, E_{\text{loop}}\} = V$!</li></ul></li></ul></li></ol>
+<p><strong>Final Outcome of the Game:</strong> $W_0 = \{A, B, C, D, E_{\text{loop}}\}$ and $W_1 = \emptyset$! Even starting from $B$ (even color 2!), the System visits $A$, where the Environment chooses $D$ and traps the play forever in colors $\{0, 1\}$, where the largest infinite color is $1$ (odd). The Environment has a positional winning strategy across the entire arena!</p>
+<h3>What If We Flipped Ownership of Vertex $A$ (Now $A \in V_1$)?</h3>
+<p>To see the <strong>System win</strong> via the exact same Zielonka algorithm, imagine the <strong>System controls $A$</strong> ($A \in V_1$) instead of the Environment:</p>
+<ol><li>In Step 1 ($d = 2$, even $\implies$ System): $U_2 = \{B\}$. Now $A \in V_1$ has an edge to $B \in U_2$! Since $A$ belongs to the System, it chooses to go to $B$, so $A \in \text{Attr}_1(\{B\})$.</li><li>Next, $C \in V_0$ only exits to $A \in \text{Attr}_1(\{B\})$, so $C$ enters $\text{Attr}_1(\{B\})$.</li><li>And $D \in V_1$ has an edge to $C \in \text{Attr}_1(\{B\})$, so $D$ enters as well!</li><li>Only $E_{\text{loop}}$ stays outside ($\text{Attr}_1(\{B\}) = \{A, B, C, D\}$). The remaining subgame is just $\{E_{\text{loop}}\}$ (color <code>1</code>, odd $\implies$ Environment wins at $E_{\text{loop}}$).</li><li><strong>Result:</strong> $W_1 = \{A, B, C, D\}$ (with positional strategy $\sigma(A) = B$, $\sigma(D) = C$) and $W_0 = \{E_{\text{loop}}\}$!</li></ol>
+<table><thead><tr><th>Vertex</th><th>Owner (Original vs. Flipped)</th><th>Color $c(v)$</th><th>Winning Region (Original)</th><th>Winning Region ($A \in V_1$)</th><th>Positional Strategy (when $A \in V_1$)</th></tr></thead><tbody><tr><td>$A$</td><td>$V_0$ vs. $V_1$</td><td><code>1</code> (odd)</td><td>$W_0$ (Environment picks $D$)</td><td><strong>$W_1$</strong></td><td>$\sigma(A) = B$</td></tr><tr><td>$B$</td><td>$V_1$</td><td><code>2</code> (even)</td><td>$W_0$</td><td><strong>$W_1$</strong></td><td>Only edge $\to A$</td></tr><tr><td>$C$</td><td>$V_0$</td><td><code>0</code> (even)</td><td>$W_0$</td><td><strong>$W_1$</strong></td><td>Only edge $\to A$</td></tr><tr><td>$D$</td><td>$V_1$</td><td><code>1</code> (odd)</td><td>$W_0$</td><td><strong>$W_1$</strong></td><td>$\sigma(D) = C$</td></tr><tr><td>$E_{\text{loop}}$</td><td>$V_1$</td><td><code>1</code> (odd)</td><td>$W_0$</td><td>$W_0$ (trap)</td><td>Perpetual self-loop</td></tr></tbody></table>
+<hr />
+<h2>4. The Two Practical Ways Past the 2EXPTIME Barrier</h2>
+<p>Because building a monolithic $2^{2^{O(|\varphi|)}}$-state DPA is infeasible for large specifications, reactive synthesis engineering split into <strong>two complementary practical paths</strong>, which we master in Modules 03 and 04:</p>
+<table><thead><tr><th>Practical Path</th><th>Algorithmic Strategy</th><th>Complexity / Scalability</th><th>Tool</th></tr></thead><tbody><tr><td><strong>1. Structured Restriction (Module 03)</strong></td><td>Restricts the logic to the <strong>GR(1)</strong> fragment ($\varphi^E \rightarrow \varphi^S$), eliminating Safra determinization altogether [40, 55]</td><td><strong>Polynomial in the state space</strong> ($O(mn</td><td>S</td></tr><tr><td><strong>2. Decomposition + <em>On-the-Fly</em> Search (Module 04)</strong></td><td>Keeps full <strong>General LTL</strong>, but decomposes subformulas and builds the parity game on demand in parallel [57, 58]</td><td>2EXPTIME in theoretical worst case, yet solves industrial specs in seconds in practice [57]</td><td><strong>Strix</strong> + <strong>Owl</strong> [57, 58]</td></tr></tbody></table>
+<hr />
+<h3>Guided Exercise (Week 30) — Step-by-Step Solution</h3>
+<ol><li>Consider a parity game (<strong>max-even</strong> convention) with 4 vertices: $V_0 = \{P, R\}$ with $c(P)=0, c(R)=2$, and $V_1 = \{Q, S\}$ with $c(Q)=1, c(S)=3$. Edges: $P \to \{Q, R\}$, $R \to \{P\}$, $Q \to \{P, S\}$, $S \to \{S\}$.</li><li>Apply Zielonka's steps manually:<ul><li><strong>Step 1:</strong> Isolate the highest color ($d = 3$, odd $\implies$ Environment) in $U_3 = \{S\}$;</li><li><strong>Step 2:</strong> Compute $\text{Attr}_0(\{S\}) = \{S\}$ (note that $Q \in V_1$ has an edge to $P$, so the System escapes $S$ by going to $P$!);</li><li><strong>Step 3:</strong> Solve the remaining subgame $\{P, Q, R\}$ (highest color $d' = 2$ at $R$, even $\implies$ System): $\text{Attr}_1(\{R\}) = \{R\}$ (because $P \in V_0$ belongs to the Environment and prefers going to $Q$!).</li><li><strong>Step 4:</strong> In subgame $\{P, Q\}$ (highest color $d'' = 1$ at $Q$, odd $\implies$ Environment), the cycle $P \to Q \to P$ has largest color $1$ (odd!), so $W''_0 = \{P, Q\}$.</li><li><strong>Step 5:</strong> Returning to $\{P, Q, R\}$, $\text{Attr}_0(\{P, Q\}) = \{P, Q, R\}$ (since $R$'s sole outgoing edge goes to $P$!). Thus the entire graph belongs to <strong>$W_0 = \{P, Q, R, S\}$</strong>!</li></ul></li></ol>
+<hr />
+<h2>References</h2>
+<ul><li><strong>[8]</strong> <em>GR(1) synthesis for LTL specification patterns</em> — <a href="https://scispace.com/pdf/gr-1-synthesis-for-ltl-specification-patterns-1r7liy8k96.pdf">SciSpace</a></li><li><strong>[38]</strong> <em>Principles of Model Checking</em> (Baier &amp; Katoen) — <a href="https://is.ifmo.ru/books/_principles_of_model_checking.pdf">PDF</a></li><li><strong>[40]</strong> <em>Synthesis of Reactive(1) Designs</em> (Piterman, Pnueli &amp; Sa'ar) — <a href="https://leicester.figshare.com/articles/journal_contribution/Synthesis_of_Reactive_1_designs/10105898/files/18217004.pdf">Leicester Figshare</a></li><li><strong>[55]</strong> <em>GR(1) Reactive Synthesis</em> — <a href="https://www.emergentmind.com/topics/generalized-reactivity-of-rank-1-gr-1">Emergent Mind</a></li><li><strong>[56]</strong> <code>jringert/spectra-tutorial</code> — <a href="https://github.com/jringert/spectra-tutorial">GitHub</a></li><li><strong>[57]</strong> <em>Practical Synthesis of Reactive Systems from LTL Specifications via Parity Games</em> — <a href="https://arxiv.org/abs/1903.12576">arXiv:1903.12576</a></li><li><strong>[58]</strong> <em>Strix | Tool for reactive LTL synthesis</em> — <a href="https://strix.model.in.tum.de/">strix.model.in.tum.de</a></li></ul>
+<hr />
+<h2>Navigation</h2>
+<ul><li><strong>Up:</strong> <a href="README.html">Stage 15: Reactive Synthesis</a></li><li><strong>Previous:</strong> <a href="01-reactive-games-and-realizability.html">01 — Infinite Two-Player Games and Realizability</a></li><li><strong>Next:</strong> <a href="03-gr1-synthesis-and-spectra.html">03 — GR(1) Fragment, $\mu$-Calculus, and Spectra Specifications</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

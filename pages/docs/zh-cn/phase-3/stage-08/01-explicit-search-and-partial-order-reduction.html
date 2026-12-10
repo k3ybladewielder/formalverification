@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01 — 显式状态搜索与偏序约简（POR） — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-3/stage-08/01-explicit-search-and-partial-order-reduction.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-08/01-explicit-search-and-partial-order-reduction.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-08/01-explicit-search-and-partial-order-reduction.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-08/01-explicit-search-and-partial-order-reduction.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>01 — 显式状态搜索与偏序约简（POR）</h1>
+<p><a href="README.html">返回关卡 08 目录</a> | <a href="02-tla-plus-and-tlc.html">下一节：02 — TLA+ 时序行动逻辑与 TLC 验证器</a></p>
+<hr />
+<p>设想有 10 个线程各自初始化自己的私有局部变量（每个线程在进入共享屏障前仅执行 3 个相互独立的步骤）。在到达屏障之前，调度器能够拼出多少种交错执行序列？组合公式给出的结果是 $\frac{(10 \times 3)!}{(3!)^{10}} \approx \mathbf{2.3 \times 10^{24}}$ 条序列——而中间状态构成的超立方体也有 $4^{10} = \mathbf{1,048,576}$ 个不同状态！哪怕只是 20 个线程各走 1 个局部步，就已经有 $2^{20} = 1,048,576$ 个状态和 $20! \approx 2.4 \times 10^{18}$ 条路径——而这一切仅仅发生在<strong>彼此毫无交互</strong>的指令上！</p>
+<p>一个把每个状态原封不动塞进内存哈希表的朴素显式验证器，会迅速被这种组合爆炸淹没。为了让显式验证在真实系统上切实可行，<strong>SPIN</strong> 和 <strong>TLC</strong> 等工具将智能图搜索算法（BFS、DFS、<em>on-the-fly</em>）与一系列不丢失任何缺陷的数学剪枝技术相结合：<strong>偏序约简（POR）</strong>、<strong>对称性约简</strong>与 <strong>Bitstate Hashing</strong> [1, 13, 38]。</p>
+<hr />
+<h2>核心概念与术语</h2>
+<h3>1. 状态图遍历策略</h3>
+<ul><li><strong>广度优先搜索（BFS — <em>Breadth-First Search</em>）：</strong> 按距初始集 $I$ 的距离逐层波浪式展开（先是 1 步可达的所有状态，再是 2 步，再是 3 步……）。它在调试中有一个巨大优势：保证能为任何 <em>safety</em> 违例（不变式与死锁）找到<strong>最短的可能反例</strong> [1, 38]。代价是必须在内存中保存整个当前搜索“前沿队列”。</li><li><strong>深度优先搜索（DFS — <em>Depth-First Search</em>）：</strong> 沿着一条路径一头扎到底，直到撞上已访问状态或无路可走时才回溯。对 <em>safety</em> 而言它可能给出极长的反例，但它是借助 <strong>NDFS</strong> 算法验证 <strong>LTL / <em>liveness</strong></em> 的必备基础（关卡 07，模块 04）[1, 38]。</li><li><strong>按需即时验证（<em>On-the-Fly</em> Verification）：</strong> 验证器并非先在内存中构建并保存包含数百万个状态的完整图再开始检验性质，而是在搜索过程中<strong>按需动态生成后继状态</strong>。若缺陷位于距起点 7 步之处，即使整个系统理论上有数十亿个状态，验证器也能在第 7 步毫秒级停机报错 [1, 38]。</li></ul>
+<h3>2. 状态空间约简技术</h3>
+<ul><li><strong>使能动作集（$\text{enabled}(s)$）：</strong> 在状态 $s$ 下所有可触发动作的集合。</li><li><strong>偏序约简（POR — <em>Partial Order Reduction</em>）：</strong> POR 不再展开 $\text{enabled}(s)$ 中的<em>全部</em>动作，而是仅挑选一个被称为<strong><em>充分集（ample set）</strong></em>的安全子集（$\text{ample}(s) \subseteq \text{enabled}(s)$），暂时推迟其余独立的并发动作 [13, 38]。</li><li><strong>动作独立性（Independence）：</strong> 两个动作 $\alpha$ 与 $\beta$ 是独立的，当且仅当：(1) 执行 $\alpha$ 既不会使能也不会禁用 $\beta$（反之亦然）；且 (2) 从同一状态出发先执行 $\alpha;\beta$ 与先执行 $\beta;\alpha$ 会到达<strong>完全相同的目标状态</strong>（可交换性）[38]。</li><li><strong>不可见性（Invisibility / <em>Stuttering</em>）：</strong> 若对于任意迁移 $s \xrightarrow{\alpha} s'$，两端状态关于原子命题集 $AP$ 的标注完全一致（$L(s) = L(s')$），则称动作 $\alpha$ 相对于该性质是<strong>不可见的</strong> [38]。（连续出现相同标注的步骤称为 <em>stuttering</em>，即“空转/口吃步”。）</li><li><strong>对称性约简（Symmetry Reduction）：</strong> 当协议中存在 $N$ 个完全对等的副本（例如节点 <code>{s1, s2, s3}</code>）时，交换 <code>s1</code> 与 <code>s2</code> 的名字得到的是等价状态。对称性约简将所有排列映射为唯一的<strong>规范代表状态（canonical state）</strong>，最高可将状态图缩减 $N!$ 倍 [1, 13]。</li><li><strong>Bitstate Hashing（<em>Supertrace</em>）：</strong> Gerard Holzmann 在 SPIN 中为内存耗尽场景提出的方案：不再把完整的状态向量（数百字节）存入哈希表，而是在巨大的位数组中置位 2 个比特（类似布隆过滤器）。它能在固定内存下探索数亿个状态，但若发生哈希冲突则<strong>无法保证 100% 完备</strong> [1]。</li></ul>
+<hr />
+<h2>1. 工具实践中的 BFS vs. DFS</h2>
+<table><thead><tr><th>性质类型</th><th>采用策略</th><th>出错时的返回值</th><th>典型应用场景</th></tr></thead><tbody><tr><td><strong>不变式与死锁</strong>（<em>Safety</em>）</td><td><strong>BFS</strong></td><td>步数意义下的<strong>最短反例</strong> [1, 38]</td><td><strong>TLC</strong> 默认模式；<strong>SPIN</strong> 可选 <code>-DBFS</code></td></tr><tr><td><strong>通用 LTL 公式</strong>（<em>Liveness</em>）</td><td><strong>DFS + NDFS</strong></td><td>一条 <strong>lasso</strong>（前缀 + 环），长度未必最短 [38]</td><td><strong>SPIN</strong> 默认模式（<code>./pan -a</code>）；TLC 采用基于 SCC 的算法</td></tr><tr><td><strong>超出物理内存的超大规模系统</strong></td><td><strong>Bitstate / Hash-Compact</strong></td><td>若发现违例则返回错误轨迹；未发现则不能作完备证明</td><td><strong>SPIN</strong> <code>-DBITSTATE</code> 模式 [1]</td></tr></tbody></table>
+<h3>1.1 具体实例：为何 BFS 找到 2 步反例而 DFS 可能返回 100 步</h3>
+<p>设想一个初始状态 $s_0$ 有两条分支的图：</p>
+<ul><li><strong>分支 A（左侧）：</strong> 进入一条长链 $s_0 \to a_1 \to a_2 \to \dots \to a_{99} \to \text{error}$（共 100 步！）。</li><li><strong>分支 B（右侧）：</strong> 仅用 2 步直达同一个错误：$s_0 \to b_1 \to \text{error}$。</li></ul>
+<p>如果运行 <strong>DFS</strong>（恰巧先探索了分支 A），验证器会深入 100 层并打印出一条长达 <strong>100 步</strong>的繁琐反例——极难阅读！而 <strong>BFS</strong> 先展开距离为 1 的所有邻居（$\{a_1, b_1\}$），再展开距离为 2 的所有邻居（$\{a_2, \text{error}\}$），立刻定位到最短反例 <strong><code>s0 -&gt; b1 -&gt; error</code>（2 步）</strong>！反之，如果第 10 层就宽达 500 万个无错状态而你需要搜寻 LTL 无穷环，DFS + NDFS 每层仅占栈空间，内存开销远低于 BFS [1, 38]。</p>
+<hr />
+<h2>2. 逐步演示：POR 如何避免 $2^n$ 交错爆炸</h2>
+<p>考虑 $n$ 个并发进程 $P_1, P_2, \dots, P_n$，每个进程 $P_i$ 执行单一局部动作 <code>inc_i</code> 使其私有变量自增 $x_i := x_i + 1$（初值 $x_1 = \dots = x_n = 0$），最终我们仅验证全部结束后关于总和或终态的性质（例如 <code>AG (all_done -&gt; x_1 + ... + x_n == n)</code>）。</p>
+<h3>第 1 步：不启用 POR（$2^n$ 爆炸）</h3>
+<p>我们以 <strong>$n = 3$</strong> 个进程（$x_1, x_2, x_3 \in \{0, 1\}$）为例精确计数：</p>
+<ul><li><strong>第 0 层（初始）：</strong> 1 个状态 <code>(0, 0, 0)</code>。</li><li><strong>第 1 层：</strong> 3 个进程中任选其一先行 $\implies$ 3 个状态：<code>(1,0,0)</code>、<code>(0,1,0)</code>、<code>(0,0,1)</code>。</li><li><strong>第 2 层：</strong> 每对进程可按两种顺序完成 $\implies$ 3 个状态：<code>(1,1,0)</code>、<code>(1,0,1)</code>、<code>(0,1,1)</code>。</li><li><strong>第 3 层（终态）：</strong> 1 个状态 <code>(1,1,1)</code>。</li><li><strong>总状态数：</strong> $1 + 3 + 3 + 1 = \mathbf{2^3 = 8}$ 个状态，以及 $3! = \mathbf{6}$ 条全部汇聚到 <code>(1,1,1)</code> 的不同路径！</li><li>对于 $n = 20$ 个独立进程，将产生 <strong>$2^{20} = 1,048,576$ 个状态</strong>与 <strong>$20! \approx 2.43 \times 10^{18}$ 条路径</strong>！</li></ul>
+<h3>第 2 步：应用基于 <em>Ample Sets</em> 的 POR</h3>
+<p>考察动作 <code>inc_1</code>、<code>inc_2</code>、<code>inc_3</code>：</p>
+<ol><li><strong>它们彼此独立吗？</strong> 是的！<code>inc_1</code> 只读写 <code>x_1</code> 和 <code>pc_1</code>；它既不使能也不禁用 <code>inc_2</code>，且无论执行 <code>inc_1; inc_2</code> 还是 <code>inc_2; inc_1</code> 都精确到达同一状态 <code>(1, 1, 0)</code>。</li><li><strong>它们不可见吗？</strong> 相对于命题 <code>all_done</code>（或任何在全部结束前不窥探 <code>x_1</code> 中间值的性质），在 <code>inc_1</code> 和 <code>inc_2</code> 运行期间，状态标注保持完全相同！</li><li><strong>在状态 <code>(0, 0, 0)</code> 验证条件 C0–C3：</strong><ul><li><strong>C0：</strong> $\text{ample} = \{\text{inc\_1}\} \neq \emptyset$（满足！）。</li><li><strong>C1：</strong> 在 <code>inc_1</code> 执行之前，其他进程的任何动作（<code>inc_2</code>、<code>inc_3</code>）都不会修改 <code>x_1</code> 或 <code>pc_1</code>（满足！）。</li><li><strong>C2：</strong> <code>inc_1</code> 不改变 <code>all_done</code>（不可见，满足！）。</li><li><strong>C3：</strong> <code>inc_1</code> 推进到 <code>(1, 0, 0)</code>，未闭合任何环（满足！）。</li></ul></li><li><strong>启用 POR 后的约简展开：</strong><ul><li>在 <code>(0,0,0)</code>：选择 $\text{ample} = \{\text{inc\_1}\}$ $\implies$ 仅生成 <code>(1,0,0)</code>！</li><li>在 <code>(1,0,0)</code>：选择 $\text{ample} = \{\text{inc\_2}\}$ $\implies$ 仅生成 <code>(1,1,0)</code>！</li><li>在 <code>(1,1,0)</code>：选择 $\text{ample} = \{\text{inc\_3}\}$ $\implies$ 仅生成 <code>(1,1,1)</code>！</li></ul></li></ol>
+<ul><li><strong>POR 后总状态数：</strong> $n + 1 = \mathbf{4}$ 个状态（当 $n = 20$ 时仅 <strong>21 个状态</strong>，而非 <strong>1,048,576 个</strong>！）和 <strong>1 条路径</strong>！</li></ul>
+<h3>第 3 步：何时 POR <strong>不能</strong>剪枝（共享变量反例）</h3>
+<p>现在假设 <code>P_1</code> 执行 <code>x := 1</code> 而 <code>P_2</code> 执行 <code>x := 2</code>，写入<strong>同一个共享变量 <code>x</code></strong>（我们要验证结束时 <code>x == 1</code> 永不为真）。</p>
+<ul><li>此时 <code>P_1</code> 与 <code>P_2</code> <strong>不可交换</strong>：<code>P_1; P_2</code> 结束时 <code>x = 2</code>，而 <code>P_2; P_1</code> 结束时 <code>x = 1</code>！</li><li>条件 <strong>C1</strong> 会检测到 <code>P_2</code> 与 <code>P_1</code> <em>存在依赖</em>（双方均写入 <code>x</code>），从而禁止剪掉 <code>P_2</code>，强制验证器探索两种顺序，确保 <code>x</code> 上的竞态绝不会被掩盖！</li></ul>
+<div class="mermaid">
+flowchart TD
+    S000["(0, 0, 0)"] --&gt;|"inc_1 [AMPLE]"| S100["(1, 0, 0)"]
+    S000 -.-&gt;|"inc_2 (POR 剪枝)"| S010["(0, 1, 0)"]
+    S000 -.-&gt;|"inc_3 (POR 剪枝)"| S001["(0, 0, 1)"]
+    S100 --&gt;|"inc_2 [AMPLE]"| S110["(1, 1, 0)"]
+    S100 -.-&gt;|"inc_3 (POR 剪枝)"| S101["(1, 0, 1)"]
+    S010 -.-&gt; S110
+    S010 -.-&gt; S011["(0, 1, 1)"]
+    S001 -.-&gt; S101
+    S001 -.-&gt; S011
+    S110 --&gt;|"inc_3 [AMPLE]"| S111["(1, 1, 1)"]
+    S101 -.-&gt; S111
+    S011 -.-&gt; S111
+</div>
+<hr />
+<h2>3. Peled 四条件（C0–C3）——为何 POR 是健全的？</h2>
+<p>我们绝不能随心所欲地挑选子集 $\text{ample}(s)$，否则可能恰恰把包含缺陷的路径剪掉！Doron Peled 证明：只要 $\text{ample}(s) \subseteq \text{enabled}(s)$ 满足以下<strong>四项条件（C0–C3）</strong>，约简后的状态图就能完整保留 <strong>100% 的 $\text{LTL}_{\setminus \bigcirc}$ 性质</strong>（即不含 <code>X</code> 算子的所有 LTL 公式）[38]：</p>
+<ol><li><strong>C0（非空性）：</strong> $\text{ample}(s) = \emptyset \iff \text{enabled}(s) = \emptyset$。<ul><li><em>原因：</em> 绝不能在一个原本还有使能动作的状态上人为制造虚假死锁。</li></ul></li><li><strong>C1（依赖性）：</strong> 在完整状态图中从 $s$ 出发的任意未来路径上，任何与 $\text{ample}(s)$ 中某动作存在依赖关系的动作，都不能在 $\text{ample}(s)$ 中的动作执行之前发生。<ul><li><em>原因：</em> 若进程 2 可能在 $\text{ample}(s)$ 运行前干扰其读写变量，则执行顺序会影响结果，此时<strong>绝不能</strong>推迟进程 2！</li></ul></li><li><strong>C2（不可见性）：</strong> 若 $\text{ample}(s) \subsetneq \text{enabled}(s)$（即发生了真约简），则 $\text{ample}(s)$ 中的所有动作都必须是<strong>不可见的</strong>（$L(s) = L(s')$）。<ul><li><em>原因：</em> 若 $\alpha$ 和 $\beta$ 分别改变不同的可见命题（$p$ 与 $q$），则 $\alpha;\beta$ 会先观测到 $\{p\}$ 再到 $\{p,q\}$，而 $\beta;\alpha$ 会先观测到 $\{q\}$ 再到 $\{p,q\}$——这将改变 <code>p U q</code> 等公式的真值！</li></ul></li><li><strong>C3（环路条件 — <em>忽略问题 Ignoration Problem</em>）：</strong> 在约简图的任意环路中，绝不能存在某个在环上全程使能却从未被选中的动作 $\beta$！<ul><li><em>为何 C3 至关重要的具体反例：</em> 假设 $P_1$ 处于一个本地死循环 <code>while(true) { skip; }</code>（动作 <code>loop_1</code>，既不可见又独立于 $P_2$），而 $P_2$ 已就绪准备执行 <code>error := true</code>（可见）。若在 $s_0$ 处我们选了 $\text{ample}(s_0) = \{\text{loop\_1}\}$，则迁移 <code>loop_1</code> 会直接回到 $s_0$！约简图将永远困在自环 $s_0 \to s_0$ 上而<strong>永不展开 $P_2$</strong>，从而彻底隐藏缺陷 <code>error := true</code>！条件 C3 禁止在仍存在被推迟动作的情况下闭合当前 DFS 活动栈上的环——强制展开全部 <code>enabled(s0)</code>，从而暴露 <code>error := true</code> [38]。</li></ul></li></ol>
+<blockquote class="alert alert-note"><p><strong>NOTE</strong> — <strong>为何 <code>X</code>（<em>Next</em>）算子会破坏 POR？</strong> 因为 <code>X p</code> 精确计算路径上的 1 个单步距离，重复的不可见空转步（<em>stuttering</em>）会改变 $p$ 出现的下标位置。因此，当 <strong>SPIN</strong> 在你的 LTL 公式中检测到 <code>X</code> 时，会自动发出警告并关闭 POR [1, 38]。</p></blockquote>
+<hr />
+<h2>4. 对称性约简与 <em>Bitstate Hashing</em>（<em>Supertrace</em>）</h2>
+<h3>4.1 对称性约简的具体例子（缩小 $3! = 6$ 倍）</h3>
+<p>考虑选主协议中 3 个完全对等的副本节点 $\{n_1, n_2, n_3\}$，每个节点处于 <code>Idle</code>、<code>Candidate</code> 或 <code>Leader</code> 状态。观察内存中两个不同的全局状态：</p>
+<ul><li>状态 $A$：<code>(n1 = Leader, n2 = Idle, n3 = Candidate)</code></li><li>状态 $B$：<code>(n1 = Candidate, n2 = Leader, n3 = Idle)</code></li></ul>
+<p>由于这些节点在协议逻辑中完全对称，$B$ 仅仅是 $A$ 对节点名称做了一次<strong>置换</strong>（$n_1 \mapsto n_2, n_2 \mapsto n_3, n_3 \mapsto n_1$）。对于 $N$ 个对称节点，最多存在 $N!$ 种等价置换（$3! = 6$；若 $N=5$ 则为 $5! = 120$！）。对称性约简把所有置换映射到唯一的有序<strong>规范表示</strong>（例如仅按状态排序存储元组），从而将 6 个状态折叠为 1 个——并且可以与 POR 完美叠加使用 [1, 13]！</p>
+<h3>4.2 内存耗尽时的对策：<em>Bitstate Hashing</em>（<em>Supertrace</em>）</h3>
+<p>当模型庞大到即便启用 POR 与对称性约简仍无法装入可用内存时，<strong>SPIN</strong> 提供了 <code>-DBITSTATE</code> 模式：</p>
+<ul><li><strong>默认精确模式：</strong> 存储完整状态向量（例如每状态 100 字节 $\implies$ 10 GB 约可容纳 $\sim 10^8$ 个状态）。</li><li><strong><em>Bitstate</em> 模式：</strong> 使用两个相互独立的哈希函数 $(h_1(s), h_2(s))$，在一个巨型位数组中仅标记 <strong>2 个比特</strong>（例如 1 GB = $8 \times 10^9$ 比特！）。若 $s$ 命中的 2 个比特均已为 <code>1</code>，则视作已访问。这在固定内存下将探索规模扩大约 400 倍，代价是哈希冲突时可能漏掉部分状态（已访问集的过近似 $\implies$ <strong>不完备搜索</strong>）[1]。</li></ul>
+<hr />
+<h2>5. 关键陷阱</h2>
+<ol><li><strong>在启用 POR 的 LTL 中使用 <code>X</code>（Next）：</strong> 始终优先使用对 <em>stuttering</em> 不变的模式（<code>G</code>、<code>F</code>、<code>U</code>、<code>W</code>）而非 <code>X</code>，以免禁用 POR 引发状态爆炸 [38]。</li><li><strong>盲目轻信 <em>Bitstate Hashing</em>：</strong> 如果编译了 <code>-DBITSTATE</code> 的 <code>./pan</code> 返回 <code>errors: 0</code>，但哈希因子（<em>hash factor</em>）过低（存在大量潜在冲突），你所完成的只是一次部分缺陷搜寻，<strong>并非</strong>完备证明 [1]。</li><li><strong>在 TLC 中破坏对称性：</strong> 在对节点集合声明 <code>SYMMETRY</code> 时，切勿使用依赖节点名字引入隐式非对称序的算子（如用 <code>&lt;</code> 比较节点 ID 或将其转为字符串），否则会破坏约简的健全性。</li></ol>
+<hr />
+<h2>6. 实验指导（第 15 周 — 第一部分）</h2>
+<ol><li><strong>爆炸规模与 POR 计算：</strong><ul><li>设想 4 个进程在到达同步屏障前各执行 2 条相互独立的私有局部指令（<code>a_i</code>、<code>b_i</code>）。计算：(a) 屏障前总共有多少条完整交错序列（$\frac{8!}{(2!)^4}$）；(b) 屏障前共有多少个不同状态（$3^4$）；以及 (c) 理想 POR 下仅需探索多少个状态（$1 + 4 \times 2 = 9$）。</li></ul></li><li><strong>C3 规则心智推演：</strong><ul><li>画出第 3 节中系统 $P_1 \parallel P_2$（<code>loop_1</code> vs <code>error := true</code>）的完整图与约简图，并精确标出在 DFS 栈上哪个状态的环检测触发了 C3 规则从而强制全量展开 [38]。</li></ul></li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI.</li><li><strong>[13]</strong> Principles of model checking - Semantic Scholar (Baier &amp; Katoen).</li><li><strong>[38]</strong> Christel Baier &amp; Joost-Pieter Katoen, <em>Principles of Model Checking</em>, MIT Press（第 8 章：<em>Partial Order Reduction</em>）。</li></ul>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>顶部：</strong> <a href="README.html">返回关卡 08 目录</a></li><li><strong>下一节：</strong> <a href="02-tla-plus-and-tlc.html">02 — TLA+ 时序行动逻辑与 TLC 验证器</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

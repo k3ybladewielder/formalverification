@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04 — 大规模工业分析器：Meta Infer、CodeContracts 与 NASA IKOS — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-4/stage-12/04-industrial-analyzers-infer-ikos.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-4/stage-12/04-industrial-analyzers-infer-ikos.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-4/stage-12/04-industrial-analyzers-infer-ikos.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-4/stage-12/04-industrial-analyzers-infer-ikos.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>04 — 大规模工业分析器：Meta Infer、CodeContracts 与 NASA IKOS</h1>
+<p><a href="README.html">关卡 12 索引</a> | <a href="03-hybrid-eva-and-wp.html">上一篇：03 — 混合协同：Eva + WP 消除残留告警</a> | <a href="../../phase-5/stage-13/README.html">下一阶段：关卡 13 — 组合等价性 →</a></p>
+<hr />
+<p><strong>Astrée</strong> 与 <strong>Frama-C/Eva</strong> 这类工具生来面向关键嵌入式系统的<strong>全程序分析（<em>whole-program analysis</em>）</strong>：它们从 <code>main</code> 出发，保持上下文敏感与路径敏感，经过数分钟乃至数小时的计算和调优后提供 <em>sound</em> 保证 [4, 11, 48]。</p>
+<p>然而，<strong>Meta（Facebook）、Google、Amazon、Microsoft、Spotify 和 Uber</strong> 等企业维护着<strong>数千万行规模</strong>的代码仓库，每天涌入数千次 <em>commit</em> [51]。一名提交 <em>pull request</em> 的工程师不可能为了一个变更等上 4 小时的全局分析，也不可能为 5,000 个函数手写 ACSL <em>stubs</em>。为了在 CI/CD 中以秒级速度响应，工业界采用了<strong>组合式与增量式</strong>分析器（如 <strong>Meta Infer</strong> 与 <strong>Microsoft CodeContracts/Clousot</strong>），而 <strong>NASA</strong> 则开发了 <strong>IKOS</strong>，将模块化抽象解释直接应用于现代航天 C/C++ 代码的 <strong>LLVM IR</strong> 上 [41, 51]。</p>
+<hr />
+<h2>核心概念与术语</h2>
+<h3>1. 全程序分析 vs. 组合式与增量式分析</h3>
+<ul><li><strong>全程序分析（<em>Whole-Program Analysis</em>）：</strong> 需要从 <code>main</code> 起链接完整代码。它能够通过跨调用传播精确状态达到最高精度（如 Frama-C/Eva），但修改叶子函数中的一行代码就可能需要重新分析很大一部分程序 [11, 48]。</li><li><strong>组合式分析（<em>Summary-Based / Bottom-Up</em>）：</strong> 在调用图上<strong>自底向上</strong>地孤立分析每个函数 $f$，并保存一份紧凑的<strong>抽象摘要（summary）</strong>，格式为 <code>(推断出的前置条件) -&gt; (保证的后置条件)</code> [51]。当调用方 <code>g()</code> 调用 <code>f()</code> 时，分析器<strong>不再重新进入 <code>f</code> 的函数体</strong>——而是直接套用已经算好的摘要！</li><li><strong>增量式分析（Incremental Analysis）：</strong> 在一个 3,000 万行代码的项目中，如果一个 <em>pull request</em> 仅修改了 3 个函数，分析器只需重新计算这 3 个函数及其摘要发生变化的直接调用者的摘要，数秒内即可给出反馈 [51]。</li></ul>
+<h3>2. 核心技术：<em>Bi-Abduction</em>、Clousot 与 LLVM IR</h3>
+<ul><li><strong>分离逻辑（<em>Separation Logic</em>）：</strong> 用于推理指针与堆内存（<code>malloc</code>/<code>free</code>）的逻辑。它使用两个基础符号：<ul><li>$p \mapsto v$（<em>“points-to”</em>）：<em>“指针 $p$ 有效（非空）且指向存放值 $v$ 的内存单元。”</em></li><li>$A * B$（<strong>分离合取</strong>）：<em>“内存被划分为<strong>两块完全互不相交的区域</strong>（无别名 </em>aliasing<em>）：区域 $A$ 与区域 $B$。”</em></li></ul></li><li><strong>双向溯因（<em>Bi-Abduction</em>）：</strong> 由 Calcagno, Distefano, O'Hearn &amp; Yang 提出的技术（<strong>Meta Infer</strong> 的基石），<strong>无需任何人工注解即可自动合成</strong>内存契约，它在每条指令处同时求解两个问题 [51]：<ol><li><strong>溯因推理（Abduction / <em>Anti-frame</em>）：</strong> <em>“函数入口处还缺少什么前置内存条件，才能使当前指针操作安全？”</em></li><li><strong>框架推断（<em>Frame Inference</em>）：</strong> <em>“传入的内存中哪些部分未被触及，并在指令执行后保持原样？”</em></li></ol></li><li><strong>CodeContracts / Clousot（Microsoft）：</strong> 面向 <strong>.NET（C#、MSIL/CIL）</strong> 的模块化静态验证器，基于快速数值抽象域（区间域、<strong>五边形域 Pentagons</strong> $x &lt; y$、子多面体域）以及直接用编程语言书写的契约（<code>Contract.Requires</code>、<code>Contract.Ensures</code>）执行抽象解释 [51]。</li><li><strong>NASA IKOS（<em>Inference Kernel for Open Static Analyzers</em>）：</strong> NASA Ames 实验室开发的开源 C++ 平台，面向由 Clang 从 <strong>C 与 C++</strong> 生成的 <strong>LLVM IR</strong>，提供一套模块化的数值与内存抽象域库（<strong>区间</strong>、<strong>同余</strong>、<strong>DBM</strong>、<strong>Gauges</strong>）[41]。</li></ul>
+<hr />
+<h2>1. <em>Bi-Abduction</em> 的分步工作原理（Meta Infer）</h2>
+<p>为了理解 <strong>Meta Infer</strong> 如何既不读取 <code>main</code> 也不依赖 <code>/*@ requires ... */</code> 注释就自动发现契约，我们来跟踪它对下面这个毫无注解的 C 函数的孤立分析过程：</p>
+<pre><code class="language-c">struct Node { int val; };
+
+void zera_duas_coisas(struct Node *p, struct Node *q) {
+    p-&gt;val = 0;
+    q-&gt;val = 1;
+}</code></pre>
+<p>Infer 在每一步求解<strong>双向溯因方程</strong>：</p>
+<div class="math-block">$$\text{当前状态} \;\;*\;\; \mathbf{?AntiFrame} \;\;\vdash\;\; \text{指令前置条件} \;\;*\;\; \mathbf{?Frame}$$</div>
+<ul><li><strong>通俗读法：</strong> <em>“为了和当前状态拼在一起满足这行代码的前置条件，我需要向调用方<strong>借用</strong>什么（<code>?AntiFrame</code>）——并且在这行代码之后哪些部分原封不动地留了下来（<code>?Frame</code>）？”</em></li></ul>
+<p><strong>分步执行过程：</strong></p>
+<ol><li><strong>函数开始：</strong> 我们对 <code>p</code> 和 <code>q</code> 一无所知（$\text{State}_0 = \text{emp}$，空堆）。</li><li><strong>第 1 行（<code>p-&gt;val = 0;</code>）：</strong> 这次写入要求 <code>p</code> 指向一个有效单元（<code>p |-&gt; _</code>）。由于当前状态为空：<ul><li><em>Abduction</em> 发现缺少 <strong><code>p |-&gt; _</code></strong>（将其加入函数所需的前置条件！）。</li><li>写入 <code>0</code> 后，第 1 行结束时的新状态为 <strong><code>p |-&gt; 0</code></strong>。</li></ul></li><li><strong>第 2 行（<code>q-&gt;val = 1;</code>）：</strong> 要求 <strong><code>q |-&gt; _</code></strong>。查看当前状态（<code>p |-&gt; 0</code>）：由于 <code>p</code> 与 <code>q</code> 可能是不同指针，因此缺少 <code>q |-&gt; _</code>！<ul><li><em>Abduction</em> 向外借用 <strong><code>q |-&gt; _</code></strong>（用分离合取 <code>*</code> 拼入函数前置条件！）。</li><li><em>Frame inference</em> 注意到 <code>p |-&gt; 0</code> 未被写入 <code>q</code> 的操作触及，因此作为框架（<code>Frame</code>）完整保留下来！</li><li>第 2 行结束时的最终状态：<strong><code>(p |-&gt; 0) * (q |-&gt; 1)</code></strong>。</li></ul></li><li><strong>Infer 自动合成的函数摘要：</strong></li></ol>
+<div class="math-block">$$\{ (p \mapsto \_) * (q \mapsto \_) \} \quad \texttt{zera\_duas\_coisas}(p, q) \quad \{ (p \mapsto 0) * (q \mapsto 1) \}$$</div>
+<p>此后，如果某个调用方写了 <code>zera_duas_coisas(NULL, &amp;b);</code>，Infer 甚至根本不需要重新分析 <code>zera_duas_coisas</code> 的函数体：它直接比对摘要，立即检出 <code>p = NULL</code> 违背 <code>p |-&gt; _</code>（<strong>空指针解引用 <em>Null Pointer Dereference</strong></em>）！</p>
+<div class="mermaid">
+flowchart LR
+    PR["Pull Request (C, C++, Java, Obj-C)"] --&gt; SIL["翻译为 Infer 中间表示 (SIL)"]
+    SIL --&gt; BottomUp["按函数自底向上分析 (并行且增量)"]
+    BottomUp --&gt; BiAbd["双向溯因 + 分离逻辑 / Pulse 引擎"]
+    BiAbd --&gt; Summaries["摘要数据库 (自动推断的前/后置条件)"]
+    Summaries --&gt; Report["可行动告警: 空指针解引用, 内存/资源泄漏, 数据竞争"]
+</div>
+<p><strong>向 <em>Pulse</em> 引擎（下近似）的演进：</strong> 在现代 Infer 版本中，<strong>Pulse</strong> 引擎将 <em>bi-abduction</em> 与 <strong>Incorrectness Logic</strong>（关卡 11，模块 04）结合起来，仅追踪被证明确实可达的错误路径，从而在代码审查中将假阳性误报降到接近于零 [3, 51]。</p>
+<hr />
+<h2>2. 真实实践示例：<code>infer run</code> 与 <code>ikos</code></h2>
+<h3>2.1 运行 Meta Infer（<code>infer run</code>）检出过程间缺陷</h3>
+<p>考虑一个真实 C 文件 <code>src/pkt_manager.c</code>，其中故意埋入了<strong>两个跨越多个函数的经典缺陷</strong>：</p>
+<ol><li>一个过程间空指针解引用（<code>alloc_pkt</code> $\to$ <code>send_pkt</code>）。</li><li>一个条件错误分支上的内存泄漏。</li></ol>
+<pre><code class="language-c">// src/pkt_manager.c
+#include &lt;stdlib.h&gt;
+
+struct Packet {
+    int id;
+    int len;
+};
+
+struct Packet *alloc_pkt(int valid) {
+    if (!valid) return NULL;
+    return (struct Packet *)malloc(sizeof(struct Packet));
+}
+
+void send_pkt(struct Packet *p, int flag) {
+    if (flag &lt; 0) {
+        // BUG 2 (内存泄漏): 若 p != NULL 且 flag &lt; 0，未调用 free(p) 即返回！
+        return;
+    }
+    // BUG 1 (空指针解引用): 若先前调用了 alloc_pkt(0)，p 可能为 NULL！
+    p-&gt;id = 42;
+    free(p);
+}
+
+void process_request(int ok, int flag) {
+    struct Packet *pkt = alloc_pkt(ok);
+    send_pkt(pkt, flag);
+}</code></pre>
+<p>Infer 无需改动一行代码，直接拦截编译命令（<code>gcc</code>、<code>make</code>、<code>cmake</code>、<code>javac</code>）[51]：</p>
+<pre><code class="language-bash"># 直接拦截 gcc 编译（或使用 `infer run -- make -j4`）：
+infer run -- gcc -c src/pkt_manager.c -o /tmp/pkt_manager.o
+
+# 查看生成的完整报告：
+cat infer-out/report.txt</code></pre>
+<p><strong>Infer 在 <code>infer-out/report.txt</code> 中报告了什么？</strong></p>
+<ul><li><strong><code>NULLPTR_DEREFERENCE</code>（或 <code>NULL_DEREFERENCE</code>）</strong> 位于 <code>send_pkt</code>：精确展示跨函数调用轨迹：<code>process_request(0, ...)</code> $\to$ <code>alloc_pkt(0)</code> 返回 <code>NULL</code> $\to$ <code>send_pkt(pkt, flag)</code> 在 <code>flag &gt;= 0</code> 时解引用 <code>p-&gt;id</code>！</li><li><strong><code>MEMORY_LEAK</code></strong> 位于 <code>send_pkt</code>：展示当 <code>alloc_pkt(1)</code> 分配内存且 <code>flag &lt; 0</code> 时，<code>send_pkt</code> 直接返回导致已分配指针脱离作用域而未调用 <code>free(p)</code>！</li></ul>
+<p><em>（以上全部无需任何 ACSL 注释，仅凭双向溯因 / Pulse 合成的摘要即自动发现！）</em></p>
+<h3>2.2 在 LLVM IR 上运行 NASA IKOS（<code>ikos</code>）</h3>
+<p>Frama-C/Eva 仅支持 C 语言（经由 CIL AST），而现代航天与机器人系统往往混编 <strong>C 与 C++</strong>。<strong>NASA IKOS</strong> 通过分析由 Clang 生成的 <strong>LLVM IR</strong> 中间表示解决了这一限制 [41]。</p>
+<p>考虑一个遥测控制器 <code>src/telemetry.c</code>：</p>
+<pre><code class="language-c">// src/telemetry.c
+#include &lt;stdint.h&gt;
+
+int compute_gain(int idx, int divisor) {
+    int gains[8] = {10, 20, 30, 40, 50, 60, 70, 80};
+    if (idx &gt;= 0 &amp;&amp; idx &lt; 8 &amp;&amp; divisor &gt; 0) {
+        return gains[idx] / divisor;
+    }
+    return 0;
+}</code></pre>
+<p>下面是选择分析器（<code>boa</code> = 缓冲区溢出，<code>dbz</code> = 除零，<code>null</code> = 空指针）与抽象域的真实 IKOS 命令 [41]：</p>
+<pre><code class="language-bash"># 1. 使用区间域进行基础分析：
+ikos --analyses=boa,dbz,null --domain=interval src/telemetry.c -o output_int.db
+
+# 2. 使用复合域 Gauges + 区间 + 同余进行分析：
+ikos --analyses=boa,dbz,null --domain=gauge-interval-congruence src/telemetry.c -o output_gauge.db
+
+# 3. 按行查看报告与状态 (safe / warning / error / unreachable)：
+ikos-report output_gauge.db</code></pre>
+<p>可以看到 IKOS 的 <code>--domain=</code> 参数直接对应关卡 11 的理论：在带有计数器的循环中将 <code>interval</code> 切换为 <code>dbm</code> 或 <code>gauge-interval-congruence</code>，能够减少 <code>warning</code>（等价于 Eva 中的 <code>Unknown</code>），将更多指令提升为 <code>safe</code>（<code>Valid</code>）[41]。</p>
+<h3>2.3 Microsoft CodeContracts / Clousot（.NET）</h3>
+<p>在 <strong>.NET</strong> 生态（C#、F#、VB.NET）中，<strong>CodeContracts</strong> 及其引擎 <strong>Clousot</strong> 展示了如何在不引入外部规约语言的前提下将模块化抽象解释带给企业开发者 [51]：</p>
+<ul><li>契约直接使用标准 C# 编写（<code>Contract.Requires(n &gt; 0);</code>、<code>Contract.Ensures(Contract.Result&lt;int&gt;() &gt;= 0);</code>），并直接编译进 <strong>MSIL/CIL</strong> 字节码的元数据中。</li><li><strong>Clousot</strong> 借助快速数值抽象域——尤其是<strong>五边形域（Pentagons）</strong>（结合区间 $l \le x \le u$ 与严格不等式 $x &lt; y$，以低于三次方的复杂度捕获 <code>i &lt; a.Length</code> 访问！）和<strong>子多面体（Subpolyhedra）</strong>——以及对象空值域与堆域，在 CIL 上逐方法独立完成分析 [51]。</li></ul>
+<hr />
+<h2>3. 工业级分析器对比矩阵</h2>
+<table><thead><tr><th>工具</th><th>来源 / 生态</th><th>目标语言 / IR</th><th>数学引擎</th><th>分析范围</th><th><em>Soundness</em> vs. 规模化权衡</th></tr></thead><tbody><tr><td><strong>Astrée</strong> <em>（理论参考）</em> [4]</td><td>ENS / AbsInt（商业）</td><td>关键 C（航空）</td><td>区间、八角形、滤波器、时钟</td><td>全程序（<em>Whole-program</em>）</td><td><strong>100% <em>sound</strong></em>（A380 零 RTE；专有软件）</td></tr><tr><td><strong>Frama-C / Eva (+ WP)</strong> [11, 48, 50]</td><td>CEA List（开源）</td><td>C (CIL) + ACSL</td><td><code>cvalue</code>、<code>equality</code>、<code>gauges</code>、<code>octagon</code> + SMT (<code>WP</code>)</td><td>全程序 (Eva) + 模块化 (WP)</td><td>在假设/<em>stubs</em> 下 <strong>sound</strong>；极高精度</td></tr><tr><td><strong>NASA IKOS</strong> [41]</td><td>NASA Ames（开源）</td><td>C / C++ (<strong>LLVM IR</strong>)</td><td>基于 C++ 的区间、同余、DBM、Gauges</td><td>全程序 / 过程间</td><td>在 LLVM 内存模型内 <strong>sound</strong></td></tr><tr><td><strong>Meta Infer</strong> [3, 51]</td><td>Meta（开源）</td><td>C, C++, Java, Obj-C (SIL)</td><td>分离逻辑 + <strong>双向溯因</strong> + <em>Pulse</em></td><td><strong>组合式与增量式</strong></td><td>可扩展至<strong>数千万行代码</strong>；几乎零误报（可能存在漏报）</td></tr><tr><td><strong>CodeContracts / Clousot</strong> [51]</td><td>Microsoft Research</td><td>.NET / C# (MSIL/CIL)</td><td>区间、五边形、子多面体、堆域</td><td>按方法模块化分析</td><td>在 C# 契约与 .NET 规模化之间取得平衡</td></tr></tbody></table>
+<hr />
+<h2>4. 常见陷阱与工程误区</h2>
+<ul><li><strong>指望 Meta Infer 提供完全无 Bug（<em>Soundness</em>）证明：</strong> 为了消除 CI/CD 中的告警噪音，Infer 侧重于组合式分析与下近似引擎（<em>Pulse</em>）[3, 51]，因此 <strong>Infer 零告警并不等同于认证无 RTE</strong>。对于安全关键认证（DO-178C / 航天），必须使用 <strong>Frama-C/Eva (+ WP)</strong> 或 <strong>IKOS</strong>。</li><li><strong>向 IKOS 传入经优化的 Bitcode（<code>-O2</code>/<code>-O3</code>）：</strong> 如果使用 <code>clang -O2 -emit-llvm</code> 编译 C/C++，优化器可能已经以<em>未定义行为</em>为由<strong>删掉了</strong>防御性检查（例如因有符号溢出属于 UB 而删除 <code>if (x + 1 &lt; x)</code>！）。务必分析未优化代码（<code>-O0</code> 或直接将 <code>.c</code>/<code>.cpp</code> 传给 <code>ikos</code>）。</li><li><strong>无建模外部函数导致的误报：</strong> 无论是 Infer 还是 IKOS，调用无源码的外部库（或特定系统调用 <em>syscalls</em>）均依赖工具内置的库模型；在解读告警前，请先确认对应外部函数是否具备默认模型。</li></ul>
+<hr />
+<h2>5. 实践实验（第 24 周 — 第 2 部分 / 第四阶段里程碑）</h2>
+<ol><li><strong>Frama-C（Eva + RTE + WP）收官整合：</strong> 确保第 23/24 周的关键 C 模块拥有无未解释 <code>Unknown</code> 的 <code>-report</code> 汇总报告，并记录完整的可信计算基（ACSL <em>stubs</em>、<code>-machdep</code>、内存模型）。</li><li><strong>Meta Infer 与/或 NASA IKOS 实战：</strong><ul><li>在第 2.1 节的 <code>src/pkt_manager.c</code> 示例上运行 <code>infer run -- gcc -c src/pkt_manager.c</code>（通过原生包或 Infer 官方 Docker 容器），检查 <code>infer-out/report.txt</code>，验证无需任何人工注解即可检出过程间空指针解引用与内存泄漏的完整调用轨迹 [51]。</li><li>同时（或通过 IKOS Docker 镜像）运行 <code>ikos --analyses=boa,dbz,null --domain=gauge-interval-congruence src/telemetry.c</code>，对比 <code>ikos-report</code> 与 Frama-C/Eva 的输出差异 [11, 41]。</li></ul></li></ol>
+<hr />
+<h2>参考文献</h2>
+<blockquote><p><em> <strong>[3]</strong> Theoretical Advances and Emerging Applications in Abstract Interpretation — Dagstuhl Report 23281 (<a href="https://drops.dagstuhl.de/storage/04dagstuhl-reports/volume13/issue07/23281/DagRep.13.7.66/DagRep.13.7.66.pdf">PDF</a>) </em> <strong>[4]</strong> Formal verification — University of Cambridge / John Harrison (<a href="https://www.cl.cam.ac.uk/~jrh13/papers/mark10.pdf">PDF</a>) <em> <strong>[11]</strong> A gentle introduction to C code verification using the Frama-C platform — Baptiste Pollien (<a href="https://baptiste-pollien.fr/uploads/frama-c_verification_process.pdf">PDF</a>) </em> <strong>[41]</strong> CS615: Formal Specification and Verification of Programs — IIT Bombay (<a href="https://www.cse.iitb.ac.in/~supratik/courses/cs615/">Link</a>) <em> <strong>[48]</strong> Exploring Frama-C Resources by Verifying Space Software — INESC TEC (<a href="https://repositorio.inesctec.pt/bitstreams/3d8ad557-7cf0-4772-8ca9-e72b70a622e8/download">PDF</a>) </em> <strong>[50]</strong> Combined Static and Dynamic Analyses in Frama-C: An Overview — Nikolai Kosmatov (<a href="https://nikolai-kosmatov.eu/publications/tutorial_2018_03_20_costrv2018.pdf">PDF</a>) * <strong>[51]</strong> NYU, CIMS, CSCI-GA.3140-001, Spring 2019, Abstract Interpretation — Patrick Cousot (<a href="https://cs.nyu.edu/~pcousot/courses/spring19/CSCI-GA.3140-001/">Link</a>)</p></blockquote>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>上一篇：</strong> <a href="03-hybrid-eva-and-wp.html">03 — 混合协同：Eva + WP 消除残留告警</a></li><li><strong>返回上级：</strong> <a href="README.html">关卡 12 索引</a></li><li><strong>下一阶段：</strong> <a href="../../phase-5/stage-13/README.html">第五阶段 — 关卡 13：组合等价性、符号仿真与向软件验证的过渡 →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

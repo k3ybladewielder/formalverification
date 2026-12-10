@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 — Lógicas Temporais LTL, CTL e CTL — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-3/stage-07/03-ltl-and-ctl-temporal-logics.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-07/03-ltl-and-ctl-temporal-logics.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-07/03-ltl-and-ctl-temporal-logics.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-07/03-ltl-and-ctl-temporal-logics.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>03 — Lógicas Temporais LTL, CTL e CTL*</h1>
+<p><a href="README.html">Índice do Estágio 07</a> | <a href="02-safety-liveness-and-fairness.html">Anterior: 02 — Propriedades de Safety, Liveness e Justiça</a> | <a href="04-buchi-automata-and-ltl-checking.html">Próximo: 04 — Autómatos de Büchi e Verificação LTL</a></p>
+<hr />
+<p>Em português, frases como <em>"quando o pedido chega, o servidor sempre responde eventualmente, ou reinicia se houver erro"</em> são cheias de ambiguidades. "Sempre" refere-se a todos os momentos de uma execução, ou a todas as execuções possíveis? "Reinicia" significa que o sistema <em>tem de</em> reiniciar, ou apenas que <em>pode</em> reiniciar a partir de qualquer ponto? Para entregar um requisito a um verificador automático sem margens para interpretação, precisamos de uma linguagem matemática rigorosa sobre o tempo: as <strong>Lógicas Temporais</strong> [8, 38].</p>
+<p>Na década de 1970 e início dos anos 1980, nasceram duas grandes tradições: a <strong>LTL (<em>Linear Temporal Logic</em>, Amir Pnueli, 1977)</strong>, que enxerga o tempo como uma linha reta por execução, e a <strong>CTL (<em>Computation Tree Logic</em>, Edmund Clarke e E. Allen Emerson, 1981)</strong>, que enxerga o tempo como uma árvore infinita de futuros que se ramificam [8, 38]. Ao contrário do que muitos iniciantes supõem, nenhuma delas engloba a outra: existem requisitos expressáveis em LTL que não existem em CTL, e vice-versa — e ambas são fragmentos de uma lógica unificadora chamada <strong>CTL\</strong>* [38].</p>
+<hr />
+<h2>Conceitos e Terminologia</h2>
+<h3>1. Duas Formas de Enxergar o Futuro: Linha vs. Árvore</h3>
+<ul><li><strong>Tempo Linear (LTL):</strong> Avalia uma fórmula sobre <strong>um único traço infinito</strong> $\sigma = A_0 A_1 A_2 \dots \in (2^{AP})^\omega$. Um sistema $TS$ satisfaz a fórmula ($TS \models \varphi$) se e somente se <strong>todos</strong> os traços possíveis do sistema satisfazem $\varphi$ (ou seja, existe um "para todo caminho" implícito e invisível na frente da fórmula) [8, 38].</li><li><strong>Tempo Ramificado (CTL):</strong> Desenrola o grafo do $TS$ a partir do estado inicial numa <strong>árvore infinita de computação</strong> e permite escolher explicitamente, em qualquer ponto da fórmula, se queremos falar de <strong>todos</strong> os ramos futuros ($A$) ou de <strong>pelo menos um</strong> ramo futuro ($E$) [8, 38].</li><li><strong>Fórmula de Estado ($\Phi$) vs. Fórmula de Caminho ($\varphi$):</strong> Em CTL e CTL*, uma <strong>fórmula de estado</strong> é avaliada como Verdadeira ou Falsa num estado isolado $s$ (por exemplo, <code>EX p</code>), enquanto uma <strong>fórmula de caminho</strong> é avaliada ao longo de uma sequência de estados $\pi = s_0 s_1 s_2 \dots$ (por exemplo, <code>X p</code> ou <code>p U q</code>) [38].</li></ul>
+<h3>2. Todos os Operadores Temporais Explicados do Zero</h3>
+<p>Considere um caminho infinito $\pi = s_0 s_1 s_2 \dots$ com rótulos $A_i = L(s_i)$.</p>
+<ul><li><strong>Next ($\bigcirc \varphi$ ou <code>X</code> $\varphi$):</strong><ul><li><em>Como ler em português:</em> <strong>"No próximo passo, vale $\varphi$."</strong></li><li><em>Definição exata:</em> $\varphi$ é verdadeiro começando no estado $s_1$ (o sucessor imediato de $s_0$) [8, 38].</li><li><em>Exemplo:</em> No traço $\{a\}, \{b\}, \{a\}, \dots$, a fórmula <code>X b</code> vale em $s_0$ porque $b \in L(s_1)$.</li></ul></li><li><strong>Until forte ($\varphi \, U \, \psi$):</strong><ul><li><em>Como ler em português:</em> <strong>"$\varphi$ vale em todos os passos até que $\psi$ ocorra — e $\psi$ tem mesmo de ocorrer!"</strong></li><li><em>Definição exata:</em> Existe um índice $j \ge 0$ tal que $\psi$ vale em $s_j$, e $\varphi$ vale em todos os estados anteriores $s_0, s_1, \dots, s_{j-1}$ [8, 38]. (Se $\psi$ já valer em $s_0$, ou seja $j=0$, a fórmula já é satisfeita imediatamente!)</li><li><em>Exemplo:</em> <code>wait U crit</code> vale se o processo fica em <code>wait</code> por 0, 1, 2... passos e depois entra em <code>crit</code>. Se ficar em <code>wait</code> para sempre sem nunca entrar em <code>crit</code>, <code>wait U crit</code> é <strong>FALSO</strong>.</li></ul></li><li><strong>Weak Until ($\varphi \, W \, \psi$):</strong><ul><li><em>Como ler em português:</em> <strong>"$\varphi$ vale até que $\psi$ ocorra — ou então $\varphi$ vale para sempre caso $\psi$ nunca ocorra."</strong></li><li><em>Definição exata:</em> $\varphi \, W \, \psi \equiv (\varphi \, U \, \psi) \lor \Box \varphi$ [38]. É uma propriedade de <em>safety</em> quando $\varphi$ e $\psi$ são proposições simples!</li><li><em>Exemplo:</em> <code>porta_fechada W trem_passou</code> ("a porta fica fechada até o trem passar, ou para sempre se nenhum trem vier").</li></ul></li><li><strong>Release ($\varphi \, R \, \psi$):</strong><ul><li><em>Como ler em português:</em> <strong>"$\varphi$ liberta $\psi$: $\psi$ tem de se manter verdadeiro até ao instante (inclusive!) em que $\varphi$ acontece — ou para sempre se $\varphi$ nunca acontecer."</strong></li><li><em>Definição exata:</em> É o dual lógico do <em>Until</em>: $\varphi \, R \, \psi \equiv \neg(\neg\varphi \, U \, \neg\psi)$ [38].</li><li><em>Exemplo:</em> <code>reset R safe</code> ("o sistema mantém <code>safe</code> continuamente até que <code>reset</code> ocorra, inclusive no estado de <code>reset</code>").</li></ul></li><li><strong>Eventually / Finally ($\Diamond \varphi$ ou <code>F</code> $\varphi$):</strong><ul><li><em>Como ler em português:</em> <strong>"Eventualmente (agora ou em algum passo futuro), valerá $\varphi$."</strong></li><li><em>Definição exata:</em> Abreviação de $\top \, U \, \varphi$ (existe $j \ge 0$ tal que $\varphi$ vale em $s_j$) [8, 38].</li><li><em>Exemplo:</em> $\Diamond \text{ack}$ vale no traço $\emptyset, \emptyset, \{\text{ack}\}, \dots$ (em $j=2$).</li></ul></li><li><strong>Always / Globally ($\Box \varphi$ ou <code>G</code> $\varphi$):</strong><ul><li><em>Como ler em português:</em> <strong>"Sempre (agora e em todos os passos futuros), vale $\varphi$."</strong></li><li><em>Definição exata:</em> Abreviação de $\neg \Diamond \neg \varphi$ (para todo $j \ge 0$, $\varphi$ vale em $s_j$) [8, 38].</li><li><em>Exemplo:</em> $\Box \neg(\text{crit}_0 \land \text{crit}_1)$ garante exclusão mútua em todos os instantes.</li></ul></li><li><strong>Quantificadores de Caminho (exclusivos de CTL e CTL\*):</strong><ul><li><strong><code>A</code> (<em>All paths</em>):</strong> <em>"Para <strong>todos</strong> os caminhos que saem do estado atual..."</em> [38]</li><li><strong><code>E</code> (<em>Exists path</em>):</strong> <em>"Existe <strong>pelo menos um</strong> caminho saindo do estado atual onde..."</em> [38]</li></ul></li></ul>
+<hr />
+<h2>1. Lógica Temporal Linear (LTL)</h2>
+<h3>1.1 Gramática e Semântica Passo a Passo</h3>
+<p>Dado um conjunto de proposições $AP$, toda fórmula LTL é construída pela gramática [38]:</p>
+<div class="math-block">$$\varphi ::= \top \mid a \mid \neg \varphi \mid \varphi_1 \land \varphi_2 \mid \bigcirc \varphi \mid \varphi_1 \, U \, \varphi_2 \qquad (a \in AP)$$</div>
+<p>Se $\sigma = A_0 A_1 A_2 \dots$ é um traço e $\sigma[i..] = A_i A_{i+1} \dots$ é o sufixo começando no passo $i$:</p>
+<ul><li>$\sigma \models a \iff a \in A_0$</li><li>$\sigma \models \bigcirc \varphi \iff \sigma[1..] \models \varphi$</li><li>$\sigma \models \varphi_1 \, U \, \varphi_2 \iff \exists j \ge 0.\; \big(\sigma[j..] \models \varphi_2 \;\land\; \forall 0 \le k &lt; j.\; \sigma[k..] \models \varphi_1\big)$</li></ul>
+<p><strong>Exemplo concreto de avaliação:</strong> Seja o traço $\sigma = \{p\}, \{p, q\}, \{q\}, \{q\}, \dots$:</p>
+<ul><li>$\sigma \models p \, U \, q$? <strong>Sim</strong> ($j=1$ tem $q$, e $k=0$ tem $p$; na verdade $q$ ocorre em $j=1$ enquanto $p$ valeu em $0$).</li><li>$\sigma \models \Box q$? <strong>Não</strong>, porque em $A_0 = \{p\}$, $q \notin A_0$!</li><li>$\sigma \models \bigcirc \Box q$? <strong>Sim</strong>, porque a partir de $\sigma[1..] = \{p, q\}, \{q\}, \{q\}, \dots$, $q$ vale em todas as posições $j \ge 1$!</li></ul>
+<h3>1.2 Padrões Idiomáticos Essenciais em LTL</h3>
+<table><thead><tr><th>Fórmula LTL</th><th>Como ler em português</th><th>Significado prático</th><th>Exemplo real</th></tr></thead><tbody><tr><td>$\Box p$ (<code>G p</code>)</td><td><em>"Sempre vale $p$"</em></td><td>Invariante de <em>safety</em></td><td>$\Box (\text{sem} \ge 0)$ [38]</td></tr><tr><td>$\Diamond p$ (<code>F p</code>)</td><td><em>"Algum dia valerá $p$"</em></td><td>Alcançabilidade inevitável</td><td>$\Diamond \text{boot\_completo}$</td></tr><tr><td>$\Box(p \to \Diamond q)$</td><td><em>"Sempre que $p$ ocorrer, eventualmente $q$ ocorrerá"</em></td><td><strong>Resposta garantida</strong> (<em>liveness</em>)</td><td>$\Box(\text{req} \to \Diamond \text{ack})$ [8, 38]</td></tr><tr><td>$\Box\Diamond p$ (<code>G F p</code>)</td><td><em>"Para todo instante, existe um instante futuro com $p$"</em> $\equiv$ <strong>"$p$ ocorre infinitas vezes"</strong></td><td><strong>Recorrência</strong> / progresso contínuo</td><td>$\Box\Diamond \text{heartbeat}$ [38]</td></tr><tr><td>$\Diamond\Box p$ (<code>F G p</code>)</td><td><em>"Existe um instante a partir do qual $p$ vale para sempre"</em></td><td><strong>Estabilização / persistência</strong></td><td>$\Diamond\Box \text{lider\_eleito}$ [38]</td></tr><tr><td>$\Box\Diamond en \to \Box\Diamond ex$</td><td><em>"Se habilitada infinitas vezes, executada infinitas vezes"</em></td><td><strong>Justiça Forte (SF)</strong> em LTL!</td><td>Semáforo justo [38]</td></tr></tbody></table>
+<blockquote class="alert alert-tip"><p><strong>TIP</strong> — <strong>Leis de Expansão (Desenrolamento Temporal):</strong>
+Os operadores temporais obedecem a equações recursivas que separam "agora" de "no próximo passo" — a base tanto do BMC (Estágio 09) quanto dos Autómatos de Büchi (Módulo 04) [38]:
+$$\Box \varphi \equiv \varphi \land \bigcirc \Box \varphi, \qquad \Diamond \varphi \equiv \varphi \lor \bigcirc \Diamond \varphi, \qquad \varphi_1 \, U \, \varphi_2 \equiv \varphi_2 \lor \big(\varphi_1 \land \bigcirc(\varphi_1 \, U \, \varphi_2)\big)$$</p></blockquote>
+<hr />
+<h2>2. Lógica de Árvore de Computação (CTL)</h2>
+<p>Na <strong>CTL</strong>, existe uma regra sintática rígida: <strong>nenhum operador temporal ($X, U, G, F$) pode aparecer sozinho</strong> — ele tem de ser imediatamente precedido por <code>A</code> ou <code>E</code> [8, 38]. Isso produz os oito operadores clássicos da CTL:</p>
+<table><thead><tr><th>Operador CTL</th><th>Como ler em português</th><th>Equivalência mínima</th></tr></thead><tbody><tr><td><strong><code>EX</code> $\Phi$</strong></td><td><em>"Existe um próximo estado onde vale $\Phi$"</em></td><td>Primitivo</td></tr><tr><td><strong><code>AX</code> $\Phi$</strong></td><td><em>"Em todos os próximos estados vale $\Phi$"</em></td><td>$\neg \text{EX} \neg \Phi$</td></tr><tr><td><strong><code>EF</code> $\Phi$</strong></td><td><em>"Existe algum caminho que eventualmente chega a $\Phi$"</em> ("É possível alcançar $\Phi$")</td><td>$\text{E}[\top \, U \, \Phi]$</td></tr><tr><td><strong><code>AF</code> $\Phi$</strong></td><td><em>"Em todo caminho, eventualmente chega a $\Phi$"</em> ("É inevitável alcançar $\Phi$")</td><td>$\neg \text{EG} \neg \Phi$</td></tr><tr><td><strong><code>EG</code> $\Phi$</strong></td><td><em>"Existe algum caminho onde $\Phi$ vale sempre"</em></td><td>Primitivo</td></tr><tr><td><strong><code>AG</code> $\Phi$</strong></td><td><em>"Em todo caminho e em todo estado, vale $\Phi$"</em> ("Invariante global")</td><td>$\neg \text{EF} \neg \Phi$</td></tr><tr><td><strong><code>E[</code>$\Phi \, U \, \Psi$<code>]</code></strong></td><td><em>"Existe um caminho onde $\Phi$ vale até $\Psi$ ocorrer"</em></td><td>Primitivo</td></tr><tr><td><strong><code>A[</code>$\Phi \, U \, \Psi$<code>]</code></strong></td><td><em>"Em todo caminho, $\Phi$ vale até $\Psi$ ocorrer"</em></td><td>$\neg\text{E}[\neg\Psi \, U \, (\neg\Phi \land \neg\Psi)] \land \neg\text{EG}\neg\Psi$ [38]</td></tr></tbody></table>
+<p>Observe o truque que torna a verificação CTL simbólica (Estágio 09) tão rápida: os 8 operadores reduzem-se a apenas <strong>três</strong> (<code>EX</code>, <code>EG</code>, <code>E[· U ·]</code>), permitindo verificar qualquer fórmula CTL em tempo <strong>linear</strong> $O(|TS| \cdot |\Phi|)$ [38]!</p>
+<div class="mermaid">
+flowchart TD
+    S0(("s0")) --&gt; S1(("s1: p"))
+    S0 --&gt; S2(("s2: ¬p"))
+    S1 --&gt; S1
+    S2 --&gt; S2
+    N1["AG p : FALSO (o ramo s0 -&gt; s2^ω viola p)"]
+    N2["EF p : VERDADEIRO (o ramo s0 -&gt; s1 alcança p)"]
+    N3["AF p : FALSO (o ramo s0 -&gt; s2^ω nunca alcança p)"]
+    N4["AG EF p : FALSO (em s2, não dá mais para alcançar p)"]
+</div>
+<hr />
+<h2>3. Tradução Bidirecional e Prova da Incomparabilidade LTL vs. CTL</h2>
+<h3>3.1 Tabela Ampliada de Tradução: Português $\leftrightarrow$ LTL $\leftrightarrow$ CTL</h3>
+<table><thead><tr><th>Requisito em Português</th><th>Fórmula LTL</th><th>Fórmula CTL</th><th>Observação de Expressividade</th></tr></thead><tbody><tr><td><em>"Nunca dois processos na secção crítica"</em></td><td>$\Box \neg(\text{crit}_0 \land \text{crit}_1)$</td><td><code>AG !(crit0 &amp; crit1)</code></td><td>Equivalentes (invariante simples)</td></tr><tr><td><em>"Todo pedido recebe resposta algum dia"</em></td><td>$\Box(\text{req} \to \Diamond \text{ack})$</td><td><code>AG (req -&gt; AF ack)</code></td><td>Equivalentes neste padrão reativo</td></tr><tr><td><em>"No próximo passo, <code>ready</code> é verdadeiro"</em></td><td>$\bigcirc \text{ready}$</td><td><code>AX ready</code></td><td>Equivalentes (passo imediato universal)</td></tr><tr><td><em>"<code>busy</code> permanece verdadeiro até <code>done</code> ocorrer"</em></td><td>$\text{busy} \, U \, \text{done}$</td><td><code>A[busy U done]</code></td><td>Exige que <code>done</code> ocorra em todo caminho</td></tr><tr><td><em>"Não há erro até <code>reset</code> acontecer (ou nunca)"</em></td><td>$\neg\text{err} \, W \, \text{reset}$</td><td><code>A[!err W reset]</code> (ou <code>!(E[!reset U (err &amp; !reset)])</code>)</td><td><em>Weak Until</em> (segurança)</td></tr><tr><td><em>"É possível atingir o estado de erro"</em></td><td><em>(Só por negação de $\Box\neg\text{error}$)</em></td><td><code>EF error</code></td><td>LTL não expressa existência direta (<code>E</code>)</td></tr><tr><td><em>"De qualquer estado, é sempre possível reiniciar"</em></td><td><strong>Não existe em LTL!</strong></td><td><strong><code>AG EF reset</code></strong></td><td><strong>Exclusiva de CTL</strong> [38]</td></tr><tr><td><em>"A partir de todo estado, há próximo com <code>p</code> e outro com <code>¬p</code>"</em></td><td><strong>Não existe em LTL!</strong></td><td><strong><code>AG (EX p &amp; EX !p)</code></strong></td><td><strong>Exclusiva de CTL</strong> (ramificação)</td></tr><tr><td><em>"Em toda execução, $p$ eventualmente estabiliza para sempre"</em></td><td><strong><code>◊ □ p</code></strong> ($\Diamond \Box p$)</td><td><strong>Não existe em CTL!</strong></td><td><strong>Exclusiva de LTL</strong> [38]</td></tr><tr><td><em>"Se <code>en</code> ocorre infinitas vezes, <code>ex</code> também"</em></td><td><strong>$\Box\Diamond en \to \Box\Diamond ex$</strong></td><td><strong>Não existe em CTL puro!</strong></td><td><strong>Exclusiva de LTL</strong> (exige <em>Fair CTL</em>) [38]</td></tr></tbody></table>
+<h3>3.2 Prova Concreta 1: Por que <code>◊ □ p</code> ($\Diamond\Box p$) NÃO existe em CTL</h3>
+<p>Muitos estudantes tentam traduzir $\Diamond\Box p$ ("eventualmente $p$ se torna permanente") como <strong><code>AF AG p</code></strong> em CTL. Vamos construir um pequeno Sistema de Transição de 3 estados que prova que <strong><code>AF AG p</code> é FALSO onde $\Diamond\Box p$ é VERDADEIRO</strong> [38]!</p>
+<p>Considere o seguinte $TS$ com estado inicial $s_0$:</p>
+<ul><li>$s_0$ (rótulo $\{p\}$) tem duas transições: $s_0 \to s_0$ e $s_0 \to s_1$.</li><li>$s_1$ (rótulo $\emptyset$, ou seja $\neg p$) tem apenas uma transição: $s_1 \to s_2$.</li><li>$s_2$ (rótulo $\{p\}$) tem apenas um laço para si próprio: $s_2 \to s_2$.</li></ul>
+<div class="mermaid">
+flowchart LR
+    S0(("s0: {p}")) --&gt; S0
+    S0 --&gt; S1(("s1: {¬p}"))
+    S1 --&gt; S2(("s2: {p}"))
+    S2 --&gt; S2
+</div>
+<p>Vamos avaliar estado por estado no papel:</p>
+<table><thead><tr><th>Estado</th><th><code>AG p</code> vale neste estado?</th><th><code>AF AG p</code> vale neste estado?</th><th>Todos os traços a partir daqui satisfazem $\Diamond\Box p$?</th></tr></thead><tbody><tr><td><strong>$s_2$</strong></td><td><strong>Sim</strong> (só vai para $s_2$, onde $p$ vale)</td><td><strong>Sim</strong> (<code>AG p</code> já vale em $s_2$!)</td><td><strong>Sim</strong> ($\{p\}^\omega \models \Diamond\Box p$)</td></tr><tr><td><strong>$s_1$</strong></td><td><strong>Não</strong> ($p$ é falso em $s_1$)</td><td><strong>Sim</strong> (único sucessor é $s_2$, onde <code>AG p</code> vale!)</td><td><strong>Sim</strong> ($\emptyset \{p\}^\omega \models \Diamond\Box p$)</td></tr><tr><td><strong>$s_0$</strong></td><td><strong>Não</strong> (existe ramo $s_0 \to s_1$)</td><td><strong>NÃO!</strong> (o caminho $s_0^\omega$ nunca visita $s_1$ nem $s_2$, passando infinitas vezes apenas por $s_0$ onde <code>AG p</code> é Falso!)</td><td><strong>SIM!</strong> (tanto $s_0^\omega$ quanto $s_0^k s_1 s_2^\omega$ terminam em $\{p\}^\omega$!)</td></tr></tbody></table>
+<p>Portanto, em $s_0$: $TS \models_{\text{LTL}} \Diamond\Box p$ é <strong>VERDADEIRO</strong>, mas $s_0 \models_{\text{CTL}} \text{AF AG } p$ é <strong>FALSO</strong>! Teorema formal de Baier &amp; Katoen [38] mostra que nenhuma fórmula CTL consegue expressar $\Diamond\Box p$.</p>
+<h3>3.3 Prova Concreta 2: Por que <code>AG EF p</code> NÃO existe em LTL</h3>
+<p>Considere dois Sistemas de Transição $TS_A$ e $TS_B$ com estados iniciais $s_0$ e $t_0$ e $AP = \{p\}$:</p>
+<ul><li><strong>$TS_A$:</strong> $s_0(\emptyset) \to s_0(\emptyset)$ e $s_0(\emptyset) \to s_1(\{p\}) \to s_1(\{p\})$.</li><li><strong>$TS_B$:</strong> $t_0(\emptyset) \to t_0(\emptyset)$, $t_0(\emptyset) \to t_1(\{p\}) \to t_1(\{p\})$, <strong>e também</strong> $t_0(\emptyset) \to t_2(\emptyset) \to t_2(\emptyset)$ (onde $t_2$ é um "beco sem saída" que nunca mais alcança $p$!).</li></ul>
+<p>Compare os dois sistemas passo a passo:</p>
+<ol><li><strong>Quais são os traços de $TS_A$?</strong> Ou fica em $\emptyset$ para sempre ($\emptyset^\omega$), ou fica em $\emptyset$ um tempo finito e depois vai para $\{p\}$ para sempre ($\emptyset^k \{p\}^\omega$ com $k \ge 1$).</li><li><strong>Quais são os traços de $TS_B$?</strong> Os caminhos via $t_1$ geram $\emptyset^k \{p\}^\omega$; o caminho via $t_0^\omega$ gera $\emptyset^\omega$; e o caminho via $t_2$ gera $\emptyset \emptyset^\omega = \emptyset^\omega$! Logo <strong>$\text{Traces}(TS_A) = \text{Traces}(TS_B)$ exatamente!</strong></li><li><strong>Consequência para LTL:</strong> Como LTL avalia apenas o conjunto $\text{Traces}(TS)$, <strong>toda fórmula LTL tem exatamente o mesmo valor (V ou F) em $TS_A$ e em $TS_B$!</strong> Nenhuma fórmula LTL consegue distinguir $TS_A$ de $TS_B$.</li><li><strong>Consequência para CTL:</strong><ul><li>Em $TS_A$: em $s_0$, sempre existe saída para $s_1(\{p\})$; em $s_1$, $p$ já vale $\implies$ <strong>$TS_A \models \text{AG EF } p$ (VERDADEIRO)</strong>!</li><li>Em $TS_B$: de $t_0$ podemos cair em $t_2(\emptyset)$, e de $t_2$ <strong>não existe mais caminho</strong> até $\{p\}$ (<code>EF p</code> falha em $t_2$) $\implies$ <strong>$TS_B \not\models \text{AG EF } p$ (FALSO)</strong>!</li></ul></li></ol>
+<p>Logo, <code>AG EF p</code> distingue dois sistemas que são indistinguíveis para qualquer fórmula LTL — provando que <code>AG EF p</code> não existe em LTL [38]!</p>
+<h3>3.4 Resumo Comparativo: LTL vs. CTL vs. CTL\*</h3>
+<table><thead><tr><th>Critério</th><th>LTL</th><th>CTL</th><th>CTL\*</th></tr></thead><tbody><tr><td><strong>Visão de tempo</strong></td><td>Linear (por traço)</td><td>Ramificada (árvore de caminhos)</td><td>Híbrida (combina ambas)</td></tr><tr><td><strong>Expressa $\Diamond\Box p$ (estabilização)?</strong></td><td>Sim</td><td>Não</td><td>Sim ($A \Diamond \Box p$)</td></tr><tr><td><strong>Expressa <code>AG EF p</code> (reiniciabilidade)?</strong></td><td>Não</td><td>Sim</td><td>Sim</td></tr><tr><td><strong>Expressa justiça na fórmula?</strong></td><td>Sim ($\Box\Diamond a \to \Box\Diamond b$)</td><td>Não (exige <em>Fair CTL</em>)</td><td>Sim</td></tr><tr><td><strong>Complexidade</strong></td><td>$O(</td><td>TS</td><td>\cdot 2^{O(</td></tr></tbody></table>
+<p><strong>CTL\</strong>* unifica ambas removendo a regra de pareamento obrigatório de <code>A/E</code> com <code>X/U/G/F</code> ($\text{LTL} \subset \text{CTL}^* \supset \text{CTL}$) [38].</p>
+<hr />
+<h2>4. Armadilhas Críticas</h2>
+<ol><li><strong>Traduzir $\Box\Diamond p$ como <code>AG AF p</code> ou $\Diamond\Box p$ como <code>AF AG p</code>:</strong> Como provado acima, são semanticamente distintas! Use LTL quando precisar de estabilização ($\Diamond\Box p$) ou justiça nativa; use CTL quando precisar de reiniciabilidade (<code>AG EF reset</code>) e checagem rápida com BDDs [38].</li><li><strong>Vacuidade em <code>AG(req -&gt; AF ack)</code>:</strong> Se um bug no modelo impedir <code>req</code> de alguma vez se tornar verdadeiro, <code>req -&gt; AF ack</code> torna-se <code>F -&gt; ...</code>, que é sempre <code>V</code>! Adicione sempre uma consulta de sanidade <code>EF req</code> (ou $\Diamond \text{req}$ como falha esperada) para confirmar que <code>req</code> realmente acontece [38].</li><li><strong>Justiça como Conjunção em vez de Implicação:</strong> A fórmula certa sob justiça $\varphi_{\text{fair}}$ é $\varphi_{\text{fair}} \to \varphi_{\text{prop}}$ (<em>"para todo caminho que é justo, a propriedade vale"</em>), <strong>nunca</strong> $\varphi_{\text{fair}} \land \varphi_{\text{prop}}$!</li></ol>
+<hr />
+<h2>5. Roteiro de Laboratório (Semana 14 — Parte 1)</h2>
+<p>Baseado no roteiro da Semana 14 [8, 38]:</p>
+<ol><li><strong>Tradução dos 10 Requisitos da Semana 13:</strong><ul><li>Escreva cada um dos 10 requisitos em <strong>LTL</strong> e, quando existir, em <strong>CTL</strong>.</li><li>Inclua obrigatoriamente: exclusão mútua, resposta garantida ($\Box(\text{req} \to \Diamond \text{grant})$), reiniciabilidade (<code>AG EF idle</code> — explicando por que falta em LTL), estabilização ($\Diamond\Box \text{elected}$ — explicando por que falta em CTL), e <em>"após erro e recuperação, o erro não volta"</em> ($\Box(\text{err} \to \Diamond(\text{rec} \land \bigcirc\Box\neg\text{err}))$).</li></ul></li><li><strong>Verificação no Papel das Provas de Incomparabilidade:</strong><ul><li>Desenhe os grafos $TS_A$ e $TS_B$ da Secção 3.3 e confira que $\text{Traces}(TS_A) = \text{Traces}(TS_B)$, mas <code>AG EF p</code> vale apenas num deles.</li></ul></li></ol>
+<hr />
+<h2>Referências</h2>
+<ul><li><strong>[8]</strong> GR(1) synthesis for LTL specification patterns - SciSpace.</li><li><strong>[38]</strong> Christel Baier &amp; Joost-Pieter Katoen, <em>Principles of Model Checking</em>, MIT Press (Cap. 5: <em>Linear Temporal Logic</em> e Cap. 6: <em>Computation Tree Logic</em>).</li></ul>
+<hr />
+<h2>Navegação</h2>
+<ul><li><strong>Topo:</strong> <a href="README.html">Índice do Estágio 07</a></li><li><strong>Anterior:</strong> <a href="02-safety-liveness-and-fairness.html">02 — Propriedades de Safety, Liveness e Justiça</a></li><li><strong>Próximo:</strong> <a href="04-buchi-automata-and-ltl-checking.html">04 — Autómatos de Büchi e Verificação LTL Baseada em Autómatos</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

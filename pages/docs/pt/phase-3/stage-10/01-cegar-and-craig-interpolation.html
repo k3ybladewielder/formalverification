@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01 — Ciclo CEGAR, Lazy Abstraction e Interpolação de Craig (CPAchecker) — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-3/stage-10/01-cegar-and-craig-interpolation.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-10/01-cegar-and-craig-interpolation.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-10/01-cegar-and-craig-interpolation.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-10/01-cegar-and-craig-interpolation.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>01 — Ciclo CEGAR, Lazy Abstraction e Interpolação de Craig (CPAchecker)</h1>
+<p><a href="README.html">Índice do Estágio 10</a> | <a href="02-timed-automata-and-uppaal.html">Próximo: 02 — Autómatos Temporizados, Matrizes de Zonas (DBM) e UPPAAL</a></p>
+<hr />
+<p>No Estágio 09, o <strong>CBMC</strong> verificou código C desenrolando ciclos até um limite fixo <code>--unwind N</code>. Mas imagine agora um servidor ou <em>driver</em> de sistema operativo em C que tem um ciclo <code>while (nondet()) { ... }</code> cuja quantidade de voltas <strong>não tem limite conhecido</strong>: pode rodar 3 vezes, 1 milhão de vezes ou infinitas vezes! Se você rodar CBMC com <code>--unwind 10</code>, ele só prova até 10 voltas; se rodar com <code>--unwinding-assertions</code>, o CBMC simplesmente falha dizendo <em>"o laço pode passar de 10 voltas!"</em>.</p>
+<p>Como verificar um programa em C cujo espaço de estados é <strong>infinito</strong> de forma totalmente automática? A solução revolucionária usada por ferramentas como <strong>SLAM</strong> (Microsoft), <strong>BLAST</strong> e <strong>CPAchecker</strong> (campeão recorrente da competição SV-COMP) chama-se <strong>CEGAR</strong> (<em>Counterexample-Guided Abstraction Refinement</em>): começamos com uma versão <strong>booleana minúscula e super-simplificada</strong> do programa e, toda vez que a simplificação gerar um falso alarme, usamos a lógica matemática (<strong>Interpolação de Craig</strong>) para aprender automaticamente <em>apenas</em> o detalhe que faltava [1, 5].</p>
+<hr />
+<h2>Conceitos e Terminologia</h2>
+<h3>1. Abstração Booleana e Contraexemplos Espúrios</h3>
+<ul><li><strong>Abstração de Predicados (<em>Predicate Abstraction</em>):</strong> Em vez de guardar o valor exato de inteiros de 32 bits (4 bilhões de valores possíveis por variável!), mantemos apenas um pequeno conjunto de perguntas verdadeiro/falso chamadas <strong>predicados</strong>, como $P = \{ \text{lock == 1}, \; \text{x &gt;= 0} \}$ [1]. Se temos $m$ predicados, existem no máximo $2^m$ estados abstratos por linha de código!</li><li><strong>Sobreaproximação (<em>Sound Over-Approximation</em>):</strong> Quando um predicado necessário ainda não está em $P$ (por exemplo, $P = \emptyset$ no início), a abstração trata as condições <code>if (...)</code> como <strong>escolhas não-determinísticas</strong> ("pode ir para qualquer ramo!"). Por isso, o modelo abstrato contém <strong>todos</strong> os comportamentos reais do programa <em>e mais alguns caminhos extras impossíveis</em>. Consequência de ouro: se <code>ERROR</code> for inalcançável no modelo abstrato, ele é <strong>100% impossível</strong> no programa C real (<em>soundness</em>) [1]!</li><li><strong>Contraexemplo Espúrio (<em>Spurious Counterexample</em>):</strong> Um caminho até <code>ERROR</code> que o verificador encontrou no modelo abstrato, mas que <strong>nunca poderia acontecer</strong> no código C real porque depende de valores ignorados pela abstração [1].</li></ul>
+<h3>2. Refinamento, Craig e <em>Lazy Abstraction</em></h3>
+<ul><li><strong>Ciclo CEGAR:</strong> Quatro etapas automáticas em laço: <strong>(1) Abstrair</strong> com os predicados atuais $\to$ <strong>(2) Verificar</strong> no modelo abstrato $\to$ <strong>(3) Validar</strong> o caminho encontrado num solucionador SMT $\to$ <strong>(4) Refinar</strong> os predicados se o caminho for espúrio [1].</li><li><strong>Interpolante de Craig:</strong> Teorema clássico da lógica (William Craig, 1957): se duas fórmulas $A$ e $B$ são incompatíveis juntas ($A \land B$ é <strong>UNSAT</strong>), existe obrigatoriamente uma fórmula intermediária $I$ (o <strong>interpolante</strong>) usando <strong>apenas variáveis que aparecem em ambos $A$ e $B$</strong> tal que $A \models I$ e $I \land B \models \bot$ [1].<ul><li><em>Como ler em português:</em> <strong>"$I$ é um resumo perfeito do passado $A$ que já é suficiente para provar que o futuro até ao erro ($B$) é impossível, esquecendo variáveis temporárias antigas!"</strong></li></ul></li><li><strong>Abstração Preguiçosa (<em>Lazy Abstraction</em>) e ARG:</strong> Em vez de reconstruir o grafo abstrato inteiro do zero a cada rodada do CEGAR, ferramentas como <strong>BLAST</strong> e <strong>CPAchecker</strong> mantêm um <strong>Grafo de Alcançabilidade Abstrata (ARG)</strong> e adicionam os novos predicados de $I$ <strong>localmente</strong>, apenas nos nós do caminho espúrio [1, 5].</li></ul>
+<hr />
+<h2>1. O Ciclo CEGAR Completo Traçado Passo a Passo (Programa C de 10 Linhas)</h2>
+<p>Vamos executar o ciclo CEGAR inteiro na mão num programa C real com laço potencialmente infinito:</p>
+<pre><code class="language-c">/* safe_loop.c — 10 linhas de código com ciclo não-limitado */
+int main(void) {
+    int x = 1;
+    int y = 0;
+    while (__VERIFIER_nondet_int()) {
+        y = x + 1;
+        x = y;
+    }
+    if (x &lt;= 0) {
+        reach_error(); /* Linha 10: Queremos provar que NUNCA chega aqui! */
+    }
+    return 0;
+}</code></pre>
+<p>Note por que um <em>unwinding</em> fixo falharia: o <code>while</code> pode dar $0, 1, 2, \dots, 10^{9}$ voltas! Vamos ver como o <strong>CPAchecker</strong> prova segurança em 2 rodadas usando CEGAR e Interpolação de Craig:</p>
+<div class="mermaid">
+flowchart TD
+    P["Programa C + Precisão Inicial P = {}"] --&gt; ABS["1. Abstração: Constrói ARG com predicados atuais"]
+    ABS --&gt; MC["2. Verificação: reach_error() é alcançável na ARG?"]
+    MC --&gt;|"Não"| SAFE["TRUE: Programa 100% Seguro!"]
+    MC --&gt;|"Sim: Caminho π"| SMT["3. Validação SMT: Fórmula SSA de π é SAT?"]
+    SMT --&gt;|"SAT"| BUG["FALSE: Bug Real com Entradas Concretas!"]
+    SMT --&gt;|"UNSAT (Espúrio!)"| CRAIG["4. Interpolação de Craig: Calcula I entre A e B"]
+    CRAIG --&gt;|"Refinamento Local na ARG"| ABS
+</div>
+<h3>Rodada 1: Abstração Inicial ($P = \emptyset$) $\to$ Contraexemplo Espúrio</h3>
+<ol><li><strong>Abstrair:</strong> Começamos sem nenhum predicado ($P = \emptyset$, estado inicial abstrato é simplesmente <code>true</code>). Sem saber nada sobre <code>x</code> e <code>y</code>, o verificador vê <code>if (x &lt;= 0)</code> como escolha livre ("pode ser verdadeiro ou falso!").</li><li><strong>Verificar na ARG:</strong> O verificador encontra imediatamente um caminho curto (0 voltas no <code>while</code>) direto para o erro:</li></ol>
+<div class="math-block">$$\pi_1 : \quad \ell_3\text{ (`x = 1`)} \longrightarrow \ell_4\text{ (`y = 0`)} \longrightarrow \text{sai do while} \longrightarrow \ell_9\text{ assume(`x &lt;= 0`)} \longrightarrow \text{reach\_error()}$$</div>
+<ol><li><strong>Validar $\pi_1$ no SMT:</strong> Traduzimos $\pi_1$ para forma SSA (como no Estágio 09):</li></ol>
+<div class="math-block">$$\underbrace{(x_0 = 1) \land (y_0 = 0)}_{A \text{ (prefixo antes do if)}} \;\land\; \underbrace{(x_0 \le 0)}_{B \text{ (sufixo até ao erro)}}$$</div>
+<ul><li>É satisfatível? <strong>UNSAT!</strong> (<code>1 &lt;= 0</code> é falso!). Logo $\pi_1$ é um <strong>contraexemplo espúrio</strong>!</li></ul>
+<ol><li><strong>Refinar com Interpolante de Craig:</strong><ul><li>Temos $A \equiv (x_0 = 1 \land y_0 = 0)$ e $B \equiv (x_0 \le 0)$.</li><li>Qual é a interseção de variáveis? $\text{Vars}(A) \cap \text{Vars}(B) = \{x_0\}$ (repare que $y_0$ <strong>não</strong> aparece em $B$, então o interpolante não pode mencionar $y_0$!).</li><li>Calculamos o interpolante $I_1$: <strong><code>x_0 &gt;= 1</code></strong> (ou <code>x &gt; 0</code> na variável original).</li><li>Vamos checar as 3 leis de Craig [1]:<ol><li>$A \models I_1$: $(x_0 = 1 \land y_0 = 0) \implies x_0 \ge 1$? <strong>Sim!</strong></li><li>$I_1 \land B \models \bot$: $(x_0 \ge 1) \land (x_0 \le 0)$ é UNSAT? <strong>Sim!</strong></li><li>$\text{Vars}(I_1) \subseteq \{x_0\}$? <strong>Sim!</strong></li></ol></li><li><strong>Refinamento Local na ARG:</strong> O CPAchecker adiciona o predicado <strong><code>x &gt;= 1</code></strong> apenas aos nós do ramo após o início até $\ell_9$! Agora, saindo direto do início com 0 voltas, <code>x &gt;= 1</code> bloqueia <code>x &lt;= 0</code>!</li></ul></li></ol>
+<h3>Rodada 2: Novo Caminho Passando Pelo <code>while</code> $\to$ Segundo Interpolante $\to$ Prova Completa!</h3>
+<ol><li><strong>Verificar na ARG:</strong> Com <code>x &gt;= 1</code> antes do <code>while</code>, entrar 0 vezes não vai mais para o erro. Porém, e se entrar <strong>1 vez</strong> no <code>while</code>? No corpo do <code>while</code> (<code>y = x + 1; x = y;</code>), os nós internos ainda tinham precisão vazia, então o modelo abstrato perde a informação sobre <code>x</code> após <code>x = y</code> e propõe o caminho $\pi_2$ com 1 volta:</li></ol>
+<div class="math-block">$$\pi_2 : \quad x_0 = 1 \to y_1 = x_0 + 1 \to x_1 = y_1 \to \text{assume}(x_1 \le 0) \to \text{reach\_error()}$$</div>
+<ol><li><strong>Validar $\pi_2$ no SMT:</strong><ul><li>Quebramos após <code>y_1 = x_0 + 1</code>: $A' \equiv (x_0 = 1 \land y_1 = x_0 + 1)$ e $B' \equiv (x_1 = y_1 \land x_1 \le 0)$.</li><li>$A' \land B'$ é <strong>UNSAT</strong>! Variável comum na fronteira: $\text{Vars}(A') \cap \text{Vars}(B') = \{y_1\}$.</li><li><strong>Interpolante na fronteira após <code>y = x + 1</code>:</strong> <strong><code>y_1 &gt;= 1</code></strong> (ou <code>y &gt;= 1</code>, pois $x_0 = 1 \implies y_1 = 2 \ge 1$, e <code>y_1 &gt;= 1</code> contradiz $x_1 = y_1 \land x_1 \le 0$!).</li><li>No passo seguinte (<code>x = y</code>), o interpolante é novamente <strong><code>x &gt;= 1</code></strong>!</li></ul></li><li><strong>Ponto Fixo na ARG (Cobertura — <em>Covering</em>):</strong><ul><li>Na próxima rodada, ao executar <code>x = 1</code>, o nó antes do <code>while</code> tem estado abstrato <code>x &gt;= 1</code>.</li><li>Ao percorrer uma volta do <code>while</code>, chegamos de volta ao cabeçalho do <code>while</code> com o estado abstrato <strong><code>x &gt;= 1</code></strong>!</li><li>Como o novo nó na volta do laço (<code>x &gt;= 1</code>) está <strong>contido/coberto</strong> pelo nó anterior do cabeçalho (<code>x &gt;= 1</code>), o CPAchecker <strong>fecha o ciclo na ARG</strong> (<em>covering</em>) e <strong>para de desenrolar</strong> para sempre!</li><li><code>reach_error()</code> fica completamente inalcançável $\implies$ <strong><code>Verification result: TRUE</code></strong> para <strong>infinitas iterações</strong> do <code>while</code>!</li></ul></li></ol>
+<hr />
+<h2>2. Exemplo Real no CPAchecker (Convenção SV-COMP: <code>lock_protocol.c</code>)</h2>
+<p>Na competição anual <strong>SV-COMP</strong>, programas C usam <code>__VERIFIER_nondet_int()</code> para entradas simbólicas e <code>reach_error()</code> para falhas. Veja o clássico protocolo de trava do <strong>SLAM / BLAST / CPAchecker</strong> [1, 5]:</p>
+<pre><code class="language-c">/* lock_protocol.c — Protocolo de trava estilo SLAM / BLAST / CPAchecker */
+extern int __VERIFIER_nondet_int(void);
+extern void abort(void);
+void reach_error() { abort(); }
+
+int main(void) {
+    int lock = 0;
+    int new_val = __VERIFIER_nondet_int();
+    int old_val;
+
+    do {
+        if (lock != 0) {
+            reach_error(); /* Bug: double-lock! */
+        }
+        lock = 1;
+        old_val = new_val;
+
+        if (__VERIFIER_nondet_int()) {
+            lock = 0;
+            new_val++;
+        }
+    } while (new_val != old_val);
+
+    /* Pós-condição: ao sair do ciclo, lock DEVE ser 1! */
+    if (lock != 1) {
+        reach_error();
+    }
+    return 0;
+}</code></pre>
+<p>Execute no terminal:</p>
+<pre><code class="language-bash">cpachecker --predicateAnalysis lock_protocol.c</code></pre>
+<p>Em poucas iterações de CEGAR, os interpolantes de Craig sintetizam automaticamente os dois predicados-chave <code>(lock == 1)</code> e <code>(new_val == old_val)</code> — capturando a correlação <em>"só saio do ciclo quando <code>new_val == old_val</code>, que só ocorre quando <code>lock</code> permaneceu <code>1</code>"</em> — e retornam <strong><code>Verification result: TRUE</code></strong>! Se comentarmos <code>new_val++;</code>, o validador SMT encontra um caminho satisfatível (saindo do ciclo com <code>lock == 0</code>) e devolve <strong><code>Verification result: FALSE</code></strong> junto com <code>Counterexample.1.txt</code>.</p>
+<hr />
+<h2>3. Armadilhas Críticas</h2>
+<ol><li><strong>Divergência de Predicados (<em>Predicate Divergence</em>):</strong> Como verificar programas C gerais é indecidível (Fase 1), o CEGAR não tem garantia de sempre terminar! Num laço <code>while (x &lt; 1000) x++;</code>, um interpolador ingénuo pode descobrir <code>x != 0</code>, depois <code>x != 1</code>, <code>x != 2</code>, ..., desenrolando o ciclo mil vezes até esgotar o tempo! Solução: combinar análise de predicados com domínios numéricos de intervalos/octógonos (Fase 4) [1, 5].</li><li><strong>Esquecer Qual Especificação Está Ativa no CPAchecker:</strong> Por padrão (<code>unreach-call.prp</code>), <code>--predicateAnalysis</code> verifica <strong>apenas</strong> se <code>reach_error()</code> é alcançável — ele <strong>não</strong> reporta automaticamente <em>signed integer overflow</em> ou ponteiro inválido a menos que passe a especificação <code>no-overflow.prp</code> ou <code>valid-memsafety.prp</code>!</li><li><strong>Modelagem Simplificada de <em>Aliasing</em> de Ponteiros:</strong> Se o programa modificar memória via ponteiros (<code>*p = 0</code>), a fórmula de caminho precisa de teoria de <em>arrays</em> ou análise de <em>points-to</em> precisa para não gerar falsos resultados.</li></ol>
+<hr />
+<h2>4. Roteiro de Laboratório (Semana 19)</h2>
+<p>Baseado no roteiro da Semana 19 [1, 5]:</p>
+<ol><li><strong>Execução do CPAchecker:</strong><ul><li>Instale o <strong>CPAchecker</strong> (requer Java 17+) e execute <code>cpachecker --predicateAnalysis lock_protocol.c</code> e <code>cpachecker --predicateAnalysis safe_loop.c</code>.</li></ul></li><li><strong>Inspeção da ARG e dos Interpolantes:</strong><ul><li>Abra a pasta <code>output/</code> e examine o relatório (<code>Report.html</code> ou <code>ARG.dot</code> renderizado com Graphviz).</li><li>Registe: (a) quantos refinamentos CEGAR ocorreram; (b) qual caminho espúrio surgiu na 1.ª rodada; (c) quais predicados foram adicionados em cada região da ARG [1].</li></ul></li><li><strong>Injeção de Erro Real:</strong><ul><li>Comente <code>new_val++;</code> em <code>lock_protocol.c</code>, reexecute o CPAchecker e leia passo a passo o arquivo <code>output/Counterexample.1.txt</code> comprovando o <em>bug</em> real.</li></ul></li></ol>
+<hr />
+<h2>Referências</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI.</li><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub.</li></ul>
+<hr />
+<h2>Navegação</h2>
+<ul><li><strong>Topo:</strong> <a href="README.html">Índice do Estágio 10</a></li><li><strong>Próximo:</strong> <a href="02-timed-automata-and-uppaal.html">02 — Autómatos Temporizados, Matrizes de Zonas (DBM) e UPPAAL</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

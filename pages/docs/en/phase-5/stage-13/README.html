@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stage 13: Combinational Equivalence, Symbolic Simulation &amp; Bridge to Software — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-5/stage-13/README.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-5/stage-13/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-5/stage-13/README.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-5/stage-13/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>Stage 13: Combinational Equivalence, Symbolic Simulation &amp; Bridge to Software</h1>
+<p><a href="../../README.html">Back to Overview</a> | <a href="../../syllabus.html">Complete Syllabus</a> | <a href="../../schedule.html">32-Week Execution Schedule</a></p>
+<hr />
+<h2>Why This Stage Matters</h2>
+<p>Across Phases 1 to 4 of this curriculum, the central question of formal verification was always <strong>vertical</strong>: <em>"does this circuit or program satisfy a separate logical specification (a Hoare contract, an LTL/CTL formula, or an abstract invariant)?"</em> [4]. However, in day-to-day hardware and compiler engineering, writing a complete mathematical specification from scratch for every module can be just as labor-intensive—and just as error-prone—as writing the code itself [4].</p>
+<p><strong>Equivalence Checking</strong> answers a <strong>horizontal</strong> question: <em>"after optimizing, synthesizing, or rewriting a system $P_0$ into a new version $P_n$, do both versions still do the exact same thing?"</em> [4]. Instead of requiring a full abstract specification, we use the original version itself (simpler, readable, and trusted) as a living reference. This stage builds the foundations of that idea on combinational digital circuits, scales verification with symbolic simulation and ternary abstraction (<code>{0, 1, X}</code>), delineates the role of time/memory in sequential machines, and shows why, upon crossing the boundary into software compilers, strict equality must evolve into <strong>asymmetric semantic refinement</strong> [4, 15].</p>
+<hr />
+<h2>Prerequisites &amp; Symbol Guide</h2>
+<p>This stage assumes only basic propositional logic (Stage 1) and introductory familiarity with Z3 in Python (Stage 3). No prior experience with hardware synthesis or compiler design is required—every term is built from the ground up.</p>
+<table><thead><tr><th>Symbol / Notation</th><th>Name</th><th>How to read this in plain English</th></tr></thead><tbody><tr><td>$P_0(\vec{x}),\; P_n(\vec{x})$</td><td>Reference version and optimized version</td><td>"Output of the original circuit $P_0$ and the transformed circuit $P_n$ on input $\vec{x}$"</td></tr><tr><td>$P_n \Leftrightarrow P_0$</td><td>Bi-implication / Logical equivalence</td><td>"$P_n$ returns <code>1</code> if and only if $P_0$ returns <code>1</code> for every input"</td></tr><tr><td>$a \oplus b$</td><td><code>XOR</code> gate (Exclusive OR)</td><td>"<code>1</code> when $a$ and $b$ differ; <code>0</code> when they are equal"</td></tr><tr><td>$M(\vec{x})$</td><td><em>Miter</em> circuit</td><td>"Difference detector: evaluates to <code>1</code> if there is at least one diverging output bit"</td></tr><tr><td>$\mathcal{T} = \{0, 1, X\}$</td><td>Kleene ternary domain</td><td>"Bit <code>0</code>, bit <code>1</code>, or unknown/indeterminate value <code>X</code>"</td></tr><tr><td>$\sqsubseteq_i$</td><td>Information partial order</td><td>"$X \sqsubseteq_i 0$ and $X \sqsubseteq_i 1$: <code>X</code> carries less information than <code>0</code> or <code>1</code>"</td></tr><tr><td>$M_0 \times M_n$</td><td>Product machine</td><td>"System that runs $M_0$ and $M_n$ in parallel step by step on the same input"</td></tr><tr><td>$\Box \varphi$</td><td>Temporal <em>Always</em> operator (LTL)</td><td>"Across all future clock cycles, property $\varphi$ remains true"</td></tr><tr><td>$P_{\text{tgt}} \sqsubseteq P_{\text{src}}$</td><td>Semantic refinement</td><td>"Every observable behavior of target $P_{\text{tgt}}$ is permitted by source $P_{\text{src}}$"</td></tr></tbody></table>
+<hr />
+<h2>Stage Overview and Flow</h2>
+<div class="mermaid">
+flowchart LR
+    P0["Original Version P0 (Reference / RTL)"] --&gt; Miter["Miter Circuit: M(x) = P0(x) XOR Pn(x)"]
+    Pn["Optimized Version Pn (Gates / AIG)"] --&gt; Miter
+    Miter --&gt;|"Tseitin + SAT / Fraiging"| Check{"Is M(x) = 1 UNSAT?"}
+    Check --&gt;|"Yes (UNSAT)"| Eq["Combinational Equivalence Proved: Pn &lt;=&gt; P0"]
+    Check --&gt;|"No (SAT)"| CEX["Concrete Counterexample x*"]
+    P0 --&gt;|"Symbolic Inputs + X"| STE["Ternary Symbolic Simulation {0, 1, X}"]
+    STE --&gt;|"X-free Output"| Sound["Sound Proof for Every Concrete Bit in X"]
+    Eq --&gt;|"Adding Flip-Flops and Time"| SEC["Sequential Equivalence: Product Machine + Bisimulation"]
+    SEC --&gt;|"Bridge to Compilers and UB"| Bridge["Asymmetric Software Refinement (Ptgt &lt;= Psrc)"]
+</div>
+<hr />
+<h2>Topic Index</h2>
+<table><thead><tr><th>#</th><th>Document</th><th>Core Focus</th><th>Practical Impact &amp; Deliverable</th></tr></thead><tbody><tr><td><strong>01</strong></td><td><a href="01-combinational-equivalence-and-miters.html">Combinational Equivalence Checking (CEC) &amp; Miter Construction</a></td><td>Boolean functions, proving the tautology $P_n \Leftrightarrow P_0$, step-by-step construction of the <em>miter</em> $M(\vec{x})$, reduction to UNSAT, Tseitin, AIGs, and <em>fraiging</em></td><td><em>Miter</em> checker in Python + Z3 comparing adders (<em>ripple-carry</em> vs. <em>carry-lookahead</em>) and extracting counterexamples [4]</td></tr><tr><td><strong>02</strong></td><td><a href="02-symbolic-simulation-ternary-abstraction.html">Symbolic Simulation &amp; Ternary Abstraction <code>{0, 1, X}</code></a></td><td>$2^k$ test explosion, symbolic simulation, complete Kleene tables (<code>NOT</code>, <code>AND</code>, <code>OR</code>, <code>XOR</code>, <code>MUX</code>), monotonicity, <em>X-pessimism</em>, and STE</td><td><em>Dual-rail</em> ternary-symbolic simulator in Python + Z3 proving register reads with <code>X</code> data inputs [4]</td></tr><tr><td><strong>03</strong></td><td><a href="03-sequential-equivalence-concepts.html">Sequential Equivalence (SEC) &amp; Tooling Boundaries</a></td><td>Circuits with <em>flip-flops</em> ($q_t$), <em>retiming</em>, product machine $M_0 \times M_n$, bisimulation relation, and explicit scoping of RTL tools</td><td>Clear boundary among CEC, SEC, and Model Checking, preserving the documentary calibration of the sources [4]</td></tr><tr><td><strong>04</strong></td><td><a href="04-bridge-to-compiler-equivalence.html">Bridge to Software: From Boolean Equality to Refinement</a></td><td>Why <code>x * 2</code> $\rightsquigarrow$ <code>x &lt;&lt; 1</code> and <code>(x + 1) &gt; x</code> $\rightsquigarrow$ <code>1</code> fail under Boolean equality due to <em>signed overflow</em> (UB), and formalization of $P_{\text{tgt}} \sqsubseteq P_{\text{src}}$</td><td>Comparative technical note paving the way for Translation Validation (Alive2) and certified compilation (CompCert) [4, 15, 16]</td></tr></tbody></table>
+<hr />
+<h2>Documentary Calibration for This Stage</h2>
+<blockquote class="alert alert-note"><p><strong>NOTE</strong> — <strong>Explicit Documentary Gap (Hardware Sequential Equivalence):</strong> The core curriculum sources rigorously detail combinational equivalence (CEC) and ternary symbolic simulation [4], without including operational manuals for dedicated industrial RTL SEC tools. For this reason, Module <code>03</code> consolidates the theory of <em>flip-flops</em>, <em>retiming</em>, product machines, and bisimulation with mathematical rigor, while the engineering practice for this pillar solidifies combinational/symbolic equivalence (Weeks 25–26) and directs industrial verification toward its most active software counterpart: <strong>compiler Translation Validation</strong> in Stage 14 [4, 15].</p></blockquote>
+<hr />
+<h2>Weekly Plan (Weeks 25 and 26)</h2>
+<ul><li><strong>Week 25 — Combinational Equivalence (CEC) &amp; <em>Miter</em> Circuits:</strong><ul><li><strong>Days 1–2:</strong> Read Module <code>01</code> from scratch; manually construct the truth table of a <em>miter</em> for equivalent expressions (De Morgan's laws) and for a version with a subtle bug, observing how <code>XOR</code> and <code>OR</code> isolate the diverging bit.</li><li><strong>Days 3–4:</strong> Implement and run the Python + Z3 <em>miter</em> comparator between the <em>ripple-carry</em> adder and the <em>carry-lookahead</em> adder (8, 16, and 32 bits), inject a defect into the circuit, and inspect the counterexample vector returned by Z3 [4].</li><li><strong>Day 5:</strong> Experiment with the difference between bit-level modeling (<code>Bool</code> / Tseitin) and bit-vectors (<code>BitVec</code>) in Z3, recording execution times and memory usage [4, 25].</li></ul></li><li><strong>Week 26 — Ternary Symbolic Simulation, SEC &amp; Bridge to Software:</strong><ul><li><strong>Days 1–2:</strong> Read Module <code>02</code>; manually fill in outputs from Kleene's tables (<code>0 AND X</code>, <code>X XOR X</code>, <code>MUX(X, 1, 1)</code>) and run the <em>dual-rail</em> simulator in Python + Z3 to prove register-bank reads with inactive inputs set to <code>X</code> [4].</li><li><strong>Days 3–4:</strong> Read Modules <code>03</code> and <code>04</code>; trace the cycle-by-cycle table of a <em>retimed</em> circuit in the product machine (and check the bisimulation invariant in Python + Z3) and understand why <code>x * 2</code> vs. <code>x &lt;&lt; 1</code> in C requires asymmetric refinement under Undefined Behavior [4, 15, 16].</li><li><strong>Day 5:</strong> Write the comparative technical note completing the stage deliverable.</li></ul></li></ul>
+<hr />
+<h2>How to Navigate Between This Stage and the Next</h2>
+<ol><li><strong>If you have never seen digital circuits:</strong> Start with Module <code>01</code> without skipping the <em>Concepts &amp; Terminology</em> section; the logic-gate and adder examples are self-contained.</li><li><strong>To connect hardware and compilers:</strong> After finishing Module <code>03</code>, read Module <code>04</code> focusing on the comparative table—it shows exactly how Kleene's <code>X</code> gives way to <code>undef</code>/<code>poison</code>/UB in Stage 14 [4, 15, 16].</li></ol>
+<hr />
+<h2>Deliverable Checklist</h2>
+<ul><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Python + Z3 <em>miter</em> checker proving <code>UNSAT</code> for <em>ripple-carry</em> vs. <em>carry-lookahead</em> adders and generating a <code>SAT</code> counterexample for a buggy variant [4].</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><em>Dual-rail</em> ternary-symbolic simulator in Python + Z3 operating over <code>NOT</code>, <code>AND</code>, <code>OR</code>, <code>XOR</code>, and <code>MUX</code>, demonstrating safe <code>X</code> absorption and resolution of <em>X-pessimism</em> [4].</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Written analysis (1–2 pages) contrasting symmetric hardware equivalence ($P_n \Leftrightarrow P_0$), sequential equivalence by bisimulation over a product machine, and asymmetric compiler refinement ($P_{\text{tgt}} \sqsubseteq P_{\text{src}}$) [4, 15, 16].</span></li></ul>
+<hr />
+<h2>Navigation</h2>
+<ul><li><strong>Previous:</strong> <a href="../../phase-4/stage-12/README.html">Stage 12: Industrial Static Analysis Tools (Frama-C/Eva, Infer &amp; IKOS) ←</a></li><li><strong>Up:</strong> <a href="../../README.html">Roadmap Overview</a> | <a href="../../syllabus.html">Complete Syllabus</a></li><li><strong>Start Reading:</strong> <a href="01-combinational-equivalence-and-miters.html">01 — Combinational Equivalence Checking (CEC) &amp; Miter Construction</a></li><li><strong>Next Stage:</strong> <a href="../stage-14/README.html">Stage 14: Translation Validation &amp; Verified Compilers (Alive2 &amp; CompCert) →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Estágio 04: Provadores Automáticos de Teoremas (ATP) — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-2/stage-04/README.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-2/stage-04/README.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-2/stage-04/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-2/stage-04/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>Estágio 04: Provadores Automáticos de Teoremas (ATP)</h1>
+<p><a href="../../README.html">Voltar para Visão Geral</a> | <a href="../../syllabus.html">Syllabus Completo</a></p>
+<hr />
+<h2>Por que este estágio importa</h2>
+<p>No Estágio 03 vimos o limite dos solucionadores SMT: assim que uma especificação depende de <strong>quantificadores arbitrários</strong> ($\forall$ e $\exists$) encadeados em axiomas matemáticos, álgebra abstrata ou regras lógicas de domínio, heurísticas como o <em>E-matching</em> tornam-se incompletas e respondem <code>unknown</code> [6]. Os <strong>Provadores Automáticos de Teoremas (ATP — <em>Automated Theorem Provers</em>)</strong> atacam exatamente esse problema: eles operam sobre a <strong>Lógica de Primeira Ordem (FOL) completa com igualdade</strong>, oferecendo cálculos <strong>refutacionalmente completos</strong> — se a conjetura é consequência lógica dos axiomas, o ATP garantidamente encontrará a prova em um número finito de passos (limitado apenas por tempo e RAM) [17, 19].</p>
+<p>Dominar ATPs também protege você de um dos erros mais perigosos da modelagem formal: provar "qualquer coisa" a partir de axiomas contraditórios (<em>Ex Falso Quodlibet</em>) ou triviais (colapso de domínio para 1 elemento) [31]. Além disso, entender superposição e <em>splitting</em> prepara você para operar pontes como o <strong>Sledgehammer</strong> no Isabelle (Estágio 06) [5].</p>
+<h2>Visão Geral</h2>
+<p>O <strong>Estágio 04</strong> (Semanas 7 e 8 da Fase 2) disseca a arquitetura interna dos provadores automáticos modernos [5, 6, 17, 19, 31]:</p>
+<ol><li><strong>Clausificação e Refutação:</strong> como transformar $\Gamma \cup \{\neg C\}$ em cláusulas via NNF, <em>miniscoping</em>, <strong>Skolemização</strong> e CNF, conectando o Teorema de Herbrand à saturação por resolução com <strong>MGU</strong> [17, 18, 19].</li><li><strong>Resolução Ordenada e Superposição:</strong> como incorporar igualdade nativamente e orientar reescritas com ordenamentos de termos <strong>KBO/LPO</strong> e <strong>demodulação</strong>, evitando a explosão dos axiomas explícitos de congruência [6, 17, 19].</li><li><strong>Given Clause, Vampire (AVATAR/ALASCA) e E Prover:</strong> como os repositórios <em>Active</em> e <em>Passive</em> evoluem nos laços <strong>Otter</strong> e <strong>Discount</strong>, como <strong>AVATAR</strong> acopla um motor SAT/SMT para dividir cláusulas e como <strong>ALASCA</strong> integra aritmética quantificada [5, 6, 17, 19, 28].</li><li><strong>TPTP e Sanidade de Axiomas:</strong> sintaxe <code>cnf</code>/<code>fof</code>/<code>tff</code>, ontologia <strong>SZS</strong> e protocolo de 4 testes com <strong>Mace4</strong> / <code>--mode casc_sat</code> contra contradições e colapso de domínio [31].</li></ol>
+<hr />
+<h2>Pré-requisitos e Guia Rápido de Símbolos</h2>
+<p>Certifique-se de revisar unificação, MGU e Skolemização da <strong>Fase 1 (Estágio 02)</strong>. Use esta tabela como guia rápido:</p>
+<table><thead><tr><th>Símbolo / Notação</th><th>Nome</th><th>Como ler em português</th><th>Exemplo rápido</th></tr></thead><tbody><tr><td>$\Gamma \models C$</td><td>Consequência semântica</td><td>"Dos axiomas $\Gamma$ segue sempre a conjetura $C$"</td><td>$\Gamma \cup \{\neg C\}$ é <code>UNSAT</code></td></tr><tr><td>$\square$ ou $\bot$</td><td>Cláusula vazia</td><td>"Contradição explícita / fim da refutação"</td><td>Resolver $P(a)$ com $\neg P(a)$ gera $\square$</td></tr><tr><td>$sk(x)$</td><td>Função de Skolem</td><td>"Testemunha existencial dependente de $x$"</td><td>$\forall x \exists y.\, R(x,y) \leadsto R(x, sk(x))$</td></tr><tr><td>$\theta = \text{mgu}(s, t)$</td><td>Unificador Mais Geral</td><td>"Substituição mínima que torna $s$ e $t$ idênticos"</td><td>$\text{mgu}(P(x, a), P(b, y)) = \{x \mapsto b, y \mapsto a\}$</td></tr><tr><td>$H_U$ / $H_B$</td><td>Universo e Base de Herbrand</td><td>"Todos os termos / átomos sem variáveis formáveis"</td><td>Com <code>0</code>, <code>s(_)</code>: $H_U = \{0, s(0), s(s(0)), \dots\}$</td></tr><tr><td>$l \succ r$</td><td>Ordenamento de termos</td><td>"$l$ é estritamente maior que $r$ em KBO/LPO"</td><td><code>m(m(x,y),z) &gt; m(x,m(y,z))</code></td></tr><tr><td><code>![X]:</code> / <code>?[X]:</code></td><td>Quantificadores TPTP</td><td>"Para todo <code>X</code>" ($\forall$) / "Existe <code>X</code>" ($\exists$)</td><td>Variáveis em <strong>maiúscula</strong>; constantes em <strong>minúscula</strong></td></tr><tr><td><code>$o</code>, <code>$int</code>, <code>$tType</code></td><td>Tipos básicos em <code>tff</code></td><td>"Booleano, inteiro e novo tipo abstrato"</td><td><code>user: $tType</code>, <code>level: user &gt; $int</code></td></tr></tbody></table>
+<hr />
+<h2>Diagrama de Arquitetura do Estágio 04</h2>
+<div class="mermaid">
+flowchart LR
+    TPTP["Problema TPTP (fof / tff / cnf): Axiomas Gamma + Conjetura C"] --&gt; NEG["Negar Conjetura: S0 = Gamma U {NOT C}"]
+    NEG --&gt; CLAUS["Clausificação (NNF -&gt; Skolem -&gt; PNF -&gt; CNF) (Módulo 01)"]
+    CLAUS --&gt; GC["Algoritmo Given Clause: Active vs. Passive (Módulo 03)"]
+    GC --&gt; SUP["Resolução Ordenada &amp; Superposição KBO/LPO (Módulo 02)"]
+    SUP --&gt;|"Demodulation &amp; Subsumption"| GC
+    GC &lt;--&gt;|"AVATAR: Splitting de componentes disjuntas"| AVA["Motor SAT / SMT Embutido"]
+    GC --&gt;|"Deriva cláusula vazia"| THM["SZS status Theorem (Checar Sanidade! Módulo 04)"]
+    GC --&gt;|"Saturado / Mace4"| SAT["Contraexemplo Finito (Modelo |D| &gt;= 2)"]
+</div>
+<hr />
+<h2>Índice de Tópicos</h2>
+<table><thead><tr><th>#</th><th>Documento</th><th>Foco Técnico Central</th><th>Impacto Direto na Verificação</th></tr></thead><tbody><tr><td><strong>01</strong></td><td><a href="01-clausification-and-refutation.html">Clausificação e Prova por Refutação e Saturação</a></td><td>Pipeline NNF $\to$ <em>miniscoping</em> $\to$ Skolem $\to$ PNF $\to$ CNF, Universo/Base de Herbrand, <em>lifting</em> com MGU, saturação e eliminação de redundância</td><td>Entender por que negar a conjetura e buscar $\square$ evita testar modelos infinitos</td></tr><tr><td><strong>02</strong></td><td><a href="02-ordered-resolution-and-superposition.html">Resolução Ordenada e Cálculo de Superposição</a></td><td>Ordenamentos de simplificação (<strong>KBO</strong>, <strong>LPO</strong>), literais maximais, Superposição esquerda/direita, Fatoração, <em>Demodulation</em> e <em>Subsumption</em></td><td>Eliminar a explosão combinatória dos axiomas explícitos de igualdade e congruência em provas algébricas</td></tr><tr><td><strong>03</strong></td><td><a href="03-given-clause-vampire-e-prover.html">Algoritmo Given Clause, Vampire (AVATAR/ALASCA) e E Prover</a></td><td>Evolução <em>Active</em>/<em>Passive</em>, justiça (peso vs. idade), laço Otter vs. Discount, <strong>AVATAR</strong>, <strong>ALASCA</strong> e indução, E Prover, Prover9/Mace4</td><td>Operar os ATPs líderes da CASC e entender como combinam superposição, SAT/SMT e aritmética</td></tr><tr><td><strong>04</strong></td><td><a href="04-tptp-and-axiom-sanity-checks.html">Formato TPTP e Testes de Sanidade sobre Axiomas</a></td><td>Sintaxe <code>cnf</code>/<code>fof</code>/<code>tff</code>, ontologia SZS, Princípio da Explosão (<em>Ex Falso Quodlibet</em>), colapso de domínio ($</td><td>D</td></tr></tbody></table>
+<hr />
+<h2>Plano Semanal (Semanas 7 e 8)</h2>
+<ul><li><strong>Semana 7 — Clausificação, Superposição e Primeiros Teoremas TPTP (Módulos 01, 02 e 03):</strong><ul><li><em>Teoria (4–5 h):</em> Executar manualmente a clausificação completa com Skolemização, calcular pesos/precedências <strong>KBO</strong> e <strong>LPO</strong>, traçar passos de superposição e o loop <em>Given Clause</em> [17, 19].</li><li><em>Prática (5–6 h):</em> Instalar <strong>Vampire</strong>, <strong>E Prover</strong> e <strong>Prover9 / Mace4</strong> [5]. Escrever problemas clássicos em TPTP <code>fof</code> (axiomas de grupos: unicidade da identidade/inverso e $(a \cdot b)^{-1} = b^{-1} \cdot a^{-1}$; ordens parciais e reticulados).</li><li><em>Depuração (2–3 h):</em> Inspecionar derivações (<code>--proof tptp</code> no Vampire; <code>--tstp-format</code> no E Prover) localizando etapas de Skolemização, superposição e demodulação [17, 19].</li></ul></li><li><strong>Semana 8 — AVATAR/ALASCA, TFF e Testes de Sanidade (Módulos 03 e 04):</strong><ul><li><em>Teoria (4–5 h):</em> Estudar o <em>splitting</em> <strong>AVATAR</strong>, <strong>ALASCA</strong> para aritmética quantificada e armadilhas de axiomatização (<em>Ex Falso Quodlibet</em> e colapso de domínio) [6, 17, 31].</li><li><em>Prática (5–6 h):</em> Modelar um problema com tipos e aritmética em <code>tff</code> no Vampire comparando <code>-av on</code> vs. <code>-av off</code> [6]; codificar um domínio próprio (RBAC / regras de negócio) e executar a bateria completa de 4 testes de sanidade [31].</li><li><em>Depuração (2–3 h):</em> Usar <strong>Mace4</strong> e <code>vampire --mode casc_sat</code> para construir modelos finitos não-triviais ($|D| \ge 2$) e depurar falhas injetadas [5, 31].</li></ul></li></ul>
+<hr />
+<h2>Checklist do Entregável</h2>
+<ul><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>Clausificação &amp; Superposição no papel:</strong> Conversão passo a passo para CNF com Skolemização correta e traço manual de superposição orientada por KBO/LPO.</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>Provas TPTP verificadas:</strong> Arquivos <code>.p</code> (teoria de grupos e reticulados) retornando <code>% SZS status Theorem</code> no Vampire e no E Prover.</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>Comparativo AVATAR / Estratégias:</strong> Registo de tempo e cláusulas geradas no Vampire com <code>-av on</code> vs. <code>-av off</code> e modo <code>discount</code> vs. <code>otter</code>.</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>Relatório de Sanidade de Axiomas:</strong> Conjunto próprio de axiomas submetido aos 4 testes (conjetura <code>$false</code>, afirmação absurda, modelo $|D| \ge 2$ no Mace4 / <code>casc_sat</code>, e teoremas reais).</span></li></ul>
+<hr />
+<h2>Navegação</h2>
+<ul><li><strong>Acima:</strong> <a href="../../README.html">Visão Geral</a> | <a href="../../syllabus.html">Syllabus Completo</a></li><li><strong>Estágio Anterior:</strong> <a href="../stage-03/README.html">← Estágio 03: Solucionadores SAT e SMT</a></li><li><strong>Começar Leitura:</strong> <a href="01-clausification-and-refutation.html">01 — Clausificação e Prova por Refutação e Saturação</a></li><li><strong>Próximo Estágio:</strong> <a href="../stage-05/README.html">Estágio 05: Verificação Dedutiva de Programas (<em>Auto-Active</em>) →</a></li></ul>
+<hr />
+<h2>Referências</h2>
+<ul><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub (<a href="https://github.com/hohieuai/awesome-formal-verification">Repo</a>)</li><li><strong>[6]</strong> AVATAR Modulo Theories - EasyChair (<a href="https://easychair.org/publications/paper/7/open">Paper</a>)</li><li><strong>[17]</strong> The Vampire Diary - arXiv (<a href="https://arxiv.org/html/2506.03030v3">Paper</a>)</li><li><strong>[18]</strong> Automated Reasoning - Stanford Encyclopedia of Philosophy (<a href="https://plato.stanford.edu/archives/fall2016/entries/reasoning-automated/">Artigo</a>)</li><li><strong>[19]</strong> First-Order Theorem Proving and VAMPIRE (Kovács &amp; Voronkov) (<a href="https://www.fabiomogavero.com/teaching/articles/KV13%20-%20Kovacs,%20Voronkov%20-%20First-Order%20Theorem%20Proving%20and%20Vampire.pdf">PDF</a>)</li><li><strong>[28]</strong> Experiments with Strategy Learning for E Prover (<a href="https://lat.inf.tu-dresden.de/tcs-auth/proceedings/IJCAR12/proceedings/107512.pdf">PDF</a>)</li><li><strong>[31]</strong> Automated Theorem Proving | Hey There Buddo! - Philip Zucker (<a href="https://www.philipzucker.com/notes/Logic/automated-theorem-proving/">Notas</a>)</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

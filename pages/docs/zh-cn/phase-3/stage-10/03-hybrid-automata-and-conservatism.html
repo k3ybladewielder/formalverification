@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 — 混成自动机与保守混成化近似 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-3/stage-10/03-hybrid-automata-and-conservatism.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-10/03-hybrid-automata-and-conservatism.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-10/03-hybrid-automata-and-conservatism.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-10/03-hybrid-automata-and-conservatism.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>03 — 混成自动机与保守混成化近似</h1>
+<p><a href="README.html">返回关卡 10 目录</a> | <a href="02-timed-automata-and-uppaal.html">上一节：02 — 时间自动机、差分约束矩阵（DBM）与 UPPAAL</a> | <a href="04-probabilistic-and-statistical-mc.html">下一节：04 — 概率系统与统计模型检测（SMC）</a></p>
+<hr />
+<p>在模块 02 中，所有时钟都遵守一条舒适且刚性的规则：它们始终以完全相同的速率 $\dot{c} = 1$ 推进。但真实的物理世界很少只听命于简单的秒表！在自动驾驶汽车、恒温控制器或飞行器中，离散的计算机软件（包含 <code>加速</code>、<code>制动</code>、<code>开启</code>、<code>关闭</code> 等模式）控制着物理连续变量——位置 $x$、速度 $v$、角度 $\theta$、温度 $T$——而这些变量依照诸如 $\dot{x} = v$ 或 $\dot{v} = -g$ 的<strong>常微分方程（ODEs）</strong>连续演化 [4, 9]。</p>
+<p>将<strong>软件离散跳转</strong>与<strong>微分方程连续演化</strong>混合在一起的系统称为<strong>混成系统（Hybrid System）</strong>，其形式化模型为<strong>混成自动机（Hybrid Automaton）</strong> [4, 9]。与时间自动机不同，判定一个混成自动机是否会到达碰撞状态在<strong>数学上是不可判定的</strong>——这就迫使现代算法必须采用<strong>保守过近似</strong>与<strong>混成化近似（hybridization）</strong> [9]。</p>
+<blockquote class="alert alert-note"><p><strong>NOTE</strong> — <strong>明确文献边界警示（SpaceEx）：</strong> 正如课程总规划引言所规定（<em>Cronograma de Verificação Formal</em>，文献边界说明 #1），尽管混成系统验证器 <strong>SpaceEx</strong> 属于本领域的理论参考体系，但本次参考的基础文献中<strong>并不包含针对 SpaceEx 的操作文档或专用实验指南</strong>，仅涵盖了其背后的数学原理（保守混成化近似与非凸可达集计算）[4, 9]。因此，本模块专注于保守可达性分析的概念与算法严谨性，而本双周的实验实操环节则采用文献完整覆盖的开源实时系统等价工具（<strong>UPPAAL</strong>）[11, 12]。</p></blockquote>
+<hr />
+<h2>核心概念与术语</h2>
+<h3>1. 混成自动机的解剖结构</h3>
+<ul><li><strong>常微分方程（ODE — $\dot{x} = f(x)$）：</strong> 记号 $\dot{x}$（“x 点”）表示导数 $\frac{dx}{dt}$，即<strong>连续变量 $x$ 随时间变化的瞬时速率</strong> [9]。<ul><li><em>$\dot{T} = -0.1(T - 20)$ 的自然语言读法：</em> <strong>“温度 $T$ 的变化率正比于 $T$ 与环境温度 $20^\circ\text{C}$ 的差值（持续冷却过程）。”</strong></li></ul></li><li><strong>混成自动机（$HA$）：</strong> 由离散位置 $q \in Q$（工作模式）、连续变量 $\vec{x} \in \mathbb{R}^n$ 构成的自动机，每个位置配备：<ol><li><strong>连续流（<em>Flow</em>）：</strong> ODE $\dot{\vec{x}} = f_q(\vec{x})$（当存在参数不确定性时则为微分包含 $\dot{\vec{x}} \in F_q(\vec{x})$）[9]。</li><li><strong>域不变式（$\text{Inv}(q)$）：</strong> 系统获准继续在该位置连续流演化的区域（例如 $T \ge 18$）。</li><li><strong>离散跳转（<em>Jumps</em>）：</strong> 带有<strong>守卫条件</strong>（何时允许跳转，如 $T \le 18$）与<strong>复位映射</strong>（跳转瞬间 $\vec{x}$ 如何突跳，如 $v' := -0.8 v$）的有向边 [9]。</li></ol></li><li><strong>混成轨迹（Hybrid Trajectory）：</strong> 在 $\text{Inv}(q)$ 内沿 ODE 曲线<strong>连续流动</strong>持续 $\Delta t$ 时间，与触发守卫时执行<strong>瞬时离散跳转</strong>的交替序列 [9]。</li><li><strong>Zeno 现象（<em>Zeno Behavior</em>）：</strong> 混成自动机在<strong>有限的物理时间区间内执行无穷多次离散跳转</strong>——导致物理时钟瘫痪停滞！（见第 1.1 节的具体例子。）</li></ul>
+<h3>2. 不可判定性、混成化与几何表示</h3>
+<ul><li><strong>可达集（$\text{Reach}(HA)$）：</strong> 物理系统从初始状态集 $X_0$ 出发能够到达的全部状态 $(q, \vec{x})$ 集合 [9]。</li><li><strong>保守过近似（$\widehat{\text{Reach}} \supseteq \text{Reach}(HA)$）：</strong> 由于一般 ODE 无法精确求出 $\text{Reach}(HA)$，我们计算一个保证<strong>大于或等于</strong>真实集合的“几何外壳”（<em>sound</em>）[4, 9]。只要该外壳不触及危险区（<code>Unsafe</code>），真实系统就<strong>绝对保证不会碰撞</strong>；若触及，则可能是真实缺陷，也可能是近似松弛带来的冗余！</li><li><strong>混成化（<em>Hybridization</em>）：</strong> 将连续空间划分为小网格单元，在每个单元内部把棘手的非线性 ODE（$\dot{x} = \sin(x) + x^2$）替换为<strong>简单的线性/多项式 ODE 加上严格的误差上界</strong>（$\dot{x} \in A_i x + b_i \oplus [-\varepsilon, +\varepsilon]$），确保 100% 囊括真实动力学行为 [9]。</li><li><strong>包裹效应（<em>Wrapping Effect</em>）：</strong> 当我们一步接一步反复用坐标轴对齐的矩形盒子去包裹旋转或弯曲的状态集合时，几何冗余体积呈爆炸式人为膨胀的现象 [9]。</li></ul>
+<hr />
+<h2>1. 直观示例：恒温器、弹跳小球与 Zeno 现象</h2>
+<h3>1.1 示例 1：弹跳小球（<em>Bouncing Ball</em>）与 Zeno 现象</h3>
+<p>考虑一个从高度 $x = 10\text{ m}$、初速度 $v = 0\text{ m/s}$ 自由落下的小球，受重力加速度 $g = 9.8\text{ m/s}^2$ 作用，碰撞恢复系数 $r = 0.5$：</p>
+<ul><li><strong>单一模式（<code>Falling</code>）：</strong> 不变式 $x \ge 0$；连续流 $\dot{x} = v$ 且 $\dot{v} = -9.8$。</li><li><strong>弹跳跳转（<code>Falling -&gt; Falling</code>）：</strong> 守卫 $x = 0 \land v &lt; 0$；复位 $v' := -0.5\, v$（每次触地速度反向并损失 50%）。</li></ul>
+<div class="mermaid">
+flowchart LR
+    Q0["模式: 下落 (x &gt;= 0) | 连续流: x_dot = v, v_dot = -9.8"] --&gt;|"守卫: x == 0 ∧ v &lt; 0 / 复位: v' := -0.5*v"| Q0
+</div>
+<p>现在计算每次弹跳耗费的时间！</p>
+<ul><li>首次下落：$t_0 = \sqrt{20/9.8} \approx 1.43\text{ s}$。</li><li>第 1 次弹跳（上升并下落）：$t_1 = 0.5 \times (2 t_0) = 1.43\text{ s}$。</li><li>第 2 次弹跳：$t_2 = 0.5\, t_1 = 0.715\text{ s}$。</li><li>第 $k$ 次弹跳：$t_k = (0.5)^k (2 t_0)$。</li></ul>
+<p>经历<strong>无穷多次</strong>弹跳后的总时间是多少？这是一个收敛的几何级数：</p>
+<div class="math-block">$$T_{\text{total}} = t_0 + \sum_{k=1}^{\infty} (0.5)^k (2 t_0) = 3 t_0 \approx \mathbf{4.29\text{ 秒}}!$$</div>
+<p>理想模型在 <strong>$t = 4.3\text{ s}$ 之前就执行了无穷多次离散跳转</strong>，永远无法抵达 $t = 5\text{ s}$！这就是 <strong>Zeno 现象</strong>。在贴近现实的验证模型中，当 $|v|$ 跌破某个极小阈值 $\epsilon$ 时，必须增加一个 <code>Resting</code>（静止）模式（$\dot{x}=0, \dot{v}=0$）[9]。</p>
+<h3>1.2 为何混成自动机是不可判定的？</h3>
+<p>在时间自动机（模块 02）中，所有时钟的导数均为 $\dot{c} = 1$，因此连续流动过程中差值 $c_i - c_j$ 保持恒定，等价区域只有有限个。一旦允许存在两个不同的速率（$\dot{x} = 1$ 与 $\dot{y} = 2$）或非线性方程，变量之间的比例就足以模拟两个任意大的整数计数器（<strong>Minsky 机</strong>）——等价于图灵机，从而使得停机问题 / 可达性问题在<strong>数学上不可判定</strong> [9]！</p>
+<hr />
+<h2>2. 保守混成化如何逐步工作</h2>
+<p>由于精确问题不可判定，且普通数值仿真（如 Euler 或 Runge-Kutta RK4）每次只能测试<strong>孤立的单个初值点</strong>（忽略传感器误差与浮点舍入），我们需要<strong>保守可达性分析（<em>flowpipe computation</em>）</strong> [4, 9]：</p>
+<div class="mermaid">
+flowchart LR
+    NL["真实非线性 ODE (x_dot = f(x))"] --&gt;|"1. 划分空间 + 严格误差界"| HYB["2. 保守混成化 (f(x) ∈ A_i x + b_i ⊕ E_i)"]
+    HYB --&gt;|"3. 按步长 δ 传播 (Zonotopes / Taylor Models)"| FLOW["流管外壳 (Reach_hat ⊇ Reach)"]
+    FLOW --&gt; CHK{"Reach_hat ∩ Unsafe == ∅ ?"}
+    CHK --&gt;|"是"| SAFE["Sound 保证: 系统安全!"]
+    CHK --&gt;|"否"| REF["细化步长 δ / 网格划分, 或排查真实缺陷"]
+</div>
+<h3>非线性 ODE（$\dot{x} = x^2$）逐步演算</h3>
+<p>假设系统按 $\dot{x} = x^2$ 演化，初值 $x(0) \in [0.9, \; 1.1]$，我们要在局部区域 $\Omega = [0.8, \; 1.3]$ 内计算可达集：</p>
+<ol><li><strong>局部线性化/多项式化：</strong> 在中点 $x_0 = 1$ 处，$f(x) = x^2$ 的切线为 $\tilde{f}(x) = 1 + 2(x - 1) = 2x - 1$。</li><li><strong>计算有保证的保守误差界（$\varepsilon$）：</strong> 在 $\Omega = [0.8, \; 1.3]$ 内，最大偏差 $|f(x) - \tilde{f}(x)| = |x^2 - (2x - 1)| = (x - 1)^2$ 是多少？<ul><li>最大值出现在端点 $x = 1.3$ 处：$(1.3 - 1)^2 = \mathbf{0.09}$！</li></ul></li><li><strong>替换为保守混成包含式：</strong></li></ol>
+<div class="math-block">$$\dot{x} \in (2x - 1) + [0, \; 0.09] \qquad \text{（对所有 } x \in [0.8, \; 1.3]\text{）}$$</div>
+<p>现在我们得到了一个带有限定噪声 $[0, 0.09]$ 的<strong>简单仿射线性动力学系统</strong>！$\dot{x} = x^2$ 的每一条真实轨迹都<strong>绝对被包含</strong>在这条线性方程的轨迹集合内，完整保留了 <em>soundness</em>！</p>
+<h3>流管（<em>Flowpipe</em>）几何域选型</h3>
+<table><thead><tr><th>几何表示</th><th>直观定义</th><th>优势 vs. 局限性</th></tr></thead><tbody><tr><td><strong>盒子 / 区间（Boxes / Intervals）</strong></td><td>轴对齐矩形（$l_i \le x_i \le u_i$）</td><td>极快（$O(n)$），但在任何旋转下都会遭受灾难性的 <strong>wrapping effect</strong> [9]</td></tr><tr><td><strong>Zonotopes（环带多面体）</strong></td><td>中心点 + 生成向量的加权和（$c + \sum \beta_i g_i$）</td><td>极适合线性 ODE（旋转时无 <em>wrapping effect</em>！），但难以与线性守卫求交</td></tr><tr><td><strong>凸多面体（Convex Polyhedra）</strong></td><td>半空间交集（$A\vec{x} \le \vec{b}$）</td><td>与线性守卫求交极其精准，但开销随维度 $n$ 急剧爆炸</td></tr><tr><td><strong>非凸多项式集合 / <em>Taylor Models</strong></em></td><td>高阶多项式 $p(\vec{x})$ + 区间余项 $I$</td><td>能够贴合<strong>非线性弯曲轨迹</strong>而不过度膨胀外壳，在弯曲流中消除误报（<em>conservative polynomialization</em>）[9]</td></tr></tbody></table>
+<hr />
+<h2>3. 关键陷阱</h2>
+<ol><li><strong>把 RK4 数值仿真当成形式化验证：</strong> 运行 10,000 次数值仿真只能展示孤立点，<strong>无法</strong>证明采样点之间或传感器误差下不会发生碰撞。唯有保守方法能提供 <em>soundness</em> [4, 9]。</li><li><strong>忽视 <em>Wrapping Effect</em>：</strong> 在带有旋转的轨迹上使用简单盒子，会导致外包络在短短几秒模拟时间内膨胀到 $[-\infty, +\infty]$，彻底无法完成安全证明 [9]。</li><li><strong>忘记关于 SpaceEx 的文献边界：</strong> 切勿在缺乏官方文档支撑的情况下臆造 SpaceEx 命令或配置文件；在本学习规划的实验路线中，连续时间的可执行实验全部基于 <strong>UPPAAL</strong>（模块 02）完成，而混成系统部分严格定位为理论/对比研读 [4, 9, 11]。</li></ol>
+<hr />
+<h2>4. 概念研读路线（第 20 周 — 第二部分）</h2>
+<p>严格遵守关于 SpaceEx 的<strong>文献边界 #1</strong> [4, 9, 11]：</p>
+<ol><li><strong>定向理论研读：</strong><ul><li>精读参考文献 [9] 中的<strong>基于非凸集合的保守多项式化/混成化</strong>技术，以及剑桥大学讲义 [4] 中的混成系统综合部分。</li></ul></li><li><strong>对比笔记章节（第 20 周交付物）：</strong><ul><li>清晰作答并记录以下三个问题：<ol><li>为什么 $\dot{c} = 1$ 能让 UPPAAL 通过 DBM 保持可判定，而 $\dot{x} = f(x)$ 却导致不可判定？</li><li>在 $\dot{x} = x^2$ 示例中，混成化如何保证没有任何真实轨迹会逃逸出过近似集合 $\widehat{\text{Reach}}$？</li><li>为什么在弯曲、非线性的连续流下，非凸多项式集合优于盒子与凸多面体 [9]？</li></ol></li></ul></li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[4]</strong> Formal verification - Department of Computer Science and Technology (University of Cambridge / John Harrison).</li><li><strong>[9]</strong> Reachability Analysis of Nonlinear Systems using Conservative Polynomialization and Non-Convex Sets.</li><li><strong>[11]</strong> A gentle introduction to C code verification using the Frama-C platform（实验边界交叉参考）。</li><li><strong>[12]</strong> UPPAAL Lec 02 1 Timed Automata - YouTube.</li></ul>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>顶部：</strong> <a href="README.html">返回关卡 10 目录</a></li><li><strong>上一节：</strong> <a href="02-timed-automata-and-uppaal.html">02 — 时间自动机、差分约束矩阵（DBM）与 UPPAAL</a></li><li><strong>下一节：</strong> <a href="04-probabilistic-and-statistical-mc.html">04 — 概率系统与统计模型检测（SMC）</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

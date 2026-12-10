@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>关卡 11：语义近似理论与抽象域 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-4/stage-11/README.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-4/stage-11/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-4/stage-11/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-4/stage-11/README.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>关卡 11：语义近似理论与抽象域</h1>
+<p><a href="../../README.html">返回课程概览</a> | <a href="../../syllabus.html">完整教学大纲</a> | <a href="../../schedule.html">32 周执行计划</a></p>
+<hr />
+<h2>为什么这一关卡至关重要</h2>
+<p>软件测试只能针对人工挑选或随机生成器产生的<strong>几十或几千个输入</strong>执行程序——然而，一个包含 32 位或 64 位整型变量的真实程序允许数万亿甚至无限多种可能输入 [1]。另一方面，模型检测（第三阶段）试图精确探索状态空间，当程序处理无界整数或长循环时，极易面临内存耗尽或永不终止的风险 [1, 3]。</p>
+<p>由 Patrick Cousot 与 Radhia Cousot 于 1977 年提出的<strong>抽象解释（Abstract Interpretation）</strong>，通过用<strong>紧凑的抽象集合</strong>（例如符号、<code>[l, u]</code> 区间或线性约束 $\pm x \pm y \le c$）替代<strong>单个具体值</strong>，并直接在这些集合上执行程序，从而打破了这一僵局 [3, 43]。通过有意识地牺牲完备性（接受偶尔出现的<strong>假阳性误报</strong>），它能够提供<strong>全自动、保证终止且 <em>sound</strong></em> 的分析——即在模型假设范围内<strong>完全无假阴性（零漏报）</strong>，并可扩展至数百万行规模的工业代码库 [1, 3, 4]。</p>
+<p><strong>关卡 11（第 21–22 周）</strong>从零开始系统构建该理论的全部数学基石：序理论、完备格、不动点、伽罗瓦连接、数值抽象域谱系、通过 <em>widening</em>/<em>narrowing</em> 实现的收敛加速，以及与现代下近似逻辑（<em>Incorrectness Logic</em>）之间的对偶关系 [3, 43]。</p>
+<hr />
+<h2>前置基础与符号速查指南</h2>
+<p>本关卡无需预先具备序理论或抽象代数背景：每个模块都会借助数值示例逐步定义所有符号。只需具备基本的控制流图常识（<code>if/else</code>、<code>while</code>）和基础集合论记号（$\in, \subseteq, \cup, \cap, \emptyset, \mathbb{Z}$）即可。</p>
+<table><thead><tr><th>符号</th><th>技术名称</th><th>如何用通俗语言理解</th><th>在静态分析中的实际含义</th></tr></thead><tbody><tr><td>$\mathcal{P}(\Sigma)$</td><td>$\Sigma$ 的幂集</td><td>“所有状态子集的集合”</td><td>程序某一点处所有可能的内存状态集合 [3, 43]</td></tr><tr><td>$\sqsubseteq$ / $\sqsubseteq^\sharp$</td><td>偏序关系（具体 / 抽象）</td><td>“比……更精确” / “包含于”</td><td>比较精度：$[1, 2] \sqsubseteq^\sharp [0, 5]$（范围越窄 = 越精确）</td></tr><tr><td>$\sqcup$ / $\sqcup^\sharp$</td><td>上确界（<em>join</em>）</td><td>“合并”或“保守并集”</td><td>合并 <code>if/else</code> 后的两条路径：$[1, 2] \sqcup^\sharp [5, 7] = [1, 7]$</td></tr><tr><td>$\sqcap$ / $\sqcap^\sharp$</td><td>下确界（<em>meet</em>）</td><td>“交集”或“约束过滤”</td><td>用守卫条件 <code>x &lt; 5</code> 过滤状态：$[0, 10] \sqcap^\sharp (-\infty, 4] = [0, 4]$</td></tr><tr><td>$\bot$ / $\bot^\sharp$</td><td><em>Bottom</em>（最小元）</td><td>“空状态” / “不可达代码”</td><td>没有任何具体状态能满足此程序点（死代码分支）</td></tr><tr><td>$\top$ / $\top^\sharp$</td><td><em>Top</em>（最大元）</td><td>“任意可能值” / “无信息”</td><td>分析器无法约束该变量（例如 $[-\infty, +\infty]$）</td></tr><tr><td>$\alpha(c)$</td><td>抽象函数</td><td>“集合 $c$ 的最优抽象摘要”</td><td>将真实状态转换为紧凑表示：$\alpha(\{-3, 2, 7\}) = [-3, 7]$</td></tr><tr><td>$\gamma(a)$</td><td>具体化函数</td><td>“$a$ 所代表的全部真实值”</td><td>将抽象摘要展开为具体状态集合：$\gamma([1, 3]) = \{1, 2, 3\}$</td></tr><tr><td>$F$ / $F^\sharp$</td><td>转移算子（具体 / 抽象）</td><td>“作用于状态上的执行步”</td><td>将指令或分支前的值更新为执行后的值</td></tr><tr><td>$\nabla$</td><td>拓宽（<em>Widening</em>）</td><td>“保证终止的加速外推跳跃”</td><td>外推循环中不稳定的边界（如 $[0,0] \nabla [0,1] = [0, +\infty)$）</td></tr><tr><td>$\triangle$</td><td>窄化（<em>Narrowing</em>）</td><td>“后不动点之后的下降精化”</td><td>利用循环守卫恢复丢失的边界（如 $[0, +\infty) \triangle [0, 10] = [0, 10]$）</td></tr></tbody></table>
+<hr />
+<h2>概念架构图</h2>
+<div class="mermaid">
+flowchart LR
+    Concrete["具体收集语义 C = P(Sigma)"] --&gt;|"抽象函数 alpha"| Abstract["抽象域 A (符号, 区间, 八角形, 多面体)"]
+    Abstract --&gt;|"具体化函数 gamma"| Concrete
+    Abstract --&gt;|"抽象转移算子 F#"| Fixpoint["格上的不动点迭代"]
+    Fixpoint --&gt;|"无限链 -&gt; 拓宽 (nabla)"| Widened["Sound 后不动点 (lfp F &lt;= gamma(a))"]
+    Widened --&gt;|"窄化 (triangle) + 状态划分"| Refined["减少告警 (降低假阳性误报)"]
+    Under["下近似逻辑 (Incorrectness Logic)"] -.-&gt;|"互补范式: 零假阳性"| Refined
+</div>
+<hr />
+<h2>专题索引</h2>
+<table><thead><tr><th>#</th><th>文档</th><th>理论与数学焦点</th><th>对静态分析工程的实际影响</th></tr></thead><tbody><tr><td><strong>01</strong></td><td><a href="01-complete-lattices-and-fixed-points.html">完备格、不动点定理与收集语义</a></td><td>从零构造符号格（哈斯图）、偏序关系、$\sqcup, \sqcap, \bot, \top$、收集语义 $\mathcal{P}(\Sigma)$、Knaster–Tarski 与手工 Kleene 迭代</td><td>形式化“在值的集合上执行程序”的含义，并证明为何在一般情况下精确计算不可行 [1, 3, 43]</td></tr><tr><td><strong>02</strong></td><td><a href="02-galois-connections-and-soundness.html">伽罗瓦连接与 Soundness 基本定理</a></td><td>$\mathcal{P}(\mathbb{Z})$ 与区间域之间的 $(\alpha, \gamma)$ 对及显式数值检验、<em>sound</em> 与 <em>unsound</em> 转移算子、近似基本定理</td><td>从数学上保证任何抽象后不动点 100% 覆盖全部真实状态，彻底消除假阴性（漏报）[3, 43]</td></tr><tr><td><strong>03</strong></td><td><a href="03-abstract-domains-spectrum.html">抽象域谱系：非关系型与关系型抽象域</a></td><td>区间算术完整表（含 $0$ 的 $+, -, \times, /$）、<code>y = x</code> 与 <code>if (i &lt; n) a[i]</code> 中的失效剖析、$(x, y)$ 平面中区域/八角形/多面体几何及约简乘积</td><td>阐明精度与复杂度权衡（$O(n)$ vs. $O(n^3)$ vs. 指数级），以及关系型域如何消除误报 [3, 43]</td></tr><tr><td><strong>04</strong></td><td><a href="04-widening-narrowing-and-underapproximation.html">拓宽（Widening）、窄化（Narrowing）、状态划分与下近似</a></td><td><code>while (i &lt; 10) i++</code> 逐行追踪（无 $\nabla$、2 步 $\nabla$ 及 $\triangle$）、完整 Python 分析器代码以及 <em>Incorrectness Logic</em></td><td>保证真实循环有限步终止、恢复精确边界，并对比 <em>sound</em> 证明与零误报缺陷检测器 [1, 3, 43]</td></tr></tbody></table>
+<hr />
+<h2>双周学习计划（第 21–22 周）</h2>
+<ul><li><strong>第 21 周 — 代数基础、伽罗瓦连接与区间引擎 [43]：</strong><ul><li>结合 <em>Static Program Analysis</em>（Møller &amp; Schwartzbach）前几章与 <em>Principles of Abstract Interpretation</em>（Cousot）讲义阅读模块 <strong>01</strong> 和 <strong>02</strong> [43]。</li><li>在纸上手工推导符号域的哈斯图，并在具体示例上手动验证伴随条件 $\alpha(c) \sqsubseteq^\sharp a \iff c \sqsubseteq \gamma(a)$。</li><li>在 Python 中实现 <code>Interval</code> 类的核心方法（<code>join</code>、<code>meet</code>、<code>add</code>、<code>sub</code>、<code>mul</code> 以及安全处理除数为零的 <code>div</code>）。</li></ul></li><li><strong>第 22 周 — 关系型抽象域、<em>Widening</em>/<em>Narrowing</em> 与交付物 [3, 43]：</strong><ul><li>阅读模块 <strong>03</strong> 和 <strong>04</strong>，并在 $(x, y)$ 平面上几何复现矩形框（区间）、区域、八角形与多面体之间的差异。</li><li>将 <code>widen</code>（$\nabla$）与 <code>narrow</code>（$\triangle$）集成到面向微型 <code>while</code> 语言的 Python 控制流图（CFG）抽象解释器中。</li><li>运行对比实验（<code>while (i &lt; 10)</code> 与 <code>while (i &lt; 100)</code>），并撰写技术笔记对比区间域与八角形域在 <code>if (i &lt; n) a[i]</code> 上的表现。</li></ul></li></ul>
+<hr />
+<h2>交付物清单</h2>
+<p>完成关卡 11 时，请确认你已具备：</p>
+<ul><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>手工绘制的符号格哈斯图以及区间域伽罗瓦连接验证表；</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>功能完整且经过测试的 Python 教学静态分析器（<code>Interval</code> + 支持赋值、<code>assume</code> 与 <code>while</code> 循环的 CFG 解释器）；</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>演示以下三项的执行日志：（1）无 <em>widening</em> 逐轮迭代；（2）使用 <em>widening</em>（$\nabla$）加速收敛至 $[0, +\infty)$；以及（3）通过 <em>narrowing</em>（$\triangle$）精确恢复边界；</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>一份简短技术笔记，逐步说明为何区间域会在 <code>if (i &lt; n) a[i]</code> 上触发假阳性告警，以及八角形域（$i - n \le -1$）如何消除该告警；</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>一张汇总对比表，对照过近似（Cousot &amp; Cousot）与下近似（O'Hearn 的 <em>Incorrectness Logic</em>）。</span></li></ul>
+<hr />
+<h2>参考文献</h2>
+<blockquote><p><em> <strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI (<a href="https://is.muni.cz/el/fi/jaro2018/IA159/um/01_intro.pdf?stahnout=1;dk%3DeqQQqZ1V">PDF</a>) </em> <strong>[3]</strong> Theoretical Advances and Emerging Applications in Abstract Interpretation — Dagstuhl Report 23281 (<a href="https://drops.dagstuhl.de/storage/04dagstuhl-reports/volume13/issue07/23281/DagRep.13.7.66/DagRep.13.7.66.pdf">PDF</a>) <em> <strong>[4]</strong> Formal verification — University of Cambridge / John Harrison (<a href="https://www.cl.cam.ac.uk/~jrh13/papers/mark10.pdf">PDF</a>) </em> <strong>[43]</strong> The Compiler Science Behind Abstract Interpretation — 以及基础教材 <em>Static Program Analysis</em> (Møller &amp; Schwartzbach) 与 <em>Principles of Abstract Interpretation</em> (P. Cousot) (<a href="https://systemscoder.substack.com/p/the-compiler-science-behind-abstract">Link</a>)</p></blockquote>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>上一关卡：</strong> <a href="../../phase-3/stage-10/README.html">关卡 10：软件模型检测（CEGAR）、实时、混成与随机系统 ←</a></li><li><strong>返回上级：</strong> <a href="../../README.html">课程概览</a> | <a href="../../syllabus.html">完整教学大纲</a> | <a href="../../schedule.html">32 周执行计划</a></li><li><strong>开始阅读：</strong> <a href="01-complete-lattices-and-fixed-points.html">01 — 完备格、不动点定理与收集语义</a></li><li><strong>下一关卡：</strong> <a href="../stage-12/README.html">关卡 12：工业级静态分析工具（Frama-C/Eva、Infer 与 IKOS）→</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

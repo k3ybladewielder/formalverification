@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>关卡 03: SAT 与 SMT 求解器 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --done: #15803d;
+    --done-soft: rgba(21, 128, 61, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition: none !important; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  .breadcrumb {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin-bottom: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .breadcrumb a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .breadcrumb a:hover { color: var(--accent); }
+  h1 {
+    font-family: var(--font-serif);
+    font-size: clamp(1.85rem, 3.8vw, 2.4rem);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    margin: 0 0 12px;
+    text-align: left;
+  }
+  h2 {
+    font-family: var(--font-serif);
+    font-size: 1.4rem;
+    font-weight: 500;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    text-align: left;
+  }
+  .lead {
+    font-size: 1.05rem;
+    color: var(--text-secondary);
+    margin: 0 0 24px;
+  }
+  .status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 28px;
+    gap: 12px;
+  }
+  .status-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+  .status-toggle input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--done);
+    cursor: pointer;
+  }
+  .badge {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+  }
+  .badge.done {
+    background: var(--done-soft);
+    color: var(--done);
+    border-color: rgba(21, 128, 61, 0.25);
+  }
+  .deliverable-box {
+    background: var(--surface);
+    border-left: 2px solid var(--accent);
+    padding: 14px 16px;
+    border-radius: 0 6px 6px 0;
+    margin: 20px 0;
+  }
+  .deliverable-box strong {
+    display: block;
+    margin-bottom: 4px;
+  }
+  .topic-list {
+    padding-left: 18px;
+    margin: 12px 0;
+  }
+  .topic-list li {
+    margin-bottom: 10px;
+  }
+  .topic-list a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .topic-list a:hover { text-decoration: underline; }
+  .stage-guide h3 {
+    font-family: var(--font-serif);
+    font-size: 1.18rem;
+    font-weight: 500;
+    margin: 24px 0 8px;
+    text-align: left;
+  }
+  .stage-guide p { margin: 0 0 16px; }
+  .stage-guide a { color: var(--accent); text-decoration: none; }
+  .stage-guide a:hover { text-decoration: underline; }
+  .stage-guide ul, .stage-guide ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  .stage-guide li { margin-bottom: 6px; }
+  .stage-guide ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .stage-guide .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  .stage-guide blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  .stage-guide blockquote p:last-child { margin-bottom: 0; }
+  .stage-guide code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .stage-guide pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  .stage-guide pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .stage-guide .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .stage-guide .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .stage-guide table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  .stage-guide th, .stage-guide td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .stage-guide th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  .stage-guide hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  .pager {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 48px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    gap: 12px;
+  }
+  .pager a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .pager a:hover { text-decoration: underline; }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../index.html?lang=zh-cn">路线图</a>
+        <a href="./index.html">第二阶段</a>
+        <a href="../../../docs/zh-cn/phase-2/stage-03/README.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../pt/phase-2/stage-03.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../en/phase-2/stage-03.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../zh-cn/phase-2/stage-03.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+    <div class="breadcrumb">
+      <a href="../../../index.html?lang=zh-cn">路线图</a> <span>/</span>
+      <a href="./index.html">第二阶段</a> <span>/</span>
+      <span>关卡 03 · 第 5–6 周</span>
+    </div>
+    <h1>SAT 与 SMT 求解器</h1>
+    <p class="lead">CDCL 算法（MiniSat、Kissat、CaDiCaL）、DPLL(T) 架构、SMT-LIB、Z3、cvc5、Bitwuzla 与量词实例化脆弱性。</p>
+
+    <div class="status-bar">
+      <label class="status-toggle">
+        <input type="checkbox" id="stage-check" />
+        <span>将 关卡 03 标记为已完成</span>
+      </label>
+      <span class="badge" id="stage-badge">待完成</span>
+    </div>
+
+    <div class="deliverable-box">
+      <strong>学习交付物 — CNF、SMT-LIB 与 Python 反例提取</strong>
+      使用 CaDiCaL/MiniSat 求解组合问题，编写算术/32位位向量/数组 SMT-LIB 脚本，并通过 Z3 Python API 自动提取反例。
+    </div>
+
+    <h2>学习模块与专题</h2>
+    <ul class="topic-list">
+            <li><a href="../../docs/zh-cn/phase-2/stage-03/README.html">关卡概览（README）</a></li>
+      <li><a href="../../docs/zh-cn/phase-2/stage-03/01-cdcl-and-modern-sat-solvers.html">01 — CDCL 算法与现代 SAT 求解器</a>: DPLL 对比 CDCL、<em>Two-Watched Literals</em>、蕴含图、1-UIP、非按时序回跳（<em>backjumping</em>）、VSIDS/LRB、重启策略、DRAT/LRAT 证明证书、MiniSat、Kissat、CaDiCaL</li>
+      <li><a href="../../docs/zh-cn/phase-2/stage-03/02-dpll-t-and-smt-theories.html">02 — DPLL(T) 架构与核心 SMT 理论</a>: 同余闭包（<code>EUF</code>）、对偶单纯形法（<code>LRA</code>/<code>LIA</code>）、二进制补码位向量（<code>BV</code>）、McCarthy 公理（<code>Arrays</code>）、<code>Strings</code>/<code>FP</code>、Nelson–Oppen 组合机制</li>
+      <li><a href="../../docs/zh-cn/phase-2/stage-03/03-smt-lib-z3-cvc5-bitwuzla.html">03 — SMT-LIB 标准与 Z3、cvc5、Bitwuzla 实战</a>: 逻辑片段（<code>QF_LIA</code>、<code>QF_BV</code>、<code>QF_ALIA</code>、<code>QF_ABV</code>）、32/64 位模运算语义、Z3 与 cvc5 Python API、<code>model()</code>、<code>unsat_core()</code>、<code>push</code>/<code>pop</code></li>
+      <li><a href="../../docs/zh-cn/phase-2/stage-03/04-quantifier-instantiation-and-stability.html">04 — 量词实例化与规模扩展脆弱性</a>: <em>Ground</em> 公式对比量化公式（$\forall$/$\exists$）、<em>E-matching</em>、触发模式（<em>triggers</em>）、<em>matching loops</em>、MBQI、<code>unknown</code> 与蝴蝶效应</li>
+    </ul>
+
+    <section class="stage-guide">
+<h2>为什么本关卡至关重要</h2>
+<p>几乎所有现代自动验证工具——从 C 与 Rust 契约验证器（Frama-C、Kani、Verus）到 <em>auto-active</em> 验证器（Dafny）、符号模型检测器（CBMC、Apalache）以及交互式定理证明助手的策略（Lean 4 <code>bv_decide</code>、Isabelle <code>Sledgehammer</code>）——最终都会将同一个核心问题委托给决策引擎 [1, 5]：<em>“是否存在一组程序变量赋值，既满足前置假设，又违反待证性质？”</em></p>
+<p>如果你把这些工具当作黑箱使用，任何 <code>unknown</code> 或超时（<em>timeout</em>）都会显得随机而难以调试。掀开 <strong>SAT</strong>（布尔逻辑）与 <strong>SMT</strong>（<em>Satisfiability Modulo Theories</em>，可满足性模理论）求解器的引擎盖后，你将理解它们如何剪枝指数级搜索空间、为什么无量词的位向量（<em>bit-vectors</em>）与数组（<em>arrays</em>）如此高效，以及为什么仅仅一个构造不当的 <code>forall</code> 量词就足以让毫秒级求解退化为超时 [1, 5, 6, 25]。</p>
+<h2>概览</h2>
+<p><strong>关卡 03</strong>（第二阶段第 5–6 周）构建现代演绎方法的算法基础设施 [1, 5]：</p>
+<ol><li><strong>布尔核心（CDCL）：</strong> <em>Conflict-Driven Clause Learning</em>（冲突驱动子句学习）算法、监听文字（<em>Two-Watched Literals</em>）、<strong>1-UIP</strong> 割以及 <strong>DRAT/LRAT</strong> 证明证书如何求解包含数百万子句的命题公式 [5, 25]。</li><li><strong>DPLL($T$) 架构与理论：</strong> 如何借助 <strong>Nelson–Oppen</strong> 理论组合协调器，在不破坏代数结构的前提下将 SAT 核心与可判定数学理论（<code>EUF</code>、<code>LIA</code>/<code>LRA</code>、<code>BV</code>、<code>Arrays</code>、<code>Strings</code>、<code>FP</code>）耦合起来 [1, 5]。</li><li><strong>SMT-LIB v2、Z3、cvc5 与 Bitwuzla 实战：</strong> 不变式建模、二进制补码溢出（<em>overflow</em>）检测、反例提取（<code>get-model</code>）以及矛盾规约诊断（<code>unsat_core</code>）[5]。</li><li><strong>量词与不稳定性：</strong> 可判定的 <em>ground</em> 片段与基于 <em>E-matching</em>、触发模式（<em>triggers</em>）及 <strong>MBQI</strong> 的量化公式之间的边界，并解释“蝴蝶效应”（求解器不稳定性 <em>solver instability</em>）[6, 26]。</li></ol>
+<hr />
+<h2>前置基础与符号速查指南</h2>
+<p>在开始本关卡之前，请确保已掌握<strong>第一阶段</strong>的内容（CNF、Tseitin 变换、命题归结以及一阶逻辑中的量词）。阅读本关卡时，可将下表作为速查字典：</p>
+<table><thead><tr><th>符号 / 记法</th><th>名称</th><th>通俗读法</th><th>速览示例</th></tr></thead><tbody><tr><td>$\top$ / $\bot$</td><td>真 / 假（或空子句）</td><td>“真（Top）” / “假（Bottom 或矛盾）”</td><td>$p \lor \neg p \equiv \top$；推导出 $\bot$ 即证明 <code>UNSAT</code></td></tr><tr><td>$\overline{l}$ 或 $\neg l$</td><td>否定文字（互补文字）</td><td>“$l$ 的否定”</td><td>若 $l = x_1$，则 $\overline{l} = \neg x_1$</td></tr><tr><td>$l^d@k$</td><td>在决策层 $k$ 决定的文字</td><td>“决策层 $k$ 上的决策 $l$”</td><td>$x_1^d@1$ 表示在决策层 1 进行的启发式选择</td></tr><tr><td>$\kappa$</td><td>冲突节点 / 冲突子句</td><td>“冲突 $\kappa$”</td><td>所有文字均已变为假的子句</td></tr><tr><td>$\models$ / $\equiv_{\text{sat}}$</td><td>逻辑蕴含 / 等可满足</td><td>“满足 / 蕴含” / “与……具有相同的可满足性”</td><td>$P \models Q$；Tseitin CNF $\equiv_{\text{sat}} \varphi$</td></tr><tr><td>$\mathbb{Z}$ / $\mathbb{R}$</td><td>数学整数 / 实数</td><td>“无位宽限制的整数 / 实数集合”</td><td>SMT-LIB 中的 <code>Int</code> 建模 $\mathbb{Z}$（无 <em>overflow</em>）</td></tr><tr><td>$\mathbb{Z} / 2^w \mathbb{Z}$</td><td>$w$ 位模算术</td><td>“模 $2^w$ 整数（固定机器字宽）”</td><td>带 $2^{32}$ 回绕（<em>wraparound</em>）的 <code>(_ BitVec 32)</code></td></tr><tr><td>$\sim$</td><td><code>EUF</code> 中的等价关系</td><td>“与……处于同一等价类”</td><td>$a \sim b \implies f(a) \sim f(b)$</td></tr><tr><td>$\text{select}(a, i)$ / $\text{store}(a, i, v)$</td><td>数组读取与写入</td><td>“数组 $a$ 在索引 $i$ 处的值” / “将 $i \mapsto v$ 更新后的新数组 $a$”</td><td>$\text{select}(\text{store}(a, 2, 9), 2) = 9$</td></tr></tbody></table>
+<hr />
+<h2>关卡 03 架构图</h2>
+<div class="mermaid">
+flowchart LR
+    DIMACS["DIMACS CNF（模块 01）"] --&gt; CDCL["SAT 核心：CDCL（2WL、1-UIP、Backjumping）"]
+    SMTLIB["SMT-LIB v2 / Python Z3 &amp; cvc5（模块 03）"] --&gt; DPLLT["DPLL(T) / CDCL(T) 架构（模块 02）"]
+    CDCL --&gt;|"SAT / UNSAT + DRAT/LRAT"| OUT1["布尔模型或可审计证明"]
+    DPLLT --&gt;|"布尔抽象 e(phi)"| CDCL
+    DPLLT --&gt;|"纯化与 Nelson-Oppen 理论组合"| TS["理论求解器（EUF、LIA/LRA、BV、Arrays）"]
+    TS --&gt;|"理论传播与 Theory Lemmas"| DPLLT
+    DPLLT --&gt;|"含 forall / exists 的公式（模块 04）"| QI["量词实例化（E-matching / Triggers / MBQI）"]
+    QI -.-&gt;|"新增 Ground 实例（存在 Matching Loop 风险）"| DPLLT
+    DPLLT --&gt; OUT2["sat（+ get-model）/ unsat（+ unsat-core）/ unknown"]
+</div>
+<hr />
+<h2>主题索引</h2>
+<table><thead><tr><th>#</th><th>文档</th><th>核心技术焦点</th><th>对验证的直接影响</th></tr></thead><tbody><tr><td><strong>01</strong></td><td><a href="../../docs/zh-cn/phase-2/stage-03/01-cdcl-and-modern-sat-solvers.html">CDCL 算法与现代 SAT 求解器</a></td><td>DPLL 对比 CDCL、<em>Two-Watched Literals</em>、蕴含图、1-UIP、非按时序回跳（<em>backjumping</em>）、VSIDS/LRB、重启策略、DRAT/LRAT 证明证书、MiniSat、Kissat、CaDiCaL</td><td>理解为何具有数百万子句的 $NP$ 完全问题在实践中能够高效求解，以及如何独立审计 <code>UNSAT</code> 证明证书</td></tr><tr><td><strong>02</strong></td><td><a href="../../docs/zh-cn/phase-2/stage-03/02-dpll-t-and-smt-theories.html">DPLL(T) 架构与核心 SMT 理论</a></td><td>同余闭包（<code>EUF</code>）、对偶单纯形法（<code>LRA</code>/<code>LIA</code>）、二进制补码位向量（<code>BV</code>）、McCarthy 公理（<code>Arrays</code>）、<code>Strings</code>/<code>FP</code>、Nelson–Oppen 组合机制</td><td>在不因过早位爆破（<em>bit-blasting</em>）而引爆公式规模的前提下，保留整数、指针与内存的代数结构</td></tr><tr><td><strong>03</strong></td><td><a href="../../docs/zh-cn/phase-2/stage-03/03-smt-lib-z3-cvc5-bitwuzla.html">SMT-LIB 标准与 Z3、cvc5、Bitwuzla 实战</a></td><td>逻辑片段（<code>QF_LIA</code>、<code>QF_BV</code>、<code>QF_ALIA</code>、<code>QF_ABV</code>）、32/64 位模运算语义、Z3 与 cvc5 Python API、<code>model()</code>、<code>unsat_core()</code>、<code>push</code>/<code>pop</code></td><td>对代码不变式进行建模、捕获真实的整数溢出缺陷，并提取反例或最小矛盾核</td></tr><tr><td><strong>04</strong></td><td><a href="../../docs/zh-cn/phase-2/stage-03/04-quantifier-instantiation-and-stability.html">量词实例化与规模扩展脆弱性</a></td><td><em>Ground</em> 公式对比量化公式（$\forall$/$\exists$）、<em>E-matching</em>、触发模式（<em>triggers</em>）、<em>matching loops</em>、MBQI、<code>unknown</code> 与蝴蝶效应</td><td>在盲目修改规约之前，准确定位 <em>auto-active</em> 验证器中的超时与求解器不稳定性根因</td></tr></tbody></table>
+<hr />
+<h2>周学习计划（第 5–6 周）</h2>
+<ul><li><strong>第 5 周 — SAT 核心与组合编码（模块 01）：</strong><ul><li><em>理论（4–5 小时）：</em> 学习 DPLL $\rightarrow$ CDCL 的演进、<em>Two-Watched Literals</em>、手工追踪蕴含图并推导 <strong>1-UIP</strong> 学习子句以及 DRAT/LRAT 证明证书 [5, 25]。</li><li><em>实践（5–6 小时）：</em> 用 Python 实现 DIMACS CNF 生成器来求解图 $k$-着色或 <em>N-Queens</em> 问题，对比直接编码与 Tseitin 编码 [4] 在 <strong>CaDiCaL</strong> / <strong>MiniSat</strong> [5] 上的表现，并使用 <code>drat-trim</code> 验证一次 <code>UNSAT</code> 反驳证明。</li><li><em>调试（2–3 小时）：</em> 度量对称性破缺（<em>symmetry breaking</em>）对冲突次数与每秒传播次数的影响。</li></ul></li><li><strong>第 6 周 — SMT 理论、工具链与量词（模块 02、03、04）：</strong><ul><li><em>理论（4–5 小时）：</em> 手工追踪同余闭包（<code>EUF</code>）、对偶单纯形法（<code>LRA</code>）、数组公理与 <strong>Nelson–Oppen</strong> 组合机制；学习 <em>E-matching</em> 对比 MBQI [1, 5, 6]。</li><li><em>实践（5–6 小时）：</em> 编写 <code>QF_LIA</code>、<code>QF_BV</code>（32 位溢出二分查找）与 <code>QF_ALIA</code> 的 <code>.smt2</code> 脚本并在 <strong>Z3</strong>、<strong>cvc5</strong> 与 <strong>Bitwuzla</strong> 中运行；在 Python（<code>z3-solver</code>）中使用 <code>model()</code> 与 <code>unsat_core()</code> 构建验证模型 [5]。</li><li><em>调试（2–3 小时）：</em> 在数组上引入 $\forall$ 量词，触发受控的 <em>matching loop</em>，并记录统计信息（<code>quant-instantiations</code>）的变化 [6]。</li></ul></li></ul>
+<hr />
+<h2>学习交付物检查清单</h2>
+<ul><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>纸上 CDCL 追踪：</strong> 完整绘制蕴含图，推导 1-UIP 学习子句并完成非按时序回跳（<em>backjumping</em>）。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>DIMACS CNF 生成器 + CaDiCaL/MiniSat：</strong> 用 Python 编码组合优化问题（对比 Tseitin 编码与直接编码），并对 <code>UNSAT</code> 实例完成 DRAT 证书校验。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>SMT-LIB v2（<code>.smt2</code>）测试套件：</strong> 在 Z3、cvc5 与 Bitwuzla 上测试覆盖 <code>QF_LIA</code>、<code>QF_BV</code>（<code>(lo + hi) / 2</code> 缺陷与修复）及 <code>QF_ALIA</code>（数组元素交换）的脚本。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>Python（<code>z3-solver</code>）诊断：</strong> 提取具体反例（<code>model()</code>）、隔离矛盾前置条件（<code>unsat_core()</code>），并记录 <em>matching loop</em> / 蝴蝶效应复现实验。</span></li></ul>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI (<a href="https://is.muni.cz/el/fi/jaro2018/IA159/um/01_intro.pdf?stahnout=1;dk%3DeqQQqZ1V">PDF</a>)</li><li><strong>[4]</strong> Formal verification - University of Cambridge / John Harrison (<a href="https://www.cl.cam.ac.uk/~jrh13/papers/mark10.pdf">PDF</a>)</li><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub (<a href="https://github.com/hohieuai/awesome-formal-verification">Repo</a>)</li><li><strong>[6]</strong> AVATAR Modulo Theories - EasyChair (<a href="https://easychair.org/publications/paper/7/open">Paper</a>)</li><li><strong>[25]</strong> Appendix: Essential Tools &amp; Resources — Program Synthesis (<a href="https://leanpub.com/read/neural-symbolic/appendix-essential-tools--resources">Texto</a>)</li><li><strong>[26]</strong> Proof Engineering in Logika: Synergistically Integrating Automated (<a href="https://loonwerks.com/publications/pdf/hallerstede2025fmics.pdf">PDF</a>)</li></ul>
+    </section>
+
+    <div class="pager">
+      <a href="../phase-1/stage-02.html">← 关卡 02</a>
+      <a href="./stage-04.html">关卡 04 →</a>
+    </div>
+  </main>
+  <script>
+    const STORAGE_KEY = "formal_verification_roadmap_v1";
+    const STAGE_ID = "stage-03";
+    const STATUS_DONE = "\u5df2\u5b8c\u6210";
+    const STATUS_PENDING = "\u5f85\u5b8c\u6210";
+    const checkbox = document.getElementById("stage-check");
+    const badge = document.getElementById("stage-badge");
+
+    function syncUI() {
+      const set = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+      const done = set.has(STAGE_ID);
+      checkbox.checked = done;
+      badge.textContent = done ? STATUS_DONE : STATUS_PENDING;
+      badge.classList.toggle("done", done);
+    }
+
+    checkbox.addEventListener("change", () => {
+      const set = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+      if (checkbox.checked) set.add(STAGE_ID);
+      else set.delete(STAGE_ID);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...set]));
+      syncUI();
+    });
+
+    window.addEventListener("pageshow", syncUI);
+    window.addEventListener("storage", (e) => {
+      if (e.key === STORAGE_KEY) syncUI();
+    });
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+    syncUI();
+  </script>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+</body>
+</html>

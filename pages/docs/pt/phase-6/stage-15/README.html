@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Estágio 15: Síntese Reativa (LTL, GR(1) e Strix) — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-6/stage-15/README.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-6/stage-15/README.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-6/stage-15/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-6/stage-15/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>Estágio 15: Síntese Reativa (LTL, GR(1) e Strix)</h1>
+<p><a href="../../README.html">Voltar para Visão Geral</a> | <a href="../../syllabus.html">Syllabus Completo</a> | <a href="../../schedule.html">Cronograma</a></p>
+<hr />
+<h2>Por Que Este Estágio Importa</h2>
+<p>Até ao Estágio 14, todo o nosso trabalho seguiu o fluxo clássico da verificação formal: primeiro o engenheiro escreve o programa ou o modelo de estado, e só depois aciona um verificador para responder <em>"este código que eu já escrevi satisfaz a especificação?"</em> [1, 4]. Na <strong>Síntese Formal</strong> (Semanas 29–32), invertemos radicalmente essa pergunta [7, 40]: entregamos apenas a <strong>especificação matemática</strong> do comportamento desejado para que o sintetizador <strong>gere automaticamente</strong> um controlador ou circuito <strong>correto por construção</strong> (<em>correct-by-construction</em>).</p>
+<p>O <strong>Estágio 15 (Semanas 29–30)</strong> dedica-se à síntese de <strong>sistemas reativos abertos</strong> — sistemas que interagem continuamente com um mundo externo fora do seu controlo (árbitros de barramento, protocolos de comunicação, controladores embarcados e robôs) [40]. Em vez de testar ou model-checkar um código pronto, modelamos o problema como um <strong>jogo infinito de dois jogadores</strong> entre um <strong>Ambiente</strong> adversário e o <strong>Sistema</strong> [40]. Para contornar a barreira teórica de complexidade da LTL geral (<strong>2EXPTIME-completa</strong> [40, 57]), dominamos duas vias complementares da engenharia moderna: o fragmento tratável <strong>GR(1)</strong> em $O(mn|S|^2)$ no <strong>Spectra</strong> [40, 55, 56] e a síntese LTL geral <em>on-the-fly</em> no <strong>Strix (Owl)</strong>, avançando até à síntese módulo teorias com dados infinitos em <strong>TSL</strong> [5, 57, 58, 63].</p>
+<table><thead><tr><th>Paradigma</th><th>Pergunta Central</th><th>Entrada Principal</th><th>Saída Principal</th></tr></thead><tbody><tr><td><strong>Verificação (Estágios 1–14)</strong></td><td><em>"Este programa que eu escrevi satisfaz a spec?"</em></td><td>Código/Modelo $M$ + Spec $\varphi$</td><td>Prova (<code>OK</code>) ou contraexemplo de bug</td></tr><tr><td><strong>Síntese Reativa (Estágio 15)</strong></td><td><em>"Gere um controlador que satisfaça a spec por construção!"</em> [40]</td><td>Apenas Spec $\varphi$ ($\mathcal{X} \uplus \mathcal{Y}$)</td><td>Máquina de Mealy/Moore ou contraestratégia [40]</td></tr></tbody></table>
+<hr />
+<h2>Pré-requisitos e Guia Rápido de Símbolos</h2>
+<p>Antes de iniciar os módulos abaixo, certifique-se de que recorda a lógica temporal linear (<strong>LTL</strong>, Estágio 7: operadores $\Box$, $\Diamond$, $X$, $U$) e as noções básicas de máquinas de estado finito. A tabela abaixo resume os símbolos que serão usados passo a passo em todo o Estágio 15:</p>
+<table><thead><tr><th>Símbolo / Termo</th><th>Leitura em Português</th><th>Papel na Síntese Reativa</th></tr></thead><tbody><tr><td>$\mathcal{X} \uplus \mathcal{Y}$</td><td>Entradas ($\mathcal{X}$) e Saídas ($\mathcal{Y}$) disjuntas</td><td>$\mathcal{X}$ é controlado pelo Ambiente; $\mathcal{Y}$ é controlado pelo Sistema [40]</td></tr><tr><td>$\Box p$ / <code>G p</code></td><td>"Sempre $p$" (<em>Globally</em>)</td><td>Invariante de segurança válido em todos os passos $t \ge 0$</td></tr><tr><td>$\Diamond p$ / <code>F p</code></td><td>"Em algum passo futuro, $p$" (<em>Eventually</em>)</td><td>Progresso ou objetivo que deve acontecer ao menos uma vez no futuro</td></tr><tr><td>$X\, p$ / <code>next(p)</code></td><td>"No próximo ciclo, $p$" (<em>NeXt</em>)</td><td>Relaciona o estado atual $t$ com o estado imediatamente seguinte $t+1$</td></tr><tr><td>$\Box\Diamond p$ / <code>G(F p)</code></td><td>"Infinitas vezes $p$"</td><td>Condição de justiça (<em>liveness</em> recorrente): $p$ nunca para de acontecer</td></tr><tr><td>$\Diamond\Box p$ / <code>F(G p)</code></td><td>"A partir de certo ponto, sempre $p$"</td><td>Estabilização definitiva (fora do fragmento GR(1) puro) [57]</td></tr><tr><td>$\varphi^E \rightarrow \varphi^S$</td><td>"Se o Ambiente cumprir $\varphi^E$, o Sistema garante $\varphi^S$"</td><td>Contrato <em>assume-guarantee</em> no fragmento GR(1) [40, 55]</td></tr><tr><td>$\mu Z.\, F(Z)$ / $\nu Z.\, F(Z)$</td><td>Menor ($\mu$) e maior ($\nu$) ponto fixo</td><td>$\mu$ calcula alcançabilidade finita; $\nu$ calcula invariância infinita [40]</td></tr><tr><td>$\text{Attr}_i(T)$</td><td>Conjunto atrator do Jogador $i$ rumo a $T$</td><td>Estados de onde o Jogador $i$ força a chegada em $T$ contra o adversário [57]</td></tr></tbody></table>
+<div class="mermaid">
+flowchart LR
+    Spec["Especificação Reativa (LTL ou GR(1))"] --&gt; Split{"Fragmento Lógico"}
+    Split --&gt;|"GR(1): phi_E -&gt; phi_S"| Spectra["Spectra (Pontos Fixos em mu-Cálculo)"]
+    Split --&gt;|"LTL Geral (TLSF / LTL)"| Owl["Strix + Owl (Decomposição + DPA)"]
+    Spectra --&gt;|"O(mn|S|^2) Simbólico"| Check1{"Realizável?"}
+    Owl --&gt;|"Jogos de Paridade On-the-Fly"| Check2{"Realizável?"}
+    Check1 --&gt;|"Sim"| Mealy["Controlador Mealy / Moore Correto por Construção"]
+    Check2 --&gt;|"Sim"| Mealy
+    Check1 --&gt;|"Não"| Counter["Contraestratégia do Ambiente / Núcleo Irrealizável"]
+    Check2 --&gt;|"Não"| Counter
+    TSL["TSL (Síntese Módulo Teorias)"] -.-&gt;|"Controlo Temporal + Dados Infinitos"| Owl
+</div>
+<hr />
+<h2>Índice de Tópicos</h2>
+<table><thead><tr><th>#</th><th>Documento</th><th>Foco Teórico e Algorítmico</th><th>Impacto Prático e Ferramental</th></tr></thead><tbody><tr><td><strong>01</strong></td><td><a href="01-reactive-games-and-realizability.html">Jogos Infinitos de Dois Jogadores e Realizabilidade</a></td><td>Verificação vs. síntese, sistema aberto vs. fechado, arena de jogo, atratores, <strong>realizabilidade</strong> vs. satisfatibilidade, Mealy/Moore</td><td>Deteção de contradições nos requisitos antes de escrever código via contraestratégia do Ambiente [40]</td></tr><tr><td><strong>02</strong></td><td><a href="02-ltl-synthesis-complexity-and-parity-games.html">Complexidade LTL Geral (2EXPTIME) e Jogos de Paridade</a></td><td>Por que NBA falha em jogos, DBA vs. DPA, determinização de Safra/Piterman, <strong>2EXPTIME-completa</strong>, paridade e Zielonka</td><td>Compreensão da barreira que motiva fragmentos polinomiais (GR(1)) e motores <em>on-the-fly</em> [8, 40, 57]</td></tr><tr><td><strong>03</strong></td><td><a href="03-gr1-synthesis-and-spectra.html">Fragmento GR(1), Cálculo-$\mu$ e Especificação no Spectra</a></td><td>Estrutura <em>assume-guarantee</em> ($\varphi^E \rightarrow \varphi^S$), pontos fixos ($\mu/\nu$) em $O(mn</td><td>S</td></tr><tr><td><strong>04</strong></td><td><a href="04-strix-owl-and-tsl.html">Síntese LTL Geral Moderna no Strix (Owl) e TSL</a></td><td>Decomposição LTL, tradução via <strong>Owl</strong>, jogos concorrentes <em>on-the-fly</em>, formato TLSF/AIGER e <strong>TSL</strong></td><td>Síntese LTL geral fora de GR(1) com <strong>Strix</strong> (campeão SYNTCOMP) e síntese com dados [5, 57, 58, 63]</td></tr></tbody></table>
+<hr />
+<h2>Plano Semanal (Semanas 29 e 30)</h2>
+<ul><li><strong>Semana 29 — Fundamentos de Jogos e Síntese GR(1) no Spectra:</strong><ul><li>Ler os módulos <strong>01</strong> e <strong>03</strong> em profundidade, praticando o cálculo manual de atratores numa arena de 2 jogadores e distinguindo satisfatibilidade de realizabilidade [40].</li><li>Estudar os exemplos do repositório <code>spectra-tutorial</code> [56], escrever uma especificação <code>.spectra</code> completa (ex.: árbitro de 2–3 clientes ou controlador de semáforo/elevador) e provocar intencionalmente um conflito para inspecionar o <em>unrealizable core</em> [56].</li></ul></li><li><strong>Semana 30 — Complexidade LTL, Jogos de Paridade e Strix/TSL:</strong><ul><li>Ler os módulos <strong>02</strong> e <strong>04</strong>, traçando manualmente um jogo de paridade pequeno e compreendendo a passagem $\text{LTL} \to \text{NBA} \to \text{DPA}$ [57].</li><li>Executar o <strong>Strix</strong> sobre fórmulas com estabilização (<code>F(G(...))</code>) e arquivos <code>.tlsf</code>, exportando e inspecionando os transdutores gerados em <code>--dot</code> e AIGER (<code>.aag</code>) [57, 58].</li></ul></li></ul>
+<hr />
+<h2>Checklist do Entregável</h2>
+<ul><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Diferenciar por escrito <strong>satisfatibilidade</strong> de <strong>realizabilidade</strong> com contraexemplo de causalidade (ex.: $\Box(\text{ack} \leftrightarrow X\,\text{req})$).</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Resolver manualmente um pequeno jogo de paridade ou segurança por cálculo de atratores $\text{Attr}_1(T)$.</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Sintetizar um controlador funcional em <code>.spectra</code> (ex.: árbitro justo com <code>asm</code> e <code>gar</code>) e documentar um caso <strong>irrealizável</strong> corrigido via diagnóstico de núcleo irrealizável [56].</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Sintetizar uma especificação LTL fora de GR(1) (contendo <code>F(G(...))</code> ou aninhamento livre) via <strong>Strix</strong> (<code>--tlsf</code> ou <code>-f</code>), gerando e validando visualmente o transdutor de Mealy em <code>.dot</code>/<code>.aag</code> [57, 58].</span></li></ul>
+<hr />
+<h2>Como Estudar Este Estágio Sem Tropeços</h2>
+<ol><li><strong>Não confunda satisfatibilidade com realizabilidade:</strong> Sempre pergunte <em>"o Sistema precisa saber a entrada futura do Ambiente para responder agora?"</em>. Se precisar, a especificação é irrealizável mesmo quando existe um traço cooperativo válido [40].</li><li><strong>Escreva assunções (<code>asm</code>) com parcimônia no Spectra:</strong> Assunções fortes demais podem permitir que o Sistema vença "por vácuo" ao forçar o Ambiente a quebrar suas próprias regras [40, 56].</li><li><strong>Inspecione sempre a máquina extraída:</strong> Ao gerar um arquivo <code>.dot</code> ou <code>.aag</code> no Strix, simule manualmente 3 ou 4 ciclos de entrada/saída para confirmar que a semântica Mealy corresponde à sua intenção de engenharia [57, 58].</li><li><strong>Escolha o motor certo para o problema:</strong> Use <strong>Spectra</strong> quando a especificação couber em $\varphi^E \rightarrow \varphi^S$ (ganho enorme de escala em BDDs e diagnóstico de <em>unrealizable core</em>) e use <strong>Strix</strong> quando precisar de $\Diamond\Box$ ou aninhamento LTL livre [40, 57].</li></ol>
+<h3>Conexão com o Estágio Seguinte</h3>
+<p>Ao terminar o Estágio 15, você já sabe sintetizar controladores infinitos baseados em estados booleanos. No <a href="../stage-16/README.html">Estágio 16</a>, aplicamos a síntese para gerar <strong>código funcional e invariantes</strong> sobre inteiros e vetores de bits (<strong>SyGuS</strong>, <strong>cvc5</strong> e <strong>Rosette</strong>) e unimos todas as fases do curso no <strong>Capstone</strong>.</p>
+<hr />
+<h2>Navegação</h2>
+<ul><li><strong>Subir:</strong> <a href="../../README.html">Visão Geral</a> | <a href="../../syllabus.html">Syllabus Completo</a> | <a href="../../schedule.html">Cronograma</a></li><li><strong>Começar a Ler:</strong> <a href="01-reactive-games-and-realizability.html">01 — Jogos Infinitos de Dois Jogadores e Realizabilidade</a></li><li><strong>Estágio Anterior:</strong> <a href="../../phase-5/stage-14/README.html">← Estágio 14: Translation Validation e Compiladores Verificados</a></li><li><strong>Próximo Estágio:</strong> <a href="../stage-16/README.html">Estágio 16: Síntese de Programas (SyGuS) e Projeto Integrador Final →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

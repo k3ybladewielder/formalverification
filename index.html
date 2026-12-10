@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Formal Verification Engineering — Interactive Roadmap</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+    :root {
+      --bg: #fcfcfa;
+      --surface: #f6f6f3;
+      --surface-hover: #efefeb;
+      --text: #18181b;
+      --text-secondary: #64646b;
+      --border: #e6e6e1;
+      --accent: #0f766e;
+      --accent-soft: rgba(15, 118, 110, 0.08);
+      --done: #15803d;
+      --done-soft: rgba(21, 128, 61, 0.08);
+      --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --max-width: 1200px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      text-align: justify;
+      hyphens: auto;
+    }
+
+    body.lang-zh {
+      text-align: left;
+    }
+
+    .top-bar {
+      border-bottom: 1px solid var(--border);
+      background: rgba(252, 252, 250, 0.92);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .top-bar-inner {
+      max-width: var(--max-width);
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-family: var(--font-serif);
+      font-size: 1.125rem;
+      font-weight: 500;
+      color: var(--text);
+      text-decoration: none;
+      letter-spacing: -0.01em;
+    }
+
+    .top-links {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 0.875rem;
+      flex-wrap: wrap;
+    }
+
+    .top-links > a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      transition: color 0.15s ease;
+    }
+
+    .top-links > a:hover { color: var(--accent); }
+    
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+
+    .scroll-progress-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2px;
+      background: transparent;
+      pointer-events: none;
+    }
+
+    .scroll-progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.05s linear;
+    }
+
+    .dot-nav {
+      position: fixed;
+      right: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      z-index: 30;
+    }
+
+    .dot-item {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      text-decoration: none;
+    }
+
+    .dot-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      opacity: 0;
+      transform: translateX(4px);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+      pointer-events: none;
+      white-space: nowrap;
+      background: var(--bg);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+
+    .dot-item:hover .dot-label,
+    .dot-item.active .dot-label {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .dot-circle {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--border);
+      border: 1px solid var(--text-secondary);
+      transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .dot-item:hover .dot-circle {
+      transform: scale(1.25);
+      border-color: var(--accent);
+    }
+
+    .dot-item.active .dot-circle {
+      background: var(--accent);
+      border-color: var(--accent);
+      transform: scale(1.3);
+    }
+
+    @media (max-width: 980px) {
+      .dot-nav {
+        position: fixed;
+        right: auto;
+        left: 50%;
+        top: auto;
+        bottom: 16px;
+        transform: translateX(-50%);
+        flex-direction: row;
+        background: rgba(252, 252, 250, 0.94);
+        backdrop-filter: blur(8px);
+        padding: 8px 14px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        gap: 12px;
+      }
+      .dot-label { display: none; }
+    }
+
+    main {
+      max-width: var(--max-width);
+      margin: 0 auto;
+      padding: 56px 52px 110px 36px;
+    }
+
+    .hero { margin-bottom: 40px; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(2rem, 4vw, 2.65rem);
+      font-weight: 500;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      margin: 0 0 16px;
+      color: var(--text);
+      text-align: left;
+    }
+
+    .lead {
+      font-size: 1.0625rem;
+      color: var(--text-secondary);
+      margin: 0 0 20px;
+    }
+
+    .meta-inline {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .meta-sep { color: var(--border); }
+
+    .controls-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 44px;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+      gap: 12px;
+    }
+
+    .progress-title {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .progress-stats {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip-btn {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      padding: 5px 11px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chip-btn:hover {
+      border-color: var(--text-secondary);
+      color: var(--text);
+    }
+
+    .chip-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .search-input {
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--text);
+      min-width: 240px;
+      outline: none;
+    }
+
+    .search-input:focus { border-color: var(--accent); }
+
+    .action-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+
+    .text-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .text-btn:hover { color: var(--accent); }
+
+    .phase-section {
+      margin-bottom: 52px;
+      scroll-margin-top: 76px;
+    }
+
+    .phase-header {
+      border-top: 1px solid var(--border);
+      padding-top: 28px;
+      margin-bottom: 20px;
+    }
+
+    .phase-meta {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .phase-title {
+      font-family: var(--font-serif);
+      font-size: 1.65rem;
+      font-weight: 500;
+      letter-spacing: -0.015em;
+      margin: 0 0 8px;
+      color: var(--text);
+      text-align: left;
+    }
+
+    .phase-focus {
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+
+    .stage-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .stage-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      transition: border-color 0.15s ease;
+    }
+
+    .stage-card.is-done {
+      border-color: rgba(21, 128, 61, 0.35);
+      background: rgba(21, 128, 61, 0.02);
+    }
+
+    .stage-summary {
+      padding: 16px 18px;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .stage-summary:hover {
+      background: var(--surface);
+      border-radius: 8px;
+    }
+
+    .stage-card.open .stage-summary:hover {
+      border-bottom-left-radius: 0;
+      border-bottom-right-radius: 0;
+    }
+
+    .stage-checkbox {
+      margin-top: 4px;
+      width: 18px;
+      height: 18px;
+      accent-color: var(--done);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .stage-head-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .stage-top-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+
+    .stage-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .stage-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .stage-card.is-done .stage-badge {
+      background: var(--done-soft);
+      color: var(--done);
+      border-color: rgba(21, 128, 61, 0.25);
+    }
+
+    .stage-title {
+      font-family: var(--font-serif);
+      font-size: 1.25rem;
+      font-weight: 500;
+      margin: 0 0 4px;
+      color: var(--text);
+      text-align: left;
+    }
+
+    .stage-card.is-done .stage-title { color: var(--text-secondary); }
+
+    .stage-brief {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+
+    .chevron {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: var(--text-secondary);
+      transition: transform 0.2s ease;
+      margin-top: 2px;
+    }
+
+    .stage-card.open .chevron { transform: rotate(90deg); }
+
+    .stage-details {
+      display: none;
+      padding: 0 18px 20px 50px;
+      border-top: 1px solid var(--border);
+    }
+
+    .stage-card.open .stage-details { display: block; }
+
+    .detail-block { margin-top: 16px; }
+
+    .detail-label {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .topic-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.9375rem;
+      color: var(--text);
+    }
+
+    .topic-list li { margin-bottom: 6px; }
+
+    .deliverable-box {
+      background: var(--surface);
+      border-left: 2px solid var(--accent);
+      padding: 12px 14px;
+      border-radius: 0 6px 6px 0;
+      font-size: 0.925rem;
+    }
+
+    .deliverable-box strong {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+
+    .stage-footer-links {
+      margin-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+
+    .stage-footer-links a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .stage-footer-links a:hover { text-decoration: underline; }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-secondary);
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      display: none;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding-top: 24px;
+      margin-top: 40px;
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    @media (max-width: 640px) {
+      main { padding: 36px 20px 100px; }
+      .stage-details { padding: 0 16px 18px 16px; }
+      .search-input { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="#overview" class="brand" id="brand-link">Engenharia de Verificação Formal</a>
+      <nav class="top-links" aria-label="Primary documentation">
+        <a href="./pages/docs/pt/README.html" id="nav-docs">Docs</a>
+        <a href="./pages/docs/pt/syllabus.html" id="nav-syllabus">Syllabus</a>
+        <a href="./pages/docs/pt/schedule.html" id="nav-schedule">Cronograma 32 Sem</a>
+        <span class="lang-switch" aria-label="Language selector">
+          <button type="button" class="lang-btn" data-lang="pt">PT</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="zh-cn">简体中文</button>
+        </span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+
+  <nav class="dot-nav" id="dot-nav" aria-label="Section navigation"></nav>
+
+  <main>
+    <section id="overview" class="hero">
+      <div class="eyebrow" id="hero-eyebrow"></div>
+      <h1 id="hero-title"></h1>
+      <p class="lead" id="hero-lead"></p>
+      <div class="meta-inline" id="hero-meta"></div>
+    </section>
+
+    <section class="controls-panel" aria-label="Roadmap progress and filters">
+      <div class="progress-header">
+        <span class="progress-title" id="progress-title"></span>
+        <span class="progress-stats" id="progress-stats"></span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+
+      <div class="filter-row">
+        <div class="filter-group" role="group" aria-label="Filter by status">
+          <button class="chip-btn active" data-filter="all" id="chip-all"></button>
+          <button class="chip-btn" data-filter="pending" id="chip-pending"></button>
+          <button class="chip-btn" data-filter="done" id="chip-done"></button>
+        </div>
+        <input
+          type="search"
+          id="search-input"
+          class="search-input"
+          placeholder=""
+          aria-label=""
+        />
+      </div>
+
+      <div class="action-row">
+        <div>
+          <button class="text-btn" id="expand-all-btn"></button>
+          <span class="meta-sep"> · </span>
+          <button class="text-btn" id="collapse-all-btn"></button>
+        </div>
+        <button class="text-btn" id="reset-progress-btn"></button>
+      </div>
+    </section>
+
+    <div id="roadmap-container"></div>
+    <div id="empty-state" class="empty-state"></div>
+
+    <footer>
+      <span id="footer-left"></span>
+      <span id="footer-right"></span>
+    </footer>
+  </main>
+
+  <script>
+    const UI = {"pt": {"html_lang": "pt-BR", "brand": "Engenharia de Verificação Formal", "eyebrow": "Currículo de 32 Semanas · Teoria & Laboratório", "hero_title": "Roadmap de Engenharia de Verificação Formal", "hero_lead": "Do zero absoluto em lógica matemática e decidibilidade à prova dedutiva, model checking, interpretação abstrata, validação de compiladores e síntese formal.", "meta_phases": "6 Fases Macro", "meta_stages": "16 Estágios Técnicos", "meta_modules": "64 Guias de Estudo", "meta_weeks": "32 Semanas (10–15 h/sem)", "nav_docs": "Docs", "nav_syllabus": "Syllabus", "nav_schedule": "Cronograma 32 Sem", "nav_roadmap": "Roadmap", "nav_markdown": "Markdown", "dot_overview": "Visão Geral", "progress_title": "Progresso do Currículo", "progress_tpl": "{done} / {total} estágios concluídos ({pct}%)", "phase_progress_tpl": "Progresso da {phase_label}", "filter_all": "Todos", "filter_pending": "Pendentes", "filter_done": "Concluídos", "search_placeholder": "Filtrar tópicos (ex.: Z3, TLA+, Lean, Alive2)...", "search_aria": "Filtrar tópicos do roadmap", "expand_all": "Expandir tudo", "collapse_all": "Recolher tudo", "reset_progress": "Resetar progresso", "reset_confirm": "Resetar todo o progresso do roadmap?", "empty_state": "Nenhum estágio corresponde ao filtro ou busca atual.", "footer_left": "formalverification · design algebrica", "footer_right": "Progresso salvo localmente no navegador (sincronizado entre idiomas).", "status_completed": "Concluído", "status_pending": "Pendente", "core_topics": "Tópicos Principais", "study_modules": "Módulos de Estudo & Tópicos", "open_stage_page": "Abrir Página do Estágio →", "html_guide": "Guia HTML", "markdown_guide": "Guia Markdown", "mark_stage_aria": "Marcar {title} como concluído", "mark_stage_label": "Marcar {num} como concluído", "stages_in_phase": "Estágios na {phase_label}", "back_to_roadmap": "← Voltar ao Roadmap", "phase_overview": "← Visão Geral da Fase", "start_stage": "Iniciar {num} →", "prev_phase": "← {phase_label}", "next_phase": "{phase_label} →", "stage_overview_doc": "Visão Geral do Estágio (README)"}, "en": {"html_lang": "en", "brand": "Formal Verification Engineering", "eyebrow": "32-Week Curriculum · Theory & Laboratory", "hero_title": "Formal Verification Engineering Roadmap", "hero_lead": "From absolute zero in mathematical logic and decidability to deductive proving, model checking, abstract interpretation, compiler validation, and formal synthesis.", "meta_phases": "6 Macro Phases", "meta_stages": "16 Technical Stages", "meta_modules": "64 Study Guides", "meta_weeks": "32 Weeks (10–15 hrs/wk)", "nav_docs": "Docs", "nav_syllabus": "Syllabus", "nav_schedule": "32-Week Schedule", "nav_roadmap": "Roadmap", "nav_markdown": "Markdown", "dot_overview": "Overview", "progress_title": "Curriculum Progress", "progress_tpl": "{done} / {total} stages completed ({pct}%)", "phase_progress_tpl": "{phase_label} Progress", "filter_all": "All", "filter_pending": "Pending", "filter_done": "Completed", "search_placeholder": "Filter topics (e.g. Z3, TLA+, Lean, Alive2)...", "search_aria": "Filter roadmap topics", "expand_all": "Expand all", "collapse_all": "Collapse all", "reset_progress": "Reset progress", "reset_confirm": "Reset all roadmap progress?", "empty_state": "No stages match your current filter or search query.", "footer_left": "formalverification · algebrica design", "footer_right": "Progress is saved locally in your browser (synced across languages).", "status_completed": "Completed", "status_pending": "Pending", "core_topics": "Core Topics", "study_modules": "Study Modules & Topics", "open_stage_page": "Open Stage Page →", "html_guide": "HTML Guide", "markdown_guide": "Markdown Guide", "mark_stage_aria": "Mark {title} as completed", "mark_stage_label": "Mark {num} as completed", "stages_in_phase": "Stages in {phase_label}", "back_to_roadmap": "← Back to Roadmap", "phase_overview": "← Phase Overview", "start_stage": "Start {num} →", "prev_phase": "← {phase_label}", "next_phase": "{phase_label} →", "stage_overview_doc": "Stage Overview (README)"}, "zh-cn": {"html_lang": "zh-CN", "brand": "形式化验证工程", "eyebrow": "32 周课程体系 · 理论与实验", "hero_title": "形式化验证工程学习路线图", "hero_lead": "从数理逻辑与可判定性零基础起步，系统掌握演绎定理证明、模型检测、抽象解释、编译器等价性验证与形式化自动综合。", "meta_phases": "6 个宏观阶段", "meta_stages": "16 个技术关卡", "meta_modules": "64 篇学习指南", "meta_weeks": "32 周（每周 10–15 小时）", "nav_docs": "文档", "nav_syllabus": "教学大纲", "nav_schedule": "32 周计划", "nav_roadmap": "路线图", "nav_markdown": "Markdown 源码", "dot_overview": "课程概览", "progress_title": "课程学习进度", "progress_tpl": "已完成 {done} / {total} 个关卡（{pct}%）", "phase_progress_tpl": "{phase_label}进度", "filter_all": "全部", "filter_pending": "待完成", "filter_done": "已完成", "search_placeholder": "搜索专题（如 Z3、TLA+、Lean、Alive2）...", "search_aria": "搜索路线图专题", "expand_all": "展开全部", "collapse_all": "收起全部", "reset_progress": "重置进度", "reset_confirm": "确认重置所有学习进度吗？", "empty_state": "没有符合当前筛选条件或搜索词的关卡。", "footer_left": "formalverification · algebrica 极简设计", "footer_right": "进度保存在浏览器本地存储中（三种语言自动同步）。", "status_completed": "已完成", "status_pending": "待完成", "core_topics": "核心专题", "study_modules": "学习模块与专题", "open_stage_page": "打开关卡详情页 →", "html_guide": "HTML 阅读版", "markdown_guide": "Markdown 原文", "mark_stage_aria": "将 {title} 标记为已完成", "mark_stage_label": "将 {num} 标记为已完成", "stages_in_phase": "{phase_label}包含的关卡", "back_to_roadmap": "← 返回总路线图", "phase_overview": "← 返回阶段概览", "start_stage": "开始 {num} →", "prev_phase": "← {phase_label}", "next_phase": "{phase_label} →", "stage_overview_doc": "关卡概览（README）"}};
+    const ROADMAP_BY_LANG = {"pt": [{"id": "phase-1", "dot": "Fase 1 · Lógica", "meta": "Fase 1 · Semanas 1–4", "title": "Fundamentos Lógicos, Decidibilidade e Tipos Dependentes", "focus": "Estabelecer o vocabulário lógico comum a todas as cinco áreas da verificação formal e compreender os limites fundamentais de decidibilidade.", "stages": [{"id": "stage-01", "num": "Estágio 01 · Semanas 1–2", "rawNum": "Estágio 01", "title": "Lógica Proposicional, Circuitos e Limites de Decidibilidade", "brief": "Sintaxe e semântica booleana, transformação linear de Tseitin para CNF, cálculo de resolução e fronteira entre sistemas finitos e infinitos.", "docHtml": "./pages/docs/pt/phase-1/stage-01/README.html", "docMd": "./docs/pt/phase-1/stage-01/README.md", "topics": ["Sintaxe, Semântica e CNF (Tseitin): Conectivos, valorações, refutação, NNF, CNF ingênua vs. Tseitin e formato DIMACS", "Modelagem de Circuitos e Controlo: Fios como variáveis, Half/Full-Adder, multiplexadores (<code>ite</code>) e forma SSA", "Cálculo de Resolução Proposicional: Regra de resolução, resolução unitária, <em>subsumption</em>, completude e $PHP_n^{n+1}$", "Decidibilidade e Espectro da Verificação: Sistemas finitos vs. infinitos, Cook–Levin, Parada, Teorema de Rice e trilema"], "deliverableTitle": "Entregável de Estudo — CNF (Tseitin), Resolução & Decidibilidade", "deliverable": "Codificar um circuito combinacional pequeno em DIMACS CNF via Tseitin, derivar refutações manuais por resolução e classificar 6 problemas no espectro de verificação."}, {"id": "stage-02", "num": "Estágio 02 · Semanas 3–4", "rawNum": "Estágio 02", "title": "Lógica de Primeira Ordem, Programação Funcional e Tipos Dependentes", "brief": "FOL com igualdade, símbolos interpretados vs. não interpretados, unificação (MGU), Curry–Howard e primeiras provas em Lean 4 / Rocq.", "docHtml": "./pages/docs/pt/phase-1/stage-02/README.html", "docMd": "./docs/pt/phase-1/stage-02/README.md", "topics": ["Lógica de Primeira Ordem e Interpretações: Termos, $\\forall/\\exists$, semântica de Tarski, EUF vs. LIA, captura de variáveis, PNF e Skolemização", "Algoritmo de Unificação e MGU: Substituições, Martelli–Montanari, <em>clash</em>, <em>occurs check</em> e implementação Python", "Programação Funcional e Curry–Howard: Totalidade, tipos indutivos, Proposições como Tipos ($\\to, \\land, \\lor, \\bot, \\Pi, \\Sigma$) e indução", "Fundamentos Práticos em Lean 4 e Rocq: Instalação (<code>elan</code>/Rocq), leitura da <em>Infoview</em>, táticas, diagnóstico de erros e soluções da Fase 1"], "deliverableTitle": "Marco da Fase 1 — Formalização em Lean 4 ou Rocq", "deliverable": "Traçar unificações com occurs check e entregar um módulo em Lean 4 ou Rocq provando teoremas lógicos e propriedades indutivas de funções puras sem sorry/Admitted."}]}, {"id": "phase-2", "dot": "Fase 2 · Dedutivo", "meta": "Fase 2 · Semanas 5–12", "title": "Métodos Dedutivos e Prova de Teoremas", "focus": "Dominar as quatro camadas da prova dedutiva: motores SAT/SMT, provadores automáticos (ATP), verificadores auto-active e provadores interativos (ITP).", "stages": [{"id": "stage-03", "num": "Estágio 03 · Semanas 5–6", "rawNum": "Estágio 03", "title": "Solucionadores SAT e SMT", "brief": "Algoritmo CDCL (MiniSat, Kissat, CaDiCaL), arquitetura DPLL(T), SMT-LIB, Z3, cvc5, Bitwuzla e fragilidade com quantificadores.", "docHtml": "./pages/docs/pt/phase-2/stage-03/README.html", "docMd": "./docs/pt/phase-2/stage-03/README.md", "topics": ["Algoritmo CDCL e Solucionadores SAT Modernos: DPLL vs. CDCL, <em>Two-Watched Literals</em>, grafo de implicação, 1-UIP, <em>backjumping</em> não-cronológico, VSIDS/LRB, reinícios, certificados DRAT/LRAT, MiniSat, Kissat, CaDiCaL", "Arquitetura DPLL(T) e Teorias SMT Fundamentais: Fecho de congruência (<code>EUF</code>), Simplex dual (<code>LRA</code>/<code>LIA</code>), <em>bit-vectors</em> em complemento de 2 (<code>BV</code>), axiomas de McCarthy (<code>Arrays</code>), <code>Strings</code>/<code>FP</code>, Nelson–Oppen", "Padrão SMT-LIB, Z3, cvc5 e Bitwuzla na Prática: Lógicas (<code>QF_LIA</code>, <code>QF_BV</code>, <code>QF_ALIA</code>, <code>QF_ABV</code>), semântica modular 32/64 bits, API Python do Z3 e cvc5, <code>model()</code>, <code>unsat_core()</code>, <code>push</code>/<code>pop</code>", "Instanciação de Quantificadores e Fragilidade de Escala: Fórmulas <em>ground</em> vs. quantificadas ($\\forall$/$\\exists$), <em>E-matching</em>, <em>triggers</em>, <em>matching loops</em>, MBQI, <code>unknown</code> e efeito borboleta"], "deliverableTitle": "Entregável de Estudo — CNF, SMT-LIB & Contraexemplos em Python", "deliverable": "Resolver um problema combinatório no CaDiCaL/MiniSat, escrever consultas SMT-LIB (aritmética, bit-vectors 32-bit, arrays) e extrair contraexemplos via API Python do Z3."}, {"id": "stage-04", "num": "Estágio 04 · Semanas 7–8", "rawNum": "Estágio 04", "title": "Provadores Automáticos de Teoremas (ATP)", "brief": "Refutação e saturação em FOL, cálculo de superposição (KBO/LPO), Given Clause, Vampire (AVATAR/ALASCA), E Prover e sanidade TPTP.", "docHtml": "./pages/docs/pt/phase-2/stage-04/README.html", "docMd": "./docs/pt/phase-2/stage-04/README.md", "topics": ["Clausificação e Prova por Refutação e Saturação: Pipeline NNF $\\to$ <em>miniscoping</em> $\\to$ Skolem $\\to$ PNF $\\to$ CNF, Universo/Base de Herbrand, <em>lifting</em> com MGU, saturação e eliminação de redundância", "Resolução Ordenada e Cálculo de Superposição: Ordenamentos de simplificação (<strong>KBO</strong>, <strong>LPO</strong>), literais maximais, Superposição esquerda/direita, Fatoração, <em>Demodulation</em> e <em>Subsumption</em>", "Algoritmo Given Clause, Vampire (AVATAR/ALASCA) e E Prover: Evolução <em>Active</em>/<em>Passive</em>, justiça (peso vs. idade), laço Otter vs. Discount, <strong>AVATAR</strong>, <strong>ALASCA</strong> e indução, E Prover, Prover9/Mace4", "Formato TPTP e Testes de Sanidade sobre Axiomas: Sintaxe <code>cnf</code>/<code>fof</code>/<code>tff</code>, ontologia SZS, Princípio da Explosão (<em>Ex Falso Quodlibet</em>), colapso de domínio ($"], "deliverableTitle": "Entregável de Estudo — Provas TPTP & Sanidade de Axiomas", "deliverable": "Provar teoremas algébricos em TPTP no Vampire e E Prover e executar testes de sanidade contra contradições ($false) e colapso de domínio no Mace4."}, {"id": "stage-05", "num": "Estágio 05 · Semanas 9–10", "rawNum": "Estágio 05", "title": "Verificação Dedutiva de Programas (Auto-Active)", "brief": "Lógica de Hoare, Weakest Precondition (wp) / VCGen, invariantes de ciclo indutivos, Dafny, Frama-C/WP (ACSL), Why3, KeY e Verus/Creusot.", "docHtml": "./pages/docs/pt/phase-2/stage-05/README.html", "docMd": "./docs/pt/phase-2/stage-05/README.md", "topics": ["Lógica de Hoare, Weakest Precondition e VCGen: Triplos de Hoare (parcial vs. total), <em>aliasing</em> de ponteiros, cálculo linha-a-linha de $wp$ em <code>if</code> e <code>while</code>, forma passiva (DSA) e Boogie <code>--bprint</code>", "Invariantes de Ciclo Indutivos, Framing e Terminação: As 3 obrigações do invariante, técnica de construção do zero (enfraquecer pós-condição / prefixo), <em>framing</em> (<code>modifies</code>/<code>assigns</code>/<code>\\separated</code>), <code>ghost</code> e <code>decreases</code>", "Dafny, Frama-C/WP (ACSL), Why3, KeY, Verus e Creusot: Busca binária em Dafny (com bug vs. corrigida), <code>swap</code> e busca em C com Frama-C/WP (<code>-wp-rte</code>), contraste com Rust (Verus/Creusot), Why3 e KeY", "Engenharia e Estabilização de Provas por Lemas: Poluição de contexto SMT, bisseção por <code>assert</code>, extração de <code>lemma</code>, escopos <code>assert ... by { ... }</code>, <code>{:opaque}</code>/<code>reveal</code>, <code>rlimit</code> e <code>-wp-split</code>"], "deliverableTitle": "Entregável de Estudo — Algoritmos Verificados em Dafny & C/Rust", "deliverable": "Verificar busca binária e partição em Dafny (correção total) e funções C sobre arrays/ponteiros no Frama-C/WP + ACSL (ou Rust no Verus/Creusot)."}, {"id": "stage-06", "num": "Estágio 06 · Semanas 11–12", "rawNum": "Estágio 06", "title": "Provadores Interativos de Teoremas (ITP)", "brief": "Núcleo confiável LCF, CIC (Rocq/Lean 4) vs. HOL (Isabelle/Sledgehammer) e Agda, táticas, automação em escala (SymM/Anneal) e ordenação verificada.", "docHtml": "./pages/docs/pt/phase-2/stage-06/README.html", "docMd": "./docs/pt/phase-2/stage-06/README.md", "topics": ["Arquitetura LCF e Núcleo Confiável Pequeno: Limites do <em>auto-active</em>, Lógica de Separação (Iris), <em>Trusted Computing Base</em> (TCB), Critério de De Bruijn, arquitetura <strong>LCF</strong> e <code>#print</code> / <code>#print axioms</code>", "Cálculo de Construções Indutivas (Rocq/Lean 4) vs. HOL e Agda: <strong>CIC</strong> (<code>Prop</code> vs. <code>Type</code>, <em>proof irrelevance</em>, universos, <em>large elimination</em>) vs. <strong>HOL</strong> (Isabelle/Isar, seL4) vs. <strong>Agda</strong>, código lado a lado, adoção industrial (SymM, Anneal, AlphaProof)", "Táticas, Automação Embarcada e Pontes ATP/SMT: Evolução de estado de prova (<code>intro</code>, <code>apply</code>, <code>cases</code>, <code>induction</code>, <code>rw</code>, <code>simp</code>), <code>lia</code>/<code>omega</code>, <code>auto</code>/<code>aesop</code>, <strong>Sledgehammer</strong> e <strong><code>bv_decide</code></strong> (LRAT)", "Marco Prático: Ordenação e Estruturas de Dados Verificadas: Especificação dupla (<code>Sorted</code> + <code>Permutation</code>), prova comentada passo a passo de <em>Insertion Sort</em> em Lean 4 e Rocq, e alternativa BST"], "deliverableTitle": "Marco da Fase 2 — Algoritmo de Ordenação ou BST Verificada", "deliverable": "Provar formalmente em Rocq ou Lean 4 a correção completa (Sorted + Permutation) de um algoritmo de ordenação clássico ou estrutura de dados funcional."}]}, {"id": "phase-3", "dot": "Fase 3 · Model Check", "meta": "Fase 3 · Semanas 13–20", "title": "Model Checking — Verificação de Modelos", "focus": "Verificar automaticamente sistemas concorrentes, de software, de tempo real e estocásticos via lógicas temporais e geração exata de contraexemplos.", "stages": [{"id": "stage-07", "num": "Estágio 07 · Semanas 13–14", "rawNum": "Estágio 07", "title": "Sistemas de Transição e Lógicas Temporais (LTL e CTL)", "brief": "Modelos de intercalação, safety vs. liveness (Alpern–Schneider), justiça fraca/forte, LTL/CTL/CTL* e autómatos de Büchi (Nested DFS).", "docHtml": "./pages/docs/pt/phase-3/stage-07/README.html", "docMd": "./docs/pt/phase-3/stage-07/README.md", "topics": ["Sistemas de Transição e Modelos de Concorrência: Tupla $TS = (S, Act, \\to, I, AP, L)$, passo atómico, <em>lost update</em> em contador compartilhado, intercalação ($TS_1 \\parallel TS_2$) e <em>handshaking</em>", "Propriedades de Safety, Liveness e Justiça (Fairness): <em>Deadlock</em> vs. <em>livelock</em> vs. <em>starvation</em>, prefixos maus (<em>safety</em>), <em>lassos</em> (<em>liveness</em>), Teorema de Alpern–Schneider e <em>Weak</em> vs. <em>Strong Fairness</em>", "Lógicas Temporais LTL, CTL e CTL*: Operadores $X, U, W, R, \\Box/G, \\Diamond/F$, quantificadores $A, E$, tradução português $\\leftrightarrow$ fórmula e prova de incomparabilidade ($\\Diamond\\Box p$ vs. <code>AG EF p</code>)", "Autómatos de Büchi e Verificação LTL Baseada em Autómatos: $\\omega$-palavras, NBA, tradução manual $\\neg\\varphi \\mapsto \\mathcal{A}_{\\neg\\varphi}$, produto síncrono $TS \\otimes \\mathcal{A}_{\\neg\\varphi}$ e busca <em>Nested DFS</em> (NDFS)"], "deliverableTitle": "Entregável de Estudo — TS, Requisitos LTL/CTL & Produto de Büchi", "deliverable": "Modelar exclusão mútua como Sistema de Transição, classificar 10 requisitos temporais e construir manualmente um produto com autómato de Büchi."}, {"id": "stage-08", "num": "Estágio 08 · Semanas 15–16", "rawNum": "Estágio 08", "title": "Explicit-State Model Checking (TLA+ e SPIN)", "brief": "Busca explícita, Redução por Ordem Parcial (POR), TLA+/TLC, caso industrial da AWS (Newcombe et al., 2015) e SPIN/Promela.", "docHtml": "./pages/docs/pt/phase-3/stage-08/README.html", "docMd": "./docs/pt/phase-3/stage-08/README.md", "topics": ["Busca Explícita e Redução por Ordem Parcial (POR): BFS vs. DFS, busca <em>on-the-fly</em>, POR evitando $2^n$ intercalações passo a passo, regras C0–C3 de Peled, simetria e <em>Bitstate Hashing</em>", "Especificação Temporal de Ações em TLA+ e Verificador TLC: Variáveis $x/x'$, <code>UNCHANGED</code>, <code>EXCEPT</code>, <code>TwoPhase.tla</code> comentado linha a linha, saída real de contraexemplo do TLC, <code>WF</code>/<code>SF</code> e refinamento", "Estudo de Caso Industrial: Sistemas Distribuídos na AWS: Lições concretas de Newcombe et al. (2015): DynamoDB (bug de 35 passos), S3, EBS, <em>locks</em>, <em>Small Scope Hypothesis</em> e lacuna modelo–código", "SPIN, Promela e Depuração por Contraexemplos: <code>proctype</code>, canais <code>[0]</code> e <code>[N]</code>, <code>atomic</code>/<code>d_step</code>, modelo completo com bug injetado, <code>spin -a</code>, compilação <code>pan</code> e leitura de <code>spin -t -p</code>"], "deliverableTitle": "Entregável de Estudo — Protocolo em TLA+ & Depuração no SPIN", "deliverable": "Especificar um protocolo distribuído em TLA+ (TLC) e um protocolo concorrente em Promela/SPIN com injeção deliberada e correção de falha via contraexemplo."}, {"id": "stage-09", "num": "Estágio 09 · Semanas 17–18", "rawNum": "Estágio 09", "title": "Symbolic Model Checking (BDDs e BMC)", "brief": "ROBDDs canónicos, NuSMV/nuXmv (IC3/PDR), Bounded Model Checking (Biere et al., 1999), indução-k, CBMC, JBMC, Kani, Apalache e SymbiYosys.", "docHtml": "./pages/docs/pt/phase-3/stage-09/README.html", "docMd": "./docs/pt/phase-3/stage-09/README.md", "topics": ["ROBDDs Canónicos e Verificação CTL Simbólica (NuSMV/nuXmv): Expansão de Shannon $\\to$ ROBDD passo a passo (2 regras), efeito catastrófico de má ordem de variáveis, $\\text{Pre}_\\exists$, pontos fixos CTL, <code>arbiter.smv</code> e <strong>IC3/PDR</strong>", "Bounded Model Checking (BMC) e Indução-k: Desenrolamento explícito $\\Phi_k$ para $k=0, 1, 2$, $\\mathcal{CT}$, falha da indução-$k$ sem fortalecimento (CTI) e caminhos simples", "BMC Direto em Código: CBMC, JBMC e Kani: CFG/GOTO, conversão SSA passo a passo, <em>bit-blasting</em>, <code>--unwind</code> enganoso vs. <code>--unwinding-assertions</code> em C e <em>harnesses</em> <code>kani::any()</code> em Rust", "Apalache (TLA+ Simbólico) e Fronteira RTL com SymbiYosys: Anotações <code>@type:</code> (Snowcat) e Z3 no <strong>Apalache</strong> vs. TLC; verificação de RTL Verilog/SystemVerilog com SVA, <code>prove</code> e <code>cover</code> no <strong>SymbiYosys</strong>"], "deliverableTitle": "Entregável de Estudo — NuSMV/nuXmv & BMC em C/Rust (CBMC/Kani)", "deliverable": "Verificar invariantes CTL/LTL no NuSMV/nuXmv e detetar overflows, falhas de memória e panics em código C e Rust via CBMC (--unwinding-assertions) e Kani."}, {"id": "stage-10", "num": "Estágio 10 · Semanas 19–20", "rawNum": "Estágio 10", "title": "Model Checking de Software (CEGAR), Tempo Real, Híbrido e Estocástico", "brief": "Ciclo CEGAR, Lazy Abstraction, Interpolação de Craig (CPAchecker/BLAST), autómatos temporizados (UPPAAL), sistemas híbridos e SMC probabilístico.", "docHtml": "./pages/docs/pt/phase-3/stage-10/README.html", "docMd": "./docs/pt/phase-3/stage-10/README.md", "topics": ["Ciclo CEGAR, Lazy Abstraction e Interpolação de Craig (CPAchecker): Por que <code>while</code> infinito precisa de abstração, ciclo completo CEGAR passo a passo em C, cálculo explícito do interpolante de Craig, refinamento local na ARG e <code>lock_protocol.c</code>", "Autómatos Temporizados, Matrizes de Zonas (DBM) e UPPAAL: Relógios $\\dot{c}=1$, guardas, invariantes, matriz <strong>DBM</strong> $3\\times 3$ passo a passo, <strong>Protocolo de Fischer</strong> completo e consultas TCTL no <strong>UPPAAL</strong>", "Autómatos Híbridos e Hibridização Conservativa: Fluxos $\\dot{x}=f(x)$, fenómeno de <strong>Zenão</strong>, indecidibilidade, <strong>hibridização conservativa</strong>, poliedros/zonotopos/conjuntos polinomiais e <strong>alerta documental do SpaceEx</strong>", "Sistemas Probabilísticos e Statistical Model Checking (SMC): DTMC, CTMC, MDP, PCTL, cálculo passo a passo de alcançabilidade, Monte Carlo + SPRT numérico e <strong>alerta documental do UPPAAL SMC</strong>"], "deliverableTitle": "Entregável de Estudo — CPAchecker (C) & UPPAAL (Tempo Real)", "deliverable": "Verificar programas C no CPAchecker analisando refinamentos da ARG por interpolação e verificar um protocolo temporizado com relógios no UPPAAL."}]}, {"id": "phase-4", "dot": "Fase 4 · Interp. Abstrata", "meta": "Fase 4 · Semanas 21–24", "title": "Interpretação Abstrata e Análise Estática Escalável", "focus": "Dominar a teoria matemática das aproximações semânticas sound (Cousot) e operar analisadores estáticos industriais em grande escala.", "stages": [{"id": "stage-11", "num": "Estágio 11 · Semanas 21–22", "rawNum": "Estágio 11", "title": "Teoria das Aproximações Semânticas e Domínios Abstratos", "brief": "Reticulados completos, Knaster–Tarski/Kleene, Conexões de Galois, domínios relacionais (Zonas/Octógonos/Poliedros), widening/narrowing e subaproximação.", "docHtml": "./pages/docs/pt/phase-4/stage-11/README.html", "docMd": "./docs/pt/phase-4/stage-11/README.md", "topics": ["Reticulados Completos, Pontos Fixos e Semântica Coletora: Construção do zero do reticulado de Sinais (diagrama de Hasse), ordens parciais, $\\sqcup, \\sqcap, \\bot, \\top$, semântica coletora $\\mathcal{P}(\\Sigma)$, Knaster–Tarski e iteração manual de Kleene", "Conexões de Galois e Teorema de Soundness: Par $(\\alpha, \\gamma)$ entre $\\mathcal{P}(\\mathbb{Z})$ e Intervalos com verificação numérica explícita, transformadores <em>sound</em> vs. <em>unsound</em>, Teorema Fundamental de Aproximação", "Espectro de Domínios Abstratos: Não-Relacionais e Relacionais: Tabela completa de aritmética intervalar ($+, -, \\times, /$ com $0$ no intervalo), falhas em <code>y = x</code> e <code>if (i &lt; n) a[i]</code>, geometria $(x, y)$ de Zonas/Octógonos/Poliedros e Produto Reduzido", "Widening, Narrowing, Particionamento e Subaproximação: Traço linha a linha de <code>while (i &lt; 10) i++</code> (sem $\\nabla$, com $\\nabla$ em 2 passos, e com $\\triangle$), analisador completo em Python e <em>Incorrectness Logic</em>"], "deliverableTitle": "Entregável de Estudo — Analisador de Intervalos em Python", "deliverable": "Implementar um analisador estático didático de Intervalos com widening e narrowing em Python, demonstrando terminação e recuperação de precisão em ciclos."}, {"id": "stage-12", "num": "Estágio 12 · Semanas 23–24", "rawNum": "Estágio 12", "title": "Ferramentas Industriais de Análise Estática (Frama-C/Eva, Infer e IKOS)", "brief": "Fluxo CLI do Frama-C/Eva + RTE, stubs ACSL, afinação de precisão, descarga híbrida com WP e analisadores industriais Meta Infer, CodeContracts e NASA IKOS.", "docHtml": "./pages/docs/pt/phase-4/stage-12/README.html", "docMd": "./docs/pt/phase-4/stage-12/README.md", "topics": ["Contexto Aeronáutico e Arquitetura do Frama-C/Eva: Airbus A380, lacuna explícita do <strong>Astrée</strong>, ABI C, <code>cvalue</code>/<code>ival</code> (base + offset em bits), sensibilidade ao contexto/caminho e poda de ramos mortos", "Fluxo CLI, Stubs ACSL, Plugin RTE e Afinação do Eva: Tutorial completo com código C real: <code>-cpp-extra-args</code>, escrita de <em>stub</em> ACSL, <code>-save</code>, asserções exatas do <code>-rte</code>, <code>-eva</code> antes vs. depois de <code>-eva-slevel</code> e <code>octagon,gauges</code>", "Sinergia Híbrida: Eva + WP para Alarmes Residuais: Limites dos domínios numéricos, passagem de testemunhos Eva $\\to$ WP sem circularidade, <code>-report</code> consolidado e ponte de modelos de memória (<code>cvalue</code> vs. <code>Typed</code>)", "Análise em Grande Escala: Meta Infer, CodeContracts e NASA IKOS: Análise composicional e incremental, <strong>bi-abdução</strong> passo a passo em Lógica de Separação, exemplos reais de <code>infer run</code> e <code>ikos</code> (LLVM IR), e CodeContracts/Clousot"], "deliverableTitle": "Marco da Fase 4 — Código C Livre de RTE (Eva + WP) & Infer/IKOS", "deliverable": "Provar ausência de erros de execução em módulo C crítico com Frama-C (Eva + RTE + WP) dentro das hipóteses declaradas e rodar análise composicional no Infer ou IKOS."}]}, {"id": "phase-5", "dot": "Fase 5 · Equivalência", "meta": "Fase 5 · Semanas 25–28", "title": "Verificação de Equivalência", "focus": "Provar preservação comportamental entre duas representações — da equivalência combinacional e simulação simbólica à validação de tradução no LLVM.", "stages": [{"id": "stage-13", "num": "Estágio 13 · Semanas 25–26", "rawNum": "Estágio 13", "title": "Equivalência Combinacional, Simulação Simbólica e Transição para Software", "brief": "Equivalência combinacional (Pn ⇔ P0), circuitos miter, simulação simbólica com abstração ternária {0, 1, X}, conceitos de SEC e ponte para compiladores.", "docHtml": "./pages/docs/pt/phase-5/stage-13/README.html", "docMd": "./docs/pt/phase-5/stage-13/README.md", "topics": ["Equivalência Combinacional (CEC) e Construção <em>Miter</em>: Funções booleanas, prova da tautologia $P_n \\Leftrightarrow P_0$, construção passo a passo do <em>miter</em> $M(\\vec{x})$, redução a UNSAT, Tseitin, AIGs e <em>fraiging</em>", "Simulação Simbólica e Abstração Ternária <code>{0, 1, X}</code>: Explosão de testes $2^k$, simulação simbólica, tabelas completas de Kleene (<code>NOT</code>, <code>AND</code>, <code>OR</code>, <code>XOR</code>, <code>MUX</code>), monotonicidade, <em>X-pessimism</em> e STE", "Equivalência Sequencial (SEC) e Fronteiras de Ferramental: Circuitos com <em>flip-flops</em> ($q_t$), <em>retiming</em>, máquina produto $M_0 \\times M_n$, relação de bissimulação e delimitação explícita de ferramentas RTL", "Ponte para Software: De Igualdade Booleana a Refinamento: Por que <code>x * 2</code> $\\rightsquigarrow$ <code>x &lt;&lt; 1</code> e <code>(x + 1) &gt; x</code> $\\rightsquigarrow$ <code>1</code> falham sob igualdade booleana por causa de <em>signed overflow</em> (UB), e formalização de $P_{\\text{tgt}} \\sqsubseteq P_{\\text{src}}$"], "deliverableTitle": "Entregável de Estudo — Verificador Miter & Simulador Ternário", "deliverable": "Construir um verificador miter em Python + Z3/CaDiCaL para circuitos combinacionais otimizados e um simulador simbólico ternário {0, 1, X}."}, {"id": "stage-14", "num": "Estágio 14 · Semanas 27–28", "rawNum": "Estágio 14", "title": "Translation Validation e Compiladores Verificados (Alive2 e CompCert)", "brief": "CompCert e CertiCoq vs. Translation Validation; semântica do LLVM IR (UB, undef, poison), refinamento e validação de passes com Alive2 (alive-tv).", "docHtml": "./pages/docs/pt/phase-5/stage-14/README.html", "docMd": "./docs/pt/phase-5/stage-14/README.md", "topics": ["Compilação Certificada: Arquitetura do CompCert e CertiCoq: Estágios do <strong>CompCert</strong> (<em>Clight</em> $\\to$ <em>Cminor</em> $\\to$ <em>RTL</em> $\\to$ <em>Assembly</em>), diagramas de simulação (<em>forward/backward</em>), <strong>CertiCoq</strong> e por que o LLVM não pode ser reescrito em Rocq", "Semântica do LLVM IR: UB, <code>undef</code>, <code>poison</code> e Refinamento: Formato SSA do LLVM IR, diferença linha a linha entre <strong>UB imediato</strong>, <code>undef</code>, <code>poison</code> e <code>freeze</code>, e tabela completa de refinamento", "Alive2: <em>Bounded Translation Validation</em> na Prática: Codificação de memória finita, <em>bounded unrolling</em> e refinamento em Z3; 4 arquivos <code>.ll</code> executáveis no <code>alive-tv</code>, mais <code>opt -tv</code> e <code>clang -tv</code>", "Fronteiras: <em>Kernels</em> de GPU e Transpilações Assistidas por LLMs: Execução SIMT, barreiras (<code>__syncthreads()</code>), <em>shared memory</em> e <em>data races</em> em GPU; <em>translation validation</em> como oráculo determinístico para transpilações C $\\to$ Rust por LLMs"], "deliverableTitle": "Marco da Fase 5 — Validação de LLVM IR & Estudo de Miscompilations", "deliverable": "Validar transformações LLVM IR com alive-tv, opt -tv e clang -tv, reproduzir miscompilations reais documentadas e analisar a arquitetura do CompCert."}]}, {"id": "phase-6", "dot": "Fase 6 · Síntese", "meta": "Fase 6 · Semanas 29–32", "title": "Síntese Formal e Projeto Integrador Final", "focus": "Inverter o fluxo gerando controladores reativos e código corretos por construção, encerrando com um Projeto Integrador multi-paradigma.", "stages": [{"id": "stage-15", "num": "Estágio 15 · Semanas 29–30", "rawNum": "Estágio 15", "title": "Síntese Reativa (LTL, GR(1) e Strix)", "brief": "Jogos infinitos de dois jogadores, realizabilidade, complexidade 2EXPTIME da LTL, fragmento GR(1) (O(mn|S|²) no Spectra) e jogos de paridade no Strix/Owl.", "docHtml": "./pages/docs/pt/phase-6/stage-15/README.html", "docMd": "./docs/pt/phase-6/stage-15/README.md", "topics": ["Jogos Infinitos de Dois Jogadores e Realizabilidade: Verificação vs. síntese, sistema aberto vs. fechado, arena de jogo, atratores, <strong>realizabilidade</strong> vs. satisfatibilidade, Mealy/Moore", "Complexidade LTL Geral (2EXPTIME) e Jogos de Paridade: Por que NBA falha em jogos, DBA vs. DPA, determinização de Safra/Piterman, <strong>2EXPTIME-completa</strong>, paridade e Zielonka", "Fragmento GR(1), Cálculo-$\\mu$ e Especificação no Spectra: Estrutura <em>assume-guarantee</em> ($\\varphi^E \\rightarrow \\varphi^S$), pontos fixos ($\\mu/\\nu$) em $O(mn", "Síntese LTL Geral Moderna no Strix (Owl) e TSL: Decomposição LTL, tradução via <strong>Owl</strong>, jogos concorrentes <em>on-the-fly</em>, formato TLSF/AIGER e <strong>TSL</strong>"], "deliverableTitle": "Entregável de Estudo — Controladores em Spectra & Strix", "deliverable": "Sintetizar um controlador assume-guarantee no Spectra (diagnosticando especificação irrealizável) e sintetizar especificações LTL gerais via Strix."}, {"id": "stage-16", "num": "Estágio 16 · Semanas 31–32", "rawNum": "Estágio 16", "title": "Síntese de Programas (SyGuS) e Projeto Integrador Final (Capstone)", "brief": "SyGuS (2.ª ordem + CFG), ciclo CEGIS, cvc5 (SyGuS-IF + solution fitting), Rosette/sketching (#10578) e Projeto Integrador Final multi-paradigma.", "docHtml": "./pages/docs/pt/phase-6/stage-16/README.html", "docMd": "./docs/pt/phase-6/stage-16/README.md", "topics": ["Formulação SyGuS: Lógica de 2.ª Ordem e Gramáticas (CFG): $\\exists f \\, \\forall \\vec{x}. \\; P[f, \\vec{x}]$, teoria $T$, papel da CFG $G$ e $L(G)$, combate a <em>overfitting</em>", "Ciclo Indutivo CEGIS e <em>Solution Fitting</em>: Eliminação de $\\exists\\forall$ via <em>Learner</em> + <em>Verifier</em> SMT, traçado de 4 iterações, unificação e <strong><em>solution fitting</strong></em>", "cvc5 (SyGuS-IF), Rosette e Impacto da Formulação (<code>#10578</code>): <em>Solver-aided programming</em> e <em>sketching</em> (<code>choose</code>), execução simbólica e análise do caso <strong><code>#10578</code></strong>", "Projeto Integrador Final (<em>Capstone</em>): Pipeline Multi-Paradigma: Arquitetura completa de <em>Ring Buffer</em> em 4 etapas (TLA+, Frama-C/CBMC ou Kani/Verus, Alive2/SyGuS, <strong>TCB</strong>)"], "deliverableTitle": "Marco Final (Semana 32) — SyGuS/Rosette & Capstone Multi-Paradigma", "deliverable": "Sintetizar rotinas no cvc5 e Rosette e entregar o Capstone integrando TLA+ + Frama-C/CBMC (ou Kani/Verus) + Alive2/SyGuS e Assurance Case completo."}]}], "en": [{"id": "phase-1", "dot": "Phase 1 · Logic", "meta": "Phase 1 · Weeks 1–4", "title": "Logical Foundations, Decidability & Dependent Types", "focus": "Establish the shared logical vocabulary across all five verification areas and understand fundamental decidability boundaries.", "stages": [{"id": "stage-01", "num": "Stage 01 · Weeks 1–2", "rawNum": "Stage 01", "title": "Propositional Logic, Circuits & Decidability Limits", "brief": "Boolean syntax and semantics, linear Tseitin CNF transformation, resolution calculus, and the finite vs. infinite decidability boundary.", "docHtml": "./pages/docs/en/phase-1/stage-01/README.html", "docMd": "./docs/en/phase-1/stage-01/README.md", "topics": ["Propositional Syntax, Semantics &amp; CNF (Tseitin): Connectives, valuations, refutation, NNF, naive CNF vs. Tseitin, and DIMACS format", "Propositional Modeling of Circuits &amp; Control: Wires as variables, Half/Full-Adder, multiplexers (<code>ite</code>), and SSA form", "Propositional Resolution Calculus: Resolution rule, unit resolution, subsumption, completeness, and $PHP_n^{n+1}$", "Decidability Boundary &amp; Verification Spectrum: Finite vs. infinite systems, Cook–Levin, Halting Problem, Rice's Theorem, and trilemma"], "deliverableTitle": "Study Deliverable — Tseitin CNF, Resolution & Decidability", "deliverable": "Encode a small combinational circuit into DIMACS CNF via Tseitin, derive manual resolution refutations, and classify 6 problems across the verification spectrum."}, {"id": "stage-02", "num": "Stage 02 · Weeks 3–4", "rawNum": "Stage 02", "title": "First-Order Logic, Functional Programming & Dependent Types", "brief": "FOL with equality, interpreted vs. uninterpreted symbols, unification (MGU), Curry–Howard isomorphism, and initial proofs in Lean 4 / Rocq.", "docHtml": "./pages/docs/en/phase-1/stage-02/README.html", "docMd": "./docs/en/phase-1/stage-02/README.md", "topics": ["First-Order Logic, Equality &amp; Interpretations: Terms, $\\forall/\\exists$, Tarski semantics, EUF vs. LIA, variable capture, PNF, and Skolemization", "Unification Algorithm &amp; Most General Unifier (MGU): Substitutions, Martelli–Montanari, clash, occurs check, and Python implementation", "Pure Functional Programming &amp; Curry–Howard Isomorphism: Totality, inductive types, Propositions as Types ($\\to, \\land, \\lor, \\bot, \\Pi, \\Sigma$), and induction", "Practical Foundations in Lean 4 &amp; Rocq: Setup (<code>elan</code>/Rocq), reading the <em>Infoview</em>, tactics, error diagnosis, and Phase 1 solutions"], "deliverableTitle": "Phase 1 Milestone — Formalization in Lean 4 or Rocq", "deliverable": "Trace unification with occurs check and deliver a Lean 4 or Rocq module proving logical theorems and inductive properties of pure functions with zero sorry/Admitted."}]}, {"id": "phase-2", "dot": "Phase 2 · Deductive", "meta": "Phase 2 · Weeks 5–12", "title": "Deductive Methods & Theorem Proving", "focus": "Master the four layers of deductive proving: SAT/SMT engines, automated theorem provers (ATPs), auto-active verifiers, and interactive proof assistants (ITPs).", "stages": [{"id": "stage-03", "num": "Stage 03 · Weeks 5–6", "rawNum": "Stage 03", "title": "SAT & SMT Solvers", "brief": "CDCL algorithm (MiniSat, Kissat, CaDiCaL), DPLL(T) architecture, SMT-LIB, Z3, cvc5, Bitwuzla, and quantifier scaling fragility.", "docHtml": "./pages/docs/en/phase-2/stage-03/README.html", "docMd": "./docs/en/phase-2/stage-03/README.md", "topics": ["CDCL Algorithm &amp; Modern SAT Solvers: DPLL vs. CDCL, <em>Two-Watched Literals</em>, implication graph, 1-UIP, non-chronological <em>backjumping</em>, VSIDS/LRB, restarts, DRAT/LRAT certificates, MiniSat, Kissat, CaDiCaL", "DPLL(T) Architecture &amp; Core SMT Theories: Congruence closure (<code>EUF</code>), dual Simplex (<code>LRA</code>/<code>LIA</code>), two's-complement <em>bit-vectors</em> (<code>BV</code>), McCarthy axioms (<code>Arrays</code>), <code>Strings</code>/<code>FP</code>, Nelson–Oppen", "SMT-LIB Standard, Z3, cvc5 &amp; Bitwuzla in Practice: Logics (<code>QF_LIA</code>, <code>QF_BV</code>, <code>QF_ALIA</code>, <code>QF_ABV</code>), 32/64-bit modular semantics, Z3 and cvc5 Python APIs, <code>model()</code>, <code>unsat_core()</code>, <code>push</code>/<code>pop</code>", "Quantifier Instantiation &amp; Scaling Fragility: <em>Ground</em> vs. quantified formulas ($\\forall$/$\\exists$), <em>E-matching</em>, <em>triggers</em>, <em>matching loops</em>, MBQI, <code>unknown</code>, and the butterfly effect"], "deliverableTitle": "Study Deliverable — CNF, SMT-LIB & Python Counterexamples", "deliverable": "Solve a combinatorial problem in CaDiCaL/MiniSat, write SMT-LIB queries (arithmetic, 32-bit bit-vectors, arrays), and extract counterexamples via Z3's Python API."}, {"id": "stage-04", "num": "Stage 04 · Weeks 7–8", "rawNum": "Stage 04", "title": "Automated Theorem Provers (ATP)", "brief": "FOL refutation and saturation, superposition calculus (KBO/LPO), Given Clause loop, Vampire (AVATAR/ALASCA), E Prover, and TPTP sanity checks.", "docHtml": "./pages/docs/en/phase-2/stage-04/README.html", "docMd": "./docs/en/phase-2/stage-04/README.md", "topics": ["Clausification, Refutation &amp; Saturation Proving: Pipeline NNF $\\to$ <em>miniscoping</em> $\\to$ Skolem $\\to$ PNF $\\to$ CNF, Herbrand Universe/Base, <em>lifting</em> with MGU, saturation, and redundancy elimination", "Ordered Resolution &amp; Superposition Calculus: Simplification orderings (<strong>KBO</strong>, <strong>LPO</strong>), maximal literals, left/right Superposition, Factoring, <em>Demodulation</em>, and <em>Subsumption</em>", "Given Clause Algorithm, Vampire (AVATAR/ALASCA) &amp; E Prover: <em>Active</em>/<em>Passive</em> evolution, fairness (weight vs. age), Otter vs. Discount loop, <strong>AVATAR</strong>, <strong>ALASCA</strong> &amp; induction, E Prover, Prover9/Mace4", "TPTP Format &amp; Axiom Sanity Checks: <code>cnf</code>/<code>fof</code>/<code>tff</code> syntax, SZS ontology, Principle of Explosion (<em>Ex Falso Quodlibet</em>), domain collapse ($"], "deliverableTitle": "Study Deliverable — TPTP Proofs & Axiom Sanity Checks", "deliverable": "Prove algebraic theorems in TPTP with Vampire and E Prover and run sanity checks against axiom inconsistency ($false) and trivial domain collapse in Mace4."}, {"id": "stage-05", "num": "Stage 05 · Weeks 9–10", "rawNum": "Stage 05", "title": "Deductive Program Verification (Auto-Active)", "brief": "Hoare logic, Weakest Precondition (wp) / VCGen, inductive loop invariants, Dafny, Frama-C/WP (ACSL), Why3, KeY, and Verus/Creusot.", "docHtml": "./pages/docs/en/phase-2/stage-05/README.html", "docMd": "./docs/en/phase-2/stage-05/README.md", "topics": ["Hoare Logic, Weakest Precondition &amp; VCGen: Hoare triples (partial vs. total), pointer <em>aliasing</em>, line-by-line $wp$ calculation on <code>if</code> and <code>while</code>, passive form (DSA), and Boogie <code>--bprint</code>", "Inductive Loop Invariants, Framing &amp; Termination: The 3 invariant obligations, from-scratch construction technique (weaken postcondition / prefix), <em>framing</em> (<code>modifies</code>/<code>assigns</code>/<code>\\separated</code>), <code>ghost</code>, and <code>decreases</code>", "Dafny, Frama-C/WP (ACSL), Why3, KeY, Verus &amp; Creusot: Binary search in Dafny (buggy vs. fixed), <code>swap</code> and search in C with Frama-C/WP (<code>-wp-rte</code>), contrast with Rust (Verus/Creusot), Why3, and KeY", "Proof Engineering &amp; Stabilization via Lemmas: SMT context pollution, <code>assert</code> bisection, <code>lemma</code> extraction, <code>assert ... by { ... }</code> scopes, <code>{:opaque}</code>/<code>reveal</code>, <code>rlimit</code>, and <code>-wp-split</code>"], "deliverableTitle": "Study Deliverable — Verified Algorithms in Dafny & C/Rust", "deliverable": "Verify binary search and partitioning in Dafny (total correctness) and C array/pointer functions in Frama-C/WP + ACSL (or Rust in Verus/Creusot)."}, {"id": "stage-06", "num": "Stage 06 · Weeks 11–12", "rawNum": "Stage 06", "title": "Interactive Theorem Provers (ITP)", "brief": "Trusted LCF kernel, CIC (Rocq/Lean 4) vs. HOL (Isabelle/Sledgehammer) and Agda, tactics, large-scale verification (SymM/Anneal), and verified sorting.", "docHtml": "./pages/docs/en/phase-2/stage-06/README.html", "docMd": "./docs/en/phase-2/stage-06/README.md", "topics": ["LCF Architecture &amp; Small Trusted Kernel: Limits of <em>auto-active</em>, Separation Logic (Iris), <em>Trusted Computing Base</em> (TCB), De Bruijn Criterion, <strong>LCF</strong> architecture, and <code>#print</code> / <code>#print axioms</code>", "Calculus of Inductive Constructions (Rocq/Lean 4) vs. HOL &amp; Agda: <strong>CIC</strong> (<code>Prop</code> vs. <code>Type</code>, <em>proof irrelevance</em>, universes, <em>large elimination</em>) vs. <strong>HOL</strong> (Isabelle/Isar, seL4) vs. <strong>Agda</strong>, side-by-side code, industrial adoption (SymM, Anneal, AlphaProof)", "Tactics, Embedded Automation &amp; ATP/SMT Bridges: Proof-state evolution (<code>intro</code>, <code>apply</code>, <code>cases</code>, <code>induction</code>, <code>rw</code>, <code>simp</code>), <code>lia</code>/<code>omega</code>, <code>auto</code>/<code>aesop</code>, <strong>Sledgehammer</strong>, and <strong><code>bv_decide</code></strong> (LRAT)", "Practical Milestone: Verified Sorting &amp; Data Structures: Dual specification (<code>Sorted</code> + <code>Permutation</code>), step-by-step annotated <em>Insertion Sort</em> proof in Lean 4 and Rocq, and BST alternative"], "deliverableTitle": "Phase 2 Milestone — Verified Sorting Algorithm or BST", "deliverable": "Formally prove in Rocq or Lean 4 the full correctness (Sorted + Permutation) of a classic sorting algorithm or functional data structure."}]}, {"id": "phase-3", "dot": "Phase 3 · Model Check", "meta": "Phase 3 · Weeks 13–20", "title": "Model Checking", "focus": "Automatically verify concurrent, software, real-time, and stochastic systems via temporal logics and exact counterexample generation.", "stages": [{"id": "stage-07", "num": "Stage 07 · Weeks 13–14", "rawNum": "Stage 07", "title": "Transition Systems & Temporal Logics (LTL & CTL)", "brief": "Interleaving models, safety vs. liveness (Alpern–Schneider), weak/strong fairness, LTL/CTL/CTL*, and Büchi automata (Nested DFS).", "docHtml": "./pages/docs/en/phase-3/stage-07/README.html", "docMd": "./docs/en/phase-3/stage-07/README.md", "topics": ["Transition Systems &amp; Concurrency Models: Tuple $TS = (S, Act, \\to, I, AP, L)$, atomic step, <em>lost update</em> on a shared counter, interleaving ($TS_1 \\parallel TS_2$), and <em>handshaking</em>", "Safety, Liveness &amp; Fairness Properties: <em>Deadlock</em> vs. <em>livelock</em> vs. <em>starvation</em>, bad prefixes (<em>safety</em>), <em>lassos</em> (<em>liveness</em>), Alpern–Schneider Theorem, and <em>Weak</em> vs. <em>Strong Fairness</em>", "Temporal Logics: LTL, CTL &amp; CTL*: Operators $X, U, W, R, \\Box/G, \\Diamond/F$, quantifiers $A, E$, English $\\leftrightarrow$ formula translation, and incomparability proof ($\\Diamond\\Box p$ vs. <code>AG EF p</code>)", "Büchi Automata &amp; Automata-Based LTL Model Checking: $\\omega$-words, NBA, manual translation $\\neg\\varphi \\mapsto \\mathcal{A}_{\\neg\\varphi}$, synchronous product $TS \\otimes \\mathcal{A}_{\\neg\\varphi}$, and <em>Nested DFS</em> (NDFS)"], "deliverableTitle": "Study Deliverable — TS, LTL/CTL Specs & Büchi Product", "deliverable": "Model mutual exclusion as a Transition System, classify 10 temporal requirements, and manually build a Büchi automaton product to locate an accepting cycle."}, {"id": "stage-08", "num": "Stage 08 · Weeks 15–16", "rawNum": "Stage 08", "title": "Explicit-State Model Checking (TLA+ & SPIN)", "brief": "Explicit state-space search, Partial-Order Reduction (POR), TLA+/TLC, AWS industrial case study (Newcombe et al., 2015), and SPIN/Promela.", "docHtml": "./pages/docs/en/phase-3/stage-08/README.html", "docMd": "./docs/en/phase-3/stage-08/README.md", "topics": ["Explicit Search &amp; Partial-Order Reduction (POR): BFS vs. DFS, <em>on-the-fly</em> search, POR avoiding $2^n$ interleavings step by step, Peled's C0–C3 rules, symmetry, and <em>Bitstate Hashing</em>", "Temporal Logic of Actions in TLA+ &amp; TLC Model Checker: $x/x'$ variables, <code>UNCHANGED</code>, <code>EXCEPT</code>, <code>TwoPhase.tla</code> annotated line by line, real TLC counterexample output, <code>WF</code>/<code>SF</code>, and refinement", "Industrial Case Study: Distributed Systems at AWS: Concrete lessons from Newcombe et al. (2015): DynamoDB (35-step bug), S3, EBS, <em>locks</em>, <em>Small Scope Hypothesis</em>, and the code-to-model gap", "SPIN, Promela &amp; Counterexample Debugging: <code>proctype</code>, <code>[0]</code> and <code>[N]</code> channels, <code>atomic</code>/<code>d_step</code>, full model with injected bug, <code>spin -a</code>, <code>pan</code> compilation, and reading <code>spin -t -p</code>"], "deliverableTitle": "Study Deliverable — TLA+ Protocol & SPIN Counterexample Debugging", "deliverable": "Specify a distributed protocol in TLA+ (TLC) and a concurrent protocol in Promela/SPIN, injecting and fixing a deliberate bug via counterexample trace."}, {"id": "stage-09", "num": "Stage 09 · Weeks 17–18", "rawNum": "Stage 09", "title": "Symbolic Model Checking (BDDs & BMC)", "brief": "Canonical ROBDDs, NuSMV/nuXmv (IC3/PDR), Bounded Model Checking (Biere et al., 1999), k-induction, CBMC, JBMC, Kani, Apalache, and SymbiYosys.", "docHtml": "./pages/docs/en/phase-3/stage-09/README.html", "docMd": "./docs/en/phase-3/stage-09/README.md", "topics": ["Canonical ROBDDs &amp; Symbolic CTL Checking (NuSMV/nuXmv): Shannon expansion $\\to$ ROBDD step by step (2 rules), catastrophic effect of bad variable order, $\\text{Pre}_\\exists$, CTL fixed points, <code>arbiter.smv</code>, and <strong>IC3/PDR</strong>", "Bounded Model Checking (BMC) &amp; k-Induction: Explicit unrolling $\\Phi_k$ for $k=0, 1, 2$, $\\mathcal{CT}$, failure of $k$-induction without strengthening (CTI), and simple paths", "Direct Code BMC: CBMC, JBMC &amp; Kani: CFG/GOTO, step-by-step SSA conversion, <em>bit-blasting</em>, deceptive <code>--unwind</code> vs. <code>--unwinding-assertions</code> in C, and <code>kani::any()</code> harnesses in Rust", "Apalache (Symbolic TLA+) &amp; RTL Frontier with SymbiYosys: <code>@type:</code> annotations (Snowcat) and Z3 in <strong>Apalache</strong> vs. TLC; Verilog/SystemVerilog RTL verification with SVA, <code>prove</code>, and <code>cover</code> in <strong>SymbiYosys</strong>"], "deliverableTitle": "Study Deliverable — NuSMV/nuXmv & C/Rust BMC (CBMC/Kani)", "deliverable": "Verify CTL/LTL invariants in NuSMV/nuXmv and detect overflows, memory errors, and panics in C and Rust code via CBMC (--unwinding-assertions) and Kani."}, {"id": "stage-10", "num": "Stage 10 · Weeks 19–20", "rawNum": "Stage 10", "title": "Software Model Checking (CEGAR), Real-Time, Hybrid & Stochastic Systems", "brief": "CEGAR loop, Lazy Abstraction, Craig Interpolation (CPAchecker/BLAST), timed automata (UPPAAL), hybrid systems, and probabilistic SMC.", "docHtml": "./pages/docs/en/phase-3/stage-10/README.html", "docMd": "./docs/en/phase-3/stage-10/README.md", "topics": ["CEGAR Loop, Lazy Abstraction &amp; Craig Interpolation (CPAchecker): Why unbounded <code>while</code> needs abstraction, full step-by-step CEGAR loop on C, explicit Craig interpolant calculation, local ARG refinement, and <code>lock_protocol.c</code>", "Timed Automata, Zone Matrices (DBMs) &amp; UPPAAL: Clocks $\\dot{c}=1$, guards, invariants, step-by-step $3\\times 3$ <strong>DBM</strong> matrix, complete <strong>Fischer's Protocol</strong>, and TCTL queries in <strong>UPPAAL</strong>", "Hybrid Automata &amp; Conservative Hybridization: Flows $\\dot{x}=f(x)$, <strong>Zeno</strong> phenomenon, undecidability, <strong>conservative hybridization</strong>, polyhedra/zonotopes/polynomial sets, and <strong>SpaceEx documentary gap alert</strong>", "Probabilistic Systems &amp; Statistical Model Checking (SMC): DTMC, CTMC, MDP, PCTL, step-by-step reachability calculation, Monte Carlo + numerical SPRT, and <strong>UPPAAL SMC documentary gap alert</strong>"], "deliverableTitle": "Study Deliverable — CPAchecker (C) & UPPAAL (Real-Time)", "deliverable": "Verify C programs in CPAchecker inspecting Craig-interpolation ARG refinements and verify a real-time clock protocol in UPPAAL."}]}, {"id": "phase-4", "dot": "Phase 4 · Abstract Int.", "meta": "Phase 4 · Weeks 21–24", "title": "Abstract Interpretation & Scalable Static Analysis", "focus": "Master the mathematical theory of sound semantic approximations (Cousot) and operate industrial-scale static analyzers.", "stages": [{"id": "stage-11", "num": "Stage 11 · Weeks 21–22", "rawNum": "Stage 11", "title": "Semantic Approximation Theory & Abstract Domains", "brief": "Complete lattices, Knaster–Tarski/Kleene, Galois Connections, relational domains (Zones/Octagons/Polyhedra), widening/narrowing, and under-approximation.", "docHtml": "./pages/docs/en/phase-4/stage-11/README.html", "docMd": "./docs/en/phase-4/stage-11/README.md", "topics": ["Complete Lattices, Fixed Points &amp; Collecting Semantics: From-scratch construction of the Signs lattice (Hasse diagram), partial orders, $\\sqcup, \\sqcap, \\bot, \\top$, collecting semantics $\\mathcal{P}(\\Sigma)$, Knaster–Tarski, and manual Kleene iteration", "Galois Connections &amp; Soundness Theorem: Pair $(\\alpha, \\gamma)$ between $\\mathcal{P}(\\mathbb{Z})$ and Intervals with explicit numerical verification, <em>sound</em> vs. <em>unsound</em> transformers, Fundamental Approximation Theorem", "Spectrum of Abstract Domains: Non-Relational &amp; Relational: Complete table of interval arithmetic ($+, -, \\times, /$ with $0$ in the divisor), failures on <code>y = x</code> and <code>if (i &lt; n) a[i]</code>, $(x, y)$ geometry of Zones/Octagons/Polyhedra, and Reduced Product", "Widening, Narrowing, Partitioning &amp; Under-Approximation: Line-by-line trace of <code>while (i &lt; 10) i++</code> (without $\\nabla$, with $\\nabla$ in 2 steps, and with $\\triangle$), full Python analyzer, and <em>Incorrectness Logic</em>"], "deliverableTitle": "Study Deliverable — Python Interval Abstract Analyzer", "deliverable": "Implement a didactic Interval static analyzer with widening and narrowing in Python, demonstrating loop termination and precision recovery."}, {"id": "stage-12", "num": "Stage 12 · Weeks 23–24", "rawNum": "Stage 12", "title": "Industrial Static Analysis Tools (Frama-C/Eva, Infer & IKOS)", "brief": "Frama-C/Eva + RTE CLI workflow, ACSL stubs, precision tuning, hybrid WP alarm discharge, and industrial tools Meta Infer, CodeContracts, and NASA IKOS.", "docHtml": "./pages/docs/en/phase-4/stage-12/README.html", "docMd": "./docs/en/phase-4/stage-12/README.md", "topics": ["Aerospace Context &amp; Frama-C/Eva Architecture: Airbus A380, explicit <strong>Astrée</strong> documentary caveat, C ABI, <code>cvalue</code>/<code>ival</code> (base + bit-level offset), context/path sensitivity, and dead-branch pruning", "CLI Workflow, ACSL Stubs, RTE Plugin &amp; Eva Tuning: Complete tutorial with real C code: <code>-cpp-extra-args</code>, writing ACSL <em>stubs</em>, <code>-save</code>, exact <code>-rte</code> assertions, <code>-eva</code> before vs. after <code>-eva-slevel</code> and <code>octagon,gauges</code>", "Hybrid Synergy: Eva + WP for Residual Alarms: Limits of numerical domains, acyclic Eva $\\to$ WP witness handoff, consolidated <code>-report</code>, and memory-model bridge (<code>cvalue</code> vs. <code>Typed</code>)", "Large-Scale Analysis: Meta Infer, CodeContracts &amp; NASA IKOS: Compositional and incremental analysis, step-by-step <strong>bi-abduction</strong> in Separation Logic, real <code>infer run</code> and <code>ikos</code> (LLVM IR) examples, and CodeContracts/Clousot"], "deliverableTitle": "Phase 4 Milestone — RTE-Free C Code (Eva + WP) & Infer/IKOS", "deliverable": "Prove runtime-error freedom on a critical C module using Frama-C (Eva + RTE + WP) within declared assumptions and run compositional analysis with Infer or IKOS."}]}, {"id": "phase-5", "dot": "Phase 5 · Equivalence", "meta": "Phase 5 · Weeks 25–28", "title": "Equivalence Checking", "focus": "Prove behavioral preservation across two representations—from combinational equivalence and symbolic simulation to LLVM translation validation.", "stages": [{"id": "stage-13", "num": "Stage 13 · Weeks 25–26", "rawNum": "Stage 13", "title": "Combinational Equivalence, Symbolic Simulation & Bridge to Software", "brief": "Combinational equivalence (Pn ⇔ P0), miter circuits, symbolic simulation with ternary abstraction {0, 1, X}, SEC concepts, and bridge to compilers.", "docHtml": "./pages/docs/en/phase-5/stage-13/README.html", "docMd": "./docs/en/phase-5/stage-13/README.md", "topics": ["Combinational Equivalence Checking (CEC) &amp; Miter Construction: Boolean functions, proving the tautology $P_n \\Leftrightarrow P_0$, step-by-step construction of the <em>miter</em> $M(\\vec{x})$, reduction to UNSAT, Tseitin, AIGs, and <em>fraiging</em>", "Symbolic Simulation &amp; Ternary Abstraction <code>{0, 1, X}</code>: $2^k$ test explosion, symbolic simulation, complete Kleene tables (<code>NOT</code>, <code>AND</code>, <code>OR</code>, <code>XOR</code>, <code>MUX</code>), monotonicity, <em>X-pessimism</em>, and STE", "Sequential Equivalence (SEC) &amp; Tooling Boundaries: Circuits with <em>flip-flops</em> ($q_t$), <em>retiming</em>, product machine $M_0 \\times M_n$, bisimulation relation, and explicit scoping of RTL tools", "Bridge to Software: From Boolean Equality to Refinement: Why <code>x * 2</code> $\\rightsquigarrow$ <code>x &lt;&lt; 1</code> and <code>(x + 1) &gt; x</code> $\\rightsquigarrow$ <code>1</code> fail under Boolean equality due to <em>signed overflow</em> (UB), and formalization of $P_{\\text{tgt}} \\sqsubseteq P_{\\text{src}}$"], "deliverableTitle": "Study Deliverable — Miter Checker & Ternary Simulator", "deliverable": "Build a Python + Z3/CaDiCaL miter checker for optimized combinational circuits and a {0, 1, X} ternary symbolic simulator."}, {"id": "stage-14", "num": "Stage 14 · Weeks 27–28", "rawNum": "Stage 14", "title": "Translation Validation & Verified Compilers (Alive2 & CompCert)", "brief": "CompCert & CertiCoq vs. Translation Validation; LLVM IR semantics (UB, undef, poison), refinement, and pass validation with Alive2 (alive-tv).", "docHtml": "./pages/docs/en/phase-5/stage-14/README.html", "docMd": "./docs/en/phase-5/stage-14/README.md", "topics": ["Certified Compilation: CompCert &amp; CertiCoq Architecture: <strong>CompCert</strong> stages (<em>Clight</em> $\\to$ <em>Cminor</em> $\\to$ <em>RTL</em> $\\to$ <em>Assembly</em>), simulation diagrams (<em>forward/backward</em>), <strong>CertiCoq</strong>, and why LLVM cannot be rewritten in Rocq", "LLVM IR Semantics: UB, <code>undef</code>, <code>poison</code> &amp; Refinement: SSA form of LLVM IR, line-by-line distinction among <strong>immediate UB</strong>, <code>undef</code>, <code>poison</code>, and <code>freeze</code>, and complete refinement table", "Alive2: Bounded Translation Validation in Practice: Finite memory encoding, <em>bounded unrolling</em>, and Z3 refinement; 4 executable <code>.ll</code> files in <code>alive-tv</code>, plus <code>opt -tv</code> and <code>clang -tv</code>", "Frontiers: GPU Kernels &amp; LLM-Assisted Transpilations: SIMT execution, barriers (<code>__syncthreads()</code>), <em>shared memory</em>, and <em>data races</em> on GPUs; <em>translation validation</em> as a deterministic oracle for LLM-driven C $\\to$ Rust transpilations"], "deliverableTitle": "Phase 5 Milestone — LLVM IR Validation & Miscompilations Study", "deliverable": "Validate LLVM IR transforms with alive-tv, opt -tv, and clang -tv, reproduce documented LLVM miscompilations, and examine CompCert's architecture."}]}, {"id": "phase-6", "dot": "Phase 6 · Synthesis", "meta": "Phase 6 · Weeks 29–32", "title": "Formal Synthesis & Final Capstone Project", "focus": "Invert the engineering flow by generating reactive controllers and code that are correct by construction, culminating in a multi-paradigm Capstone.", "stages": [{"id": "stage-15", "num": "Stage 15 · Weeks 29–30", "rawNum": "Stage 15", "title": "Reactive Synthesis (LTL, GR(1) & Strix)", "brief": "Infinite two-player games, realizability, 2EXPTIME LTL complexity, GR(1) fragment (O(mn|S|²) in Spectra), and parity games in Strix/Owl.", "docHtml": "./pages/docs/en/phase-6/stage-15/README.html", "docMd": "./docs/en/phase-6/stage-15/README.md", "topics": ["Infinite Two-Player Games and Realizability: Verification vs. synthesis, open vs. closed systems, game arena, attractors, <strong>realizability</strong> vs. satisfiability, Mealy/Moore", "General LTL Complexity (2EXPTIME) and Parity Games: Why NBA fails in games, DBA vs. DPA, Safra/Piterman determinization, <strong>2EXPTIME-complete</strong>, parity and Zielonka", "GR(1) Fragment, $\\mu$-Calculus, and Spectra Specifications: <em>Assume-guarantee</em> structure ($\\varphi^E \\rightarrow \\varphi^S$), fixed points ($\\mu/\\nu$) in $O(mn", "Modern General LTL Synthesis in Strix (Owl) and TSL: LTL decomposition, translation via <strong>Owl</strong>, concurrent <em>on-the-fly</em> parity games, TLSF/AIGER format, and <strong>TSL</strong>"], "deliverableTitle": "Study Deliverable — Controllers in Spectra & Strix", "deliverable": "Synthesize an assume-guarantee controller in Spectra (diagnosing an unrealizable spec) and synthesize general LTL specifications via Strix."}, {"id": "stage-16", "num": "Stage 16 · Weeks 31–32", "rawNum": "Stage 16", "title": "Program Synthesis (SyGuS) & Final Capstone Project", "brief": "SyGuS (2nd-order + CFG), CEGIS loop, cvc5 (SyGuS-IF + solution fitting), Rosette/sketching (#10578), and the multi-paradigm Final Capstone Project.", "docHtml": "./pages/docs/en/phase-6/stage-16/README.html", "docMd": "./docs/en/phase-6/stage-16/README.md", "topics": ["SyGuS Formulation: 2nd-Order Logic &amp; Grammars (CFGs): $\\exists f \\, \\forall \\vec{x}. \\; P[f, \\vec{x}]$, background theory $T$, role of CFG $G$ and $L(G)$, preventing <em>overfitting</em>", "CEGIS Inductive Loop &amp; <em>Solution Fitting</em>: Eliminating $\\exists\\forall$ via <em>Learner</em> + SMT <em>Verifier</em>, 4-iteration trace, unification, and <strong><em>solution fitting</strong></em>", "cvc5 (SyGuS-IF), Rosette &amp; Formulation Impact (<code>#10578</code>): <em>Solver-aided programming</em> and <em>sketching</em> (<code>choose</code>), symbolic evaluation, and analysis of case <strong><code>#10578</code></strong>", "Final Capstone Project: Multi-Paradigm Verification Pipeline: Complete 4-step <em>Ring Buffer</em> architecture (TLA+, Frama-C/CBMC or Kani/Verus, Alive2/SyGuS, <strong>TCB</strong>)"], "deliverableTitle": "Final Milestone (Week 32) — SyGuS/Rosette & Multi-Paradigm Capstone", "deliverable": "Synthesize routines in cvc5 and Rosette and deliver the Capstone integrating TLA+ + Frama-C/CBMC (or Kani/Verus) + Alive2/SyGuS with a full Assurance Case."}]}], "zh-cn": [{"id": "phase-1", "dot": "第一阶段 · 逻辑", "meta": "第一阶段 · 第 1–4 周", "title": "逻辑基础、可判定性与依赖类型", "focus": "建立五大形式化验证领域通用的数理逻辑语言体系，并理解可判定性的基本理论边界。", "stages": [{"id": "stage-01", "num": "关卡 01 · 第 1–2 周", "rawNum": "关卡 01", "title": "命题逻辑、电路建模与可判定性边界", "brief": "布尔语法与语义、线性 Tseitin CNF 变换、归结演算以及有限与无限状态系统的可判定性边界。", "docHtml": "./pages/docs/zh-cn/phase-1/stage-01/README.html", "docMd": "./docs/zh-cn/phase-1/stage-01/README.md", "topics": ["命题语法、语义与合取范式 CNF（Tseitin 变换）: 联结词、真值赋值、反驳证明、NNF、朴素 CNF vs. Tseitin 变换与 DIMACS 格式", "电路与控制流的命题逻辑建模: 导线作为布尔变量、半加器/全加器、多路复用器（<code>ite</code>）与 SSA 形式", "命题归结演算（Resolution Calculus）: 归结规则、单位归结、子句包含（<em>subsumption</em>）、完备性与 $PHP_n^{n+1}$", "可判定性边界与形式化验证谱系: 有限系统 vs. 无限系统、Cook–Levin 定理、停机问题、Rice 定理与验证三难困境"], "deliverableTitle": "学习交付物 — Tseitin CNF、归结证明与可判定性矩阵", "deliverable": "通过 Tseitin 变换将小型组合电路编码为 DIMACS CNF，手工推导归结反驳，并对 6 类验证问题进行谱系分类。"}, {"id": "stage-02", "num": "关卡 02 · 第 3–4 周", "rawNum": "关卡 02", "title": "一阶逻辑、函数式编程与依赖类型", "brief": "带等词的一阶逻辑、已解释与未解释符号、合一算法（MGU）、Curry–Howard 同构以及 Lean 4 / Rocq 初始证明。", "docHtml": "./pages/docs/zh-cn/phase-1/stage-02/README.html", "docMd": "./docs/zh-cn/phase-1/stage-02/README.md", "topics": ["一阶逻辑、等词与语义解释: 项、$\\forall/\\exists$、Tarski 语义、EUF vs. LIA、变量捕获、PNF 与 Skolem 化", "合一算法与最一般合一子（MGU）: 代换、Martelli–Montanari 算法、<em>clash</em>、<em>occurs check</em> 与 Python 实现", "纯函数式编程与 Curry–Howard 同构: 全函数性、归纳类型、命题即类型（$\\to, \\land, \\lor, \\bot, \\Pi, \\Sigma$）与归纳法", "Lean 4 与 Rocq 实践基础: 环境安装（<code>elan</code>/Rocq）、<em>Infoview</em> 解读、策略、报错诊断与第一阶段题解"], "deliverableTitle": "第一阶段里程碑 — Lean 4 或 Rocq 形式化证明", "deliverable": "追踪含 occurs check 的合一过程，并在 Lean 4 或 Rocq 中交付不含 sorry/Admitted 的逻辑定理及纯函数归纳性质证明模块。"}]}, {"id": "phase-2", "dot": "第二阶段 · 演绎", "meta": "第二阶段 · 第 5–12 周", "title": "演绎验证方法与定理证明", "focus": "掌握演绎证明的四层技术体系：SAT/SMT 求解引擎、自动定理证明器（ATP）、auto-active 程序验证器与交互式证明助手（ITP）。", "stages": [{"id": "stage-03", "num": "关卡 03 · 第 5–6 周", "rawNum": "关卡 03", "title": "SAT 与 SMT 求解器", "brief": "CDCL 算法（MiniSat、Kissat、CaDiCaL）、DPLL(T) 架构、SMT-LIB、Z3、cvc5、Bitwuzla 与量词实例化脆弱性。", "docHtml": "./pages/docs/zh-cn/phase-2/stage-03/README.html", "docMd": "./docs/zh-cn/phase-2/stage-03/README.md", "topics": ["CDCL 算法与现代 SAT 求解器: DPLL 对比 CDCL、<em>Two-Watched Literals</em>、蕴含图、1-UIP、非按时序回跳（<em>backjumping</em>）、VSIDS/LRB、重启策略、DRAT/LRAT 证明证书、MiniSat、Kissat、CaDiCaL", "DPLL(T) 架构与核心 SMT 理论: 同余闭包（<code>EUF</code>）、对偶单纯形法（<code>LRA</code>/<code>LIA</code>）、二进制补码位向量（<code>BV</code>）、McCarthy 公理（<code>Arrays</code>）、<code>Strings</code>/<code>FP</code>、Nelson–Oppen 组合机制", "SMT-LIB 标准与 Z3、cvc5、Bitwuzla 实战: 逻辑片段（<code>QF_LIA</code>、<code>QF_BV</code>、<code>QF_ALIA</code>、<code>QF_ABV</code>）、32/64 位模运算语义、Z3 与 cvc5 Python API、<code>model()</code>、<code>unsat_core()</code>、<code>push</code>/<code>pop</code>", "量词实例化与规模扩展脆弱性: <em>Ground</em> 公式对比量化公式（$\\forall$/$\\exists$）、<em>E-matching</em>、触发模式（<em>triggers</em>）、<em>matching loops</em>、MBQI、<code>unknown</code> 与蝴蝶效应"], "deliverableTitle": "学习交付物 — CNF、SMT-LIB 与 Python 反例提取", "deliverable": "使用 CaDiCaL/MiniSat 求解组合问题，编写算术/32位位向量/数组 SMT-LIB 脚本，并通过 Z3 Python API 自动提取反例。"}, {"id": "stage-04", "num": "关卡 04 · 第 7–8 周", "rawNum": "关卡 04", "title": "自动定理证明器（ATP）", "brief": "一阶逻辑反驳与饱和、叠加演算（KBO/LPO）、Given Clause 循环、Vampire（AVATAR/ALASCA）、E Prover 与 TPTP 公理健全性检查。", "docHtml": "./pages/docs/zh-cn/phase-2/stage-04/README.html", "docMd": "./docs/zh-cn/phase-2/stage-04/README.md", "topics": ["子句化与反驳饱和证明: NNF $\\to$ <em>miniscoping</em> $\\to$ Skolem $\\to$ PNF $\\to$ CNF 流水线、Herbrand 域与基、基于 MGU 的提升（<em>lifting</em>）、饱和与冗余消除", "有序归结与叠加演算（Superposition）: 简化序（<strong>KBO</strong>、<strong>LPO</strong>）、极大文字、左/右叠加规则、因子化（Factorization）、<em>Demodulation</em> 与 <em>Subsumption</em>", "Given Clause 算法、Vampire（AVATAR/ALASCA）与 E Prover: <em>Active</em>/<em>Passive</em> 演化、公平性（权重 vs. 年龄）、Otter 对比 Discount 循环、<strong>AVATAR</strong>、<strong>ALASCA</strong> 与归纳、E Prover、Prover9/Mace4", "TPTP 格式与公理一致性健全性检查: <code>cnf</code>/<code>fof</code>/<code>tff</code> 语法、SZS 本体、爆炸原理（<em>Ex Falso Quodlibet</em>）、域坍缩（$"], "deliverableTitle": "学习交付物 — TPTP 证明与公理健全性检验", "deliverable": "在 Vampire 与 E Prover 中证明 TPTP 代数定理，并结合 Mace4 验证公理无矛盾（不导出 $false）及存在非平凡有限模型。"}, {"id": "stage-05", "num": "关卡 05 · 第 9–10 周", "rawNum": "关卡 05", "title": "演绎式程序验证（Auto-Active）", "brief": "霍尔逻辑、最弱前置条件（wp）/ VCGen、归纳循环不变式、Dafny、Frama-C/WP（ACSL）、Why3、KeY 与 Verus/Creusot。", "docHtml": "./pages/docs/zh-cn/phase-2/stage-05/README.html", "docMd": "./docs/zh-cn/phase-2/stage-05/README.md", "topics": ["霍尔逻辑、最弱前置条件与 VCGen: 霍尔三元组（部分 vs. 完全）、指针别名、面向 <code>if</code> 与 <code>while</code> 的逐行 $wp$ 推导、被动形式（DSA）与 Boogie <code>--bprint</code>", "归纳循环不变式、帧条件与终止性: 不变式的 3 项证明义务、从零构造方法（弱化后置条件 / 前缀切分）、帧条件（<code>modifies</code>/<code>assigns</code>/<code>\\separated</code>）、<code>ghost</code> 与 <code>decreases</code>", "Dafny、Frama-C/WP（ACSL）、Why3、KeY、Verus 与 Creusot: Dafny 二分查找（错误对比修正）、C 与 Frama-C/WP + ACSL（<code>-wp-rte</code>）的 <code>swap</code> 与查找、对比 Rust（Verus/Creusot）、Why3 与 KeY", "证明工程与引理稳定性控制: SMT 上下文污染、<code>assert</code> 二分排查、提取 <code>lemma</code>、<code>assert ... by { ... }</code> 作用域、<code>{:opaque}</code>/<code>reveal</code>、<code>rlimit</code> 与 <code>-wp-split</code>"], "deliverableTitle": "学习交付物 — Dafny 与 C/Rust 经验证算法", "deliverable": "在 Dafny 中验证二分查找与分区算法的完全正确性，并在 Frama-C/WP + ACSL 中验证带指针/数组的 C 函数（或用 Verus/Creusot 验证 Rust）。"}, {"id": "stage-06", "num": "关卡 06 · 第 11–12 周", "rawNum": "关卡 06", "title": "交互式定理证明器（ITP）", "brief": "LCF 可信证明核、归纳构造演算（Rocq/Lean 4）对比 HOL（Isabelle/Sledgehammer）与 Agda、策略语言、大规模验证（SymM/Anneal）及经验证排序。", "docHtml": "./pages/docs/zh-cn/phase-2/stage-06/README.html", "docMd": "./docs/zh-cn/phase-2/stage-06/README.md", "topics": ["LCF 架构与最小可信证明核: <em>Auto-active</em> 的边界、分离逻辑（Iris）、可信计算基（TCB）、De Bruijn 准则、<strong>LCF</strong> 架构与 <code>#print</code> / <code>#print axioms</code>", "归纳构造演算（Rocq/Lean 4）对比 HOL 与 Agda: <strong>CIC</strong>（<code>Prop</code> 对比 <code>Type</code>、<em>proof irrelevance</em>、宇宙、<em>large elimination</em>）对比 <strong>HOL</strong>（Isabelle/Isar、seL4）对比 <strong>Agda</strong>、并列代码及工业应用（SymM、Anneal、AlphaProof）", "策略语言、内嵌自动化与 ATP/SMT 桥梁: 证明状态演化（<code>intro</code>、<code>apply</code>、<code>cases</code>、<code>induction</code>、<code>rw</code>、<code>simp</code>）、<code>lia</code>/<code>omega</code>、<code>auto</code>/<code>aesop</code>、<strong>Sledgehammer</strong> 与 <strong><code>bv_decide</code></strong>（LRAT）", "实践里程碑：经验证排序算法与数据结构: 双重规约（<code>Sorted</code> + <code>Permutation</code>）、Lean 4 与 Rocq 中带注释的<em>插入排序</em>分步证明，以及 BST 替代路线"], "deliverableTitle": "第二阶段里程碑 — 经验证排序算法或二叉搜索树", "deliverable": "在 Rocq 或 Lean 4 中完成经典排序算法或函数式数据结构的完整正确性证明（Sorted + Permutation）。"}]}, {"id": "phase-3", "dot": "第三阶段 · 模型检测", "meta": "第三阶段 · 第 13–20 周", "title": "模型检测（Model Checking）", "focus": "基于时序逻辑与精确反例生成，全自动验证并发协议、源码软件、实时系统与随机系统。", "stages": [{"id": "stage-07", "num": "关卡 07 · 第 13–14 周", "rawNum": "关卡 07", "title": "迁移系统与时序逻辑（LTL 与 CTL）", "brief": "交错并发模型、安全性与活性（Alpern–Schneider）、弱/强公平性、LTL/CTL/CTL* 以及 Büchi 自动机（嵌套 DFS）。", "docHtml": "./pages/docs/zh-cn/phase-3/stage-07/README.html", "docMd": "./docs/zh-cn/phase-3/stage-07/README.md", "topics": ["迁移系统与并发建模: 六元组 $TS = (S, Act, \\to, I, AP, L)$、原子步、共享计数器的 <em>lost update</em>、交错组合（$TS_1 \\parallel TS_2$）与 <em>handshaking</em>", "安全性（Safety）、活性（Liveness）与公平性（Fairness）: <em>Deadlock</em> vs. <em>livelock</em> vs. <em>starvation</em>、坏前缀（<em>safety</em>）、<em>lasso</em>（<em>liveness</em>）、Alpern–Schneider 分解定理与弱/强公平性", "时序逻辑 LTL、CTL 与 CTL*: 算子 $X, U, W, R, \\Box/G, \\Diamond/F$、量词 $A, E$、自然语言 $\\leftrightarrow$ 公式双向翻译，以及表达能力不可比性证明（$\\Diamond\\Box p$ vs. <code>AG EF p</code>）", "Büchi 自动机与基于自动机的 LTL 检测: $\\omega$-字、NBA、手工翻译 $\\neg\\varphi \\mapsto \\mathcal{A}_{\\neg\\varphi}$、同步乘积 $TS \\otimes \\mathcal{A}_{\\neg\\varphi}$ 与嵌套深度优先搜索（NDFS）"], "deliverableTitle": "学习交付物 — 迁移系统、LTL/CTL 规约与 Büchi 乘积", "deliverable": "手工将互斥协议建模为迁移系统，分类 10 项时序需求，并构造 Büchi 自动机乘积图定位接受环。"}, {"id": "stage-08", "num": "关卡 08 · 第 15–16 周", "rawNum": "关卡 08", "title": "显式状态模型检测（TLA+ 与 SPIN）", "brief": "显式状态搜索、偏序约简（POR）、TLA+/TLC、AWS 工业级分布式实践（Newcombe 等，2015）与 SPIN/Promela。", "docHtml": "./pages/docs/zh-cn/phase-3/stage-08/README.html", "docMd": "./docs/zh-cn/phase-3/stage-08/README.md", "topics": ["显式状态搜索与偏序约简（POR）: BFS vs. DFS、<em>on-the-fly</em> 按需搜索、POR 逐步消除 $2^n$ 交错、Peled 条件 C0–C3、对称性约简与 <em>Bitstate Hashing</em>", "TLA+ 时序行动逻辑与 TLC 验证器: 变量 $x/x'$、<code>UNCHANGED</code>、<code>EXCEPT</code>、<code>TwoPhase.tla</code> 逐行解析、真实 TLC 反例输出、<code>WF</code>/<code>SF</code> 与精化验证", "工业案例剖析：AWS 分布式系统实战: Newcombe 等人（2015）实战经验：DynamoDB（35 步缺陷）、S3、EBS、分布式锁、<em>Small Scope Hypothesis</em> 与模型–代码鸿沟", "SPIN、Promela 与反例调试: <code>proctype</code>、<code>[0]</code> 与 <code>[N]</code> 信道、<code>atomic</code>/<code>d_step</code>、含注入缺陷的完整模型、<code>spin -a</code>、编译 <code>pan</code> 与解读 <code>spin -t -p</code>"], "deliverableTitle": "学习交付物 — TLA+ 分布式规约与 SPIN 反例调试", "deliverable": "使用 TLA+ (TLC) 规约分布式协议，并在 Promela/SPIN 中建模并发协议，通过注入缺陷并利用反例轨迹完成修复。"}, {"id": "stage-09", "num": "关卡 09 · 第 17–18 周", "rawNum": "关卡 09", "title": "符号化模型检测（BDD 与 BMC）", "brief": "规范 ROBDD、NuSMV/nuXmv（IC3/PDR）、有界模型检测（Biere 等，1999）、k-归纳法、CBMC、JBMC、Kani、Apalache 与 SymbiYosys。", "docHtml": "./pages/docs/zh-cn/phase-3/stage-09/README.html", "docMd": "./docs/zh-cn/phase-3/stage-09/README.md", "topics": ["规范 ROBDD 与符号化 CTL 检测（NuSMV/nuXmv）: Shannon 展开 $\\to$ 逐步约简为 ROBDD（2 条规则）、恶劣变量序的灾难性影响、$\\text{Pre}_\\exists$、CTL 不动点、<code>arbiter.smv</code> 与 <strong>IC3/PDR</strong>", "有界模型检测（BMC）与 k-归纳法: $k=0, 1, 2$ 的显式展开 $\\Phi_k$、$\\mathcal{CT}$、未加强不变式下 $k$-归纳法的失败（CTI）与简单路径约束", "源码级 BMC：CBMC、JBMC 与 Kani: CFG/GOTO、逐步 SSA 转换、<em>bit-blasting</em>、C 中危险的 <code>--unwind</code> vs. <code>--unwinding-assertions</code>，以及 Rust <code>kani::any()</code> 验证 <em>harness</em>", "Apalache（符号化 TLA+）与硬件边界 SymbiYosys: <strong>Apalache</strong> 中的 <code>@type:</code> 标注（Snowcat）与 Z3 对比 TLC；<strong>SymbiYosys</strong> 结合 SVA、<code>prove</code> 与 <code>cover</code> 验证 Verilog/SystemVerilog RTL"], "deliverableTitle": "学习交付物 — NuSMV/nuXmv 与 C/Rust 源码级 BMC（CBMC/Kani）", "deliverable": "在 NuSMV/nuXmv 中验证 CTL/LTL 不变式，并使用 CBMC（开启 --unwinding-assertions）和 Kani 检测 C 与 Rust 源码中的溢出、内存缺陷及 panic。"}, {"id": "stage-10", "num": "关卡 10 · 第 19–20 周", "rawNum": "关卡 10", "title": "软件模型检测（CEGAR）、实时、混成与随机系统", "brief": "CEGAR 循环、惰性抽象、Craig 插值（CPAchecker/BLAST）、时间自动机（UPPAAL）、混成系统与概率统计模型检测。", "docHtml": "./pages/docs/zh-cn/phase-3/stage-10/README.html", "docMd": "./docs/zh-cn/phase-3/stage-10/README.md", "topics": ["CEGAR 循环、惰性抽象与 Craig 插值（CPAchecker）: 为何无界 <code>while</code> 需要抽象、C 程序上逐步推演完整 CEGAR 循环、显式计算 Craig 插值公式、ARG 局部精化与 <code>lock_protocol.c</code>", "时间自动机、差分约束矩阵（DBM）与 UPPAAL: 时钟 $\\dot{c}=1$、守卫条件、位置不变式、$3\\times 3$ <strong>DBM</strong> 矩阵逐步演练、完整 <strong>Fischer 协议</strong>与 <strong>UPPAAL</strong> TCTL 查询", "混成自动机与保守混成化近似: 连续流 $\\dot{x}=f(x)$、<strong>Zeno 现象</strong>、不可判定性、<strong>保守混成化</strong>、多面体/Zonotopes/多项式集合以及 <strong>SpaceEx 文献边界警示</strong>", "概率系统与统计模型检测（SMC）: DTMC、CTMC、MDP、PCTL、可达概率逐步手工求解、蒙特卡洛 + SPRT 数值演算以及 <strong>UPPAAL SMC 文献边界警示</strong>"], "deliverableTitle": "学习交付物 — CPAchecker（C 程序）与 UPPAAL（实时协议）", "deliverable": "在 CPAchecker 中验证 C 程序并分析基于插值的 ARG 抽象精化，在 UPPAAL 中验证带实时时钟的协议，并撰写混成/SMC 概念对比笔记。"}]}, {"id": "phase-4", "dot": "第四阶段 · 抽象解释", "meta": "第四阶段 · 第 21–24 周", "title": "抽象解释与可扩展静态分析", "focus": "掌握保证无漏报（sound）语义近似的数学理论（Cousot），并熟练操作工业级大规模静态分析器。", "stages": [{"id": "stage-11", "num": "关卡 11 · 第 21–22 周", "rawNum": "关卡 11", "title": "语义近似理论与抽象域", "brief": "完备格、Knaster–Tarski/Kleene 不动点、伽罗瓦连接、关系型抽象域（区域/八角形/多面体）、拓宽/窄化以及下近似逻辑。", "docHtml": "./pages/docs/zh-cn/phase-4/stage-11/README.html", "docMd": "./docs/zh-cn/phase-4/stage-11/README.md", "topics": ["完备格、不动点定理与收集语义: 从零构造符号格（哈斯图）、偏序关系、$\\sqcup, \\sqcap, \\bot, \\top$、收集语义 $\\mathcal{P}(\\Sigma)$、Knaster–Tarski 与手工 Kleene 迭代", "伽罗瓦连接与 Soundness 基本定理: $\\mathcal{P}(\\mathbb{Z})$ 与区间域之间的 $(\\alpha, \\gamma)$ 对及显式数值检验、<em>sound</em> 与 <em>unsound</em> 转移算子、近似基本定理", "抽象域谱系：非关系型与关系型抽象域: 区间算术完整表（含 $0$ 的 $+, -, \\times, /$）、<code>y = x</code> 与 <code>if (i &lt; n) a[i]</code> 中的失效剖析、$(x, y)$ 平面中区域/八角形/多面体几何及约简乘积", "拓宽（Widening）、窄化（Narrowing）、状态划分与下近似: <code>while (i &lt; 10) i++</code> 逐行追踪（无 $\\nabla$、2 步 $\\nabla$ 及 $\\triangle$）、完整 Python 分析器代码以及 <em>Incorrectness Logic</em>"], "deliverableTitle": "学习交付物 — Python 区间抽象分析器", "deliverable": "用 Python 实现带 widening 与 narrowing 算子的区间静态分析器，实证展示循环分析终止性与精度恢复。"}, {"id": "stage-12", "num": "关卡 12 · 第 23–24 周", "rawNum": "关卡 12", "title": "工业级静态分析工具（Frama-C/Eva、Infer 与 IKOS）", "brief": "Frama-C/Eva + RTE CLI 工作流、ACSL 桩函数、精度调优、WP 混合消警，以及工业工具 Meta Infer、CodeContracts 与 NASA IKOS。", "docHtml": "./pages/docs/zh-cn/phase-4/stage-12/README.html", "docMd": "./docs/zh-cn/phase-4/stage-12/README.md", "topics": ["航空航天背景与 Frama-C/Eva 架构: Airbus A380、<strong>Astrée</strong> 显式文献边界说明、C ABI、<code>cvalue</code>/<code>ival</code>（基址 + 位级偏移）、上下文/路径敏感性与死代码分支剪枝", "CLI 工作流、ACSL 桩函数、RTE 插件与 Eva 调优: 基于真实 C 代码的完整教程：<code>-cpp-extra-args</code>、ACSL <em>stub</em> 编写、<code>-save</code>、<code>-rte</code> 生成的精确断言，以及调优 <code>-eva-slevel</code> 与 <code>octagon,gauges</code> 前后的 <code>-eva</code> 对比", "混合协同：Eva + WP 消除残留告警: 数值抽象域的能力边界、无循环依赖的 Eva $\\to$ WP 证据传递、<code>-report</code> 汇总以及内存模型桥接（<code>cvalue</code> vs. <code>Typed</code>）", "大规模工业分析器：Meta Infer、CodeContracts 与 NASA IKOS: 组合式与增量式分析、分离逻辑上的<strong>双向溯因（<em>bi-abduction</em>）</strong>分步推演、<code>infer run</code> 与 <code>ikos</code>（LLVM IR）真实示例以及 CodeContracts/Clousot"], "deliverableTitle": "第四阶段里程碑 — 无 RTE 告警的 C 代码验证（Eva+WP）与 Infer/IKOS 实操", "deliverable": "在声明假设内使用 Frama-C（Eva + RTE + WP）证明关键 C 模块无运行时错误，并在 Infer 或 IKOS 上运行跨过程分析。"}]}, {"id": "phase-5", "dot": "第五阶段 · 等价性", "meta": "第五阶段 · 第 25–28 周", "title": "等价性验证", "focus": "证明系统两个不同表示间的行为等价性或语义精化关系——从组合电路与符号仿真到 LLVM 编译器翻译验证。", "stages": [{"id": "stage-13", "num": "关卡 13 · 第 25–26 周", "rawNum": "关卡 13", "title": "组合等价性、符号仿真与向软件验证的过渡", "brief": "组合等价性（Pn ⇔ P0）、Miter 电路构造、三值抽象 {0, 1, X} 符号仿真、时序等价性概念及向编译器验证的过渡。", "docHtml": "./pages/docs/zh-cn/phase-5/stage-13/README.html", "docMd": "./docs/zh-cn/phase-5/stage-13/README.md", "topics": ["组合等价性验证（CEC）与 Miter 构造: 布尔函数、重言式 $P_n \\Leftrightarrow P_0$ 证明、<em>miter</em> 构造 $M(\\vec{x})$ 逐步推导、UNSAT 归约、Tseitin 编码、AIG 与 <em>fraiging</em>", "符号仿真与三值抽象 <code>{0, 1, X}</code>: $2^k$ 测试爆炸、符号仿真、Kleene 完整真值表（<code>NOT</code>、<code>AND</code>、<code>OR</code>、<code>XOR</code>、<code>MUX</code>）、单调性、<em>X-pessimism</em> 与 STE", "时序等价性（SEC）与工具链边界: 含触发器（$q_t$）电路、重定时（<em>retiming</em>）、乘积机 $M_0 \\times M_n$、互模拟关系以及 RTL 工具文档边界的明确界定", "通往软件验证的桥梁：从布尔等式到语义精化: 为何 <code>x * 2</code> $\\rightsquigarrow$ <code>x &lt;&lt; 1</code> 与 <code>(x + 1) &gt; x</code> $\\rightsquigarrow$ <code>1</code> 在布尔等式下会因有符号溢出（UB）而失效，以及 $P_{\\text{tgt}} \\sqsubseteq P_{\\text{src}}$ 的形式化"], "deliverableTitle": "学习交付物 — Miter 等价性检查器与三值仿真原型", "deliverable": "使用 Python + Z3/CaDiCaL 构建优化组合电路的 Miter 验证器，并实现支持 {0, 1, X} 的三值符号仿真器。"}, {"id": "stage-14", "num": "关卡 14 · 第 27–28 周", "rawNum": "关卡 14", "title": "翻译验证与经验证编译器（Alive2 与 CompCert）", "brief": "CompCert 与 CertiCoq 对比翻译验证；LLVM IR 形式语义（UB、undef、poison）、精化关系与 Alive2（alive-tv）Pass 验证。", "docHtml": "./pages/docs/zh-cn/phase-5/stage-14/README.html", "docMd": "./docs/zh-cn/phase-5/stage-14/README.md", "topics": ["经验证编译：CompCert 与 CertiCoq 架构: <strong>CompCert</strong> 各阶段（<em>Clight</em> $\\to$ <em>Cminor</em> $\\to$ <em>RTL</em> $\\to$ <em>Assembly</em>）、模拟图（<em>forward/backward</em>）、<strong>CertiCoq</strong>，以及为何无法用 Rocq 重写 LLVM", "LLVM IR 语义：UB、<code>undef</code>、<code>poison</code> 与精化: LLVM IR 的 SSA 形式、<strong>立即 UB</strong>、<code>undef</code>、<code>poison</code> 与 <code>freeze</code> 的逐行差异，以及完整精化规则表", "Alive2：有界翻译验证实战: 有限内存编码、有界展开与 Z3 精化求解；4 个可直接用 <code>alive-tv</code> 运行的 <code>.ll</code> 文件，以及 <code>opt -tv</code> 与 <code>clang -tv</code>", "前沿扩展：GPU 内核与 LLM 辅助转译: GPU 上的 SIMT 执行、屏障（<code>__syncthreads()</code>）、<em>shared memory</em> 与数据竞争；将翻译验证作为 LLM 进行 C $\\to$ Rust 转译的确定性神谕"], "deliverableTitle": "第五阶段里程碑 — LLVM IR 验证与错误编译漏洞复现", "deliverable": "使用 alive-tv、opt -tv 与 clang -tv 验证 LLVM IR 优化变换，复现已记录的真实错误编译漏洞并剖析 CompCert 架构。"}]}, {"id": "phase-6", "dot": "第六阶段 · 综合", "meta": "第六阶段 · 第 29–32 周", "title": "形式化综合与最终综合项目", "focus": "反转传统验证流程，直接生成按构造保证正确的反应式控制器与程序代码，并以多范式联合毕业项目收官。", "stages": [{"id": "stage-15", "num": "关卡 15 · 第 29–30 周", "rawNum": "关卡 15", "title": "反应式综合（LTL、GR(1) 与 Strix）", "brief": "双方无穷博弈、可实现性、LTL 2EXPTIME 复杂度、GR(1) 片段（Spectra 中的 O(mn|S|²) 算法）与 Strix/Owl 奇偶博弈求解。", "docHtml": "./pages/docs/zh-cn/phase-6/stage-15/README.html", "docMd": "./docs/zh-cn/phase-6/stage-15/README.md", "topics": ["双方无穷博弈与可实现性: 验证与综合对比、开放与封闭系统、博弈竞技场、吸引子、<strong>可实现性</strong>与可满足性、Mealy/Moore", "通用 LTL 综合复杂度（2EXPTIME）与奇偶博弈: NBA 为何在博弈中失效、DBA 与 DPA、Safra/Piterman 确定化、<strong>2EXPTIME 完全</strong>、奇偶性与 Zielonka", "GR(1) 片段、$\\mu$-演算与 Spectra 规约实战: <em>Assume-guarantee</em> 结构（$\\varphi^E \\rightarrow \\varphi^S$）、$O(mn", "现代通用 LTL 综合：Strix（Owl）与 TSL: LTL 分解、经由 <strong>Owl</strong> 的翻译、并发与即时奇偶博弈、TLSF/AIGER 格式及 <strong>TSL</strong>"], "deliverableTitle": "学习交付物 — Spectra 与 Strix 反应式控制器综合", "deliverable": "在 Spectra 中综合 assume-guarantee 控制器（并诊断不可实现规约），以及使用 Strix 综合通用 LTL 规约。"}, {"id": "stage-16", "num": "关卡 16 · 第 31–32 周", "rawNum": "关卡 16", "title": "程序综合（SyGuS）与最终综合项目（Capstone）", "brief": "SyGuS（二阶逻辑 + CFG）、CEGIS 循环、cvc5（SyGuS-IF + solution fitting）、Rosette 草图综合（#10578）及多范式 Capstone 毕业项目。", "docHtml": "./pages/docs/zh-cn/phase-6/stage-16/README.html", "docMd": "./docs/zh-cn/phase-6/stage-16/README.md", "topics": ["SyGuS 形式化建模：二阶逻辑与上下文无关文法（CFG）: $\\exists f \\, \\forall \\vec{x}. \\; P[f, \\vec{x}]$、背景理论 $T$、CFG $G$ 与 $L(G)$ 的作用、防止过拟合", "CEGIS 归纳循环与 <em>Solution Fitting</em>: 通过 <em>Learner</em> + SMT <em>Verifier</em> 消去 $\\exists\\forall$ 交替、4 轮完整推演、合一与 <strong><em>solution fitting</strong></em>", "cvc5（SyGuS-IF）、Rosette 与问题建模对性能的影响（<code>#10578</code>）: 求解器辅助编程与 <em>sketching</em>（<code>choose</code>）、符号执行以及 <strong><code>#10578</code></strong> 案例解析", "最终综合项目（Capstone）：多范式验证流水线: 贯穿 4 个阶段的 <em>Ring Buffer</em> 完整架构（TLA+、Frama-C/CBMC 或 Kani/Verus、Alive2/SyGuS、<strong>TCB</strong>）"], "deliverableTitle": "最终里程碑（第 32 周）— SyGuS/Rosette 与多范式联合 Capstone", "deliverable": "在 cvc5 与 Rosette 中完成程序综合，并交付整合 TLA+、Frama-C/CBMC（或 Kani/Verus）以及 Alive2/SyGuS 的 Capstone 项目与完整 Assurance Case。"}]}]};
+
+    const STORAGE_KEY = "formal_verification_roadmap_v1";
+    const LANG_KEY = "fv_lang_v1";
+
+    function detectInitialLang() {
+      const params = new URLSearchParams(window.location.search);
+      const q = params.get("lang");
+      if (q && ROADMAP_BY_LANG[q]) {
+        try { localStorage.setItem(LANG_KEY, q); } catch (e) {}
+        return q;
+      }
+      try {
+        const saved = localStorage.getItem(LANG_KEY);
+        if (saved && ROADMAP_BY_LANG[saved]) return saved;
+      } catch (e) {}
+      return "pt";
+    }
+
+    let currentLang = detectInitialLang();
+    let completed = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+    let currentFilter = "all";
+    let currentSearch = "";
+
+    const container = document.getElementById("roadmap-container");
+    const emptyState = document.getElementById("empty-state");
+    const progressStats = document.getElementById("progress-stats");
+    const progressFill = document.getElementById("progress-fill");
+    const dotNav = document.getElementById("dot-nav");
+
+    function saveProgress() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...completed]));
+      updateProgressUI();
+    }
+
+    function updateProgressUI() {
+      const ui = UI[currentLang];
+      const phases = ROADMAP_BY_LANG[currentLang];
+      const validIds = new Set(phases.flatMap((p) => p.stages.map((s) => s.id)));
+      const total = validIds.size;
+      const done = [...completed].filter((id) => validIds.has(id)).length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      progressStats.textContent = ui.progress_tpl
+        .replace("{done}", done)
+        .replace("{total}", total)
+        .replace("{pct}", pct);
+      progressFill.style.width = `${pct}%`;
+    }
+
+    function applyLocaleChrome() {
+      const ui = UI[currentLang];
+      document.documentElement.lang = ui.html_lang;
+      document.body.classList.toggle("lang-zh", currentLang === "zh-cn");
+      document.title = `${ui.hero_title} — ${ui.brand}`;
+
+      document.getElementById("brand-link").textContent = ui.brand;
+      const navDocs = document.getElementById("nav-docs");
+      navDocs.textContent = ui.nav_docs;
+      navDocs.href = `./pages/docs/${currentLang}/README.html`;
+      const navSyl = document.getElementById("nav-syllabus");
+      navSyl.textContent = ui.nav_syllabus;
+      navSyl.href = `./pages/docs/${currentLang}/syllabus.html`;
+      const navSch = document.getElementById("nav-schedule");
+      navSch.textContent = ui.nav_schedule;
+      navSch.href = `./pages/docs/${currentLang}/schedule.html`;
+
+      document.getElementById("hero-eyebrow").textContent = ui.eyebrow;
+      document.getElementById("hero-title").textContent = ui.hero_title;
+      document.getElementById("hero-lead").textContent = ui.hero_lead;
+      document.getElementById("hero-meta").innerHTML = `
+        <span>${ui.meta_phases}</span>
+        <span class="meta-sep">•</span>
+        <span>${ui.meta_stages}</span>
+        <span class="meta-sep">•</span>
+        <span>${ui.meta_modules}</span>
+        <span class="meta-sep">•</span>
+        <span>${ui.meta_weeks}</span>
+      `;
+
+      document.getElementById("progress-title").textContent = ui.progress_title;
+      document.getElementById("chip-all").textContent = ui.filter_all;
+      document.getElementById("chip-pending").textContent = ui.filter_pending;
+      document.getElementById("chip-done").textContent = ui.filter_done;
+
+      const searchInput = document.getElementById("search-input");
+      searchInput.placeholder = ui.search_placeholder;
+      searchInput.setAttribute("aria-label", ui.search_aria);
+
+      document.getElementById("expand-all-btn").textContent = ui.expand_all;
+      document.getElementById("collapse-all-btn").textContent = ui.collapse_all;
+      document.getElementById("reset-progress-btn").textContent = ui.reset_progress;
+      emptyState.textContent = ui.empty_state;
+      document.getElementById("footer-left").textContent = ui.footer_left;
+      document.getElementById("footer-right").textContent = ui.footer_right;
+
+      document.querySelectorAll(".lang-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.lang === currentLang);
+      });
+
+      const phases = ROADMAP_BY_LANG[currentLang];
+      const dots = [
+        `<a href="#overview" class="dot-item active" data-target="overview"><span class="dot-label">${ui.dot_overview}</span><span class="dot-circle"></span></a>`,
+        ...phases.map(
+          (p) =>
+            `<a href="#${p.id}" class="dot-item" data-target="${p.id}"><span class="dot-label">${p.dot}</span><span class="dot-circle"></span></a>`
+        ),
+      ];
+      dotNav.innerHTML = dots.join("");
+    }
+
+    function matchesFilter(stage) {
+      const isDone = completed.has(stage.id);
+      if (currentFilter === "done" && !isDone) return false;
+      if (currentFilter === "pending" && isDone) return false;
+
+      if (currentSearch.trim()) {
+        const q = currentSearch.toLowerCase();
+        const hay = [
+          stage.num,
+          stage.title,
+          stage.brief,
+          stage.deliverableTitle,
+          stage.deliverable,
+          ...stage.topics,
+        ]
+          .join(" ")
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }
+
+    function getOpenIds() {
+      return new Set(
+        [...document.querySelectorAll(".stage-card.open")].map((el) => el.dataset.stageId)
+      );
+    }
+
+    let observer = null;
+
+    function observeSections() {
+      if (observer) observer.disconnect();
+      const dotItems = document.querySelectorAll(".dot-item");
+      observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              const id = entry.target.id;
+              dotItems.forEach((dot) => {
+                dot.classList.toggle("active", dot.dataset.target === id);
+              });
+            }
+          });
+        },
+        { rootMargin: "-25% 0px -60% 0px" }
+      );
+      document.querySelectorAll("#overview, .phase-section").forEach((sec) => {
+        observer.observe(sec);
+      });
+    }
+
+    function renderRoadmap(openIds = new Set()) {
+      const ui = UI[currentLang];
+      const phases = ROADMAP_BY_LANG[currentLang];
+      container.innerHTML = "";
+      let visibleCount = 0;
+
+      phases.forEach((phase) => {
+        const filteredStages = phase.stages.filter(matchesFilter);
+        if (filteredStages.length === 0) return;
+
+        visibleCount += filteredStages.length;
+
+        const section = document.createElement("section");
+        section.id = phase.id;
+        section.className = "phase-section";
+
+        section.innerHTML = `
+          <div class="phase-header">
+            <div class="phase-meta">${phase.meta}</div>
+            <h2 class="phase-title"><a href="./pages/${currentLang}/${phase.id}/index.html" style="color: inherit; text-decoration: none;">${phase.title} →</a></h2>
+            <p class="phase-focus">${phase.focus}</p>
+          </div>
+          <div class="stage-list"></div>
+        `;
+
+        const list = section.querySelector(".stage-list");
+
+        filteredStages.forEach((stage) => {
+          const isDone = completed.has(stage.id);
+          const isOpen = openIds.has(stage.id);
+
+          const card = document.createElement("article");
+          card.className = `stage-card${isDone ? " is-done" : ""}${isOpen ? " open" : ""}`;
+          card.dataset.stageId = stage.id;
+
+          const ariaLbl = ui.mark_stage_aria.replace("{title}", stage.title);
+
+          card.innerHTML = `
+            <div class="stage-summary" role="button" tabindex="0" aria-expanded="${isOpen}">
+              <input
+                type="checkbox"
+                class="stage-checkbox"
+                ${isDone ? "checked" : ""}
+                aria-label="${ariaLbl}"
+              />
+              <div class="stage-head-content">
+                <div class="stage-top-line">
+                  <span class="stage-num">${stage.num}</span>
+                  <span class="stage-badge">${isDone ? ui.status_completed : ui.status_pending}</span>
+                </div>
+                <h3 class="stage-title">${stage.title}</h3>
+                <p class="stage-brief">${stage.brief}</p>
+              </div>
+              <span class="chevron" aria-hidden="true">›</span>
+            </div>
+            <div class="stage-details">
+              <div class="detail-block">
+                <div class="detail-label">${ui.core_topics}</div>
+                <ul class="topic-list">
+                  ${stage.topics.map((t) => `<li>${t}</li>`).join("")}
+                </ul>
+              </div>
+              <div class="detail-block">
+                <div class="deliverable-box">
+                  <strong>${stage.deliverableTitle}</strong>
+                  ${stage.deliverable}
+                </div>
+              </div>
+              <div class="stage-footer-links">
+                <a href="./pages/${currentLang}/${phase.id}/${stage.id}.html">${ui.open_stage_page}</a>
+                <a href="${stage.docHtml}" style="color: var(--text-secondary);">${ui.html_guide}</a>
+                <a href="${stage.docMd}" style="color: var(--text-secondary);">${ui.markdown_guide}</a>
+              </div>
+            </div>
+          `;
+
+          const checkbox = card.querySelector(".stage-checkbox");
+          checkbox.addEventListener("click", (e) => e.stopPropagation());
+          checkbox.addEventListener("change", () => {
+            if (checkbox.checked) completed.add(stage.id);
+            else completed.delete(stage.id);
+            saveProgress();
+            renderRoadmap(getOpenIds());
+          });
+
+          const summary = card.querySelector(".stage-summary");
+          const toggle = () => {
+            const nowOpen = card.classList.toggle("open");
+            summary.setAttribute("aria-expanded", String(nowOpen));
+          };
+          summary.addEventListener("click", toggle);
+          summary.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              toggle();
+            }
+          });
+
+          list.appendChild(card);
+        });
+
+        container.appendChild(section);
+      });
+
+      emptyState.style.display = visibleCount === 0 ? "block" : "none";
+      updateProgressUI();
+      observeSections();
+      if (window.renderMathInElement) {
+        renderMathInElement(container, {
+          delimiters: [
+            { left: "$$", right: "$$", display: true },
+            { left: "$", right: "$", display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    }
+
+    document.querySelectorAll(".lang-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nextLang = btn.dataset.lang;
+        if (!ROADMAP_BY_LANG[nextLang] || nextLang === currentLang) return;
+        const openIds = getOpenIds();
+        currentLang = nextLang;
+        try { localStorage.setItem(LANG_KEY, currentLang); } catch (e) {}
+        const url = new URL(window.location.href);
+        url.searchParams.set("lang", currentLang);
+        window.history.replaceState(null, "", url.toString());
+        applyLocaleChrome();
+        renderRoadmap(openIds);
+      });
+    });
+
+    document.querySelectorAll(".chip-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".chip-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentFilter = btn.dataset.filter;
+        renderRoadmap(getOpenIds());
+      });
+    });
+
+    document.getElementById("search-input").addEventListener("input", (e) => {
+      currentSearch = e.target.value;
+      renderRoadmap(getOpenIds());
+    });
+
+    document.getElementById("expand-all-btn").addEventListener("click", () => {
+      document.querySelectorAll(".stage-card").forEach((card) => {
+        card.classList.add("open");
+        card.querySelector(".stage-summary").setAttribute("aria-expanded", "true");
+      });
+    });
+
+    document.getElementById("collapse-all-btn").addEventListener("click", () => {
+      document.querySelectorAll(".stage-card").forEach((card) => {
+        card.classList.remove("open");
+        card.querySelector(".stage-summary").setAttribute("aria-expanded", "false");
+      });
+    });
+
+    document.getElementById("reset-progress-btn").addEventListener("click", () => {
+      if (completed.size === 0) return;
+      if (confirm(UI[currentLang].reset_confirm)) {
+        completed.clear();
+        saveProgress();
+        renderRoadmap(getOpenIds());
+      }
+    });
+
+    function reloadFromStorage() {
+      completed = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+      renderRoadmap(getOpenIds());
+    }
+
+    window.addEventListener("pageshow", reloadFromStorage);
+    window.addEventListener("storage", (e) => {
+      if (e.key === STORAGE_KEY) reloadFromStorage();
+      if (e.key === LANG_KEY && e.newValue && ROADMAP_BY_LANG[e.newValue]) {
+        const openIds = getOpenIds();
+        currentLang = e.newValue;
+        applyLocaleChrome();
+        renderRoadmap(openIds);
+      }
+    });
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+    applyLocaleChrome();
+    renderRoadmap();
+  </script>
+</body>
+</html>

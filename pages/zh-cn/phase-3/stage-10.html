@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>关卡 10: 软件模型检测（CEGAR）、实时、混成与随机系统 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --done: #15803d;
+    --done-soft: rgba(21, 128, 61, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition: none !important; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  .breadcrumb {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin-bottom: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .breadcrumb a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .breadcrumb a:hover { color: var(--accent); }
+  h1 {
+    font-family: var(--font-serif);
+    font-size: clamp(1.85rem, 3.8vw, 2.4rem);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    margin: 0 0 12px;
+    text-align: left;
+  }
+  h2 {
+    font-family: var(--font-serif);
+    font-size: 1.4rem;
+    font-weight: 500;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    text-align: left;
+  }
+  .lead {
+    font-size: 1.05rem;
+    color: var(--text-secondary);
+    margin: 0 0 24px;
+  }
+  .status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 28px;
+    gap: 12px;
+  }
+  .status-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+  .status-toggle input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--done);
+    cursor: pointer;
+  }
+  .badge {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+  }
+  .badge.done {
+    background: var(--done-soft);
+    color: var(--done);
+    border-color: rgba(21, 128, 61, 0.25);
+  }
+  .deliverable-box {
+    background: var(--surface);
+    border-left: 2px solid var(--accent);
+    padding: 14px 16px;
+    border-radius: 0 6px 6px 0;
+    margin: 20px 0;
+  }
+  .deliverable-box strong {
+    display: block;
+    margin-bottom: 4px;
+  }
+  .topic-list {
+    padding-left: 18px;
+    margin: 12px 0;
+  }
+  .topic-list li {
+    margin-bottom: 10px;
+  }
+  .topic-list a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .topic-list a:hover { text-decoration: underline; }
+  .stage-guide h3 {
+    font-family: var(--font-serif);
+    font-size: 1.18rem;
+    font-weight: 500;
+    margin: 24px 0 8px;
+    text-align: left;
+  }
+  .stage-guide p { margin: 0 0 16px; }
+  .stage-guide a { color: var(--accent); text-decoration: none; }
+  .stage-guide a:hover { text-decoration: underline; }
+  .stage-guide ul, .stage-guide ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  .stage-guide li { margin-bottom: 6px; }
+  .stage-guide ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .stage-guide .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  .stage-guide blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  .stage-guide blockquote p:last-child { margin-bottom: 0; }
+  .stage-guide code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .stage-guide pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  .stage-guide pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .stage-guide .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .stage-guide .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .stage-guide table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  .stage-guide th, .stage-guide td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .stage-guide th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  .stage-guide hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  .pager {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 48px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    gap: 12px;
+  }
+  .pager a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .pager a:hover { text-decoration: underline; }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../index.html?lang=zh-cn">路线图</a>
+        <a href="./index.html">第三阶段</a>
+        <a href="../../../docs/zh-cn/phase-3/stage-10/README.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../pt/phase-3/stage-10.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../en/phase-3/stage-10.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../zh-cn/phase-3/stage-10.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+    <div class="breadcrumb">
+      <a href="../../../index.html?lang=zh-cn">路线图</a> <span>/</span>
+      <a href="./index.html">第三阶段</a> <span>/</span>
+      <span>关卡 10 · 第 19–20 周</span>
+    </div>
+    <h1>软件模型检测（CEGAR）、实时、混成与随机系统</h1>
+    <p class="lead">CEGAR 循环、惰性抽象、Craig 插值（CPAchecker/BLAST）、时间自动机（UPPAAL）、混成系统与概率统计模型检测。</p>
+
+    <div class="status-bar">
+      <label class="status-toggle">
+        <input type="checkbox" id="stage-check" />
+        <span>将 关卡 10 标记为已完成</span>
+      </label>
+      <span class="badge" id="stage-badge">待完成</span>
+    </div>
+
+    <div class="deliverable-box">
+      <strong>学习交付物 — CPAchecker（C 程序）与 UPPAAL（实时协议）</strong>
+      在 CPAchecker 中验证 C 程序并分析基于插值的 ARG 抽象精化，在 UPPAAL 中验证带实时时钟的协议，并撰写混成/SMC 概念对比笔记。
+    </div>
+
+    <h2>学习模块与专题</h2>
+    <ul class="topic-list">
+            <li><a href="../../docs/zh-cn/phase-3/stage-10/README.html">关卡概览（README）</a></li>
+      <li><a href="../../docs/zh-cn/phase-3/stage-10/01-cegar-and-craig-interpolation.html">01 — CEGAR 循环、惰性抽象与 Craig 插值（CPAchecker）</a>: 为何无界 <code>while</code> 需要抽象、C 程序上逐步推演完整 CEGAR 循环、显式计算 Craig 插值公式、ARG 局部精化与 <code>lock_protocol.c</code></li>
+      <li><a href="../../docs/zh-cn/phase-3/stage-10/02-timed-automata-and-uppaal.html">02 — 时间自动机、差分约束矩阵（DBM）与 UPPAAL</a>: 时钟 $\dot{c}=1$、守卫条件、位置不变式、$3\times 3$ <strong>DBM</strong> 矩阵逐步演练、完整 <strong>Fischer 协议</strong>与 <strong>UPPAAL</strong> TCTL 查询</li>
+      <li><a href="../../docs/zh-cn/phase-3/stage-10/03-hybrid-automata-and-conservatism.html">03 — 混成自动机与保守混成化近似</a>: 连续流 $\dot{x}=f(x)$、<strong>Zeno 现象</strong>、不可判定性、<strong>保守混成化</strong>、多面体/Zonotopes/多项式集合以及 <strong>SpaceEx 文献边界警示</strong></li>
+      <li><a href="../../docs/zh-cn/phase-3/stage-10/04-probabilistic-and-statistical-mc.html">04 — 概率系统与统计模型检测（SMC）</a>: DTMC、CTMC、MDP、PCTL、可达概率逐步手工求解、蒙特卡洛 + SPRT 数值演算以及 <strong>UPPAAL SMC 文献边界警示</strong></li>
+    </ul>
+
+    <section class="stage-guide">
+<h2>为什么本关卡至关重要</h2>
+<p>直到关卡 09，我们验证的几乎所有对象都具有刚性的离散边界：TLA+/SPIN 中的有限状态模型、NuSMV/SymbiYosys 中的数字电路，或者在 CBMC/Kani 中按固定 <code>--unwind N</code> 展开的 C/Rust 代码。然而真实世界在<strong>四个方向</strong>上突破了这些边界：</p>
+<ol><li><strong>含有无穷或无界循环的软件：</strong> 一个 C 语言驱动程序或服务器运行着 <code>while</code> 循环，其迭代次数取决于外部输入——没有任何固定的 <code>--unwind N</code> 能证明其完全安全。</li><li><strong>连续物理时间（$\mathbb{R}_{\ge 0}$）：</strong> 在汽车制动协议或工业网络中，仅仅“最终响应”远远不够——必须保证<em>在 5 毫秒之内</em>作出响应！</li><li><strong>连续物理动力学（$\dot{x} = f(x)$）：</strong> 无人机、飞行器与恒温器均依据与软件离散跳转相互耦合的连续微分方程演化。</li><li><strong>随机性与随机故障：</strong> 当数据包以 $0.05$ 的概率丢失时，我们想知道的是可靠性是否超过 $99.9\%$，而不只是状态图中是否存在一条零概率的失败路径。</li></ol>
+<p><strong>关卡 10（第 19–20 周）</strong>为第三阶段画上句号，展示模型检测如何攻克这四大领域：<strong>CPAchecker</strong> 中结合 <strong>Craig 插值的 CEGAR</strong>、<strong>UPPAAL</strong> 中的<strong>时间自动机与 DBM</strong>、<strong>混成自动机（保守混成化）</strong>，以及<strong>马尔可夫链 / 统计模型检测（SMC）</strong>——同时严格遵守课程大纲中关于 <strong>SpaceEx</strong> 与 <strong>UPPAAL SMC</strong> 的明确文献边界 [1, 4, 9, 12, 13]。</p>
+<hr />
+<h2>先修知识与符号速查表</h2>
+<p>本关卡建立在 BMC/SSA（关卡 09）、SMT（第一阶段）与时序逻辑（关卡 07）的基础之上。新记号对照如下：</p>
+<table><thead><tr><th>符号 / 术语</th><th>名称</th><th>中文读法</th><th>工程含义</th></tr></thead><tbody><tr><td>CEGAR</td><td>反例引导的抽象精化</td><td>“由反例驱动的抽象精化循环”</td><td>自动循环：抽象 $\to$ 检测 $\to$ SMT 验证 $\to$ 精化 [1]</td></tr><tr><td>ARG</td><td>抽象可达图（<em>Abstract Reachability Graph</em>）</td><td>“抽象状态可达图”</td><td>CPAchecker 所构建的抽象状态树/图 [1, 5]</td></tr><tr><td>$A \models I$, $I \land B \models \bot$</td><td>Craig 插值公式 $I$</td><td>“$A$ 蕴涵 $I$，且 $I$ 与 $B$ 矛盾”</td><td>仅用活跃变量解释<em>为何</em>一条虚假路径不可能发生 [1]</td></tr><tr><td>$c \in C$，$\dot{c} = 1$</td><td>连续实数时钟</td><td>“以精确时间速率（$1$ 秒/秒）推进的时钟”</td><td>时间自动机中使用的非负实数变量 [9, 12]</td></tr><tr><td>DBM</td><td>差分约束矩阵（<em>Difference Bound Matrix</em>）</td><td>“时钟差值上界矩阵（$c_i - c_j \le b_{ij}$）”</td><td>UPPAAL 中表示无穷多个时刻的紧凑矩阵结构 [12]</td></tr><tr><td>$\dot{x} = f(x)$</td><td>常微分方程（ODE）</td><td>“$x$ 随时间的瞬时变化率”</td><td>在混成自动机中刻画连续物理过程（速度、温度）[4, 9]</td></tr><tr><td>DTMC / CTMC / MDP</td><td>马尔可夫模型家族</td><td>“离散时间 / 连续时间马尔可夫链 / 决策过程”</td><td>刻画概率转移、指数速率或并发非确定性选择的模型 [13, 38]</td></tr><tr><td>$\mathbb{P}_{\ge p}[\varphi]$</td><td>PCTL 概率算子</td><td>“$\varphi$ 成立的概率至少为 $p$”</td><td>用定量概率阈值取代 CTL 中的 <code>A</code> 与 <code>E</code> [13, 38]</td></tr><tr><td>SPRT</td><td>Wald 序贯概率比检验</td><td>“序贯似然比检验”</td><td>一旦达到置信度 $(\alpha, \beta)$ 即刻停机的统计假设检验 [13]</td></tr></tbody></table>
+<hr />
+<h2>本关卡概念流程</h2>
+<div class="mermaid">
+flowchart LR
+    CEGAR["01 — 无界软件: CEGAR, Craig 插值与 ARG (CPAchecker)"] --&gt;|"引入实数时钟 (c_dot = 1)"| TIMED["02 — 实时系统: 时间自动机与 DBM (UPPAAL)"]
+    TIMED --&gt;|"推广至动力学方程 x_dot = f(x)"| HYB["03 — 混成自动机与保守混成化近似"]
+    TIMED --&gt;|"引入随机概率迁移"| PROB["04 — 马尔可夫链, PCTL 与 SMC (蒙特卡洛 + SPRT)"]
+</div>
+<hr />
+<h2>每周学习计划（第 19–20 周）</h2>
+<ul><li><strong>第 19 周 — 基于 CEGAR 的软件模型检测（CPAchecker）：</strong><ul><li>精读模块 <strong>01</strong> [1, 5]。</li><li>在纸上推演 10 行 C 程序的完整 CEGAR 循环，并核对算出的 Craig 插值公式是否满足全部 3 条性质。</li><li>安装 <strong>CPAchecker</strong>（需 Java 17+），对 <code>lock_protocol.c</code> 运行 <code>--predicateAnalysis</code>，检查 <code>output/ARG.dot</code> / <code>Report.html</code>，随后注释掉 <code>new_val++</code> 注入缺陷。</li></ul></li><li><strong>第 20 周 — UPPAAL 实时验证 + 混成与随机系统研读：</strong><ul><li>精读模块 <strong>02</strong>、<strong>03</strong> 与 <strong>04</strong> [4, 9, 12, 13, 38]。</li><li>安装 <strong>UPPAAL</strong>，分别在安全参数 $A=2, B=3$ 以及破坏参数 $A=3, B=2$（或 $x \ge B$）下建模 <strong>Fischer 协议</strong>，并在 <em>Simulator</em> 中分析带时间戳的轨迹。</li><li>手工求解 4 状态 DTMC（模块 04）的线性可达性方程组，并撰写本双周对比笔记（精确 DBM vs. 保守混成化 vs. SMC）。</li></ul></li></ul>
+<hr />
+<h2>本关卡文献边界校准</h2>
+<table><thead><tr><th>领域</th><th>学习计划中的实践状态</th><th>核心参考文献</th></tr></thead><tbody><tr><td><strong>C 软件上的 CEGAR</strong></td><td>基于 <strong>CPAchecker</strong> 的完整可执行实验</td><td>[1, 5]</td></tr><tr><td><strong>实时系统（$\dot{c}=1$）</strong></td><td>基于 <strong>UPPAAL</strong> 的完整可执行实验</td><td>[9, 12]</td></tr><tr><td><strong>混成系统</strong></td><td>理论/对比研读（文献边界 #1：无 <strong>SpaceEx</strong> 实验操作指南）</td><td>[4, 9, 11]</td></tr><tr><td><strong>概率系统 / SMC</strong></td><td>理论/定量研读（文献边界 #2：无 <strong>UPPAAL SMC</strong> 实验操作指南）</td><td>[13, 38]</td></tr></tbody></table>
+<hr />
+<h2>交付物自检清单</h2>
+<p>完成本关卡后，请确认你已完成以下各项要求 [1, 9, 12, 13]：</p>
+<ul><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>手工推演了完整的 CEGAR 循环并计算了 Craig 插值公式 $I$，且在 SV-COMP 风格 C 代码上运行 <strong>CPAchecker</strong> 检查了 ARG。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>在 <strong>UPPAAL</strong> 中建模并验证了 Fischer 协议（<code>A[] not deadlock</code>、<code>A[] not (P1.CS and P2.CS)</code>），并在破坏 $A &lt; B$ 条件时捕获了实时反例轨迹。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>理解为何 Zeno 现象与不同速率使混成自动机不可判定、混成化如何保持 <em>soundness</em>，并清楚关于 SpaceEx 的文献边界。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>手工计算了小型 DTMC 的可达概率、推演了一步 SPRT 检验，并完成了对比笔记（严格遵守关于 UPPAAL SMC 的文献边界）。</span></li></ul>
+    </section>
+
+    <div class="pager">
+      <a href="./stage-09.html">← 关卡 09</a>
+      <a href="../phase-4/stage-11.html">关卡 11 →</a>
+    </div>
+  </main>
+  <script>
+    const STORAGE_KEY = "formal_verification_roadmap_v1";
+    const STAGE_ID = "stage-10";
+    const STATUS_DONE = "\u5df2\u5b8c\u6210";
+    const STATUS_PENDING = "\u5f85\u5b8c\u6210";
+    const checkbox = document.getElementById("stage-check");
+    const badge = document.getElementById("stage-badge");
+
+    function syncUI() {
+      const set = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+      const done = set.has(STAGE_ID);
+      checkbox.checked = done;
+      badge.textContent = done ? STATUS_DONE : STATUS_PENDING;
+      badge.classList.toggle("done", done);
+    }
+
+    checkbox.addEventListener("change", () => {
+      const set = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+      if (checkbox.checked) set.add(STAGE_ID);
+      else set.delete(STAGE_ID);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...set]));
+      syncUI();
+    });
+
+    window.addEventListener("pageshow", syncUI);
+    window.addEventListener("storage", (e) => {
+      if (e.key === STORAGE_KEY) syncUI();
+    });
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+    syncUI();
+  </script>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+</body>
+</html>

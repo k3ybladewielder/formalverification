@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04 — 前沿扩展：GPU 内核与 LLM 辅助转译 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-5/stage-14/04-gpu-kernels-and-llm-transpilation.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-5/stage-14/04-gpu-kernels-and-llm-transpilation.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-5/stage-14/04-gpu-kernels-and-llm-transpilation.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-5/stage-14/04-gpu-kernels-and-llm-transpilation.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>04 — 前沿扩展：GPU 内核与 LLM 辅助转译</h1>
+<p><a href="README.html">返回关卡 14 目录</a> | <a href="03-alive2-bounded-translation-validation.html">上一节：03 — Alive2：有界翻译验证实战</a> | <a href="../../phase-6/stage-15/README.html">下一阶段：关卡 15 — 反应式综合（LTL、GR(1) 与 Strix） →</a></p>
+<hr />
+<p>至此，我们已经将等价性验证应用于组合数字电路（关卡 13）以及 CPU 标量编译器优化（关卡 14 的 CompCert 与 Alive2）。而如今，课程重点指出的两大前沿方向[5, 15]正在将<em>翻译验证</em>与语义等价性推向远远超越传统编译器的疆域：</p>
+<ol><li><strong>面向 GPU 并行内核（SIMT/SIMD）的静态等价性验证：</strong> 证明高度并行化的 CUDA/Triton 内核计算的函数与 Python 或 C 中简洁的顺序循环完全一致[15]。</li><li><strong>面向大模型（LLM）代码转译的确定性神谕：</strong> 利用等价性验证器与<em>翻译验证</em>自动认证由大语言模型翻译出来的代码（例如将遗留 <strong>C</strong> 代码库迁移至 <strong>Rust</strong>）[5, 15]。</li></ol>
+<hr />
+<h2>核心概念与术语表</h2>
+<h3>1. GPU 的执行模型与存储层次</h3>
+<ul><li><strong>SIMT（<em>Single Instruction, Multiple Threads</em>，单指令多线程）：</strong> 现代 GPU 采用的执行范式，由<strong>数千个线程在同一时刻执行完全相同的内核（<em>kernel</em>）函数代码</strong>，仅依靠各自的索引坐标（<code>threadIdx</code>、<code>blockIdx</code>）加以区分[15]。在硬件底层，线程以 32 个为一组（在 NVIDIA 中称为 <strong><em>warps</strong></em>）步调一致地协同推进。</li><li><strong>GPU 分层内存模型：</strong> 与基础顺序 C 程序所看到的平坦 RAM 不同，GPU 将内存划分为速度与可见作用域迥异的多个层级：<strong>私有寄存器</strong>（仅单个线程可见）、<strong>共享内存（<em>shared memory</em>）</strong>（仅同一线程块内所有线程共享的超高速片上 SRAM）以及<strong>全局显存（<em>global memory</em>）</strong>（容量大、延迟高且对整个网格可见的 VRAM）[15]。</li><li><strong>同步屏障（<code>__syncthreads()</code>）：</strong> 强制汇合点，线程块中的所有线程必须在此相互等待才能继续前进，从而保证屏障之前写入 <em>shared memory</em> 的数据对屏障之后的读取完全可见。</li><li><strong>数据竞争（<em>Data Race</em>）：</strong> 一种并发错误，指两个不同线程在缺乏同步屏障（<code>__syncthreads()</code>）或原子操作隔离的情况下访问同一个 <em>shared</em> 或 <em>global memory</em> 地址，且<strong>其中至少有一次是写操作</strong>。在 GPU 上，数据竞争会导致程序结果随硬件调度 <em>warp</em> 的不可预测顺序而发生改变。</li></ul>
+<h3>2. LLM 转译与确定性神谕</h3>
+<ul><li><strong>LLM 辅助代码转译：</strong> 利用大语言模型在编程语言之间迁移或现代化重构代码——例如将遗留 <strong>C</strong> 代码库转换为 <strong>Rust</strong>，或将顺序算法改写为高度优化的 <strong>CUDA/LLVM IR</strong>[5, 15]。</li><li><strong>确定性形式化神谕（<em>Deterministic Formal Oracle</em>）：</strong> 由于 LLM 本质上是概率模型，它们生成的代码常常<strong>编译零警告且能通过所有单元测试</strong>，却在边界条件下潜藏着微妙缺陷（如 <code>INT_MIN</code>、空向量、指针别名 <em>aliasing</em> 或溢出）。等价性验证器（或基于 Alive2/SMT 的<em>翻译验证</em>）在此充当确定性的数学裁判：要么证明 $P_{\text{tgt}} \sqsubseteq P_{\text{src}}$，要么将具体反例直接反馈给 LLM[5, 15]。</li></ul>
+<hr />
+<h2>1. GPU 内核 vs. 顺序代码的等价性挑战</h2>
+<p>考察科学计算与 AI 推理中最核心的操作之一：以树形方式对向量元素求和（<strong>并行规约</strong>），或者借助 <em>shared memory</em> 分块（<em>tiling</em>）执行矩阵乘法。</p>
+<p>在<strong>顺序 C 语言（$P_{\text{seq}}$）</strong>中，我们只需写一个遍历 256 个元素的简单循环：</p>
+<pre><code class="language-c">// 简洁且易于审计的顺序参考实现
+int seq_sum(const int* in) {
+    int acc = 0;
+    for (int i = 0; i &lt; 256; i++) {
+        acc += in[i];
+    }
+    return acc;
+}</code></pre>
+<p>现在将其与同一线程块内启动 256 个并发线程并利用 <em>shared memory</em> 的 <strong>CUDA/SIMT 并行版本（$P_{\text{gpu}}$）</strong>进行对比：</p>
+<pre><code class="language-c">// 基于 Shared Memory 与同步屏障的 GPU 并行规约
+__global__ void gpu_sum(const int* in, int* out) {
+    __shared__ int sdata[256];
+    int tid = threadIdx.x;        // 每个线程 (0..255) 获得各自专属的索引
+    sdata[tid] = in[tid];         // 并行加载数据到共享 SRAM
+    __syncthreads();              // 屏障 1：全部 256 个线程必须完成加载！
+
+    // 树形规约步（stride = 128, 64, 32, ..., 1）
+    for (int stride = 128; stride &gt; 0; stride &gt;&gt;= 1) {
+        if (tid &lt; stride) {
+            sdata[tid] += sdata[tid + stride];
+        }
+        __syncthreads();          // 屏障 2：避免树形各层迭代间出现数据竞争！
+    }
+
+    if (tid == 0) out[0] = sdata[0];
+}</code></pre>
+<p>为什么传统的标量 CPU 验证器（例如标准的 Alive2）无法单独证明 <code>gpu_sum</code> 等价于 <code>seq_sum</code>？因为存在<strong>四大结构性挑战</strong>[15]：</p>
+<ol><li><strong>无数据竞争作为强制前置条件：</strong> 逐行追踪一下，如果程序员在 <code>sdata[tid] = in[tid];</code> 之后忘记写<strong>屏障 1</strong>（<code>__syncthreads()</code>），会发生什么？假设 <code>in[0] = 10</code> 且 <code>in[128] = 20</code>：</li></ol>
+<table><thead><tr><th>步骤</th><th>执行调度 A（侥幸通过 — 未触发可见竞争）</th><th>执行调度 B（生产环境中的静默腐败）</th></tr></thead><tbody><tr><td><strong>1</strong></td><td><code>tid = 128</code> 写入 <code>sdata[128] = 20</code></td><td><code>tid = 0</code> 写入 <code>sdata[0] = 10</code></td></tr><tr><td><strong>2</strong></td><td><code>tid = 0</code> 写入 <code>sdata[0] = 10</code></td><td><code>tid = 0</code> <strong>读取 <code>sdata[128]</code></strong>（里面还是脏数据 <code>999</code>！）</td></tr><tr><td><strong>3</strong></td><td><code>tid = 0</code> 读取 <code>sdata[128]</code>（<code>20</code>）并相加得 <code>10 + 20 = 30</code></td><td><code>tid = 128</code> 才写入 <code>sdata[128] = 20</code>（为时已晚！）</td></tr><tr><td><strong>结果</strong></td><td><code>30</code>（单元测试顺利通过！）</td><td><strong><code>1009</code>（静默数据损坏！）</strong></td></tr></tbody></table>
+<p>因此，GPU 形式化验证器必须<strong>首先证明每对屏障之间对所有可能调度都不存在任何数据竞争</strong>！</p>
+<ol><li><strong>空间映射 vs. 时间映射：</strong> 在 <code>seq_sum</code> 中，单个线程沿时间轴依次执行 <code>i = 0, 1, ..., 255</code>；而在 <code>gpu_sum</code> 中，256 个线程在空间上并行执行并按二叉树归并。等价性证明必须在同步屏障处关联内存不变式，而不是逐行对齐指令。</li><li><strong>分层内存语义与屏障分歧（<em>Barrier Divergence</em>）：</strong> 形式化模型必须区分独立地址空间（<code>global</code>、<code>shared</code>、线程私有 <code>local</code>），还必须保证任何 <code>__syncthreads()</code> 都不会位于某些线程执行而另一些线程跳过的 <code>if</code> 分支内（否则会在硬件上导致死锁！）。</li><li><strong>浮点运算的非结合律：</strong> 如果把 <code>int</code> 换成 <code>float</code>/<code>bf16</code>（机器学习内核的常态），并行树形求和 <code>(a+b)+(c+d)</code> 产生的 IEEE-754 舍入结果会与顺序累加 <code>((a+b)+c)+d</code> 存在微小差异，这就要求在数值误差容限内验证等价性，或在适用场景下改写为精确算术。</li></ol>
+<div class="mermaid">
+flowchart LR
+    Seq["顺序规约 P_seq（简单循环）"] --&gt; EqCheck["GPU 等价性验证器"]
+    Kernel["GPU 内核 P_gpu（SIMT + Shared Mem + 屏障）"] --&gt; RaceCheck{"是否无数据竞争且无屏障分歧?"}
+    RaceCheck --&gt;|"否"| RaceCEX["反例: 线程 t1 与 t2 在同一地址冲突"]
+    RaceCheck --&gt;|"是"| EqCheck
+    EqCheck --&gt;|"在 SMT 中映射迭代次序与 ThreadIdx"| Verdict{"是否对整个网格与所有输入均等价?"}
+    Verdict --&gt;|"UNSAT（已证明）"| Ok["内核相对 P_seq 认证通过"]
+    Verdict --&gt;|"SAT（反例）"| Bug["索引越界 / 边界错误 / 缺少同步屏障"]
+</div>
+<hr />
+<h2>2. 将翻译验证作为 LLM 进行 C $\to$ Rust 转译的确定性神谕</h2>
+<p>设想一支工程团队正借助 LLM 将一套遗留的关键 <strong>C</strong> 模块（充满裸指针与缓冲区溢出风险）现代化迁移为 <strong>Rust</strong>[5, 15]。LLM 阅读 C 函数后生成了地道的 Rust 代码，<code>rustc</code> 零警告通过编译，测试套件里的 15 个单元测试也全部绿灯。<strong>现在就能上线生产吗？</strong> 绝对不能！LLM 作为概率模型，最容易在手工测试遗漏的边界情况上翻车：</p>
+<ul><li>在 C 中，有符号溢出是 UB；在 Rust 中，<code>a + b</code> 在 <em>debug</em> 模式下会 <em>panic</em>，而在 <em>release</em> 模式下却会回绕（<code>wrapping_add</code> vs. <code>checked_add</code>）；</li><li>当 <code>n = 0</code> 时，移位 <code>x &gt;&gt; (32 - n)</code> 在 C 中是 UB，在 Rust <em>debug</em> 模式下会 <em>panic</em>，而在 Rust <em>release</em> 模式下会被掩码截断；</li><li>LLM 快速改写时，C 中的 <code>for (i = 0; i &lt;= n; i++)</code> 极易被错写成 <code>0..n</code>（经典的 <em>off-by-one</em> 差一错误！）。</li></ul>
+<h3>神经符号闭环（<em>LLM + Translation Validation</em>）</h3>
+<p>正因为 <strong>Clang（C/C++）与 <code>rustc</code>（Rust）都编译到同一个中间表示——LLVM IR</strong>[15]，我们可以把 LLM 与等价性验证器接成闭环（神经符号架构）[5, 15]：</p>
+<div class="mermaid">
+flowchart TD
+    Src["遗留 C 代码 P_src"] --&gt; LLM["LLM 翻译器（C -&gt; Rust）"]
+    LLM --&gt; Cand["候选 Rust 代码 P_tgt"]
+    Src --&gt; ClangIR["Clang -&gt; LLVM IR (@src)"]
+    Cand --&gt; RustcIR["rustc -&gt; LLVM IR (@tgt)"]
+    ClangIR --&gt; TV["确定性神谕（Alive2 / SMT）"]
+    RustcIR --&gt; TV
+    TV --&gt;|"精化得证 (UNSAT)"| Accept["转译认证通过并采纳!"]
+    TV --&gt;|"具体反例 (SAT)"| Feedback["将精确反例喂回 LLM（如 n = 0 或 x = INT_MIN）"]
+    Feedback --&gt; LLM
+</div>
+<h3>逐行案例 1：C $\to$ Rust 比特循环左移中的移位错误</h3>
+<p>假设遗留 C 代码实现 32 位比特循环左移：</p>
+<pre><code class="language-c">// 原始 C 代码 (P_src)
+uint32_t rotl32(uint32_t x, uint32_t n) {
+    return (x &lt;&lt; n) | (x &gt;&gt; (32 - n));
+}</code></pre>
+<p>LLM 将其逐字翻译为 Rust：</p>
+<pre><code class="language-rust">// LLM 生成的候选翻译 (P_tgt)
+pub fn rotl32(x: u32, n: u32) -&gt; u32 {
+    (x &lt;&lt; n) | (x &gt;&gt; (32 - n))
+}</code></pre>
+<p>请看确定性神谕（LLVM IR + Alive2/SMT）立刻发现了什么：</p>
+<ol><li>当 <code>n = 0</code> 时：在 C/LLVM IR 中，<code>32 - 0 = 32</code>，而 <code>lshr i32 %x, 32</code> 会产生 <strong><code>poison</code></strong>（因为在 LLVM IR 中对 <code>i32</code> 移位 $\ge$ 32 位是非法的）。而在开启溢出检查编译的 Rust 中，<code>x &gt;&gt; 32</code> 会直接触发 <em>panic</em>（<em>trap</em>）。</li><li>如果预期契约要求在 <code>n = 0</code> 时安全返回 <code>x</code>（或要求限定 <code>0 &lt; n &lt; 32</code>），神谕就会把精确反例 <strong><code>n = 0</code></strong> 退回给 LLM！</li><li>LLM 在下一轮迭代中改用 Rust 原生的安全方法进行修正：</li></ol>
+<pre><code class="language-rust">pub fn rotl32(x: u32, n: u32) -&gt; u32 {
+    x.rotate_left(n)
+}</code></pre>
+<p>随后，<code>rustc</code> 将 <code>x.rotate_left(n)</code> 降级为 LLVM IR 中的内建指令 <code>@llvm.fshl.i32</code>，神谕在数毫秒内完成前置条件下所有 <code>(x, n)</code> 的精化证明，以数学担保正式采纳该转译[5, 15]！</p>
+<h3>逐行案例 2：<code>abs(int x)</code> 中 <code>INT_MIN</code> 的陷阱</h3>
+<p>再看 C $\to$ Rust 转译中的另一个经典案例：</p>
+<ul><li><strong>在 C 中：</strong> <code>int abs_val(int x) { return x &lt; 0 ? -x : x; }</code>。当 <code>x = INT_MIN</code>（<code>-2147483648</code>）时，<code>-x</code> 超出了正 <code>int32</code> 的表示范围（<code>2147483648 &gt; INT_MAX</code>），在 C 中触发 <strong>UB</strong>。</li><li><strong>在 Rust 中：</strong> 若 LLM 译为 <code>x.abs()</code>，则 <em>debug</em> 模式下遇到 <code>x = i32::MIN</code> 会 <em>panic</em>，而 <em>release</em> 模式下却返回 <code>i32::MIN</code>（回绕）；而 <code>x.wrapping_abs()</code> 总是返回 <code>i32::MIN</code> 且不 <em>panic</em>；<code>x.checked_abs()</code> 则返回 <code>Option&lt;i32&gt;</code>。</li><li>通过 SMT/<code>alive-tv</code> 验证该转译时，神谕会明确指出：究竟需要在 Rust 函数签名上显式补上前置条件 <code>x != INT_MIN</code>，还是允许 <code>INT_MIN</code> 下的返回值精化 C 的 UB——从而避免 <em>debug</em> 与 <em>release</em> 之间的静默行为差异溜进生产环境！</li></ul>
+<h3>流水线工程集成准则（LLM + 形式化神谕）</h3>
+<p>搭建可靠的 LLM 辅助 C $\to$ Rust 自动化迁移流水线[5, 15]，需遵循四条核心原则：</p>
+<ol><li><strong>按纯函数或有界代码块拆解：</strong> 提取小型函数或固定上界的循环，确保 SMT/Alive2 验证器能在数秒内给出明确结论而不超时。</li><li><strong>显式对齐语言契约：</strong> 明晰记录溢出与指针别名（<em>aliasing</em>）前置条件（在 Rust 中 <code>&amp;mut</code> 天然保证无别名；在 C 中若未加 <code>restrict</code> 则指针可能重叠）。</li><li><strong>基于真实反例的闭环反馈：</strong> 切勿笼统地提示 LLM <em>“失败了请重试”</em>；必须把 Z3 找到的精确反例向量（如 <code>n = 0</code>、<code>x = -2147483648</code>）原原本本喂给 LLM。</li><li><strong>遇到无界循环时升级至演绎验证器：</strong> 若函数包含任意长度循环或超出<em>有界</em>验证范围的动态数据结构，则应结合第 2 阶段的演绎证明工具（如 Rust 上的 <strong>Verus</strong> 或 <strong>Creusot</strong>）[5]。</li></ol>
+<hr />
+<h2>3. 当前技术局限与科学严谨性边界</h2>
+<p>为了不夸大现有技术能力、保持清晰的工程认知边界[5, 15]：</p>
+<ol><li><strong>前端语言语义差异（C vs. Rust）：</strong> 由于 C 将有符号溢出视为 UB，而 Rust 将其视为 <em>panic</em>（<em>debug</em>）或回绕（<em>release</em>），跨语言比对 C 与 Rust 的 LLVM IR 时必须显式对齐这些前置条件（例如假设 C 输入不发生溢出，或在 Rust 中显式使用指定语义的算术方法）。</li><li><strong>无界循环与复杂指针结构：</strong> 与标准 Alive2 一样，不借助关系不变式，<em>有界</em>验证无法证明任意长度循环的等价性（此时需由第 2 阶段的演绎方法如 Verus、Creusot 或 Rocq 补足）[5, 15]。</li><li><strong>GPU 上的浮点运算：</strong> 在数值计算内核中，由于 IEEE-754 舍入规则，<code>float</code>/<code>bf16</code> 的并行重排往往无法保证逐比特绝对相等——此时需要在数值容差范围内验证等价性，或在适用场景下先归约为整数/定点算术。</li><li><strong>分块（<em>Tiling</em>）边界越界缺陷（实战示例）：</strong> 在基于 $16 \times 16$ 分块的矩阵乘法中，若矩阵维度为 $N = 30$（非 16 的倍数）且缺乏 <code>if (idx &lt; N)</code> 守卫，边界线程（<code>tid &gt;= 30</code>）就会越界访存。由于演示测试集通常只选 2 的幂（$N = 32, 64, 1024$），只有对 $N$ 参数化的符号化验证才能在上线前抓出这类缺陷[15]。</li></ol>
+<hr />
+<h2>第 5 阶段总结与收官（第 28 周）</h2>
+<table><thead><tr><th>第 5 阶段支柱</th><th>所验证的关系</th><th>核心引擎 / 工具</th><th>提供的形式化保障</th></tr></thead><tbody><tr><td><strong>CEC 与三值仿真（关卡 13）</strong></td><td>$P_n \Leftrightarrow P_0$</td><td><em>Miter</em> $\to$ SAT / AIG <em>fraiging</em> / STE <code>{0, 1, X}</code></td><td>组合数字电路的精确等价性[4]</td></tr><tr><td><strong>SEC（关卡 13）</strong></td><td>$\Box(\lambda_1 = \lambda_2)$</td><td>乘积机 $M_1 \times M_2$ 与互模拟关系 $R$</td><td>含触发器时序电路的理论基础[4]</td></tr><tr><td><strong>经验证编译（关卡 14）</strong></td><td>模拟图</td><td><strong>CompCert</strong> 与 <strong>CertiCoq</strong>（Rocq）</td><td>对<em>所有</em>合法程序普适成立的形式化证明[15]</td></tr><tr><td><strong>翻译验证（关卡 14）</strong></td><td>精化关系 $P_{\text{tgt}} \sqsubseteq P_{\text{src}}$</td><td><strong>Alive2</strong>（<code>alive-tv</code>、<code>opt -tv</code>、<code>clang -tv</code>）+ Z3</td><td>LLVM Pass、GPU 内核与 LLM 转译的自动审计[5, 15, 16]</td></tr></tbody></table>
+<p>读完本模块后，你已完整掌握<strong>等价性验证（Equivalence Checking）</strong>这一核心支柱[4, 15]：</p>
+<ul><li>在<strong>组合硬件（关卡 13）</strong>中，等价性是对称的（$P_n \Leftrightarrow P_0$），可借助 <em>miter</em> 电路 + SAT/AIG <em>fraiging</em> 判定，并通过三值符号仿真 $\{0, 1, X\}$ 与 STE 扩展至大规模设计[4]。</li><li>在<strong>时序硬件（关卡 13）</strong>中，带触发器与重定时的等价性转化为乘积机 $M_1 \times M_2$ 上的安全性性质（$\Box(\lambda_1 = \lambda_2)$）与互模拟关系 $R$——同时严守课程文献校准边界，将工业实践重心导向编译器[4, 15]。</li><li>在<strong>软件与现代前沿（关卡 14）</strong>中，布尔相等演进为<strong>非对称语义精化（$P_{\text{tgt}} \sqsubseteq P_{\text{src}}$）</strong>以精确刻画 UB、<code>undef</code>、<code>poison</code> 与 <code>freeze</code>——既可通过经验证编译器（<strong>CompCert</strong>、<strong>CertiCoq</strong>）<em>事前</em>保证，也可通过 <strong>Alive2</strong>（<code>alive-tv</code>、<code>opt -tv</code>、<code>clang -tv</code>）在 SMT 中对每个 Pass 自动检验，并进而支撑当今 GPU 内核与 LLM 转译代码的形式化认证[5, 15, 16, 52]。</li></ul>
+<hr />
+<h2>收官概念实验（第 28 周 — 第 3 部分）</h2>
+<ol><li><strong>GPU 数据竞争审计：</strong> 分析第 1 节的 <code>gpu_sum</code> 代码：若保留屏障 1 而删掉 <code>for</code> 循环内部的<strong>屏障 2</strong>，会发生什么？请构造一张包含两个线程（<code>tid = 0</code> 与 <code>tid = 64</code>）的交错调度表，展示 <code>stride = 64</code> 迭代的读操作如何与 <code>stride = 128</code> 迭代的写操作发生冲突。</li><li><strong>用 <code>alive-tv</code> 搭建 C $\to$ Rust 闭环原型：</strong> 编写一个简短的 C 位饱和或位旋转函数（如 <code>clamp</code> 或 <code>rotl32</code>），通过 <code>clang -O1 -emit-llvm -S</code> 生成 <code>.ll</code>，再用 <code>rustc --emit=llvm-ir</code> 编译对应 Rust 翻译版本，并在 <code>alive-tv</code> 中对齐签名与溢出前置条件后比对两者，亲身体验确定性神经符号验证闭环[5, 15]。</li><li><strong>第 5 阶段总复习：</strong> 在开启<strong>第 6 阶段（形式化综合与收官集成项目）</strong>前，确认已完成关卡 13 与关卡 14 清单中的全部事项。<ul><li><em>快速自检：</em> 你能否从零清晰讲出组合 <em>miter</em>（<code>UNSAT</code>）、三值抽象（<code>{0, 1, X}</code>）、时序互模拟（$M_1 \times M_2$）、非对称精化（$P_{\text{tgt}} \sqsubseteq P_{\text{src}}$）、<code>undef</code> vs. <code>poison</code> vs. <code>freeze</code> 以及 CompCert 模拟图之间的差异？</li><li><em>下一步跨越：</em> 在第 6 阶段，我们将不再仅对比两个已有版本（$P_0$ 与 $P_n$），而是学习如何<strong>直接从规约自动生成代码或控制器</strong>（反应式综合与 SyGuS），从而闭环整套形式化验证方法论！</li></ul></li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[4]</strong> John Harrison, <em>Formal Verification</em>（剑桥讲义）。</li><li><strong>[5]</strong> <code>hohieuai/awesome-formal-verification</code>（工具全景与神经符号融合）。</li><li><strong>[15]</strong> Nuno P. Lopes et al., <em>Alive2: Bounded Translation Validation for LLVM</em>（CompCert、CertiCoq、GPU 内核等价性与转译验证）。</li><li><strong>[16]</strong> Nuno P. Lopes &amp; John Regehr, <em>Alive2 — LLVM Dev Meeting Slides</em>。</li></ul>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>返回上级：</strong> <a href="README.html">关卡 14 目录</a></li><li><strong>上一节：</strong> <a href="03-alive2-bounded-translation-validation.html">03 — Alive2：有界翻译验证实战</a></li><li><strong>下一阶段：</strong> <a href="../../phase-6/stage-15/README.html">关卡 15：反应式综合（LTL、GR(1) 与 Strix） →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

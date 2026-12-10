@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 — Timed Automata, Zone Matrices (DBMs) &amp; UPPAAL — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-3/stage-10/02-timed-automata-and-uppaal.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-10/02-timed-automata-and-uppaal.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-10/02-timed-automata-and-uppaal.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-10/02-timed-automata-and-uppaal.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>02 — Timed Automata, Zone Matrices (DBMs) &amp; UPPAAL</h1>
+<p><a href="README.html">Stage 10 Index</a> | <a href="01-cegar-and-craig-interpolation.html">Previous: 01 — CEGAR Loop, Lazy Abstraction &amp; Craig Interpolation (CPAchecker)</a> | <a href="03-hybrid-automata-and-conservatism.html">Next: 03 — Hybrid Automata &amp; Conservative Hybridization</a></p>
+<hr />
+<p>In Stage 08, we saw that Promela's <code>timeout</code> <strong>does not measure real physical time</strong>: it merely triggers when no other process can take a step. Yet in real embedded systems—an automotive airbag, a railway crossing gate, or a wireless network protocol—safety depends on <strong>exact continuous-time deadlines</strong> (<em>"the gate must close within at most 10.0 seconds after the train hits the sensor; if ACK does not arrive within 5.0 ms, retransmit"</em>).</p>
+<p>Because physical time is continuous ($\mathbb{R}_{\ge 0}$, containing uncountably many real numbers between <code>1.0</code> and <code>1.1</code>, such as <code>1.0001</code>, <code>1.00001</code>...), a protocol with clocks has <strong>uncountably infinitely many states</strong>! Even so, in 1994 Rajeev Alur and David Dill proved an extraordinary theorem: <strong>Timed Automata</strong> keep reachability <strong>100% decidable</strong>—making possible the industrial verifier <strong>UPPAAL</strong> [9, 12].</p>
+<hr />
+<h2>Concepts and Terminology</h2>
+<h3>1. Timed Automata (Alur &amp; Dill, 1994)</h3>
+<ul><li><strong>Continuous Real Clocks ($c \in C$):</strong> Special non-negative real-valued stopwatches ($\mathbb{R}_{\ge 0}$). While the system waits in a location, <strong>all clocks advance together at the exact same unit rate ($\dot{c} = 1$, i.e., 1 second per second)</strong> [9, 12].</li><li><strong>Location ($\ell$):</strong> A discrete control state of the automaton (such as <code>Idle</code>, <code>Req</code>, <code>Wait</code>, <code>CS</code>). The full system state is the pair $(\ell, v)$, where $v$ gives the current real value of each clock [12].</li><li><strong>Transition Guard:</strong> A clock constraint attached to an edge, of the form $c \bowtie k$ or $c_1 - c_2 \bowtie k$ (with $k \in \mathbb{N}$ and $\bowtie \in \{&lt;, \le, =, \ge, &gt;\}$). <strong>What it does:</strong> <em>enables</em> the transition—the edge may only be taken when its guard evaluates to true [12].</li><li><strong>Location Invariant:</strong> A clock constraint placed <strong>inside</strong> a location (usually an upper bound like <code>x &lt;= 5</code>). <strong>What it does:</strong> <em>forces</em> the system to leave that location before the clock exceeds the bound! Without invariants, the system could sit in a location for 10 million years without firing any edge [12].</li><li><strong>Clock Reset ($c := 0$):</strong> An action executed instantaneously when crossing an edge, resetting one or more stopwatches to zero to restart timing [9, 12].</li><li><strong><code>urgent</code> and <code>committed</code> (UPPAAL):</strong> Special locations where time <strong>cannot elapse</strong> ($\Delta t = 0$): <code>urgent</code> forces exit at the same instant of time; <code>committed</code> goes further and requires the very next system-wide transition to leave a committed location (useful for atomic message broadcast).</li></ul>
+<h3>2. Regions and Difference Bound Matrices (DBMs)</h3>
+<ul><li><strong>Clock Regions:</strong> A finite theoretical partitioning of $\mathbb{R}_{\ge 0}^{|C|}$ that groups continuous clock valuations satisfying the same guards and having the same ordering of fractional parts—proving decidability [9, 12].</li><li><strong>Convex Zones and DBM (<em>Difference Bound Matrix</em>):</strong> Rather than splitting space into millions of tiny regions, <strong>UPPAAL</strong> groups entire sets of continuous instants into a <strong>convex zone</strong> described by pairwise clock differences ($c_i - c_j \le b_{ij}$), stored in a compact $(|C|+1) \times (|C|+1)$ square matrix called a <strong>DBM</strong> [9, 12].</li></ul>
+<hr />
+<h2>1. How a DBM Stores Infinitely Many Real Instants in a Finite Matrix</h2>
+<p>We add a fixed dummy clock $c_0 \equiv 0$ ("zero") so we can express absolute bounds as differences:</p>
+<ul><li>$x \le 4$ becomes $x - c_0 \le 4$;</li><li>$x \ge 1$ (i.e., $-x \le -1$) becomes $c_0 - x \le -1$.</li></ul>
+<p>Each matrix entry $D_{ij} = (m_{ij}, \prec_{ij})$ stores the inequality $c_i - c_j \prec_{ij} m_{ij}$ (where $\prec_{ij}$ is $\le$ or $&lt;$, and $\infty$ means unbounded) [12].</p>
+<h3>1.1 Concrete $3 \times 3$ DBM Example (2 Clocks $x, y$ + $c_0$)</h3>
+<p>Suppose the system has just entered a location where we know $1 \le x \le 4$, $0 \le y \le 3$, and $x - y &lt; 2$. The DBM over $(c_0, x, y)$ is:</p>
+<table><thead><tr><th>$c_i \setminus c_j$</th><th><strong>$c_0$ ($0$)</strong></th><th><strong>$x$</strong></th><th><strong>$y$</strong></th><th>Row Meaning</th></tr></thead><tbody><tr><td><strong>$c_0$</strong></td><td>$(0, \le)$</td><td>$(-1, \le)$</td><td>$(0, \le)$</td><td>$c_0 - x \le -1 \iff x \ge 1$; $y \ge 0$</td></tr><tr><td><strong>$x$</strong></td><td>$(4, \le)$</td><td>$(0, \le)$</td><td>$(2, &lt;)$</td><td>$x \le 4$; $x - y &lt; 2$</td></tr><tr><td><strong>$y$</strong></td><td>$(3, \le)$</td><td>$(\infty, &lt;)$</td><td>$(0, \le)$</td><td>$y \le 3$</td></tr></tbody></table>
+<p>Look at how UPPAAL performs two fundamental operations on this matrix in microseconds:</p>
+<ol><li><strong>Continuous Time Passage (<code>up</code>):</strong> When time elapses freely, both $x$ and $y$ increase by the same $\Delta t$, so <strong>clock differences $x - y$ never change</strong>! Simply replace column 0 (upper bounds $x \le 4, y \le 3$) with $(\infty, &lt;)$ and then intersect with the current location's invariant!</li><li><strong>Closed Canonical Form (Floyd–Warshall in $O(|C|^3)$):</strong> In the table above, since $y - c_0 \le 3$ and $c_0 - x \le -1$, we can tighten the implicit bound on $y - x \le \dots$ by summing: $y - x \le 3 + (-1) = 2$! The <strong>Floyd–Warshall</strong> all-pairs shortest-path algorithm tightens every matrix entry at once. If a negative value ever appears on the main diagonal ($D_{ii} &lt; 0$, like $x - x &lt; 0$), the zone is <strong>empty</strong> (that transition is infeasible under the current timing constraints)!</li></ol>
+<hr />
+<h2>2. Complete UPPAAL Example: Fischer's Mutual Exclusion Protocol</h2>
+<p><strong>Fischer's Protocol</strong> guarantees that two or more processes never enter the critical section (<code>CS</code>) together, using only a single shared integer variable <code>id</code> (initially <code>0</code>, meaning free) and one local clock <code>x</code> per process with timing constants $A$ and $B$ [12]:</p>
+<div class="mermaid">
+stateDiagram-v2
+    [*] --&gt; Idle
+    Idle --&gt; Req : "id == 0 / x := 0"
+    Req --&gt; Wait : "x &lt;= A / id := pid, x := 0"
+    Wait --&gt; Idle : "x &gt; B &amp;&amp; id != pid"
+    Wait --&gt; CS : "x &gt; B &amp;&amp; id == pid"
+    CS --&gt; Idle : "id := 0"
+</div>
+<p><strong>Location (invariant) and transition rules:</strong></p>
+<ul><li><strong><code>Idle</code>:</strong> No invariant (a process can rest as long as it wants). Seeing <code>id == 0</code>, it resets its clock (<code>x := 0</code>) and moves to <code>Req</code>.</li><li><strong><code>Req</code> (Invariant <code>x &lt;= A</code>!):</strong> The process commits to writing its ID <code>id := pid</code> <strong>within at most $A$ time units</strong>, resetting <code>x := 0</code> again upon entering <code>Wait</code>.</li><li><strong><code>Wait</code>:</strong> The process waits <strong>strictly longer than $B$</strong> time units (<code>x &gt; B</code>). If it still sees <code>id == pid</code>, it enters <code>CS</code>; if another process overwrote <code>id</code>, it falls back to <code>Idle</code>.</li></ul>
+<h3>2.1 Why Does the Inequality $A &lt; B$ Decide Everything?</h3>
+<ol><li><strong>Safe Case ($A = 2, B = 3$, i.e., $A &lt; B$):</strong><ul><li>Suppose $P_1$ reads <code>id == 0</code> at $t = 0$ and enters <code>Req</code>. Right before it writes, $P_2$ also reads <code>id == 0</code> at $t = 0.5$ and enters <code>Req</code>.</li><li>$P_1$ writes <code>id := 1</code> at some time $t_1 \le 2$ and enters <code>Wait</code> (resetting $x_1$). To enter <code>CS</code>, $P_1$ must wait until strictly after $t_1 + 3$ before testing <code>x_1 &gt; 3</code>.</li><li>Since $P_2$ entered <code>Req</code> before $P_1$ wrote <code>id := 1</code>, $P_2$ started in <code>Req</code> prior to $t_1$, and by invariant <code>x_2 &lt;= 2</code>, $P_2$ <strong>must</strong> write <code>id := 2</code> no later than $t_1 + 2 &lt; t_1 + 3$—that is, <strong>before</strong> $P_1$ can exit <code>Wait</code>! When <code>x_1 &gt; 3</code> finally holds, $P_1$ sees <code>id == 2 != 1</code> and retreats to <code>Idle</code>, preventing collision!</li></ul></li><li><strong>Buggy Timeout Case ($A = 3, B = 2$, i.e., $A \ge B$):</strong><ul><li>$t = 0.0$: $P_1$ reads <code>id == 0</code> $\to$ <code>Req</code> ($x_1 = 0$).</li><li>$t = 0.1$: $P_2$ reads <code>id == 0</code> $\to$ <code>Req</code> ($x_2 = 0$).</li><li>$t = 0.2$: $P_1$ writes <code>id := 1</code> $\to$ <code>Wait</code> ($x_1 = 0$).</li><li>$t = 2.3$: $x_1 = 2.1 &gt; B (2)$! $P_1$ sees <code>id == 1</code> and <strong>enters <code>CS</code></strong>!</li><li>$t = 2.5$: $P_2$ (whose <code>Req</code> invariant is $x_2 \le 3$, so it still has slack!) writes <code>id := 2</code> $\to$ <code>Wait</code> ($x_2 = 0$).</li><li>$t = 4.6$: $x_2 = 2.1 &gt; B (2)$! $P_2$ sees <code>id == 2</code> and <strong>also enters <code>CS</code></strong>—violating mutual exclusion!</li></ul></li></ol>
+<h3>2.2 Verification Queries (UPPAAL TCTL Subset)</h3>
+<table><thead><tr><th>UPPAAL Query</th><th>Plain-English Reading</th><th>Result ($A=2, B=3$)</th><th>Result ($A=3, B=2$)</th></tr></thead><tbody><tr><td><code>A[] not (P1.CS and P2.CS)</code></td><td><em>"Always, on all paths, P1 and P2 are not simultaneously in CS"</em></td><td><strong>Satisfied</strong></td><td><strong>NOT satisfied</strong> (exhibits trace above!)</td></tr><tr><td><code>A[] not deadlock</code></td><td><em>"No deadlock (or timelock) ever occurs"</em></td><td><strong>Satisfied</strong></td><td><strong>Satisfied</strong></td></tr><tr><td><code>E&lt;&gt; P1.CS</code></td><td><em>"There exists some path where P1 reaches CS"</em> (sanity!)</td><td><strong>Satisfied</strong></td><td><strong>Satisfied</strong></td></tr><tr><td><code>P1.Req --&gt; P1.CS</code></td><td><em>"Whenever P1 enters Req, it eventually enters CS"</em></td><td><strong>NOT satisfied</strong> (without fairness, P2 can keep winning)</td><td><strong>NOT satisfied</strong></td></tr></tbody></table>
+<hr />
+<h2>3. Critical Pitfalls</h2>
+<ol><li><strong>Forgetting the <code>x &lt;= A</code> Invariant in Location <code>Req</code>:</strong> Without the invariant inside <code>Req</code>, $P_2$ could linger 100 seconds in <code>Req</code> before writing <code>id := 2</code>, breaking mutual exclusion for any $B$! [12]</li><li><strong>Timelock and Zeno Behavior:</strong> If a location has invariant <code>x &lt;= 5</code> and its only outgoing edge requires <code>x &gt;= 6</code>, the system freezes at $t = 5$ unable to let time advance—an error caught by <code>A[] not deadlock</code>. Meanwhile, <strong>Zeno behavior</strong> happens when a transition loop fires infinitely many times in 0 seconds (<code>x == 0 / x := 0</code>), blocking real time from advancing! [12]</li><li><strong>Confusing <code>&gt;</code> with <code>&gt;=</code> on the Boundary ($A = 2, B = 2$ with <code>x &gt;= 2</code>):</strong> With <code>x &lt;= 2</code> in <code>Req</code> and <code>x &gt;= 2</code> on <code>Wait -&gt; CS</code>, both can fire <strong>at the exact instant</strong> $t = 2.0$ and enter <code>CS</code> together! UPPAAL's DBMs distinguish <code>&lt;</code> from <code>&lt;=</code> precisely to catch boundary bugs [12].</li></ol>
+<hr />
+<h2>4. Lab Guide (Week 20 — Part 1)</h2>
+<p>Based on the Week 20 lab guide [12]:</p>
+<ol><li><strong>Manual DBM Construction:</strong><ul><li>Write the $3 \times 3$ DBM for $x \in [2, 5]$, $y \in [1, 4]$, and $x - y \le 2$, apply Floyd–Warshall to derive the tight implicit bound on $y - x$, and simulate the <code>up</code> (time-elapse) operator.</li></ul></li><li><strong>Fischer's Protocol in UPPAAL:</strong><ul><li>Install <strong>UPPAAL</strong> and model the template <code>Process(const int[1,N] pid)</code> with <code>A = 2, B = 3</code>.</li><li>Run the 4 queries from Section 2.2. Then switch to <code>A = 3, B = 2</code> (and also test <code>A = 2, B = 2</code> with <code>x &gt;= B</code>), reproducing the concrete timed trace with <code>x</code> values in the <strong>Simulator</strong> [12].</li></ul></li></ol>
+<hr />
+<h2>References</h2>
+<ul><li><strong>[9]</strong> Reachability Analysis of Nonlinear Systems using Conservative Polynomialization and Non-Convex Sets.</li><li><strong>[12]</strong> UPPAAL Lec 02 1 Timed Automata - YouTube.</li></ul>
+<hr />
+<h2>Navigation</h2>
+<ul><li><strong>Top:</strong> <a href="README.html">Stage 10 Index</a></li><li><strong>Previous:</strong> <a href="01-cegar-and-craig-interpolation.html">01 — CEGAR Loop, Lazy Abstraction &amp; Craig Interpolation (CPAchecker)</a></li><li><strong>Next:</strong> <a href="03-hybrid-automata-and-conservatism.html">03 — Hybrid Automata &amp; Conservative Hybridization</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

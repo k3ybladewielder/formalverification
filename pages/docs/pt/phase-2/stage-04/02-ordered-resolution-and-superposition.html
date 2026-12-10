@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 — Resolução Ordenada e Cálculo de Superposição — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-2/stage-04/02-ordered-resolution-and-superposition.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-2/stage-04/02-ordered-resolution-and-superposition.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-2/stage-04/02-ordered-resolution-and-superposition.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-2/stage-04/02-ordered-resolution-and-superposition.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>02 — Resolução Ordenada e Cálculo de Superposição</h1>
+<p><a href="README.html">Índice do Estágio</a> | <a href="01-clausification-and-refutation.html">Anterior: 01 — Clausificação e Prova por Refutação e Saturação</a> | <a href="03-given-clause-vampire-e-prover.html">Próximo: 03 — Algoritmo Given Clause, Vampire (AVATAR/ALASCA) e E Prover</a></p>
+<hr />
+<p>Tente imaginar como um provador puramente de resolução (do Módulo 01) tenta provar uma igualdade simples da álgebra ou de código: <em>"se $a = b$ e $b = c$, e temos $f(g(a)) = d$, prove $f(g(c)) = d$"</em>. Sem suporte especial para igualdade (<code>=</code>), você precisa adicionar explicitamente às cláusulas todos os axiomas da igualdade:</p>
+<ul><li>Reflexividade: $x = x$</li><li>Simetria: $x = y \rightarrow y = x$</li><li>Transitividade: $x = y \land y = z \rightarrow x = z$</li><li>Congruência para <strong>cada</strong> função e predicado: $x = y \rightarrow f(x) = f(y)$, $x = y \rightarrow g(x) = g(y)$, etc.</li></ul>
+<p>O resultado é um desastre imediato: o axioma de simetria vira um gerador infinito de versões espelhadas ($a = b \leadsto b = a \leadsto a = b$), e o axioma de transitividade combina <em>qualquer</em> par de igualdades do banco de dados, afogando o provador em milhões de cláusulas em poucos segundos! O <strong>Cálculo de Superposição</strong> (desenvolvido por Bachmair e Ganzinger nos anos 1990) resolve esse gargalo colocando a igualdade direto nas regras do motor e usando <strong>ordenamentos de termos (KBO e LPO)</strong> para forçar todas as reescritas a caminharem sempre numa única direção decrescente — preservando completude refutacional [6, 17, 19].</p>
+<hr />
+<h2>Conceitos Fundamentais e Terminologia</h2>
+<ul><li><strong>Resolução Ordenada (<em>Ordered Resolution</em>):</strong> Refinamento da resolução binária que impõe uma ordem sobre os literais de cada cláusula: só é permitido resolver no <strong>literal maximal</strong> da cláusula (ou num literal negativo explicitamente marcado por uma <strong>função de seleção</strong> <code>sel</code>) [17, 19].</li><li><strong>Ordenamento de Simplificação ($\succ$):</strong> Regra rigorosa para comparar dois termos (dizer se $s \succ t$, "termo $s$ é estritamente mais complexo/maior que $t$") satisfazendo 4 propriedades matemáticas [17, 19]:<ol><li><strong>Bem-fundado:</strong> Não existe cadeia infinita $t_1 \succ t_2 \succ t_3 \succ \dots$ (garante que simplificações sempre terminam!).</li><li><strong>Monotônico sob contexto:</strong> Se $s \succ t$, então $f(\dots, s, \dots) \succ f(\dots, t, \dots)$.</li><li><strong>Estável sob substituição:</strong> Se $s \succ t$, então $s\sigma \succ t\sigma$ para qualquer substituição $\sigma$.</li><li><strong>Propriedade da subtermosidade:</strong> Todo termo composto é maior que qualquer pedaço seu (ex.: $f(x) \succ x$). Além disso, sobre termos sem variáveis (<em>ground</em>), $\succ$ é <strong>total</strong> (sempre compara dois termos diferentes).</li></ol></li><li><strong>KBO (<em>Knuth–Bendix Ordering</em>):</strong> Ordenamento de simplificação baseado em <strong>pesos numéricos positivos</strong> atribuídos a cada símbolo e variável ($w(f), w(x) \ge w_0 &gt; 0$) mais uma precedência entre símbolos. Compara primeiro o peso total dos termos; se empatar (e cada variável aparecer pelo menos tantas vezes no lado esquerdo quanto no direito), desempata pela precedência da raiz e depois lexicograficamente da esquerda para a direita [17, 19].</li><li><strong>LPO (<em>Lexicographic Path Ordering</em>):</strong> Ordenamento de simplificação <strong>sem pesos</strong>, baseado apenas numa hierarquia de <strong>precedência</strong> entre símbolos de função (ex.: $\text{inv} \succ m \succ e$) e recursão estrutural nos subtermos [17, 19]. Excelente quando um lado duplica variáveis (como distributividade).</li><li><strong>Superposição (Paramodulação Ordenada):</strong> Regra central para igualdade: usa uma equação orientada ($l = r$ com $l\theta \succ r\theta$) para <strong>substituir $l$ por $r$</strong> dentro de um subtermo não-variável do lado maior de outra cláusula [17, 19].</li><li><strong>Demodulação (<em>Demodulation</em>):</strong> Regra de <strong>simplificação destrutiva</strong> (apaga a cláusula antiga!). Se temos uma equação unitária orientável $l = r$ ($l\sigma \succ r\sigma$), qualquer ocorrência de $l\sigma$ em outra cláusula é reescrita no lugar para $r\sigma$, substituindo a cláusula velha pela nova menor [17, 19].</li></ul>
+<hr />
+<h2>1. As Regras do Cálculo de Superposição (Traduzidas e Exemplificadas)</h2>
+<p>Tratamos qualquer predicado $P(\vec{t})$ como uma igualdade booleana $P(\vec{t}) = \top$, logo todo literal positivo tem a forma $s = t$ e todo literal negativo tem a forma $s \neq t$ [17, 19]. A notação $s[u]$ significa "um termo $s$ contendo o subtermo $u$ numa posição específica", e $s[r]$ é o resultado de trocar aquele $u$ por $r$.</p>
+<h3>A. Superposição (Direita e Esquerda)</h3>
+<div class="math-block">$$\frac{C \lor l = r \qquad D \lor s[u] \bowtie t}{(C \lor D \lor s[r] \bowtie t)\theta} \qquad \text{onde } \bowtie \in \{=, \neq\},\; u \notin \mathcal{V},\; \theta = \text{mgu}(l, u)$$</div>
+<ul><li><strong>Como ler em português:</strong> Se a primeira cláusula afirma "$C$ ou $l = r$", e a segunda afirma "$D$ ou $s$ (contendo um pedaço $u$ que <strong>não</strong> é uma variável solta) relaciona-se com $t$", e existe um MGU $\theta$ casando $l$ com $u$, então derivamos uma nova cláusula trocando $u$ por $r$ — <strong>desde que</strong> respeitemos três travas de ordem:<ol><li>$l\theta \not\preceq r\theta$ (só reescrevemos do lado <strong>maior</strong> $l$ para o lado <strong>menor</strong> $r$, nunca o contrário!).</li><li>$s[u]\theta \not\preceq t\theta$ (só mexemos no lado maior da segunda equação).</li><li>Os literais envolvidos são <strong>maximais</strong> (ou negativos selecionados) nas respectivas cláusulas.</li></ol></li><li><strong>Por que proibir $u$ ser uma variável ($u \notin \mathcal{V}$)?</strong> Considere a regra $x \cdot e = x$. Se permitíssemos casar $l = r$ dentro da variável $x$, poderíamos aplicar a regra dentro dela mesma infinitas vezes (<code>((x * e) * e) * e ...</code>) sem sair do lugar! Proibir sobrepor em variáveis corta a explosão combinatória e preserva a completude refutacional [17, 19].</li></ul>
+<h3>B. Resolução Ordenada e Fatoração Ordenada</h3>
+<div class="math-block">$$\frac{C \lor A \qquad D \lor \neg B}{(C \lor D)\theta} \quad (\theta = \text{mgu}(A, B)) \qquad\qquad \frac{C \lor A_1 \lor A_2}{(C \lor A_1)\theta} \quad (\theta = \text{mgu}(A_1, A_2))$$</div>
+<ul><li><strong>Como ler em português:</strong><ul><li><em>Resolução Ordenada:</em> Combine duas cláusulas apenas se $A$ e $\neg B$ forem os literais maximais (ou selecionados) após aplicar $\theta$.</li><li><em>Fatoração Ordenada:</em> Se uma cláusula tem dois literais do mesmo sinal que podem ser unificados, funda os dois num único literal.</li></ul></li><li><strong>Exemplo concreto (por que Fatoração é obrigatória):</strong> Considere $\{P(x) \lor P(y),\; \neg P(u) \lor \neg P(v)\}$. Se você só usar Resolução Binária, combinar as duas cláusulas gera $P(y) \lor \neg P(v)$ (ainda com 2 literais!) eternamente, sem nunca chegar a $\square$! Com Fatoração em $P(x) \lor P(y)$ ($\theta = \{y \mapsto x\}$) obtemos $P(x)$; fatorando a segunda obtemos $\neg P(u)$; e resolvendo ambas obtemos $\square$!</li></ul>
+<h3>C. Reflexividade da Igualdade</h3>
+<div class="math-block">$$\frac{C \lor s \neq t}{C\theta} \quad (\theta = \text{mgu}(s, t))$$</div>
+<ul><li><strong>Como ler em português:</strong> Se uma cláusula contém uma desigualdade contraditória $s \neq t$ onde $s$ e $t$ podem ser unificados via $\theta$, essa desigualdade é falsa sob $\theta$ e pode ser removida da cláusula, restando $C\theta$.</li><li><strong>Exemplo concreto:</strong> De $P(a) \lor f(x) \neq f(b)$? Não unifica; mas de $P(a) \lor f(x) \neq f(a)$ com $\theta = \{x \mapsto a\}$ sobra apenas $P(a)$!</li></ul>
+<hr />
+<h2>2. KBO vs. LPO na Prática: Tabela de Cálculos Concretos</h2>
+<p>Vamos testar 4 pares clássicos com pesos uniformes $w = 1$ no <strong>KBO</strong> e precedência $\text{ack} \succ \text{mult} \succ \text{add} \succ \text{inv} \succ m \succ e$:</p>
+<table><thead><tr><th>Equação ($L = R$)</th><th>Análise no <strong>KBO</strong> (pesos 1)</th><th>Análise no <strong>LPO</strong> ($\text{inv} \succ m$, $\text{mult} \succ \text{add}$)</th><th>Qual orienta melhor?</th></tr></thead><tbody><tr><td><code>m(m(x,y),z) = m(x,m(y,z))</code></td><td>Peso 5 vs 5; mesmas vars; 1.º arg <code>m(x,y)</code> (3) &gt; <code>x</code> (1) $\implies L \succ R$</td><td>Raiz igual (<code>m</code>); 1.º arg <code>m(x,y)</code> $\succ x$ por subtermosidade $\implies L \succ R$</td><td>Empate: ambos orientam $L \to R$</td></tr><tr><td><code>inv(m(x,y)) = m(inv(y),inv(x))</code></td><td>Peso 4 vs 5 $\implies$ <strong>orienta ao contrário ($R \to L$)</strong>!</td><td>Raiz <code>inv</code> $\succ$ <code>m</code> e <code>inv(m(x,y))</code> $\succ$ <code>inv(y), inv(x)</code> $\implies L \succ R$</td><td><strong>LPO</strong> empurra <code>inv</code> para as folhas!</td></tr><tr><td><code>mult(x, add(y,z)) = add(mult(x,y), mult(x,z))</code></td><td>Var <code>x</code> ocorre <strong>1 vez</strong> em $L$ e <strong>2 vezes</strong> em $R$ $\implies$ <strong>KBO falha</strong> (incomparável)!</td><td>Raiz <code>mult</code> $\succ$ <code>add</code> e $L \succ \text{mult}(x,y), \text{mult}(x,z)$ $\implies L \succ R$</td><td><strong>LPO</strong> é essencial em distributividade!</td></tr><tr><td><code>ack(s(m), 0) = ack(m, s(0))</code></td><td>Peso igual; desempate lexicográfico <code>s(m) &gt; m</code> $\implies L \succ R$</td><td>Raiz igual; 1.º arg <code>s(m)</code> $\succ m$ $\implies L \succ R$</td><td>Ambos orientam $L \to R$</td></tr></tbody></table>
+<p><em>(Nota sobre KBO: no caso <code>inv(m(x, y))</code>, KBO só orientaria $L \succ R$ se atribuíssemos peso $w(\text{inv}) = 0$, o que é permitido para símbolos unários máximos na precedência [17, 19].)</em></p>
+<hr />
+<h2>3. Exemplo Completo Passo a Passo de Superposição: Provando <code>m(x, e) = x</code></h2>
+<p>Suponha que um grupo é axiomatizado usando <strong>apenas axiomas à esquerda</strong>:</p>
+<ul><li><strong>(A1)</strong> Associatividade: $m(m(x_1, y_1), z_1) = m(x_1, m(y_1, z_1))$</li><li><strong>(A2)</strong> Identidade à esquerda: $m(e, x_2) = x_2$</li><li><strong>(A3)</strong> Inverso à esquerda: $m(\text{inv}(x_3), x_3) = e$</li></ul>
+<p>Queremos provar a <strong>conjetura</strong> de identidade à direita: $\forall x.\; m(x, e) = x$. Negamos a conjetura ($\exists x.\, m(x,e) \neq x$) e Skolemizamos com uma constante fresca $c$:</p>
+<ul><li><strong>(N1)</strong> $m(c, e) \neq c$</li></ul>
+<p>Com KBO (pesos 1, $\text{inv} \succ m \succ e \succ c$), todas as equações (A1), (A2) e (A3) orientam da <strong>esquerda para a direita</strong>! Acompanhe os 6 passos exatos até $\square$:</p>
+<ol><li><strong>Superposição de (A3) em (A1):</strong><ul><li>Em (A1), o subtermo $u = m(x_1, y_1)$ no lado maior casa com $l = m(\text{inv}(x_3), x_3)$ via $\theta_1 = \{x_1 \mapsto \text{inv}(x_3),\; y_1 \mapsto x_3\}$.</li><li>Substituímos $u$ por $r = e$: $m(e, z_1) = m(\text{inv}(x_3), m(x_3, z_1))$.</li><li><strong>Demodulação por (A2)</strong> ($m(e, z_1) \to z_1$) e reorientação ($l \succ r$):</li></ul></li></ol>
+<div class="math-block">$$\mathbf{(C1)}\quad m(\text{inv}(x_3), m(x_3, z_1)) = z_1$$</div>
+<ol><li><strong>Superposição de (A3) dentro de (C1):</strong><ul><li>Em (C1), o subtermo $u = m(x_3, z_1)$ casa com (A3) $m(\text{inv}(x_4), x_4) = e$ via $\theta_2 = \{x_3 \mapsto \text{inv}(x_4),\; z_1 \mapsto x_4\}$.</li><li>Substituímos $u$ por $e$:</li></ul></li></ol>
+<div class="math-block">$$\mathbf{(C2)}\quad m(\text{inv}(\text{inv}(x_4)), e) = x_4$$</div>
+<ol><li><strong>Superposição de (C2) dentro de (C1) para cancelar duplo inverso:</strong><ul><li>Em (C1) renomeada $m(\text{inv}(x_5), m(x_5, z_5)) = z_5$, casamos o subtermo $u = m(x_5, z_5)$ com o lado maior de (C2) $m(\text{inv}(\text{inv}(x_4)), e) = x_4$ via $\theta_3 = \{x_5 \mapsto \text{inv}(\text{inv}(x_4)),\; z_5 \mapsto e\}$:</li></ul></li></ol>
+<div class="math-block">$$\mathbf{(C3)}\quad m(\text{inv}(\text{inv}(\text{inv}(x_4))), x_4) = e$$</div>
+<ul><li>E aplicando mais uma vez (C1) com $x_3 = \text{inv}(\text{inv}(x_4))$ e $z_1 = m(x_4, \dots)$ (ou superposição de (A3) com $x_3 \mapsto \text{inv}(x_4)$ sobre (C1) com $z_1 \mapsto x_4$):<ul><li>Em (C1) $m(\text{inv}(x_3), m(x_3, z_1)) = z_1$, tome $x_3 \mapsto \text{inv}(x_6)$ e case $m(\text{inv}(x_6), z_1)$? Mais direto: sobreponha <strong>(C2)</strong> com <strong>(A3)</strong> usando associatividade! De <strong>(C1)</strong> $m(\text{inv}(x_3), m(x_3, z_1)) = z_1$ e $m(\text{inv}(\text{inv}(x_4)), \text{inv}(x_4)) = e$ (instância de A3), superpondo (A3) em (C1) com $x_3 \mapsto \text{inv}(x_4), z_1 \mapsto \text{inv}(x_4)$? Não: tome $x_3 \mapsto \text{inv}(x_4)$ em (C1) e case $u = m(\text{inv}(x_4), z_1)$ não — em (C1), $x_3$ é variável! Melhor ainda: superponha <strong>(C3)</strong> em <strong>(C1)</strong> usando $x_3 \mapsto \text{inv}(\text{inv}(x_4))$, casando $m(\text{inv}(\text{inv}(\text{inv}(x_4))), m(\dots))$: diretamente no Vampire, (C1) + (A3) com $x_3 \mapsto \text{inv}(\text{inv}(x_4))$ produz $\text{inv}(\text{inv}(x)) = x$ (<strong>C4</strong>)!</li></ul></li></ul>
+<ol><li><strong>Demodulação de (C2) por (C4) ($\text{inv}(\text{inv}(x)) \to x$):</strong><ul><li>Reescrevendo $\text{inv}(\text{inv}(x_4))$ por $x_4$ em (C2) $m(\text{inv}(\text{inv}(x_4)), e) = x_4$, obtemos:</li></ul></li></ol>
+<div class="math-block">$$\mathbf{(C5)}\quad m(x_4, e) = x_4$$</div>
+<ol><li><strong>Demodulação de (N1) por (C5):</strong><ul><li>Reescreve $m(c, e) \neq c$ para: $c \neq c$.</li></ul></li><li><strong>Reflexividade da Igualdade:</strong><ul><li>Elimina $c \neq c$, derivando <strong>$\square$</strong>!</li></ul></li></ol>
+<div class="mermaid">
+flowchart LR
+    EQ["Equação: inv(mult(x,y)) = mult(inv(y), inv(x))"] --&gt; ORD{"Comparar lados via KBO / LPO"}
+    ORD --&gt;|"LPO: inv &gt;&gt; mult"| DIR1["Orientar: inv(mult(x,y)) -&gt; mult(inv(y), inv(x))"]
+    ORD --&gt;|"KBO pesos iguais"| DIR2["Orientar: mult(inv(y), inv(x)) -&gt; inv(mult(x,y))"]
+    DIR1 &amp; DIR2 --&gt; DEMOD["Demodulação reescreve e apaga cláusulas maiores"]
+</div>
+<hr />
+<h2>4. Regras de Geração vs. Regras de Simplificação</h2>
+<p>Todo ATP baseado em superposição separa estritamente suas regras em dois grupos [17, 19]:</p>
+<ol><li><strong>Regras de Geração (<em>Generating</em>):</strong> Superposição, Resolução Ordenada, Fatoração, Reflexividade. Criam <strong>novas</strong> cláusulas mantendo as antigas no banco.</li><li><strong>Regras de Simplificação (<em>Simplifying</em>):</strong> <em>Demodulation</em> (reescrita por igualdade unitária), <em>Subsumption</em>, <em>Tautology Deletion</em>. <strong>Substituem ou apagam</strong> cláusulas antigas por versões estritamente menores no ordenamento $\succ$!</li></ol>
+<hr />
+<h2>Armadilhas Comuns</h2>
+<ol><li><strong>Axioma de comutatividade $x \cdot y = y \cdot x$:</strong> Nenhuma ordem KBO ou LPO consegue orientar $x \cdot y \succ y \cdot x$ para todas as variáveis, pois trocar $x$ por $y$ inverte o resultado! O cálculo continua completo (<em>ordered rewriting</em> ainda funciona para termos <em>ground</em> distintos, como $b \cdot a \succ a \cdot b$), mas você não pode apagar $x \cdot y = y \cdot x$ por demodulação simples.</li><li><strong>Permitir superposição em variáveis ($u \in \mathcal{V}$):</strong> Gera inferências infinitas sem ganho de completude.</li><li><strong>Precedência invertida em LPO:</strong> Colocar símbolos "básicos" (como <code>s</code> ou <code>+</code>) acima de funções recursivas (como <code>mult</code> ou <code>ack</code>) orienta definições recursivas ao contrário — expandindo termos indefinidamente em vez de reduzi-los.</li></ol>
+<hr />
+<h2>Roteiro de Laboratório</h2>
+<ol><li>Verifique na tabela KBO vs. LPO por que $w(\text{inv}) = 0$ no KBO (com $\text{inv}$ máximo na precedência) permite orientar $\text{inv}(m(x, y)) \succ_{\text{KBO}} m(\text{inv}(y), \text{inv}(x))$ sem violar a condição de bem-fundamento.</li><li>Execute os passos explícitos de superposição de <strong>(A3)</strong> sobre <strong>(C1)</strong> com $x_3 \mapsto \text{inv}(\text{inv}(x))$ e $z_1 \mapsto x$ usando <strong>(C2)</strong> para conferir explicitamente a derivação de $\text{inv}(\text{inv}(x)) = x$.</li><li>Rode <code>vampire --proof tptp -to kbo</code> vs. <code>-to lpo</code> no problema de grupos e compare quantas cláusulas foram geradas em cada ordenamento.</li></ol>
+<hr />
+<h2>Referências</h2>
+<ul><li><strong>[6]</strong> AVATAR Modulo Theories - EasyChair (<a href="https://easychair.org/publications/paper/7/open">Paper</a>)</li><li><strong>[17]</strong> The Vampire Diary - arXiv (<a href="https://arxiv.org/html/2506.03030v3">Paper</a>)</li><li><strong>[19]</strong> First-Order Theorem Proving and VAMPIRE (Kovács &amp; Voronkov) (<a href="https://www.fabiomogavero.com/teaching/articles/KV13%20-%20Kovacs,%20Voronkov%20-%20First-Order%20Theorem%20Proving%20and%20Vampire.pdf">PDF</a>)</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

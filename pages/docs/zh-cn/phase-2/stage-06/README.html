@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>关卡 06：交互式定理证明器（ITP） — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-2/stage-06/README.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-2/stage-06/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-2/stage-06/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-2/stage-06/README.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>关卡 06：交互式定理证明器（ITP）</h1>
+<p><a href="../../README.html">返回课程概览</a> | <a href="../../syllabus.html">完整教学大纲</a></p>
+<hr />
+<h2>为什么本关卡至关重要</h2>
+<p><em>Auto-active</em> 验证器（关卡 05）在问题处于 SMT 求解器的启发式预算范围内时表现非常出色。然而，在系统工程与形式化数学的前沿，存在许多任何 SMT 都无法独自解决的性质：<strong>嵌套结构归纳</strong>、操纵<strong>指针链接结构</strong>（链表、平衡树、基于<strong>分离逻辑</strong>的并发图），以及<strong>编译器与编程语言的元理论</strong>（例如 <strong>CompCert</strong> 中证明整个编译器对任意 C 程序都保持语义等价）[5, 24]。</p>
+<p>此外，还存在一个信任问题：<em>如果一个验证器本身有数十万行复杂代码，我们凭什么相信它给出的证明？</em> <strong>交互式定理证明器（ITP — <em>Interactive Theorem Provers</em>）</strong>同时解决了这两个问题：它们提供几乎无限的数学表达力，并通过一个<strong>极小的可信证明核（<em>trusted kernel</em>）</strong>来校验每一步推导，从而即便在使用复杂策略、外部 ATP 或人工智能的情况下依然确保绝对可靠（soundness）[5, 20, 23]。</p>
+<h2>概览</h2>
+<p><strong>关卡 06</strong>（第二阶段第 11–12 周）站在表达能力阶梯的顶端，为演绎验证方法画上句号 [5, 20, 24]：</p>
+<ol><li><strong>LCF 架构与最小可信证明核：</strong> <strong>De Bruijn 准则</strong>与 <strong>LCF 架构</strong>中的抽象类型 <code>thm</code> 如何将可信计算基（<em>Trusted Computing Base</em>，TCB）隔离在区区几千行可人工审计的代码之内 [5, 20]。</li><li><strong>CIC 对比 HOL 与 Agda：</strong> 实践层面对比<strong>归纳构造演算</strong>（<strong>Rocq</strong> 与 <strong>Lean 4</strong> — <code>Prop</code> 对比 <code>Type</code> 宇宙、证明无关性 <em>proof irrelevance</em>、依赖类型）、<strong>高阶逻辑</strong>（<strong>Isabelle/HOL</strong> — 简单类型、Isar、<em>seL4</em>）以及 <strong>Agda</strong> [5, 20, 23, 27]。</li><li><strong>策略语言、内嵌自动化与认证桥梁：</strong> 证明状态操作（<code>intro</code>、<code>apply</code>、<code>cases</code>/<code>destruct</code>、<code>induction</code>、<code>rw</code>、<code>simp</code>）、线性算术决策器（<code>lia</code>/<code>omega</code>）、自动搜索（<code>auto</code>/<code>aesop</code>）以及通往 SAT/ATP 的安全桥梁（带 LRAT 证书的 <code>bv_decide</code> 与 <strong>Sledgehammer</strong>）[5, 20, 23, 24]。</li><li><strong>第二阶段实践里程碑：</strong> 在严禁使用 <code>sorry</code>/<code>Admitted</code> 或额外公理的前提下，完整验证<strong>插入排序</strong>（<code>Sorted</code> + <code>Permutation</code>）或<strong>二叉搜索树（BST）</strong>的功能正确性 [24]。</li></ol>
+<hr />
+<h2>前置基础与符号速查指南</h2>
+<p>本关卡建立在<strong>第一阶段（关卡 02）</strong>的 Curry–Howard 同构以及 Lean 4 / Rocq 入门知识之上。</p>
+<table><thead><tr><th>符号 / 术语</th><th>名称</th><th>通俗读法</th><th>速览示例</th></tr></thead><tbody><tr><td>$\Gamma \vdash G$</td><td>证明状态（<em>Goal</em>）</td><td>“在局部假设 $\Gamma$ 下，我们需要证明目标 $G$”</td><td><code>x : Nat, h : x &gt; 0 ⊢ x + 1 &gt; 1</code></td></tr><tr><td><code>Prop</code> 对比 <code>Type</code></td><td>CIC 中的宇宙</td><td>“逻辑命题宇宙”对比“可计算数据宇宙”</td><td><code>2 + 2 = 4 : Prop</code>; <code>Nat : Type</code></td></tr><tr><td><code>(x : A) -&gt; P x</code></td><td>依赖 $\Pi$ 类型</td><td>“对任意类型为 <code>A</code> 的 <code>x</code>，返回类型为 <code>P x</code> 的证明或值”</td><td>返回类型取决于 <code>x</code> 的具体取值</td></tr><tr><td><code>thm</code>（LCF）</td><td>定理抽象类型</td><td>“只有证明核才能构造的认证对象”</td><td>策略无法伪造一个 <code>thm</code></td></tr><tr><td><code>IH</code></td><td>归纳假设</td><td>“自动获得的定理对更小子结构成立的假设”</td><td>在 <code>x :: xs</code> 中，<code>IH</code> 对 <code>xs</code> 成立</td></tr><tr><td><code>rfl</code> / <code>reflexivity</code></td><td>定义等价（Definitional Equality）</td><td>“两侧经计算化简为完全相同的范式”</td><td><code>2 + 3 = 5</code> 可直接用 <code>rfl</code> 闭合</td></tr><tr><td><code>rw</code> / <code>rewrite</code></td><td>等式重写</td><td>“利用等式 <code>h</code> 将左侧替换为右侧”</td><td><code>rw [h]</code> 或 <code>rw [← h]</code>（反向重写）</td></tr><tr><td><code>sorry</code> / <code>Admitted</code></td><td>证明缺口</td><td>“跳过证明的临时魔法公理（交付时严禁出现！）”</td><td><code>#print axioms</code> 会暴露 <code>sorryAx</code></td></tr><tr><td><code>Sorted</code> + <code>Perm</code></td><td>排序完整规约</td><td>“输出有序<strong>且</strong>与输入包含完全相同的元素”</td><td>返回 <code>[]</code> 满足 <code>Sorted</code>，但无法通过 <code>Perm</code></td></tr></tbody></table>
+<hr />
+<h2>关卡 06 架构图</h2>
+<div class="mermaid">
+flowchart LR
+    USER["工程师 / 数学家"] --&gt;|"策略脚本（intro、induction、rw、simp）"| TAC["策略引擎（非可信 — 模块 03）"]
+    TAC &lt;--&gt;|"ATP / SAT 桥梁"| BRIDGE["Sledgehammer（Isabelle）/ bv_decide CaDiCaL（Lean 4）"]
+    TAC --&gt;|"带类型 Lambda 项或 LCF 推导"| KERNEL["最小逻辑证明核（Trusted Kernel — 模块 01）"]
+    KERNEL --&gt;|"De Bruijn / LCF：原始类型规则（CIC / HOL — 模块 02）"| VER{"项 / thm 合法？"}
+    VER --&gt;|"是 + TCB 干净"| QED["认证定理：插入排序 / BST（模块 04）"]
+    VER --&gt;|"否"| ERR["被证明核拒绝！"]
+</div>
+<hr />
+<h2>主题索引</h2>
+<table><thead><tr><th>#</th><th>文档</th><th>核心技术焦点</th><th>对验证的直接影响</th></tr></thead><tbody><tr><td><strong>01</strong></td><td><a href="01-trusted-kernel-and-lcf-architecture.html">LCF 架构与最小可信证明核</a></td><td><em>Auto-active</em> 的边界、分离逻辑（Iris）、可信计算基（TCB）、De Bruijn 准则、<strong>LCF</strong> 架构与 <code>#print</code> / <code>#print axioms</code></td><td>理解为什么复杂策略、外部 SAT 或 AI 中的缺陷绝不可能让错误定理通过校验</td></tr><tr><td><strong>02</strong></td><td><a href="02-cic-vs-hol-type-theories.html">归纳构造演算（Rocq/Lean 4）对比 HOL 与 Agda</a></td><td><strong>CIC</strong>（<code>Prop</code> 对比 <code>Type</code>、<em>proof irrelevance</em>、宇宙、<em>large elimination</em>）对比 <strong>HOL</strong>（Isabelle/Isar、seL4）对比 <strong>Agda</strong>、并列代码及工业应用（SymM、Anneal、AlphaProof）</td><td>在形式化数学、经验证编译器与系统代码之间选择最合适的逻辑基础</td></tr><tr><td><strong>03</strong></td><td><a href="03-tactics-and-automation-bridges.html">策略语言、内嵌自动化与 ATP/SMT 桥梁</a></td><td>证明状态演化（<code>intro</code>、<code>apply</code>、<code>cases</code>、<code>induction</code>、<code>rw</code>、<code>simp</code>）、<code>lia</code>/<code>omega</code>、<code>auto</code>/<code>aesop</code>、<strong>Sledgehammer</strong> 与 <strong><code>bv_decide</code></strong>（LRAT）</td><td>在不扩大 TCB 的前提下，将交互式严谨性与算术决策及经验证 <em>bit-blasting</em> 结合</td></tr><tr><td><strong>04</strong></td><td><a href="04-verified-sorting-and-data-structures.html">实践里程碑：经验证排序算法与数据结构</a></td><td>双重规约（<code>Sorted</code> + <code>Permutation</code>）、Lean 4 与 Rocq 中带注释的<em>插入排序</em>分步证明，以及 BST 替代路线</td><td>无 <code>sorry</code>/<code>Admitted</code> 交付第二阶段最终里程碑，并衔接到第三阶段（模型检测）</td></tr></tbody></table>
+<hr />
+<h2>周学习计划（第 11–12 周）</h2>
+<ul><li><strong>第 11 周 — LCF 证明核、CIC/HOL 与策略熟练度（模块 01、02、03）：</strong><ul><li><em>理论（4–5 小时）：</em> 学习 LCF 架构对比 De Bruijn 准则、CIC（<code>Prop</code>/<code>Type</code>、<em>proof irrelevance</em>）与 HOL 的区别，以及认证桥梁（<code>bv_decide</code>、Sledgehammer）的工作机制 [5, 20, 23]。</li><li><em>实践（5–6 小时）：</em> 选定主力生态（<strong>Lean 4</strong> 或 <strong>Rocq</strong>）[36]：<ul><li><em>选择 Lean 4：</em> 完成 <em>Theorem Proving in Lean 4</em> [20] 中的策略、归纳类型与归纳法章节，以及 <em>Mathematics in Lean</em> 的练习。</li><li><em>选择 Rocq：</em> 完成 <em>Software Foundations</em> [24, 37] 第 2 卷的 <code>IndProp.v</code>、<code>Maps.v</code> 与 <code>Imp.v</code>（或第 3 卷 <em>Verified Functional Algorithms</em> 开头部分）。</li></ul></li><li><em>调试（2–3 小时）：</em> 在带累加器的证明（<code>rev_acc</code>）中练习 <code>revert</code>/<code>generalize dependent</code>，使用 <code>#print</code>/<code>Print</code> 检查证明项，并用 <code>#print axioms</code>/<code>Print Assumptions</code> 审计 TCB。</li></ul></li><li><strong>第 12 周 — 第二阶段最终里程碑（模块 04）：</strong><ul><li><em>开发（6–8 小时）：</em> 完整形式化并证明——<strong>零 <code>sorry</code> / <code>Admitted</code> 且零额外公理</strong>——<em>插入排序</em>（或带良基终止证明的<em>归并排序</em>）同时满足 <code>Sorted</code> <strong>与</strong> <code>Permutation</code>，<strong>或者</strong>证明二叉搜索树（<code>BST</code>）在 <code>insert</code> 下保持不变式且 <code>lookup</code> 正确 [24]。</li><li><em>审计与总结（3–4 小时）：</em> 在命令行编译（<code>lake build</code>/<code>lean</code> 或 <code>coqc</code>），运行 <code>#print axioms</code> / <code>Print Assumptions</code>，并撰写一份综合对比报告，串联第二阶段的四个关卡（SAT/SMT $\to$ ATP $\to$ <em>Auto-Active</em> $\to$ ITP）[1, 5]。</li></ul></li></ul>
+<hr />
+<h2>学习交付物检查清单</h2>
+<ul><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>TCB 与证明项审计：</strong> 使用策略证明基础定理，用 <code>#print</code> / <code>Print</code> 查看证明项，并通过 <code>#print axioms</code> / <code>Print Assumptions</code> 验证不含 <code>sorryAx</code>。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>策略与自动化熟练运用：</strong> 在列表与 <code>BitVec</code> 上熟练使用 <code>induction</code>、<code>revert</code>/<code>generalize dependent</code>、<code>omega</code>/<code>lia</code> 以及（在 Lean 4 中）<code>bv_decide</code>。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>第二阶段最终里程碑（零缺口）：</strong> 在命令行成功编译 Lean 4 或 Rocq 源文件，证明 <code>Sorted (sort xs) ∧ Perm xs (sort xs)</code>（或完整 <code>BST</code> 不变式），且 <code>#print axioms</code> / <code>Print Assumptions</code> 输出干净 [20, 24]。</span></li></ul>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>返回上层：</strong> <a href="../../README.html">课程概览</a> | <a href="../../syllabus.html">完整教学大纲</a></li><li><strong>上一关卡：</strong> <a href="../stage-05/README.html">← 关卡 05：演绎式程序验证（<em>Auto-Active</em>）</a></li><li><strong>开始阅读：</strong> <a href="01-trusted-kernel-and-lcf-architecture.html">01 — LCF 架构与最小可信证明核</a></li><li><strong>下一阶段 / 关卡：</strong> <a href="../../phase-3/stage-07/README.html">关卡 07：迁移系统与时序逻辑（LTL 与 CTL） →</a></li></ul>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI (<a href="https://is.muni.cz/el/fi/jaro2018/IA159/um/01_intro.pdf?stahnout=1;dk%3DeqQQqZ1V">PDF</a>)</li><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub (<a href="https://github.com/hohieuai/awesome-formal-verification">Repo</a>)</li><li><strong>[20]</strong> Theorem Proving in Lean 4 (<a href="https://leanprover.github.io/theorem_proving_in_lean4/">Livro</a>)</li><li><strong>[23]</strong> Lean 4 &amp; Proof Assistants 2026 — mathlib / Rocq (<a href="https://ttlab.hopto.org/blog/culture/2026-05-16-lean-4-proof-assistants-2026-mathlib-rocq-agda-isabelle-fstar-alphaproof-aimo-deep-dive?lang=en">Artigo</a>)</li><li><strong>[24]</strong> Software Foundations (Pierce et al.) (<a href="https://softwarefoundations.cis.upenn.edu/">Série</a>)</li><li><strong>[27]</strong> Theorem Proving in Industry with Lean (<a href="https://lean-lang.org/presentations/20260604_DFMD/">Apresentação</a>)</li><li><strong>[36]</strong> Next Steps - Functional Programming in Lean (<a href="https://lean-lang.org/functional_programming_in_lean/Next-Steps/">Livro</a>)</li><li><strong>[37]</strong> Rocq Books (<a href="https://rocq-prover.org/books">Lista</a>)</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

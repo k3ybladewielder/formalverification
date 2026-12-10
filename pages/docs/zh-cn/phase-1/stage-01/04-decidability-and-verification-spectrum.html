@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04 — 可判定性边界与形式化验证谱系 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-1/stage-01/04-decidability-and-verification-spectrum.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-1/stage-01/04-decidability-and-verification-spectrum.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-1/stage-01/04-decidability-and-verification-spectrum.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-1/stage-01/04-decidability-and-verification-spectrum.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>04 — 可判定性边界与形式化验证谱系</h1>
+<p><a href="README.html">关卡目录</a> | <a href="03-propositional-resolution.html">上一篇：03 — 命题归结演算</a> | <a href="../stage-02/README.html">下一关卡：02 — 一阶逻辑与依赖类型 →</a></p>
+<hr />
+<p>既然我们已经有了 Tseitin 变换（模块 01）、<code>if/else</code> 代码到逻辑的翻译（模块 02）以及完备的归结演算（模块 03），每位初学者都会不可避免地提出一个问题：<strong>为什么 IDE 里没有一个神奇的单按钮，能够分析任意 C、Rust 或 Python 程序，在几秒内结束，并 100% 确定地告诉你“零缺陷”或“第 42 行存在缺陷”？</strong></p>
+<p>答案既不是工程投入不足，也不是当前工具的暂时局限。这是计算机科学理论中一道<strong>绝对的数学屏障</strong>——由艾伦·图灵早在 1936 年、甚至在第一台电子计算机诞生之前就已经证明 [1]。理解这道边界，正是区分“盲目使用形式化工具的人”与“懂得为真实问题挑选正确验证范式的工程师”的分水岭 [1, 2, 4]。</p>
+<hr />
+<h2>核心概念与术语</h2>
+<ul><li><strong>判定问题（Decision Problem）：</strong> 任何最终答案恰好只有 <strong>“是（YES）”</strong> 或 <strong>“否（NO）”</strong> 的计算问题（例如：<em>“这条 CNF 公式可满足吗？”</em> 或 <em>“这个程序会进入无限循环吗？”</em>）。</li><li><strong>可判定性（Decidability）：</strong> 若存在一个算法（图灵机），对于<strong>所有</strong>可能输入都<strong>总会在有限时间内终止</strong>并返回正确答案（<code>是</code> 或 <code>否</code>），则称该判定问题是<strong>可判定的</strong>。</li><li><strong>不可判定性（Undecidability）：</strong> 当在数学上<strong>不可能</strong>存在任何对所有输入都能保证终止并给出正确答案的算法时，称该问题是<strong>不可判定的</strong>。</li><li><strong>半可判定性（递归可枚举，Semi-decidability）：</strong> 一个极其重要的中间地带！存在这样的算法：当真实答案为 <code>是</code> 时它<strong>总会终止</strong>并返回 <code>是</code>（例如，<em>fuzzer</em> 或模型检测器按步运行，只要缺陷存在最终就会找到它；一阶定理证明器只要公式有效最终就会找到证明），但当真实答案为 <code>否</code> 时它<strong>可能永远运行下去</strong>而不终止。</li><li><strong>复杂度类（$P$, $NP$, $\text{co-NP}$, $PSPACE$）：</strong> 用来度量那些<em>可判定</em>问题的计算代价：<ul><li><strong>$P$：</strong> 可在多项式时间（$O(n^k)$）内求解——在理论上被视为可高效处理。</li><li><strong>$NP$ 完全：</strong> <em>验证</em>一个现成候选解很快（多项式时间），但<em>寻找</em>候选解在最坏情况下似乎需要指数级搜索（例如 SAT）。</li><li><strong>$\text{co-NP}$ 完全：</strong> 用一个反例<em>推翻</em>命题很快，但证明<em>所有</em>情况都成立（例如证明公式是重言式，或两个电路等价）在最坏情况下是指数级的。</li><li><strong>$PSPACE$ 完全：</strong> 只需多项式内存空间即可求解，但可能需要指数时间（例如沿着执行路径验证 LTL 时序性质）。</li></ul></li><li><strong>图灵完备语言：</strong> 能够表达无固定上界的循环（<code>while</code>）、任意递归以及潜在无限内存的编程语言（如 C、Python、Rust、Java）。</li><li><strong>非平凡语义性质（Non-Trivial Semantic Property）：</strong> 任何关于<strong>程序运行时行为</strong>的问题（而非像“文件有多少行？”这样的语法问题），且该性质对<em>某些</em>程序为真、对<em>另一些</em>程序为假（例如<em>“返回值是否为零？”</em>、<em>“是否绝不发生除以零？”</em>）。</li></ul>
+<hr />
+<h2>1. 停机问题（伪代码对角线法证明）</h2>
+<p>1936 年，艾伦·图灵提出了一个简单的问题：能否编写一个函数 <code>para(prog, entrada)</code>，接收任意程序源码 <code>prog</code> 与输入 <code>entrada</code>，当 <code>prog(entrada)</code> 最终停机时恒返回 <code>True</code>，当 <code>prog(entrada)</code> 陷入无限循环时恒返回 <code>False</code>——并且保证<strong><code>para</code> 自身绝不会陷入死循环</strong>？</p>
+<p>不妨把它想象成试图建造一个永不出错、永不超时的<strong>完美神谕机</strong>。我们将通过构造一个迫使它撒谎的恶意程序（即<strong>对角线法</strong>）来证明这样的神谕机<strong>不可能存在</strong>：</p>
+<pre><code class="language-python"># 反证法假设：一位天才工程师造出了完美神谕机：
+# def para(prog: str, entrada: str) -&gt; bool: ...
+
+def paradoxo(codigo: str):
+    if para(codigo, codigo):   # 询问："codigo" 以自身为输入运行会停机吗？
+        while True:            # 若神谕机说 YES -&gt; 故意进入无限循环！
+            pass
+    else:
+        return "Parei!"        # 若神谕机说 NO  -&gt; 立刻停机返回！</code></pre>
+<p>现在进行致命测试：执行 <strong><code>paradoxo(codigo_de_paradoxo)</code></strong>，即把 <code>paradoxo</code> 自身的源码作为输入传给它自己！由于每个合法程序都有一段文本源码，这一调用完全合法。请看这个无解的逻辑悖论：</p>
+<ol><li><strong>情况 1：</strong> 假设 <code>paradoxo(paradoxo)</code> <strong>停机</strong>。因为 <code>para</code> 是完美的，所以 <code>para(paradoxo, paradoxo)</code> 必须返回 <code>True</code>。但进入 <code>if True:</code> 分支后，<code>paradoxo</code> 会执行 <code>while True: pass</code> 从而<strong>陷入无限循环</strong>！矛盾！</li><li><strong>情况 2：</strong> 假设 <code>paradoxo(paradoxo)</code> <strong>陷入无限循环</strong>。那么 <code>para(paradoxo, paradoxo)</code> 必须返回 <code>False</code>。但进入 <code>else:</code> 分支后，<code>paradoxo</code> 会返回 <code>&quot;Parei!&quot;</code> 并<strong>停机</strong>！矛盾！</li></ol>
+<p>既然<strong>两种</strong>情况都不可能成立，最初的假设必然为假：<strong>任何编程语言中都不可能存在算法 <code>para(prog, entrada)</code></strong> [1]。</p>
+<h3>实践中的可判定 vs. 半可判定（为什么找 Bug 容易，做证明却难？）</h3>
+<p>请注意一个发人深省的不对称性，它解释了半数工业验证工具的设计哲学：</p>
+<ul><li><strong>寻找缺陷（或一阶逻辑证明）是半可判定的：</strong> 设想一个验证器按步骤长度 $1, 2, 3, \dots$ 逐步检验执行路径。如果程序在第 47 步<em>确实</em>有一个可达缺陷，验证器<strong>一定会找到它并停机</strong>报告 <code>&quot;BUG!&quot;</code>。但如果程序<em>根本没有</em>缺陷，且包含一个合法的无限循环（例如 Web 服务器），这种逐步搜索就会永远运行下去，永远无法确信第 100 亿步之后会不会突然出错！</li><li>只有当算法无论答案是 <code>是</code> 还是 <code>否</code> <strong>都保证终止</strong>时，问题才是<strong>可判定的</strong>。</li></ul>
+<pre><code class="language-text">可判定算法（DECIDABLE）：
+  输入 x ---&gt; [ 总在有限时间内执行完毕 ] ---&gt; 返回 YES 或 NO（必然停机！）
+
+半可判定算法（SEMI-DECIDABLE，例如在无限执行中搜寻缺陷）：
+  输入 x ---&gt; 若真实答案为 YES ---&gt; 停机并返回 "YES!"
+         \-&gt; 若真实答案为 NO  ---&gt; 可能永远运行下去而不作答！</code></pre>
+<hr />
+<h2>2. 从停机问题到 Rice 定理与 Cook–Levin 定理</h2>
+<h3>Rice 定理（1953）——为什么<em>一切</em>行为级缺陷检测都是不可判定的</h3>
+<p>你可能会想：<em>“不知道程序停不停机也罢，我只想检查我的 C 程序是否绝不会除以零，或者两个函数算出的结果是不是一样！”</em> <strong>Rice 定理</strong>表明，<strong>所有</strong>非平凡的语义问题都会落入同一个深渊：</p>
+<div class="math-block">$$\text{图灵完备程序的任何非平凡语义性质都是不可判定的。}$$</div>
+<p><strong>如何用通俗语言阅读：</strong> “关于任意程序运行时行为的任何问题（只要它不是对世界上所有程序都‘恒为是’或‘恒为否’的平凡问题），在完美自动化这件事上都与停机问题一样不可能。”</p>
+<p><strong>为什么？（归约 1 —— 除以零）：</strong> 如果存在完美的检测器 <code>divide_por_zero(prog)</code>，我就能通过构造下面这个迷你程序来判定任意程序 <code>Q(x)</code> 是否停机：</p>
+<pre><code class="language-c">void truque_div(x) {
+    Q(x);           // 先执行 Q(x)（假设 Q 本身不除以零）
+    int z = 1 / 0;  // 只有当 Q(x) 停机时才会执行到这一行！
+}</code></pre>
+<p><code>truque_div</code> 会除以零<strong>当且仅当</strong> <code>Q(x)</code> 停机！因此 <code>divide_por_zero(truque_div)</code> 就能解决停机问题——这是不可能的 [1]。</p>
+<p><strong>为什么？（归约 2 —— 函数等价性）：</strong> 如果存在 <code>equivalentes(P1, P2)</code> 能够判定两个程序是否计算同一函数，只需比较：</p>
+<pre><code class="language-c">int p1(int x) { Q(x); return 0; }
+int p2(int x) { return 0; }</code></pre>
+<p><code>p1</code> 与 <code>p2</code> 等价<strong>当且仅当</strong> <code>Q(x)</code> 总是停机！因此一般程序的等价性同样不可判定 [1]。</p>
+<h3>Cook–Levin 定理（1971）与状态爆炸的代价</h3>
+<p>即便我们消除无限内存与无界循环——把范围严格限制在<strong>有限系统</strong>（电路或无环的 $n$ 位程序）中——问题确实变成了可判定的（理论上可以穷举所有输入），但立刻撞上了计算复杂度的壁垒 [1]：</p>
+<table><thead><tr><th>复杂度类</th><th>直观含义</th><th>在形式化验证中的例子</th></tr></thead><tbody><tr><td><strong>$P$</strong></td><td>多项式时间（$n^2, n^3$）内可解</td><td>检查反例是否满足公式；单位归结（BCP）；在显式状态图规模下执行 CTL 模型检测。</td></tr><tr><td><strong>$NP$ 完全</strong></td><td>验证一个解是 $P$，但找到解似乎需指数搜索</td><td>命题 <strong>SAT</strong>（寻找触发组合电路缺陷的输入）[1]。</td></tr><tr><td><strong>$\text{co-NP}$ 完全</strong></td><td>用反例反驳是 $P$，但证明<em>全部</em>情况通过是指数级</td><td>证明公式为重言式，或证明两个 64 位电路等价。</td></tr><tr><td><strong>$PSPACE$ 完全</strong></td><td>占用多项式内存，但时间可能是指数级</td><td><strong>LTL 模型检测</strong>（在有限并发系统上验证时序性质）[1]。</td></tr></tbody></table>
+<p><strong>工程量级尺度：</strong> 仅仅一个 64 位寄存器就拥有 $2^{64} \approx 1.8 \times 10^{19}$ 个可能状态！以每秒 10 亿个状态的速度逐个枚举需要 <strong>584 年</strong>。因此，哪怕是在可判定的有限系统中，我们也必须依赖符号化技术（SAT、BDD、SMT），在不逐一枚举的前提下成批操纵庞大的状态集合 [1, 4]。</p>
+<hr />
+<h2>3. 验证三难困境与五大核心分支</h2>
+<p>面对无限世界中的不可判定性与有限世界中的指数爆炸，在数学上<strong>不可能</strong>造出一个同时满足以下三点的通用软件验证器：</p>
+<ol><li><strong>100% 全自动</strong>（无需人工干预总能结束），</li><li><strong>健全（<em>Sound</em>，无漏报）</strong>（零假阴性：绝不放过任何真实缺陷），且</li><li><strong>完备（Complete，无误报）</strong>（零假阳性：绝不发出虚假警报）。</li></ol>
+<p>形式化验证的<strong>五大核心分支</strong>各自选择了这一权衡三角中的不同顶点 [1, 2, 4]：</p>
+<div class="mermaid">
+flowchart TD
+    Problem["通用程序验证问题（对任意软件不可判定）"]
+    Problem --&gt;|"放弃全自动（接受人工辅助）"| Ded["1. 演绎验证方法（Dafny / Lean 4 / Rocq / Vampire）"]
+    Problem --&gt;|"放弃无限域（建模有限系统或 k 步）"| MC["2. 模型检测（TLA+ / SPIN / CBMC / Kani）"]
+    Problem --&gt;|"放弃完备性（接受误报）"| AI["3. 抽象解释（Frama-C/Eva / Infer / IKOS）"]
+    Problem --&gt;|"无需完整规约，直接比较两个版本"| EQ["4. 等价性验证（CEC / Alive2）"]
+    Problem --&gt;|"反转流程：直接从规则生成系统"| SYN["5. 形式化综合（GR(1) / SyGuS）"]
+</div>
+<table><thead><tr><th>验证范式</th><th>为突破壁垒所作的妥协</th><th>获得的强保证</th><th>代表性工具</th></tr></thead><tbody><tr><td><strong>演绎验证方法</strong></td><td>放弃全自动：需要人工提供循环不变式、秩函数或证明策略</td><td>极强表达力，覆盖无限系统乃至元理论</td><td><code>Dafny</code>、<code>Lean 4</code>、<code>Rocq</code>、<code>Z3</code>、<code>Vampire</code></td></tr><tr><td><strong>模型检测（显式 / BDD）</strong></td><td>放弃无限通用性：要求有限模型或有限抽象</td><td>全自动运行 + 给出精确的逐步反例轨迹</td><td><code>TLA+</code>、<code>SPIN</code>、<code>NuSMV</code></td></tr><tr><td><strong>有界模型检测（BMC）</strong></td><td>放弃无界证明：仅检验到展开深度 $k$</td><td>在 C/Rust 中全自动精准猎杀真实缺陷</td><td><code>CBMC</code>、<code>Kani</code></td></tr><tr><td><strong>抽象解释</strong></td><td>放弃完备性：对状态做过近似（接受误报）</td><td>全自动、保证终止且在大规模代码上保持 <em>soundness</em></td><td><code>Frama-C/Eva</code>、<code>Infer</code>、<code>IKOS</code></td></tr><tr><td><strong>等价性 / 综合</strong></td><td>作用域聚焦于等价比较（<code>P1 == P2</code>）或受限程序生成</td><td>验证编译器优化正确性，或直接生成正确控制器</td><td><code>Alive2</code>、<code>CompCert</code>、<code>Strix</code></td></tr></tbody></table>
+<h3>快速决策指南：真实项目该如何选择验证范式？</h3>
+<div class="mermaid">
+flowchart LR
+    Start{"系统是否具有有限状态？"} --&gt;|"是（电路 / 有界协议）"| Fin{"需要比较两个版本还是检验时序性质？"}
+    Fin --&gt;|"时序性质 / 死锁"| UseMC["使用模型检测（TLA+ / SPIN）"]
+    Fin --&gt;|"比较电路 A 与 B"| UseEQ["使用等价性验证（CEC / SAT）"]
+    Start --&gt;|"否（带堆内存 / 循环 / 列表的软件）"| Inf{"是否愿意编写不变式 / 证明？"}
+    Inf --&gt;|"是（高价值关键代码）"| UseDed["使用演绎验证方法（Dafny / Lean 4 / Rocq）"]
+    Inf --&gt;|"否（50 万行以上遗留代码库）"| Leg{"追求零漏报还是在 k 步内搜寻缺陷？"}
+    Leg --&gt;|"零漏报"| UseAI["使用抽象解释（Frama-C/Eva）"]
+    Leg --&gt;|"在深度 k 内搜寻具体缺陷"| UseBMC["使用 BMC（CBMC / Kani）"]
+</div>
+<hr />
+<h2>4. 深入剖析：6 个具体问题的对比矩阵</h2>
+<p>在进入关卡 02 之前，请仔细对照以下 6 个真实工程问题的详细分类，以巩固你的认知版图 [1, 4]：</p>
+<table><thead><tr><th>验证问题</th><th>状态空间</th><th>是否可判定？</th><th>所属范式与适用工具</th></tr></thead><tbody><tr><td><strong>1. 两个 64 位组合加法器电路的等价性</strong></td><td>有限（$2^{128}$ 种输入）</td><td><strong>是</strong>（$\text{co-NP}$ 完全）</td><td>等价性验证（基于 SAT/AIG 的 CEC）</td></tr><tr><td><strong>2. 含 3 个进程和容量为 4 队列的协议无死锁性</strong></td><td>有限（规模大但有界）</td><td><strong>是</strong>（$PSPACE$）</td><td>显式/符号化模型检测（SPIN / TLA+）</td></tr><tr><td><strong>3. 50 万行嵌入式 C 代码的零除错误豁免</strong></td><td>无限 / 天文级</td><td><strong>否</strong>（一般而言）</td><td>抽象解释（Frama-C/Eva + RTE）</td></tr><tr><td><strong>4. 任意长度列表的归并排序（<em>Merge Sort</em>）功能正确性</strong></td><td>无限（$\mathbb{N}$ / 列表）</td><td><strong>否</strong>（一般而言）</td><td>演绎验证方法（Dafny / Lean 4 / Rocq）</td></tr><tr><td><strong>5. C 解析器在循环展开至多 8 次下的越界访问检测</strong></td><td>有限（受 $k=8$ 限制）</td><td><strong>是</strong>（经 SAT/SMT 为 $NP$ 完全）</td><td>软件 BMC（CBMC / Kani）</td></tr><tr><td><strong>6. 任意 C 程序的终止性</strong></td><td>无限</td><td><strong>否</strong>（停机问题）</td><td>结合良基变体（<code>decreases</code>）的演绎证明</td></tr></tbody></table>
+<p><strong>逐项详细论证：</strong></p>
+<ol><li><strong>64 位加法器电路：</strong> 它们是纯组合电路（无存储器、无循环）。输入总计 $64 + 64 = 128$ 比特，因此输入空间严格为 $2^{128}$。原则上该问题完全可判定；但由于逐一仿真 $2^{128}$ 种情况耗时数十亿年，CEC 工具会将两者归约为 AIG/CNF 并通过结构化或 SAT 求解证明等价性（$\text{co-NP}$ 完全）。</li><li><strong>3 进程与容量 4 队列协议：</strong> 进程数与缓冲区上限（<code>4</code>）均为固定的有限常量。整个可达状态图是有限的（尽管随进程数呈指数增长）。因此，模型检测器能够全自动探索全部可达状态，并确切回答是否存在死锁。</li><li><strong>50 万行嵌入式 C 代码（除以零）：</strong> 根据 Rice 定理，精确判定任意 C 代码是否除以零是不可判定的；同时为 50 万行代码手工编写不变式也不现实。抽象解释（Frama-C/Eva）自动以数值区间（<code>[min, max]</code>）进行过近似：在保证零漏报（<em>soundness</em>）的前提下，由工程师复核少量可能出现的误报。</li><li><strong>任意列表的归并排序：</strong> 其输入域是无限的（长度 $0, 1, 2, \dots$ 无上限的列表）。有限模型检测器只能检验到某个长度 $k$ 为止。唯有借助<strong>结构归纳法</strong>的演绎验证方法，才能证明输出对于<strong>所有</strong>可能长度都保持有序且元素守恒。</li><li><strong>展开至多 8 次迭代的 C 解析器（有界模型检测）：</strong> 将所有循环强行截断在最多 $k=8$ 次迭代后，每条执行路径都有固定长度和有界内存。问题退化回有限且可判定的领域，可通过 SSA + SAT/SMT（面向 C 的 CBMC，面向 Rust 的 Kani）求解，从而在无误报的情况下精准捕获真实内存缺陷。</li><li><strong>任意 C 程序的终止性：</strong> 这正是停机问题本身！不存在万能的全自动按钮。要证明终止性（例如内核驱动或智能合约），必须采用演绎验证方法，由工程师提供一个在每次循环迭代中严格递减的非负整数<strong>变体（秩函数，<code>decreases</code>）</strong>。</li></ol>
+<hr />
+<h2>5. 微小的范围调整如何改变可判定性</h2>
+<p>为了培养验证工程师的直觉，观察建模中修改<strong>单一细节</strong>如何让问题在可判定与不可判定之间切换：</p>
+<table><thead><tr><th>原始系统（不可判定）</th><th>施加的工程约束</th><th>新的判定状态</th></tr></thead><tbody><tr><td>含无界 <code>while</code> 循环的 C 程序</td><td>固定最大展开步数 <code>k = 10</code>（BMC）</td><td><strong>可判定</strong>（通过 SAT/SMT 化为有限问题）</td></tr><tr><td>含无限容量队列的分布式系统</td><td>将每条队列限制为最大容量 <code>4</code> 条消息</td><td><strong>可判定</strong>（状态图有限）</td></tr><tr><td>含数学整数（$\mathbb{Z}$）与非线性乘法的程序</td><td>仅保留线性加减运算（$\text{LIA}$）或 32 位定长向量</td><td><strong>可判定</strong>（Presburger 算术 / <em>bit-vectors</em>）</td></tr><tr><td>精确的零除错误分析器</td><td>将精确语义替换为区间过近似 <code>[min, max]</code></td><td><strong>必然终止</strong>（但可能产生误报！）</td></tr></tbody></table>
+<h3>为什么抽象解释会产生误报（区间示例）</h3>
+<p>假设一个自动区间分析器（<code>Frama-C/Eva</code>）在不单独枚举所有路径的情况下分析如下代码：</p>
+<pre><code class="language-c">if (x &gt; 0) { y = 1; } else { y = -1; }
+int z = 100 / y;   // 这里存在除以零吗？</code></pre>
+<p>实际上，<code>y</code> 只可能等于 <code>1</code> 或 <code>-1</code>——绝不可能是 <code>0</code>！然而，如果抽象域在汇合 <code>if/else</code> 两个分支后仅保留单个连续区间 <code>[min, max]</code>，它就会把 <code>{1}</code> 与 <code>{-1}</code> 合并成区间 <strong><code>[-1, 1]</code></strong>。由于 <code>0</code> 落在了 <code>[-1, 1]</code> 内，分析器便发出一条<strong>误报</strong>警告：<em>“可能存在除以零”</em>！它宁可多发告警（<em>soundness</em> = 绝不漏报任何真实缺陷），也不愿冒漏掉真漏洞或陷入停机问题死循环的风险 [1, 4]。</p>
+<h3>工程速查：每种技术能为工程师提供什么保证</h3>
+<table><thead><tr><th>如果你运行……</th><th>当工具返回“安全 / 已证明”时……</th><th>当工具返回“缺陷 / 告警”时……</th></tr></thead><tbody><tr><td><strong>单元测试 / Fuzzing</strong></td><td>仅对已测用例成立（仍可能藏有未知缺陷）</td><td>发现可复现的真实缺陷！</td></tr><tr><td><strong>BMC（展开至 $k$ 步的 CBMC / Kani）</strong></td><td>在 $k$ 次迭代内安全（第 $k+1$ 步仍可能出错）</td><td>发现可复现的真实缺陷！</td></tr><tr><td><strong>有限模型检测</strong></td><td>在所建有限模型内 100% 安全</td><td>给出精确的逐步反例轨迹！</td></tr><tr><td><strong>抽象解释（<em>Sound</em>）</strong></td><td><strong>100% 不存在该类运行时错误</strong>（零假阴性！）</td><td>可能是真实缺陷，也可能是精度损失导致的误报</td></tr><tr><td><strong>演绎验证方法（Dafny / Lean）</strong></td><td><strong>针对无限输入空间 100% 得证</strong>（前提是规约本身正确）</td><td>缺少某个不变式/引理，或者代码中确有缺陷</td></tr></tbody></table>
+<hr />
+<h2>实验指导</h2>
+<ol><li>重读 IA159 导论讲义 [1] 与剑桥大学讲义 [4]，整理记录形式化验证五大支柱的核心特征。</li><li>针对第 4 节对比矩阵中的 6 个问题，在不看答案的情况下自行解释：(a) 为什么其状态空间是有限的还是无限的，以及 (b) 推荐工具选择牺牲了验证三难困境中的哪一个顶点。</li><li>撰写简短论证（每种工具各 1 段），说明为什么 Rice 定理<strong>并不</strong>妨碍 <strong>Frama-C/Eva</strong>（空客 Airbus）与 <strong>Dafny</strong>（AWS）在工业生产中获得成功应用。</li><li>从你熟悉的领域（例如 HTTP 协议、智能合约或设备驱动）自拟 2 个验证问题，并将它们分别定位到可判定性矩阵与第 3 节的决策树中。</li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods — Introduction (IS MUNI).</li><li><strong>[2]</strong> CS5232: Formal Specification and Design Techniques — Ilya Sergey.</li><li><strong>[4]</strong> John Harrison — <em>Formal verification</em> (University of Cambridge).</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

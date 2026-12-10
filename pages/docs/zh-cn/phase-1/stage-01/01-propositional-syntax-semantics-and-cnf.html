@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01 — 命题语法、语义与合取范式 CNF（Tseitin 变换） — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-1/stage-01/01-propositional-syntax-semantics-and-cnf.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-1/stage-01/01-propositional-syntax-semantics-and-cnf.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-1/stage-01/01-propositional-syntax-semantics-and-cnf.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-1/stage-01/01-propositional-syntax-semantics-and-cnf.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>01 — 命题语法、语义与合取范式 CNF（Tseitin 变换）</h1>
+<p><a href="README.html">关卡目录</a> | <a href="02-circuits-and-control-modeling.html">下一篇：02 — 电路与控制流的命题逻辑建模</a></p>
+<hr />
+<p>想象一下，你为一个银行系统编写了如下访问控制规则：</p>
+<blockquote><p><em>“如果用户是管理员（<code>admin</code>），或者持有有效令牌（<code>token</code>）且 IP 在白名单中（<code>ip_ok</code>），则允许访问（<code>acesso</code>）。但如果账户处于锁定状态（<code>bloqueado</code>），则绝不允许访问。”</em></p></blockquote>
+<p>某人匆忙写下了这样的代码：</p>
+<pre><code class="language-python">acesso = admin or token and ip_ok and not bloqueado</code></pre>
+<p>由于 Python 中 <code>and</code> 的优先级高于 <code>or</code>，当 <code>admin</code> 为 <code>True</code> 且 <code>bloqueado</code> 也为 <code>True</code> 时，<strong><code>acesso</code> 的结果依然是 <code>True</code></strong>！如何针对这 4 个变量的<strong>所有</strong>可能取值组合，自动检测出该实现是否违反了安全规约？</p>
+<p>为了以机械方式回答这个问题，我们需要两件工具：(1) 一套用于精确书写布尔规则的数学语言（<strong>命题逻辑</strong> [4]）；(2) 一种将其提交给自动判定引擎的标准化表示形式（借助 <strong>Tseitin 变换</strong>得到的<strong>合取范式 — CNF</strong>）。</p>
+<hr />
+<h2>核心概念与术语</h2>
+<p>在接触任何公式之前，先明确本模块中每个符号与术语的准确含义：</p>
+<ul><li><strong>原子命题（$p \in \mathcal{P}$）：</strong> 不可再分的布尔变量（如 <code>admin</code> 或 <code>x1</code>），仅能取两个值：$\top$（真 / <code>1</code>）或 $\bot$（假 / <code>0</code>）。符号 $\mathcal{P}$ 表示所有可用原子命题的集合，$\in$ 读作“属于”。</li><li><strong>逻辑联结词：</strong> 将原子命题组合为更大公式的运算符：<ul><li>$\neg p$（“非 $p$”）：将 $p$ 的值取反。</li><li>$p \land q$（“$p$ 且 $q$”）：仅当两者均为 $\top$ 时为真。</li><li>$p \lor q$（“$p$ 或 $q$”）：至少有一个为 $\top$ 时为真。</li><li>$p \rightarrow q$（“若 $p$，则 $q$”）：仅当 $p = \top$ 且 $q = \bot$ 时为假。</li><li>$p \leftrightarrow q$（“$p$ 当且仅当 $q$”）：当 $p$ 与 $q$ 取值相同时为真。</li><li>$p \oplus q$（“$p$ 异或 $q$”）：当 $p$ 与 $q$ 取值相反时为真。</li></ul></li><li><strong>文字（Literal，$l$）：</strong> 验证算法使用的最基本单元——要么是正原子命题（$p$），要么是否定原子命题（$\neg p$）。</li><li><strong>子句（Clause）：</strong> 若干文字的析取（$\lor$），例如 $(p \lor \neg q \lor r)$。只要其中<strong>至少有一个</strong>文字为真，该子句即被满足。</li><li><strong>AST（抽象语法树，<em>Abstract Syntax Tree</em>）：</strong> 表示公式括号与运算符层次关系的语法树（例如根节点为 $\lor$，子节点为 $p$ 和 $\land$）。</li><li><strong>真值表（Truth Table）：</strong> 穷举 $n$ 个变量全部 $2^n$ 种 <code>0</code> 和 <code>1</code> 组合，并逐行计算公式最终结果的表格。</li><li><strong>真值赋值（$\nu : \mathcal{P} \to \{\top, \bot\}$）：</strong> 为每个原子命题指定一个固定值（$\top$ 或 $\bot$）的函数——换言之，就是真值表中的<strong>某一行</strong>。</li><li><strong>可满足（SAT）：</strong> 若公式 $\varphi$ 在赋值 $\nu$ 下求值为 $\top$，记作 $\nu \models \varphi$（“$\nu$ 满足 $\varphi$”）。若存在<strong>至少一个</strong>赋值 $\nu$ 使得 $\nu \models \varphi$，则称 $\varphi$ 是 <strong>SAT</strong>（可满足的）。</li><li><strong>不可满足（UNSAT）：</strong> 没有任何赋值能够满足 $\varphi$（真值表最后一列全为 $\bot$）。形式化地记为：$\forall \nu, \nu \not\models \varphi$（“对所有赋值 $\nu$，$\nu$ 都不满足 $\varphi$”）。</li><li><strong>重言式 / 永真式（$\models \varphi$）：</strong> 所有可能赋值都满足 $\varphi$（真值表最后一列全为 $\top$）。</li><li><strong>逻辑等价（$\varphi \equiv \psi$）：</strong> $\varphi$ 与 $\psi$ 在全部 $2^n$ 行真值表上产生完全相同的真值（$\top$ 或 $\bot$）。</li><li><strong>等可满足性（$\varphi \equiv_{\text{sat}} \psi$）：</strong> $\varphi$ 为 SAT 当且仅当 $\psi$ 为 SAT。与 $\equiv$ 不同，$\psi$ 可以引入新的辅助变量，因而两者的真值表规模可以不同，只要“是否有解”的最终结论完全一致即可。</li></ul>
+<hr />
+<h2>1. 真值表与“有效性—反驳”对偶关系</h2>
+<p>为免依赖死记硬背，下表列出了两个原子命题 $p$ 与 $q$ 的基本联结词真值表：</p>
+<table><thead><tr><th>$p$</th><th>$q$</th><th>$\neg p$</th><th>$p \land q$</th><th>$p \lor q$</th><th>$p \oplus q$</th><th>$p \rightarrow q$</th><th>$p \leftrightarrow q$</th></tr></thead><tbody><tr><td>$\bot$</td><td>$\bot$</td><td>$\top$</td><td>$\bot$</td><td>$\bot$</td><td>$\bot$</td><td>$\top$</td><td>$\top$</td></tr><tr><td>$\bot$</td><td>$\top$</td><td>$\top$</td><td>$\bot$</td><td>$\top$</td><td>$\top$</td><td>$\top$</td><td>$\bot$</td></tr><tr><td>$\top$</td><td>$\bot$</td><td>$\bot$</td><td>$\bot$</td><td>$\top$</td><td>$\top$</td><td>$\bot$</td><td>$\bot$</td></tr><tr><td>$\top$</td><td>$\top$</td><td>$\bot$</td><td>$\top$</td><td>$\top$</td><td>$\bot$</td><td>$\top$</td><td>$\top$</td></tr></tbody></table>
+<p>请留意 $p \rightarrow q$ 的第 3 行（$p = \top, q = \bot$）：这是蕴含式成立失败的<strong>唯一</strong>情形。如果你承诺<em>“如果下雨（$p$），我就带伞（$q$）”</em>，只有当下雨且你没带伞时才算违背承诺。</p>
+<p>在形式化验证中，我们希望证明系统 $S$ 在<strong>任何</strong>执行情况下都满足性质 $P$，即 $S \rightarrow P$ 是重言式（$\models S \rightarrow P$）。为 100 个变量构建真值表需要 $2^{100}$ 行——这在物理上是不可能的。因此，验证器采用<strong>反驳归约（Reduction by Refutation）</strong>：</p>
+<div class="math-block">$$\models (S \rightarrow P) \quad \Longleftrightarrow \quad (S \land \neg P) \text{ 是 UNSAT}$$</div>
+<p><strong>如何用通俗语言阅读：</strong> “性质 $P$ 在系统 $S$ 中恒成立，当且仅当<strong>不可能</strong>出现系统 $S$ 正常运行的同时性质 $P$ 为假的情形。”</p>
+<p><strong>具体示例（访问控制缺陷）：</strong> 设 $S$ 为实现规则（<code>acesso</code> $\leftrightarrow (\text{admin} \lor (\text{token} \land \text{ip\_ok} \land \neg \text{bloqueado}))$），$P$ 为安全策略（<code>bloqueado</code> $\rightarrow \neg \text{acesso}$）。我们检验 $S \land \neg P$：</p>
+<ul><li>$\neg P$ 即 $\neg(\text{bloqueado} \rightarrow \neg \text{acesso}) \equiv (\text{bloqueado} \land \text{acesso})$。</li><li>取赋值 $\nu = \{\text{admin}=\top, \text{bloqueado}=\top, \text{token}=\bot, \text{ip\_ok}=\bot, \text{acesso}=\top\}$，此时 $S = \top$ 且 $\neg P = \top$！</li><li>因此 $S \land \neg P$ 为 <strong>SAT</strong>——而 $\nu$ 正是<strong>反例</strong>（证明存在缺陷的测试用例）[1]。若将代码修正为 <code>(admin or (token and ip_ok)) and not bloqueado</code>，求解器将返回 <strong>UNSAT</strong>，从而针对全部 16 种组合证明其正确性 [1, 4]。</li></ul>
+<hr />
+<h2>2. 范式：NNF、朴素 CNF 与指数爆炸</h2>
+<p>工业级 SAT 求解器（MiniSat、Kissat、CaDiCaL）并不接受带有 $\rightarrow$、$\leftrightarrow$ 及多层嵌套括号的任意语法树；它们要求所有公式均采用<strong>合取范式（CNF）</strong>：由子句构成的一个大 <code>AND</code>（$\bigwedge$），其中每个子句又是由文字构成的 <code>OR</code>（$\bigvee$）：</p>
+<div class="math-block">$$\bigwedge_{i=1}^{m} \left( \bigvee_{j=1}^{k_i} l_{i,j} \right)$$</div>
+<p><strong>如何用通俗语言阅读：</strong> “整个公式是由 $m$ 条必须同时满足（$\bigwedge$）的约束（子句）组成的列表，而每条约束 $i$ 提供 $k_i$ 个由‘或’（$\bigvee$）连接的备选文字。”</p>
+<h3>保持严格等价的转换步骤（朴素方法）</h3>
+<ol><li><strong>消去 $\leftrightarrow$ 与 $\rightarrow$：</strong><ul><li>$(A \leftrightarrow B) \equiv (\neg A \lor B) \land (\neg B \lor A)$</li><li>$(A \rightarrow B) \equiv (\neg A \lor B)$</li></ul></li><li><strong>转换为 NNF（否定范式，<em>Negation Normal Form</em>）：</strong> 利用德摩根律与双重否定律，将所有否定符号 $\neg$ 下推至紧贴原子命题：<ul><li>$\neg(A \land B) \equiv \neg A \lor \neg B$</li><li>$\neg(A \lor B) \equiv \neg A \land \neg B$</li><li>$\neg\neg A \equiv A$</li></ul></li><li><strong>将 $\lor$ 分配到 $\land$ 上：</strong> 反复应用 $(A \land B) \lor C \equiv (A \lor C) \land (B \lor C)$，直到没有任何 $\lor$ 位于 $\land$ 上方。</li></ol>
+<h3>完整分步演算：对真实公式执行 NNF $\to$ 朴素 CNF</h3>
+<p>考虑公式 $\varphi = \neg\big((p \rightarrow q) \land (r \lor s)\big) \lor (p \land t)$，我们逐步转换如下：</p>
+<ol><li><strong>消去 $\rightarrow$：</strong> 将 $(p \rightarrow q)$ 替换为 $(\neg p \lor q)$：</li></ol>
+<div class="math-block">$$\varphi_1 = \neg\big((\neg p \lor q) \land (r \lor s)\big) \lor (p \land t)$$</div>
+<ol><li><strong>化为 NNF（将 $\neg$ 向内下推）：</strong> 对左侧块应用 $\neg(A \land B) \equiv \neg A \lor \neg B$：</li></ol>
+<div class="math-block">$$\varphi_2 = \big(\neg(\neg p \lor q) \lor \neg(r \lor s)\big) \lor (p \land t)$$</div>
+<p>再次对 $\neg(\neg p \lor q) \equiv (\neg\neg p \land \neg q) \equiv (p \land \neg q)$ 以及 $\neg(r \lor s) \equiv (\neg r \land \neg s)$ 应用德摩根律：</p>
+<div class="math-block">$$\varphi_{\text{NNF}} = \big((p \land \neg q) \lor (\neg r \land \neg s)\big) \lor (p \land t)$$</div>
+<p><em>（已到达 NNF：所有否定都直接贴在原子命题 $q, r, s$ 上。）</em></p>
+<ol><li><strong>将 $\lor$ 分配到 $\land$ 上（瓶颈所在！）：</strong><ul><li>首先分配 $(p \land \neg q) \lor (\neg r \land \neg s)$：</li></ul></li></ol>
+<div class="math-block">$$((p \land \neg q) \lor \neg r) \land ((p \land \neg q) \lor \neg s) \equiv (p \lor \neg r) \land (\neg q \lor \neg r) \land (p \lor \neg s) \land (\neg q \lor \neg s)$$</div>
+<ul><li>现在我们得到 4 条子句，必须把剩余项 $\lor (p \land t)$ 分配到这 4 条子句中的<strong>每一条</strong>上！由于 $(C \lor (p \land t)) \equiv (C \lor p) \land (C \lor t)$，4 条子句瞬间翻倍为 <strong>8 条子句</strong>：</li></ul>
+<div class="math-block">$$(p \lor \neg r \lor p) \land (p \lor \neg r \lor t) \land (\neg q \lor \neg r \lor p) \land (\neg q \lor \neg r \lor t) \land \dots$$</div>
+<p>看清其中的危险了吗？每当一个 <code>OR</code> 遇到一个 <code>AND</code>，子句数量就会<strong>成倍相乘</strong>。对于公式族 $\varphi_n = (x_1 \land y_1) \lor (x_2 \land y_2) \lor \dots \lor (x_n \land y_n)$，它在内存中仅占 $O(n)$ 个字符，但分配律会生成 <strong>$2^n$ 条子句</strong>！当 $n = 30$ 时，子句数将超过 10 亿条。</p>
+<hr />
+<h2>3. Tseitin 变换（线性规模 CNF）</h2>
+<p>1968 年，<strong>G. S. Tseitin</strong> 展示了如何绕开这一指数爆炸 [4, 25]：不再将 $\lor$ 分配到 $\land$ 上，而是为公式 AST 中的每个内部节点命名一个<strong>新（辅助）变量</strong> $t_i$，并添加一组简短的局部子句，声明<em>“$t_i$ 的值等于该子公式的运算结果”</em>。</p>
+<p>这一变换不再保持严格逻辑等价（因为引入了原先不存在的 $t_i$ 变量），但它保持了<strong>等可满足性</strong>（$\varphi \equiv_{\text{sat}} \psi_{\text{Tseitin}}$），且公式规模严格呈<strong>线性增长</strong> $O(|\varphi|)$ [4]。</p>
+<h3>按运算符划分的局部翻译表</h3>
+<table><thead><tr><th>运算符 / 子公式</th><th>辅助导线定义</th><th>等价 CNF 子句（为什么？）</th></tr></thead><tbody><tr><td><strong>NOT</strong></td><td>$t \leftrightarrow \neg a$</td><td>$(\neg t \lor \neg a) \land (t \lor a)$ <em>（若 $t=1 \Rightarrow a=0$；若 $t=0 \Rightarrow a=1$）</em></td></tr><tr><td><strong>AND</strong></td><td>$t \leftrightarrow (a \land b)$</td><td>$(\neg t \lor a) \land (\neg t \lor b) \land (t \lor \neg a \lor \neg b)$</td></tr><tr><td><strong>OR</strong></td><td>$t \leftrightarrow (a \lor b)$</td><td>$(t \lor \neg a) \land (t \lor \neg b) \land (\neg t \lor a \lor b)$</td></tr><tr><td><strong>IMPLIES</strong></td><td>$t \leftrightarrow (a \rightarrow b)$</td><td>$(t \lor a) \land (t \lor \neg b) \land (\neg t \lor \neg a \lor b)$</td></tr><tr><td><strong>XOR</strong></td><td>$t \leftrightarrow (a \oplus b)$</td><td>$(\neg t \lor \neg a \lor \neg b) \land (\neg t \lor a \lor b) \land (t \lor \neg a \lor b) \land (t \lor a \lor \neg b)$</td></tr></tbody></table>
+<h3>对同一公式 $\varphi$ 分步执行 Tseitin 变换</h3>
+<p>现在我们对 $\varphi = \neg\big((p \rightarrow q) \land (r \lor s)\big) \lor (p \land t)$ 应用 Tseitin 变换，全程无需任何分配律！自底向上为每个子表达式命名：</p>
+<ul><li>$v_1 \leftrightarrow (p \rightarrow q)$ $\implies (v_1 \lor p) \land (v_1 \lor \neg q) \land (\neg v_1 \lor \neg p \lor q)$ <em>（3 条子句）</em></li><li>$v_2 \leftrightarrow (r \lor s)$ $\implies (v_2 \lor \neg r) \land (v_2 \lor \neg s) \land (\neg v_2 \lor r \lor s)$ <em>（3 条子句）</em></li><li>$v_3 \leftrightarrow (v_1 \land v_2)$ $\implies (\neg v_3 \lor v_1) \land (\neg v_3 \lor v_2) \land (v_3 \lor \neg v_1 \lor \neg v_2)$ <em>（3 条子句）</em></li><li>$v_4 \leftrightarrow \neg v_3$ $\implies (\neg v_4 \lor \neg v_3) \land (v_4 \lor v_3)$ <em>（2 条子句）</em></li><li>$v_5 \leftrightarrow (p \land t)$ $\implies (\neg v_5 \lor p) \land (\neg v_5 \lor t) \land (v_5 \lor \neg p \lor \neg t)$ <em>（3 条子句）</em></li><li>$v_6 \leftrightarrow (v_4 \lor v_5)$ $\implies (v_6 \lor \neg v_4) \land (v_6 \lor \neg v_5) \land (\neg v_6 \lor v_4 \lor v_5)$ <em>（3 条子句）</em></li><li><strong>根节点断言：</strong> $(v_6)$ <em>（1 条单位子句，强制要求整个公式为真）</em>。</li></ul>
+<div class="mermaid">
+flowchart TD
+    V6["v6 ↔ (v4 ∨ v5) — 根节点"] --&gt; V4["v4 ↔ ¬v3"]
+    V6 --&gt; V5["v5 ↔ (p ∧ t)"]
+    V4 --&gt; V3["v3 ↔ (v1 ∧ v2)"]
+    V3 --&gt; V1["v1 ↔ (p → q)"]
+    V3 --&gt; V2["v2 ↔ (r ∨ s)"]
+    V6 -.-&gt;|"单位子句"| Root["(v6) = 真"]
+</div>
+<p>总计仅需 <strong>18 条</strong>短子句！如果公式由 20 个用 <code>OR</code> 连接的 <code>AND</code> 块组成，Tseitin 变换只会生成约 <strong>61 条子句</strong>，而朴素方法则需要 $2^{20} = 1\,048\,576$ 条。<em>（注：<strong>Plaisted–Greenbaum</strong> 优化进一步指出：若某个子公式仅以正极性出现，只需编码单向蕴含 $t \rightarrow (a \circ b)$ 即可代替双向等价 $\leftrightarrow$，从而省去近一半子句。）</em></p>
+<hr />
+<h2>4. DIMACS CNF 格式与 Python Tseitin 编码器</h2>
+<p>SAT 求解器采用 <strong>DIMACS CNF</strong> 文本格式：变量用正整数表示（<code>1, 2, 3...</code>），否定用负整数表示（<code>-1, -2</code>），每条子句以 <code>0</code> 结尾，文件头为 <code>p cnf &lt;num_vars&gt; &lt;num_clauses&gt;</code>。</p>
+<p>下面是一个完整可执行的 Python Tseitin 编码器（支持 <code>Var</code>、<code>Not</code>、<code>And</code>、<code>Or</code>、<code>Implies</code>、<code>Xor</code>），可直接输出 DIMACS 格式：</p>
+<pre><code class="language-python">from dataclasses import dataclass
+from typing import Union
+
+@dataclass(frozen=True)
+class Var: name: str
+@dataclass(frozen=True)
+class Not: child: "Expr"
+@dataclass(frozen=True)
+class And: left: "Expr"; right: "Expr"
+@dataclass(frozen=True)
+class Or: left: "Expr"; right: "Expr"
+@dataclass(frozen=True)
+class Implies: left: "Expr"; right: "Expr"
+@dataclass(frozen=True)
+class Xor: left: "Expr"; right: "Expr"
+
+Expr = Union[Var, Not, And, Or, Implies, Xor]
+
+class TseitinEncoder:
+    def __init__(self) -&gt; None:
+        self.var_ids: dict[str, int] = {}
+        self.memo: dict[Expr, int] = {}
+        self.next_id: int = 1
+        self.clauses: list[list[int]] = []
+
+    def _fresh(self) -&gt; int:
+        vid = self.next_id
+        self.next_id += 1
+        return vid
+
+    def _encode_node(self, expr: Expr) -&gt; int:
+        if isinstance(expr, Var):
+            if expr.name not in self.var_ids:
+                self.var_ids[expr.name] = self._fresh()
+            return self.var_ids[expr.name]
+        if expr in self.memo:  # 复用重复出现的子公式（DAG 共享）
+            return self.memo[expr]
+        t = self._fresh()
+        if isinstance(expr, Not):
+            a = self._encode_node(expr.child)
+            self.clauses.extend([[-t, -a], [t, a]])
+        elif isinstance(expr, And):
+            a, b = self._encode_node(expr.left), self._encode_node(expr.right)
+            self.clauses.extend([[-t, a], [-t, b], [t, -a, -b]])
+        elif isinstance(expr, Or):
+            a, b = self._encode_node(expr.left), self._encode_node(expr.right)
+            self.clauses.extend([[t, -a], [t, -b], [-t, a, b]])
+        elif isinstance(expr, Implies):
+            a, b = self._encode_node(expr.left), self._encode_node(expr.right)
+            self.clauses.extend([[t, a], [t, -b], [-t, -a, b]])
+        elif isinstance(expr, Xor):
+            a, b = self._encode_node(expr.left), self._encode_node(expr.right)
+            self.clauses.extend([[-t, -a, -b], [-t, a, b], [t, -a, b], [t, a, -b]])
+        self.memo[expr] = t
+        return t
+
+    def to_dimacs(self, expr: Expr, assert_true: bool = True) -&gt; str:
+        root = self._encode_node(expr)
+        self.clauses.append([root if assert_true else -root])
+        lines = [f"c 原始变量映射: {self.var_ids}",
+                 f"p cnf {self.next_id - 1} {len(self.clauses)}"]
+        lines.extend(" ".join(map(str, cl)) + " 0" for cl in self.clauses)
+        return "\n".join(lines)
+
+if __name__ == "__main__":
+    # 测试包含 20 个合取对的 DNF：(x0 ∧ y0) ∨ ... ∨ (x19 ∧ y19)
+    dnf_20: Expr = And(Var("x0"), Var("y0"))
+    for i in range(1, 20):
+        dnf_20 = Or(dnf_20, And(Var(f"x{i}"), Var(f"y{i}")))
+    enc = TseitinEncoder()
+    dimacs = enc.to_dimacs(dnf_20)
+    print(f"Tseitin 生成了 {len(enc.clauses)} 条子句（对比朴素 CNF 的 2^20 = 1,048,576 条）！")
+    print("\n".join(dimacs.splitlines()[:8]))</code></pre>
+<hr />
+<h2>实验指导</h2>
+<ol><li>手工将 $(p \rightarrow q) \land (q \rightarrow r) \rightarrow (p \rightarrow r)$ 的否定式转换为 CNF，并通过真值表或代换验证不存在使其为真的赋值（从而证明蕴含传递性是一个重言式）。</li><li>将上述 Python 编码器保存为 <code>tseitin.py</code> 并运行，对比为 $\varphi_{20}$ 生成的子句数（118 条！）与分配律展开所得 CNF 的指数级上限（$1\,048\,576$ 条子句）。</li><li>为 <code>TseitinEncoder</code> 增加 <code>Iff</code>（$a \leftrightarrow b$）分支——可以等价改写为 <code>Not(Xor(a, b))</code>，也可以直接展开其 4 条子句——并编码导言中的访问控制缺陷，检查输出的 DIMACS 内容。</li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods — Introduction (IS MUNI).</li><li><strong>[4]</strong> John Harrison — <em>Formal verification</em> (University of Cambridge).</li><li><strong>[25]</strong> <em>Appendix: Essential Tools &amp; Resources — Program Synthesis</em>（<em>bit-blasting</em> 与布尔编码）。</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

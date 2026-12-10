@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 — 归纳循环不变式、帧条件与终止性 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-2/stage-05/02-loop-invariants-and-framing.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-2/stage-05/02-loop-invariants-and-framing.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-2/stage-05/02-loop-invariants-and-framing.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-2/stage-05/02-loop-invariants-and-framing.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>02 — 归纳循环不变式、帧条件与终止性</h1>
+<p><a href="README.html">关卡目录</a> | <a href="01-hoare-logic-and-wp-vcgen.html">上一篇：01 — 霍尔逻辑、最弱前置条件与 VCGen</a> | <a href="03-dafny-and-systems-verifiers.html">下一篇：03 — Dafny、Frama-C/WP（ACSL）、Why3、KeY、Verus 与 Creusot</a></p>
+<hr />
+<p>每一位演绎验证的初学者在第一周都会遭遇相同的挫败感：你写了一个完全正确的 <code>while</code> 循环，运行 Dafny 或 Frama-C，验证器却报错 <strong><code>postcondition might not hold</code></strong>。你盯着代码心想：<em>“循环结束时数组明明已经求和完毕，这还不够明显吗！”</em></p>
+<p>被拒绝的原因其实很简单：SMT 求解器<strong>并不会真的去执行</strong>你的循环——它对循环内部发生的一切都患有<strong>刻意失忆症</strong>，它<strong>只记得</strong>你显式写在 <code>invariant</code> 子句里的内容！同样地，如果你调用了 <code>copy_array(src, dst, n)</code>，除非你声明一个<strong>帧公理（frame axiom）</strong>（<code>modifies</code> / <code>assigns</code>）来精确指明哪些内存区域允许变化，否则验证器就会忘掉它原本知道的关于 <code>src</code> 的一切信息 [5, 32, 35]。</p>
+<hr />
+<h2>核心概念与术语</h2>
+<ul><li><strong>循环不变式（$I$）：</strong> 在每次测试 <code>while B</code> 条件<strong>之前瞬间</strong>求值的逻辑公式——因此它必须在第 1 次迭代前、每次迭代结束时以及循环终止的那一刻全都成立。</li><li><strong>不变式的三项证明义务：</strong> 要从循环前状态 $P$ 证明后置条件 $Q$，$I$ 必须满足 [32]：<ol><li><strong>初始化（基础情形）：</strong> $P \longrightarrow I$（在循环开始之前成立）。</li><li><strong>保持性（归纳步骤）：</strong> $\{I \land B\}\; \text{循环体} \;\{I\}$（若在迭代开始时成立且进入循环体，则在迭代结束时依然成立）。</li><li><strong>有用性（退出条件）：</strong> $(I \land \neg B) \longrightarrow Q$（当循环退出时，$I$ 与守卫条件的否定联合起来足以推出我们想证的性质！）。</li></ol></li><li><strong>帧公理与帧条件（<em>Framing</em>，<code>modifies</code> / <code>assigns</code>）：</strong> 在形式化验证中，<strong>帧问题（frame problem）</strong>是指弄清楚一次操作之后什么<em>没有</em>改变。<code>modifies</code>（Dafny）与 <code>assigns</code>（ACSL/Frama-C）子句显式列出函数或循环有权修改的字段或内存地址——从而按构造保证<strong>其余所有内存保持不变</strong>（<code>x == old(x)</code>）[5, 35]。</li><li><strong>幽灵变量（<em>Ghost</em> Variable，<code>ghost var</code> / <code>ghost function</code>）：</strong> <strong>仅为了辅助规约与证明</strong>而存在的变量、参数或纯函数（例如记录辅助累加和或原始元素的多重集）。在编译为可执行代码时，所有 <code>ghost</code> 成分会被<strong>完全擦除</strong>，运行时零开销 [33]。</li><li><strong>终止变体（<code>decreases</code> / <code>loop variant</code>）：</strong> 将循环状态映射到某个<strong>良基集</strong>（典型为非负整数 $\ge 0$ 或字典序元组）的表达式，每次迭代都<strong>严格递减</strong>，从而证明程序绝不会陷入死循环 [32, 33]。</li><li><strong><code>fresh(p)</code>：</strong> 保证对象或数组 <code>p</code> 是在当前方法内新近分配的谓词——因此绝不会与任何输入参数发生 <em>aliasing</em>。</li></ul>
+<hr />
+<h2>1. 如何从零构造循环不变式（两种系统化技巧）</h2>
+<div class="mermaid">
+flowchart TD
+    PRE["循环前状态（P）"] --&gt;|"1. 初始化：P =&gt; I"| ENTRY{"循环条件 B？"}
+    ENTRY --&gt;|"为真（I AND B）"| BODY["循环体 + Decreases 是否递减？"]
+    BODY --&gt;|"2. 保持性：循环体维持 I"| ENTRY
+    ENTRY --&gt;|"为假（I AND NOT B）"| EXIT["3. 有用性：(I AND NOT B) =&gt; Q"]
+</div>
+<h3>技巧 A — 弱化后置条件（用变量替换常量）</h3>
+<p>拿起最终的后置条件 $Q$（它描述整个数组 <code>0..a.Length</code>），将其中的终止上界 <code>a.Length</code> 替换为循环当前计数器 <code>i</code>！</p>
+<p><strong>完整示例 1：求非空数组 <code>a</code> 的最大值 <code>m</code></strong>（<code>requires a.Length &gt; 0</code>、<code>ensures forall k :: 0 &lt;= k &lt; a.Length ==&gt; m &gt;= a[k]</code> 且 <code>exists k :: 0 &lt;= k &lt; a.Length &amp;&amp; m == a[k]</code>）：</p>
+<ul><li><strong>尝试 1（经典错误 — 不变式过弱）：</strong></li></ul>
+<pre><code class="language-dafny">  var m := a[0];
+  var i := 1;
+  while i &lt; a.Length
+    invariant 1 &lt;= i &lt;= a.Length
+  {
+    if a[i] &gt; m { m := a[i]; }
+    i := i + 1;
+  }</code></pre>
+<ul><li>诊断：通过了初始化（<code>1 &lt;= 1 &lt;= a.Length</code>）与保持性，<strong>却在有用性上失败</strong>！退出循环时，Z3 只知道 <code>i == a.Length</code>——完全忘记了 <code>m</code> 是谁！</li></ul>
+<ul><li><strong>尝试 2（应用技巧 A — 将 <code>a.Length</code> 替换为 <code>i</code>）：</strong></li></ul>
+<pre><code class="language-dafny">  invariant 1 &lt;= i &lt;= a.Length
+  invariant forall k :: 0 &lt;= k &lt; i ==&gt; m &gt;= a[k]
+  invariant exists k :: 0 &lt;= k &lt; i &amp;&amp; m == a[k]</code></pre>
+<ul><li>逐步检查 3 项义务：<ol><li><strong>初始化（<code>i = 1</code>，<code>m = a[0]</code>）：</strong> 对 <code>0 &lt;= k &lt; 1</code>，唯一索引是 <code>k = 0</code>，且 <code>m == a[0] &gt;= a[0]</code> $\implies$ <strong>通过！</strong></li><li><strong>保持性（<code>i &lt; a.Length</code>）：</strong> 若 <code>a[i] &gt; m</code>，令 <code>m := a[i]</code>（由传递性 <code>m</code> 仍大于等于 <code>a[0..i]</code> 且等于 <code>a[i]</code>）。递增 <code>i := i + 1</code> 后，区间 <code>0 &lt;= k &lt; i + 1</code> 被完整覆盖 $\implies$ <strong>通过！</strong></li><li><strong>有用性（<code>!(i &lt; a.Length)</code> + <code>i &lt;= a.Length</code>）：</strong> 迫使 <code>i == a.Length</code>，将 <code>0 &lt;= k &lt; i</code> 精确还原为后置条件 <code>0 &lt;= k &lt; a.Length</code> $\implies$ <strong>通过！</strong></li></ol></li></ul>
+<h3>技巧 B — 分离“已处理前缀”与“剩余后缀”</h3>
+<p>当算法扫描数组、写入前缀并保持后缀不动（或从两端向中间收缩 <code>[0..lo)</code> 与 <code>[hi..n)</code>）时：</p>
+<ul><li><strong>完整示例 2：线性查找（<code>0..i</code> 已检验，<code>i..n</code> 待检验）：</strong><ul><li>若未找到 <code>key</code> 而退出循环，后置条件为 <code>forall k :: 0 &lt;= k &lt; a.Length ==&gt; a[k] != key</code>。</li><li>我们进行切分：<strong>已处理前缀</strong> <code>0 &lt;= k &lt; i</code> 不含 <code>key</code>（<code>forall k :: 0 &lt;= k &lt; i ==&gt; a[k] != key</code>），而<strong>剩余部分</strong> <code>i &lt;= k &lt; a.Length</code> 尚未检查！</li><li>当以 <code>i == a.Length</code> 退出时，剩余部分收缩为空，已处理前缀就变成了整个数组！</li></ul></li></ul>
+<hr />
+<h2>2. 帧问题：<code>modifies</code>（Dafny）对比 <code>assigns</code> + <code>\separated</code>（C/ACSL）</h2>
+<p>先看 <strong>Dafny</strong> 中一个将数组 <code>dst</code> 清零的方法：</p>
+<pre><code class="language-dafny">method ZeroArray(dst: array&lt;int&gt;)
+  modifies dst // &lt;--- AXIOMA DE FRAME: apenas dst pode mudar; nenhum outro objeto muda!
+  ensures forall k :: 0 &lt;= k &lt; dst.Length ==&gt; dst[k] == 0</code></pre>
+<p>如果调用方还有另一个满足 <code>src[0] == 42</code> 的数组 <code>src</code> 并调用 <code>ZeroArray(dst)</code>（且 <code>src != dst</code>），凭借 <code>modifies dst</code> 子句，Dafny 在调用后<strong>自动保留</strong> <code>src[0] == 42</code>！如果没有 <code>modifies</code>，Dafny 甚至根本不允许在函数体中修改 <code>dst[i] := 0</code>。</p>
+<p>再看 <strong>C 与 Frama-C / WP + ACSL</strong> 中的同一场景 [35]：</p>
+<pre><code class="language-c">/*@
+  requires n &gt;= 0;
+  requires \valid_read(src + (0..n-1)) &amp;&amp; \valid(dst + (0..n-1));
+  requires \separated(src + (0..n-1), dst + (0..n-1));
+  assigns dst[0..n-1];
+  ensures \forall integer k; 0 &lt;= k &lt; n ==&gt; dst[k] == src[k];
+*/
+void copy_array(const int* src, int* dst, int n);</code></pre>
+<p>为什么在 C 中 <code>assigns</code> 与 <code>\separated</code> 两者缺一不可 [35]？</p>
+<ol><li><strong>缺少 <code>assigns dst[0..n-1];</code>：</strong> 调用方会丢失对程序中所有全局变量及其他数组的一切性质保证（全局 <em>havoc</em>）。</li><li><strong>缺少 <code>\separated(src + (0..n-1), dst + (0..n-1))</code>：</strong> 在 C 中 <code>dst</code> 完全可能指向 <code>src + 1</code>，导致复制操作在读取 <code>src[1]</code> 之前先覆盖它！<code>\separated</code> 禁止内存块之间发生 <em>aliasing</em>。</li><li><strong>在 Rust（Verus/Creusot）中：</strong> <code>&amp;mut [i32]</code> 在编译期就保证了独占分离性——直接省去了 <code>\valid</code> 与 <code>\separated</code> [5]！</li></ol>
+<hr />
+<h2>3. 终止变体（<code>decreases</code>）与幽灵变量（<em>Ghost</em>）</h2>
+<p>为了证明<strong>完全正确性</strong>（$[P]\, S \,[Q]$），每个循环都需要一个向零递减的度量 [33]：</p>
+<ul><li><strong>递增循环：</strong> <code>while i &lt; a.Length decreases a.Length - i</code>。</li><li><strong>双指针夹逼：</strong> <code>while lo &lt; hi decreases hi - lo</code>。</li><li><strong>字典序元组：</strong> <code>decreases m, n</code>（要么 <code>m</code> 减小，要么 <code>m</code> 不变而 <code>n</code> 减小）。</li><li><strong>Frama-C / ACSL：</strong> <code>/*@ loop variant n - i; */</code> [35]。</li></ul>
+<p>而当我们需要把终态与程序并未在内存中实际保存的量（例如理论数学和或元素的历史备份）作对比时，就使用 <strong><code>ghost</code> 变量与函数</strong>——它们负责引导 SMT，并在编译时彻底消失！</p>
+<hr />
+<h2>4. Dafny 完整示例：带 <code>ghost</code>、<code>fresh</code> 与 <code>decreases</code> 的 <code>PrefixSums</code></h2>
+<pre><code class="language-dafny">// Funcao ghost pura: existe apenas para especificar a soma matematica (apagada em runtime!)
+ghost function Sum(s: seq&lt;int&gt;): int
+{
+  if |s| == 0 then 0 else Sum(s[..|s|-1]) + s[|s|-1]
+}
+
+method PrefixSums(a: array&lt;int&gt;) returns (p: array&lt;int&gt;)
+  ensures p.Length == a.Length + 1
+  ensures fresh(p) // Garante que p foi recem-alocado e nao faz aliasing com a
+  ensures forall k :: 0 &lt;= k &lt;= a.Length ==&gt; p[k] == Sum(a[..k])
+{
+  p := new int[a.Length + 1];
+  p[0] := 0;
+  var i := 0;
+  // Variavel ghost opcional para ilustrar rastreamento apenas em tempo de prova
+  ghost var processed := [];
+
+  while i &lt; a.Length
+    invariant 0 &lt;= i &lt;= a.Length
+    invariant processed == a[..i]
+    invariant forall k :: 0 &lt;= k &lt;= i ==&gt; p[k] == Sum(a[..k])
+    decreases a.Length - i
+  {
+    // Stepping stone: ajuda o Z3 a expandir Sum(a[..i+1]) a partir de Sum(a[..i])
+    assert a[..i+1][..i] == a[..i];
+    p[i + 1] := p[i] + a[i];
+    processed := processed + [a[i]];
+    i := i + 1;
+  }
+}</code></pre>
+<p>运行与预期输出：</p>
+<pre><code class="language-bash">$ dafny verify prefix_sums.dfy
+Dafny program verifier finished with 2 verified, 0 errors</code></pre>
+<hr />
+<h2>常见陷阱</h2>
+<ol><li><strong>在不变式中漏写边界 <code>0 &lt;= i &lt;= a.Length</code>：</strong> 没有 <code>0 &lt;= i &lt;= a.Length</code>，Dafny 会在循环内拒绝访问 <code>a[i]</code>，且退出时 <code>!(i &lt; a.Length)</code> 只能推出 <code>i &gt;= a.Length</code>（推不出 <code>i == a.Length</code>！）。</li><li><strong>在 C/ACSL 的 <code>loop assigns</code> 中漏写循环计数器：</strong> 只写 <code>loop assigns dst[0..n-1];</code> 而忘写 <code>i</code>（应为 <code>loop assigns i, dst[0..n-1];</code>）会导致 Frama-C/WP 立即报错失败 [35]。</li><li><strong>忽略边界情况 <code>a.Length == 0</code>：</strong> 每个不变式都必须在第 1 次迭代前成立，并且即使循环体执行 0 次也必须能推出后置条件。</li></ol>
+<hr />
+<h2>实验指导</h2>
+<ol><li>在 <strong>Dafny</strong> 中实现并验证带 <code>fresh(p)</code> 与 <code>decreases</code> 的 <code>FindMax(a: array&lt;int&gt;)</code> 和 <code>PrefixSums(a: array&lt;int&gt;)</code> [33]。</li><li>刻意破坏 <code>FindMax</code>：先删去 <code>0 &lt;= i &lt;= a.Length</code>，再删去 <code>exists k</code>，观察 <code>loop invariant might not be maintained</code> 与 <code>postcondition might not hold</code> 报错信息的区别。</li><li>在 <strong>Frama-C/WP</strong> 中使用 <strong>ACSL</strong> 实现 C 函数 <code>copy_array</code>，先后移除 <code>assigns</code> 与 <code>\separated</code>，精确观察哪些证明义务会失败 [35]。</li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub (<a href="https://github.com/hohieuai/awesome-formal-verification">Repo</a>)</li><li><strong>[32]</strong> Deductive Software Verification — The KeY Book (Chapter 16 Tutorial) (<a href="https://formal.kastel.kit.edu/pschmitt/Chapter-16-Tutorial.pdf">PDF</a>)</li><li><strong>[33]</strong> Book Review: Program Proofs - Formal Methods Europe (<a href="https://www.fmeurope.org/2023/11/16/book-review-program-proofs/">Link</a>)</li><li><strong>[35]</strong> Introduction to C program proof with Frama-C and its WP plugin (Allan Blanchard) (<a href="https://allan-blanchard.fr/publis/frama-c-wp-tutorial-master-en.pdf">PDF</a>)</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

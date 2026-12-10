@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>关卡 12：工业级静态分析工具（Frama-C/Eva、Infer 与 IKOS） — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-4/stage-12/README.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-4/stage-12/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-4/stage-12/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-4/stage-12/README.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>关卡 12：工业级静态分析工具（Frama-C/Eva、Infer 与 IKOS）</h1>
+<p><a href="../../README.html">返回课程概览</a> | <a href="../../syllabus.html">完整教学大纲</a> | <a href="../../schedule.html">32 周执行计划</a></p>
+<hr />
+<h2>为什么这一关卡至关重要</h2>
+<p>在关卡 11 中，我们基于理想数学变量构建了完备格、伽罗瓦连接、数值抽象域以及 <em>widening</em>/<em>narrowing</em> 的数学理论 [3, 43]。但<strong>真实的 C 与 C++ 代码</strong>并不运行在无限数学整数 $\mathbb{Z}$ 之上：它直接操纵内存中的字节、指针、固定位宽算术（带未定义溢出的 32/64 位整数）、类型强转（<em>casts</em>）、<code>union</code>、没有源码的外部库，以及分散在几十个头文件中的数百万行代码 [11, 48]。</p>
+<p>在<strong>空客（Airbus A380）</strong>飞控系统与航天软件等安全关键领域，哪怕发生一次运行时错误（<em>Runtime Error</em> — RTE）都可能是灾难性的 [4, 48]。商业分析器 <strong>Astrée</strong> 已经证明抽象解释能够扩展至航空领域数十万行规模的代码；由于本课程基础文献未包含该专有工具的操作手册，本关卡采用具备相同数学基础的开源等价平台 <strong>Frama-C/Eva</strong> [4, 11]，将其与演绎证明器 <strong>WP</strong> 集成 [50]，并与面向企业级及航空航天大规模代码的分析引擎（<strong>Meta Infer</strong>、<strong>CodeContracts/Clousot</strong> 与 <strong>NASA IKOS</strong>）进行对比 [41, 51]。</p>
+<hr />
+<h2>前置基础与符号速查指南</h2>
+<p>本关卡假定你已掌握关卡 11 的核心概念（过近似、<em>join</em> $\sqcup^\sharp$、<em>meet</em> $\sqcap^\sharp$、<em>widening</em> $\nabla$、<em>narrowing</em> $\triangle$、八角形域）以及 C 语言编译基础（<code>gcc</code>、<code>#include</code>、指针与 <code>struct</code>）。所有 ABI、ACSL 与工业分析术语均在下方模块中从零讲解：</p>
+<table><thead><tr><th>术语 / 符号</th><th>技术含义</th><th>在实践中的判读方式</th></tr></thead><tbody><tr><td><strong>C ABI / <code>-machdep</code></strong></td><td>应用程序二进制接口 / 目标架构</td><td>定义 <code>int</code>、<code>long</code> 与指针的字节长度（如 <code>x86_64</code> vs. <code>arm_eabi</code>）以及字节序（<em>endianness</em>）</td></tr><tr><td><strong>RTE（<em>Runtime Error</em>）</strong></td><td>运行时错误 / 未定义行为（<em>Undefined Behavior</em>）</td><td>除零、有符号整数溢出（<em>signed overflow</em>）、非法指针、数组越界、非法移位 [11, 48]</td></tr><tr><td><strong><code>cvalue</code> / <code>ival</code></strong></td><td>Eva 的基础抽象域（内存基址 + 偏移量）</td><td>将每个指针表示为 <code>(base, offset)</code>，其中 <code>offset</code> 为“区间 + 同余”组合类型（<code>ival</code>）[11]</td></tr><tr><td><strong>ACSL 桩函数（<em>Stub</em>）</strong></td><td>替代契约 <code>/*@ requires; assigns; ensures; */</code></td><td>描述无可用源码的外部函数所修改的内存范围及返回值约束 [49]</td></tr><tr><td><strong><code>-eva-slevel N</code></strong></td><td>状态划分预算</td><td>在使用 $\sqcup^\sharp$ 合并前，每个程序点最多分别保留 $N$ 个独立的抽象状态 [11, 49]</td></tr><tr><td><strong><code>Valid</code> / <code>Unknown</code> / <code>Invalid</code></strong></td><td>Frama-C 中的性质验证状态</td><td><code>Valid</code> = 证明安全；<code>Unknown</code> = 告警（真实 Bug 或误报）；<code>Invalid</code> = 必然出错 [11]</td></tr><tr><td><strong>WP（<em>Weakest Precondition</em>）</strong></td><td>Frama-C 的演绎 SMT 验证引擎（经由 Why3）</td><td>使用 Alt-Ergo/Z3 消解非线性的或带量词（$\forall k$）的残留告警 [11, 50]</td></tr><tr><td><strong>双向溯因（<em>Bi-Abduction</em>）</strong></td><td>溯因推理 + <em>Frame Inference</em>（Meta Infer）</td><td>无需人工注解即可自动推断所需的堆前置条件与保持不变的剩余内存 [51]</td></tr></tbody></table>
+<hr />
+<h2>架构与操作流程图</h2>
+<div class="mermaid">
+flowchart LR
+    CodeC["关键 C 代码 + 头文件"] --&gt;|"1. CLI 预处理 (-cpp-extra-args, -machdep, ACSL 桩, -save)"| Session["标准化会话 (.sav)"]
+    Session --&gt;|"2. RTE 插件 (-rte)"| Asserts["ACSL 安全断言 (除零, 溢出, 指针, 数组)"]
+    Asserts --&gt;|"3. Eva (-eva, -eva-slevel, Octagon/Gauges)"| Status{"性质验证状态"}
+    Status --&gt;|"Valid (~95-99%)"| Safe["已证明无 RTE (Sound)"]
+    Status --&gt;|"Invalid"| Bug["发现真实缺陷"]
+    Status --&gt;|"Unknown (残留告警)"| WP["4. 演绎插件 WP (Alt-Ergo / Z3 / cvc5)"]
+    WP --&gt;|"无循环依赖地消解证明义务"| Safe
+    Scale["企业级与航天级 C++/Java/.NET 规模化分析"] -.-&gt;|"替代架构路径"| Tools["Meta Infer (双向溯因) / CodeContracts / NASA IKOS (LLVM IR)"]
+</div>
+<hr />
+<h2>专题索引</h2>
+<table><thead><tr><th>#</th><th>文档</th><th>工具链与架构焦点</th><th>对关键工程与大规模分析的影响</th></tr></thead><tbody><tr><td><strong>01</strong></td><td><a href="01-frama-c-eva-architecture.html">航空航天背景与 Frama-C/Eva 架构</a></td><td>Airbus A380、<strong>Astrée</strong> 显式文献边界说明、C ABI、<code>cvalue</code>/<code>ival</code>（基址 + 位级偏移）、上下文/路径敏感性与死代码分支剪枝</td><td>展示关卡 11 的理论如何适配真实 C 语言的指针、<code>struct</code>、强转与二进制语义 [4, 11, 47, 48]</td></tr><tr><td><strong>02</strong></td><td><a href="02-eva-cli-rte-and-tuning.html">CLI 工作流、ACSL 桩函数、RTE 插件与 Eva 调优</a></td><td>基于真实 C 代码的完整教程：<code>-cpp-extra-args</code>、ACSL <em>stub</em> 编写、<code>-save</code>、<code>-rte</code> 生成的精确断言，以及调优 <code>-eva-slevel</code> 与 <code>octagon,gauges</code> 前后的 <code>-eva</code> 对比</td><td>可复现的分步流水线，用于隔离嵌入式代码并在保持 <em>soundness</em> 的前提下消除假阳性告警 [11, 48, 49]</td></tr><tr><td><strong>03</strong></td><td><a href="03-hybrid-eva-and-wp.html">混合协同：Eva + WP 消除残留告警</a></td><td>数值抽象域的能力边界、无循环依赖的 Eva $\to$ WP 证据传递、<code>-report</code> 汇总以及内存模型桥接（<code>cvalue</code> vs. <code>Typed</code>）</td><td>将 Eva ~95–99% 的高自动化与 WP 的 SMT 逻辑威力结合，闭合 100% 关键性质证明 [11, 35, 50]</td></tr><tr><td><strong>04</strong></td><td><a href="04-industrial-analyzers-infer-ikos.html">大规模工业分析器：Meta Infer、CodeContracts 与 NASA IKOS</a></td><td>组合式与增量式分析、分离逻辑上的<strong>双向溯因（<em>bi-abduction</em>）</strong>分步推演、<code>infer run</code> 与 <code>ikos</code>（LLVM IR）真实示例以及 CodeContracts/Clousot</td><td>将航空级全程序验证与面向数千万行代码 CI/CD 的秒级增量分析进行对比 [3, 41, 51]</td></tr></tbody></table>
+<hr />
+<h2>双周学习计划（第 23–24 周）</h2>
+<ul><li><strong>第 23 周 — Frama-C/Eva 操作实战 [11, 48, 49]：</strong><ul><li>阅读模块 <strong>01</strong> 与 <strong>02</strong>，检查本地 Frama-C 安装环境（<code>eva</code>、<code>rtegen</code>、<code>wp</code>）。</li><li>选定或编写嵌入式 C 模块（带环形缓冲区与输入指针的控制器/滤波器），并在 <code>.h</code> 头文件中编写保守的 ACSL <em>stubs</em>。</li><li>运行完整 CLI 流水线：<code>-cpp-extra-args</code> $\to$ <code>-save</code> $\to$ <code>-rte</code> $\to$ <code>-eva</code> 基线（记录所有 <code>Unknown</code> 告警）$\to$ 调优（<code>-eva-slevel</code>、<code>-eva-partition-history</code>、<code>-eva-domains equality,gauges,octagon</code>），并在 <code>frama-c-gui</code> / <code>ivette</code> 中查看状态。</li></ul></li><li><strong>第 24 周 — Eva + WP 混合协同与工业级分析（Infer / IKOS）[11, 41, 50, 51]：</strong><ul><li>阅读模块 <strong>03</strong> 与 <strong>04</strong>。</li><li>向 C 模块添加一个非线性或全称量化性质（<code>\forall integer k</code>），在无循环依赖的前提下用 <code>-wp</code> 消解残留告警，并审计 <code>-report</code> 输出。</li><li>在包含过程间缺陷（空指针解引用与资源泄漏）的小型 C 项目上运行 <code>infer run</code>（或 <code>ikos</code>），对比人工注解工作量与保证强度。</li></ul></li></ul>
+<hr />
+<h2>交付物清单</h2>
+<p>完成<strong>第四阶段（关卡 12）</strong>时，请确认你已具备：</p>
+<ul><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>带经过审计的 ACSL <em>stubs</em> 的关键 C 模块及可复现 CLI 脚本（<code>-cpp-extra-args</code>、<code>-machdep</code>、<code>-rte</code>、<code>-eva</code>、<code>-save</code>）；</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Eva 调优前后的告警对比文档（<code>-eva-slevel</code>、<code>gauges</code>、<code>octagon</code>）；</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>结合 <strong>Eva + WP</strong> 的汇总报告（<code>-report</code>），包含 0 条未合理消解的 <code>Unknown</code> 告警且无循环依赖；</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>Meta Infer</strong>（或 <strong>NASA IKOS</strong>）实际运行记录，演示无需人工注解自动检出过程间缺陷；</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>明确列出的可信计算基（<em>Trusted Computing Base</em>, TCB）及前提假设（<em>stubs</em>、内存模型与目标架构）。</span></li></ul>
+<hr />
+<h2>参考文献</h2>
+<blockquote><p><em> <strong>[3]</strong> Theoretical Advances and Emerging Applications in Abstract Interpretation — Dagstuhl Report 23281 (<a href="https://drops.dagstuhl.de/storage/04dagstuhl-reports/volume13/issue07/23281/DagRep.13.7.66/DagRep.13.7.66.pdf">PDF</a>) </em> <strong>[4]</strong> Formal verification — University of Cambridge / John Harrison (<a href="https://www.cl.cam.ac.uk/~jrh13/papers/mark10.pdf">PDF</a>) <em> <strong>[11]</strong> A gentle introduction to C code verification using the Frama-C platform — Baptiste Pollien (<a href="https://baptiste-pollien.fr/uploads/frama-c_verification_process.pdf">PDF</a>) </em> <strong>[35]</strong> Introduction to C program proof with Frama-C and its WP plugin — Allan Blanchard (<a href="https://allan-blanchard.fr/publis/frama-c-wp-tutorial-master-en.pdf">PDF</a>) <em> <strong>[41]</strong> CS615: Formal Specification and Verification of Programs — IIT Bombay (<a href="https://www.cse.iitb.ac.in/~supratik/courses/cs615/">Link</a>) </em> <strong>[43]</strong> The Compiler Science Behind Abstract Interpretation (<a href="https://systemscoder.substack.com/p/the-compiler-science-behind-abstract">Link</a>) <em> <strong>[47]</strong> On-the-fly Abstract Debugging for Frama-C/Eva — HAL (<a href="https://cea.hal.science/cea-05673292/document">PDF</a>) </em> <strong>[48]</strong> Exploring Frama-C Resources by Verifying Space Software — INESC TEC (<a href="https://repositorio.inesctec.pt/bitstreams/3d8ad557-7cf0-4772-8ca9-e72b70a622e8/download">PDF</a>) <em> <strong>[49]</strong> A simple Eva tutorial, part 1 — Frama-C Blog (<a href="https://www.frama-c.com/2017/03/07/A-simple-Eva-tutorial-part-1.html">Link</a>) </em> <strong>[50]</strong> Combined Static and Dynamic Analyses in Frama-C: An Overview — Nikolai Kosmatov (<a href="https://nikolai-kosmatov.eu/publications/tutorial_2018_03_20_costrv2018.pdf">PDF</a>) * <strong>[51]</strong> NYU, CIMS, CSCI-GA.3140-001, Spring 2019, Abstract Interpretation — Patrick Cousot (<a href="https://cs.nyu.edu/~pcousot/courses/spring19/CSCI-GA.3140-001/">Link</a>)</p></blockquote>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>上一关卡：</strong> <a href="../stage-11/README.html">关卡 11：语义近似理论与抽象域 ←</a></li><li><strong>返回上级：</strong> <a href="../../README.html">课程概览</a> | <a href="../../syllabus.html">完整教学大纲</a> | <a href="../../schedule.html">32 周执行计划</a></li><li><strong>开始阅读：</strong> <a href="01-frama-c-eva-architecture.html">01 — 航空航天背景与 Frama-C/Eva 架构</a></li><li><strong>下一阶段：</strong> <a href="../../phase-5/stage-13/README.html">第五阶段 — 关卡 13：组合等价性、符号仿真与向软件验证的过渡 →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

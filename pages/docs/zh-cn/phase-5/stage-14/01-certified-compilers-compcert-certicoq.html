@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01 — 经验证编译：CompCert 与 CertiCoq 架构 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-5/stage-14/01-certified-compilers-compcert-certicoq.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-5/stage-14/01-certified-compilers-compcert-certicoq.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-5/stage-14/01-certified-compilers-compcert-certicoq.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-5/stage-14/01-certified-compilers-compcert-certicoq.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>01 — 经验证编译：CompCert 与 CertiCoq 架构</h1>
+<p><a href="README.html">返回关卡 14 目录</a> | <a href="02-llvm-ir-ub-undef-poison.html">下一节：02 — LLVM IR 语义：UB、<code>undef</code>、<code>poison</code> 与精化</a></p>
+<hr />
+<p>设想一支航空航天团队使用 Frama-C/Eva 与 Rocq，从数学上严格证明了某颗卫星飞行控制器的 C 代码或函数式代码永远不会发生除以零，也绝不会越界访问内存。随后，该团队调用 <code>gcc -O2</code> 或 <code>clang -O2</code> 将代码编译成机器二进制文件。此时一个令人不安的问题浮现出来：<strong>如果编译器本身存在一个静默缺陷（<em>miscompilation</em>），那么在源代码上投入的全部形式化验证努力都会付诸东流——因为最终的可执行文件干的事情与你证明过的源码根本不同！</strong>[15, 16]。</p>
+<p>由于我们并不希望让工程师为每个程序的二进制输出行为再单独手写一套数学规约，我们采用等价性验证：证明编译后的二进制代码保持源代码的行为（$P_{\text{tgt}} \sqsubseteq P_{\text{src}}$）[15]。为达成这一目标，计算机科学演化出两条互补路线：<strong>经验证编译器（<em>Certified Compilers</em>）</strong>（在 Rocq 中一劳永逸完成证明的 <strong>CompCert</strong> 与 <strong>CertiCoq</strong>），以及<strong>翻译验证（<em>Translation Validation</em>）</strong>（对每次具体编译自动进行验证的 <strong>Alive2</strong>）[15]。</p>
+<hr />
+<h2>核心概念与术语表</h2>
+<h3>1. 保障策略与可信计算基（TCB）</h3>
+<ul><li><strong>可信计算基（<em>Trusted Computing Base</em> — TCB）：</strong> 我们不得不在没有内部机械证明的情况下直接予以信任的最小工具集合与前提假设。对于普通编译器而言，整个编译器（数百万行 C++ 代码）都属于 TCB。缩减 TCB 意味着把编译器从“必须盲目信任的清单”中剔除出去。</li><li><strong>经验证编译（<em>Certified Compilation</em>）：</strong> 在交互式定理证明器（如 <strong>Rocq</strong>，旧称 Coq）内部直接编写并从数学上证明编译器本身的策略[15]。它<em>一劳永逸地</em>证明如下定理：<em>“对于任意不含未定义行为的合法源程序 $P_{\text{src}}$，编译器生成的目标代码 $P_{\text{tgt}}$ 保留 $P_{\text{src}}$ 的全部可观测语义”</em>[15]。</li><li><strong>翻译验证（<em>Translation Validation</em>）：</strong> 编译器本身仍然使用未经证明的 C++ 编写（以保留极高编译速度与数百种激进优化），但对其在具体某次编译中产出的每一对 $(P_{\text{src}}, P_{\text{tgt}})$，都由一个基于 SMT 的自动验证器（如 <strong>Alive2</strong>）进行<em>事后</em>检验[15]。</li></ul>
+<h3>2. CompCert、中间语言与模拟证明</h3>
+<ul><li><strong>CompCert：</strong> 面向 <strong>ISO C99</strong> 广大子集的经验证优化编译器，由 Xavier Leroy 及其团队在 <strong>Coq/Rocq</strong> 中设计与证明[15]。</li><li><strong>CompCert 的中间表示（IRs）：</strong> 编译器不会一步从 C 跳到处理器指令（x86/ARM），而是经由一系列越来越接近硬件的中间语言逐步降级。在 CompCert 中，最核心的阶段依次为 <strong>Clight</strong>、<strong>Cminor</strong> 与 <strong>RTL</strong>（<em>Register Transfer Language</em>，寄存器传输语言），最终才生成 <strong>Assembly</strong>[15]。</li><li><strong>模拟图（<em>Forward / Backward Simulation</em>）：</strong> 一种用于证明两门语言之间单个 Pass $T_i$（$L_i \rightsquigarrow L_{i+1}$）逐步保持行为不变的归纳数学技术，无需一次性比对整个完整程序[15]。</li><li><strong>CertiCoq：</strong> 在 <strong>Rocq</strong> 中经验证的函数式编译器，将使用 <strong>Gallina</strong>（Rocq 自身的语言）编写的纯函数式程序直接编译为 <strong>C</strong> 或 <strong>WebAssembly（Wasm）</strong>，从而把在定理证明器中完成的证明一路保持到可执行代码[15]。</li></ul>
+<hr />
+<h2>1. CompCert 的分阶段架构（<em>Clight</em> $\to$ <em>Cminor</em> $\to$ <em>RTL</em> $\to$ <em>Assembly</em>）</h2>
+<p>为什么 CompCert 要拆分成大约 20 个小 Pass，而不直接一举证明“C 等价于 x86”？因为要在同一个证明里同时处理复杂的 C 表达式、栈帧布局、代数优化和 CPU 物理寄存器，在人类智力上几乎是不可能的。每一层中间语言只剥离<strong>一类</strong>复杂度[15]：</p>
+<div class="mermaid">
+flowchart LR
+    C["ISO C99 (CompCert C)"] --&gt;|"消除表达式中的副作用"| Clight["Clight（规整的带类型 C AST）"]
+    Clight --&gt;|"栈帧与内存显式布局"| Cminor["Cminor（无 C 类型，显式内存访问）"]
+    Cminor --&gt;|"树结构转为控制流图"| RTL["RTL（CFG 图 + 伪寄存器）"]
+    RTL --&gt;|"CSE、常量传播、死代码消除、寄存器分配"| LTL["LTL / Linear / Mach（物理寄存器）"]
+    LTL --&gt;|"最终代码发射"| ASM["Assembly: x86 / ARM / RISC-V / PowerPC"]
+</div>
+<p>下面通过一小段具体的 C 代码，观察每个阶段究竟发生了什么变化：</p>
+<pre><code class="language-c">// CompCert C 原始代码
+int ajusta(int x) {
+    int y = 0;
+    if (x &gt; 0) {
+        y = (x++) + 1;
+    }
+    return y;
+}</code></pre>
+<ol><li><strong>CompCert C $\to$ Clight：</strong> 在普通 C 语言中，表达式 <code>(x++) + 1</code> 把算术计算与隐蔽的副作用（<code>x++</code>）混杂在一起，并且依赖微妙的求值顺序规则（<em>sequence points</em>）。<strong>Clight</strong> 将其改写为结构清晰的规范形式：所有表达式都是纯的，副作用被拆成独立且显式的语句（<code>tmp = x; x = x + 1; y = tmp + 1</code>）。</li><li><strong>Clight $\to$ Cminor：</strong> <strong>Cminor</strong> 去掉了 C 语言的高级类型（<code>struct</code>、<code>union</code>、复杂签名），并将任何被取过地址的局部变量（<code>&amp;x</code>）转换为<strong>栈帧内存块（<em>stack frame</em>）</strong>中的显式数值偏移。表达式开始直接操作整数机器字、指针以及显式的内存读写指令。</li><li><strong>Cminor $\to$ RTL（<em>Register Transfer Language</em>）：</strong> 结构化控制语句（<code>if</code>、<code>while</code>）被转化为由带编号节点构成的<strong>控制流图（CFG）</strong>，每个节点只包含简单的三地址指令，操作无穷多个虚拟<strong>伪寄存器（<em>pseudo-registers</em>）</strong>：<ul><li>节点 <code>L1</code>：若 <code>r1 &gt; 0</code> 则跳至 <code>L2</code>，否则跳至 <code>L3</code>；</li><li>节点 <code>L2</code>：<code>r2 = r1 + 1</code> $\to$ 跳至 <code>L4</code>；</li><li>节点 <code>L3</code>：<code>r2 = 0</code> $\to$ 跳至 <code>L4</code>；</li><li>节点 <code>L4</code>：<code>return r2</code>。 正是在 <strong>RTL</strong> 层面上，CompCert 执行其经典优化：常量传播、公共子表达式消除（CSE）、死代码消除（DCE）以及函数内联（<em>inlining</em>）。</li></ul></li><li><strong>RTL $\to$ LTL / Linear / Mach $\to$ Assembly：</strong> 无穷多个伪寄存器被映射到处理器实际拥有的少量物理寄存器上（例如 x86 上的 <code>EAX</code>、<code>RBX</code>——当活跃变量多于物理寄存器时执行栈溢出 <em>spilling</em>），控制流图被拉平为带条件跳转的线性指令列表，最后发射出面向 x86、ARM、RISC-V 或 PowerPC 的真实 <strong>Assembly</strong> 代码[15]。</li></ol>
+<h3>为什么每一个箭头都要单独证明？</h3>
+<p>因为证明 <code>CompCert C</code> 与 <code>Clight</code> 等价，只需要推理表达式中的副作用（无需操心 x86 寄存器）；而证明 <code>RTL</code> $\to$ <code>LTL</code> 时，只需要推理寄存器分配（无需操心 C 的 <code>if/while</code> 语法）。通过传递性将约 20 个小型模块化定理首尾相连，CompCert 最终构建出从 C 源码到最终汇编的完整形式化证明[15]！</p>
+<table><thead><tr><th>CompCert 阶段 / IR</th><th>代表含义</th><th>已证明的核心变换</th></tr></thead><tbody><tr><td><strong>CompCert C</strong></td><td>形式化的 ISO C99 子集</td><td>含非确定表达式求值顺序的操作语义</td></tr><tr><td><strong>Clight</strong></td><td>不含表达式副作用的 C AST</td><td>将内嵌赋值（<code>x++</code>）拆分为清晰的顺序语句</td></tr><tr><td><strong>Cminor</strong></td><td>无 C 类型系统的命令式语言</td><td>将 <code>struct</code> 与被取址变量转化为显式栈偏移</td></tr><tr><td><strong>RTL</strong></td><td>控制流图（CFG）+ 无穷伪寄存器</td><td>优化执行层（CSE、常量传播、DCE、内联）</td></tr><tr><td><strong>LTL / Linear / Mach</strong></td><td>线性控制流 + 真实物理寄存器</td><td>寄存器分配（<em>spilling</em>）、调用序言/尾声（ABI）</td></tr><tr><td><strong>Assembly</strong></td><td>原生 x86、ARM、RISC-V、PowerPC 指令</td><td>最终发射，保持端到端语义保持性[15]</td></tr></tbody></table>
+<h3>CompCert 如何在跨阶段中建模内存（通往 Alive2 的桥梁）</h3>
+<p>使 CompCert 极具影响力（并直接启发了模块 <code>03</code> 中 Alive2 内存模型）的一个关键设计是其<strong>基于块的内存模型（<em>block-based memory model</em>）</strong>：</p>
+<ul><li>CompCert 不把 RAM 看作一个巨大的扁平字节数组，而是将每次分配（全局变量、栈上数组或 <code>malloc</code>）表示为由二元组 <code>(block_id, offset)</code> 标识的<strong>独立逻辑内存块</strong>。</li><li>属于不同块的指针绝不会因意外的地址算术而混同，而向 <code>[0, block_size)</code> 范围之外写入则是未定义的。</li><li>在 <strong>Clight $\to$ Cminor</strong> 阶段，只有被取过地址（<code>&amp;x</code>）的变量才会在栈上分配独立的块；普通局部变量保留在虚拟伪寄存器中，从而大幅减轻了后续优化 Pass 中的别名（<em>aliasing</em>）证明负担！</li></ul>
+<hr />
+<h2>2. 模拟图（<em>Forward</em> 与 <em>Backward Simulation</em>）</h2>
+<p>如何在 Rocq 中证明每一条变换箭头 $T_i : L_i \to L_{i+1}$ 不改变程序行为？CompCert 采用<strong>模拟图（<em>simulation diagrams</em>）</strong>[15]。这一思想正是我们在关卡 13 模块 <code>03</code> 中见到的<strong>互模拟</strong>在编译器领域的版本！</p>
+<div class="mermaid">
+flowchart LR
+    S0["源状态 s_i"] --&gt;|"源程序单步（事件轨迹 t）"| S1["下一源状态 s'_i"]
+    S0 ---|"耦合不变式 R(s_i, s_{i+1})"| T0["目标状态 s_{i+1}"]
+    T0 --&gt;|"目标程序零步或多步（相同事件轨迹 t）"| T1["下一目标状态 s'_{i+1}"]
+    S1 ---|"耦合不变式 R(s'_i, s'_{i+1})"| T1
+</div>
+<p>形式化而言，我们定义一个耦合不变式 $\mathcal{R}(s_i, s_{i+1})$，将 Pass 前（$L_i$）的程序状态与 Pass 后（$L_{i+1}$）的程序状态关联起来：</p>
+<div class="math-block">$$\forall s_i, s'_i, s_{i+1}, t:\quad \Big( \mathcal{R}(s_i, s_{i+1}) \;\land\; s_i \xrightarrow{t}_{L_i} s'_i \Big) \implies \exists s'_{i+1}:\; \Big( s_{i+1} \xrightarrow{t}^*_{L_{i+1}} s'_{i+1} \;\land\; \mathcal{R}(s'_i, s'_{i+1}) \Big)$$</div>
+<blockquote><p><strong>如何用通俗语言阅读：</strong> “每当优化前后的状态满足耦合不变式 $\mathcal{R}$，且源程序向前迈出一步并产生外部事件 $t$（例如一次 I/O 调用，或者无外部事件 $\varepsilon$），目标程序就一定能迈出零步或多步，产生<strong>完全相同</strong>的外部事件 $t$，并到达一对仍然满足 $\mathcal{R}$ 的新状态！” <em> <strong>具体示例（RTL 上的常量传播）：</strong> 假设某 Pass 将 <code>x := 3; y := x + 2; return y</code> 替换为 <code>x := 3; y := 5; return y</code>。   </em> <strong>不变式 $\mathcal{R}$：</strong> <em>“目标中的寄存器 <code>x</code> 恒为 <code>3</code>，其余所有活跃寄存器与源程序取值相同，且内存完全一致”</em>。   <em> <strong>第 1 步（<code>x := 3</code>）：</strong> 双方都将 <code>3</code> 存入 <code>x</code>；$\mathcal{R}$ 继续成立。   </em> <strong>第 2 步（<code>y := x + 2</code> vs. <code>y := 5</code>）：</strong> 在源程序中由 $\mathcal{R}$ 知 <code>x</code> 为 <code>3</code>，故 <code>y</code> 得到 <code>3 + 2 = 5</code>；在目标程序中 <code>y</code> 直接得到 <code>5</code>。两个状态依然由 $\mathcal{R}$ 保持对齐！   * <strong>第 3 步（<code>return y</code>）：</strong> 双方产生相同的可观测返回事件 <code>5</code>。</p></blockquote>
+<h3><em>Forward</em> vs. <em>Backward Simulation</em> 与可信计算基（TCB）</h3>
+<ul><li><strong>前向模拟（<em>Forward Simulation</em>）：</strong> 给定<strong>源程序</strong> $P_{\text{src}}$ 的一步，在<strong>目标程序</strong> $P_{\text{tgt}}$ 中存在对应的演化（即上图）。在 Rocq 中手工证明前向模拟要自然得多，因为证明可以直接沿着源程序的语法结构推进。</li><li><strong>后向模拟（<em>Backward Simulation</em>）：</strong> 给定<strong>目标程序</strong> $P_{\text{tgt}}$ 的任意可能演化步骤，要么源程序早已陷入 UB，要么源程序能够复现这一步。这恰好就是<strong>语义精化（$P_{\text{tgt}} \sqsubseteq P_{\text{src}}$）</strong>的精确定义！CompCert 在 Rocq 中证明了一条通用定理：只要目标语言（汇编）是确定性的且源程序无 UB，任何<em>前向模拟</em>都可以自动转换为<em>后向模拟</em>[15]。</li><li><strong>谨防静默循环（<em>Stuttering</em>）：</strong> 当某项优化删除死代码导致目标程序走 <strong>0 步</strong>（$s_{i+1} = s'_{i+1}$）时，必须提供一个良基递减度量（$\mu(s'_i) &lt; \mu(s_i)$），以防止将源程序的无限步映射为目标程序的零步——从而确保循环既不会被凭空消灭，也不会被凭空捏造！</li><li><strong>CompCert 的 TCB 中还剩下什么？</strong> 即使在经验证编译器中也不存在“零信任”：我们仍然需要信任用 Rocq 编写的 C 语言与目标 ISA（x86/ARM）形式化语义的准确性、Rocq 小巧的证明检验内核，以及将文本汇编转为可执行 ELF 二进制文件的外部汇编器/链接器。</li></ul>
+<h3>带 <em>Stuttering</em> 的模拟图逐行推演（死代码消除）</h3>
+<p>考虑死代码消除 Pass（<em>Dead Code Elimination</em> — DCE）：</p>
+<ul><li><strong>源程序（$P_{\text{src}}$）：</strong> <code>(1) x := 10;</code> $\to$ <code>(2) tmp := x + 5;</code> $\to$ <code>(3) return x;</code></li><li><strong>目标程序（$P_{\text{tgt}}$）：</strong> <code>(1) x := 10;</code> $\to$ <code>(2) return x;</code></li></ul>
+<p>这里 <code>tmp</code> 从未被读取。我们定义耦合不变式 $\mathcal{R}(s_{\text{src}}, s_{\text{tgt}})$ 为：<em>“变量 <code>x</code> 与相关程序计数器一致（忽略 <code>tmp</code>）”</em>，并将度量 $\mu$ 定义为源程序中剩余的指令条数。</p>
+<ol><li>在第 <code>(1) x := 10</code> 步，源与目标各走 1 步，双方都将 <code>x</code> 更新为 <code>10</code> 并保持 $\mathcal{R}$。</li><li>在源程序的第 <code>(2) tmp := x + 5</code> 步，目标程序走 <strong>0 步</strong>（<em>stuttering</em>！）。由于 $\mathcal{R}$ 忽略 <code>tmp</code>，$\mathcal{R}$ 依然成立，且 $\mu$ 从 <code>2</code> 降至 <code>1</code>——证明目标程序不可能永远停滞不前！</li><li>在第 <code>(3) return x</code> 步，双方都发出可观测的返回值 <code>10</code>。</li></ol>
+<blockquote class="alert alert-note"><p><strong>NOTE</strong> — <strong>CompCert 内部的混合验证策略：</strong> 即便在 CompCert 内部，也有一些算法（例如基于图着色的寄存器分配或指令调度 <em>instruction scheduling</em>）用 OCaml 编写非常快速容易，但直接在 Rocq 中证明算法正确性却极为繁琐。对于这类 Pass，CompCert 内部也采用了<em>翻译验证</em>：由 OCaml 算法先提出一个分配方案，再由一个用 Rocq 证明过的小型检验器在采纳前核对本次具体分配是否保留了所有活跃变量！</p></blockquote>
+<hr />
+<h2>3. CertiCoq：将 Gallina 证明一路带到 C 与 WebAssembly</h2>
+<p>CompCert 聚焦于命令式 <strong>C</strong> 代码；而对于直接在 <strong>Rocq</strong>（关卡 6）中开发并证明系统或算法的开发者而言，存在另一个瓶颈：Rocq 默认向 OCaml 或 Haskell 的代码提取（extraction）<strong>并未经过形式化验证</strong>，而且提取后的代码还必须依赖这些语言未经验证的运行时与垃圾回收器[15]。</p>
+<p><strong>CertiCoq</strong> 通过在 Rocq 中为 <strong>Gallina</strong> 编写的函数式程序构建经验证编译器，彻底解决了这一问题[15]：</p>
+<div class="mermaid">
+flowchart LR
+    Gallina["Gallina（Rocq 中的代码与证明）"] --&gt;|"MetaRocq 具体化（Reification）"| AST["Rocq 中形式化的 AST"]
+    AST --&gt;|"擦除（Erasure）"| Clean["移除依赖类型与证明项"]
+    Clean --&gt;|"ANF / CPS + 闭包转换"| Low["底层函数式 IR + 经验证 GC"]
+    Low --&gt;|"代码生成"| Out["C（可交由 CompCert 编译）或 WebAssembly (Wasm)"]
+</div>
+<ol><li><strong>具体化（<em>Reification</em>，经由 MetaRocq）：</strong> 将 Gallina 项（例如一个递归函数 <code>soma_lista : list nat -&gt; nat</code> 及其保持某不变式的证明）转化为 Rocq 内部的一棵形式化抽象语法树。</li><li><strong>擦除（<em>Erasure</em>）：</strong> 移除仅用于静态验证、在运行时不影响计算结果的依赖类型与证明项（例如“索引未越界”的证明在编译后的代码中会完全消失）。</li><li><strong>ANF/CPS 变换与闭包转换（<em>Closure Conversion</em>）：</strong> 将高阶函数（<code>map</code>、<code>fold</code>）、模式匹配与递归转换为显式的底层表示，并配备经过证明的垃圾回收（<em>garbage collection</em>）支持。</li><li><strong>生成 C 或 WebAssembly：</strong> 输出 <strong>C</strong> 代码（它甚至可以继续送入 CompCert 本身，生成端到端经验证汇编！）或可在浏览器/隔离运行时中执行的 <strong>WebAssembly（Wasm）</strong>，其语义保持定理全部在 Rocq 中证毕[15]。</li></ol>
+<p>于是，将 <strong>Rocq + CertiCoq + CompCert</strong> 串联起来，在 Gallina 函数式结构上证明的一条定理就可以贯穿整条编译链直达 x86/ARM 机器码，而无需依赖任何未经验证的 OCaml/Haskell 编译器！</p>
+<h3>流程对比：传统代码提取 vs. CertiCoq + CompCert</h3>
+<table><thead><tr><th>编译链阶段</th><th>Rocq 标准流程</th><th>经验证流程（<strong>CertiCoq + CompCert</strong>）[15]</th></tr></thead><tbody><tr><td><strong>逻辑证明</strong></td><td>由 Rocq 内核验证</td><td>由 Rocq 内核验证</td></tr><tr><td><strong>Gallina 翻译</strong></td><td>未经验证地提取为 OCaml/Haskell</td><td><strong>CertiCoq</strong>（在 Rocq 中证毕直至 C）</td></tr><tr><td><strong>原生编译</strong></td><td><code>ocamlopt</code> / GHC（未验证）</td><td><strong>CompCert</strong>（在 Rocq 中证毕直至 x86/ARM）</td></tr><tr><td><strong>运行时 / GC</strong></td><td>复杂的 OCaml/Haskell 运行时</td><td>经验证垃圾回收器 + 极简 C 代码</td></tr></tbody></table>
+<p>可以看到，在标准流程中，提取器或 OCaml 编译器中的一个缺陷仍可能破坏在 Gallina 中证毕的性质；而在 <strong>CertiCoq + CompCert</strong> 链路中，每一个环节都有形式化证明并通过复合衔接在一起[15]。</p>
+<hr />
+<h2>4. 为什么 LLVM 这样的传统编译器需要 Alive2（而不能用 Rocq 重写）</h2>
+<p>面对 CompCert 的优雅，一个显而易见的问题随之而来：<strong>为什么不直接用 Rocq 把整个 LLVM 重写一遍，一劳永逸地消灭所有编译器 bug？</strong> 这里有四个决定性的工程原因[15]：</p>
+<ol><li><strong>规模与演进速度：</strong> LLVM 拥有数千万行 C++ 代码、数百个优化 Pass（<code>InstCombine</code>、<code>GVN</code>、<code>LoopVectorize</code> 等），每周都会收到数百次代码提交。在 Rocq 中证明一个新的优化 Pass 可能需要耗费一名博士生数个月的精力；工业界无法为新一代 CPU 的每一项新向量化优化等待数月之久。</li><li><strong>多语言与多架构支持：</strong> CompCert 编译的是 ISO C99 的一个干净子集。而 LLVM 必须同时支撑 C、C++23、Rust、Swift、Julia、Zig、CUDA 以及数十种硬件后端。</li><li><strong>极限性能（<code>-O3</code>）：</strong> 为了压榨数值内核与现代系统中最后 15–30% 的性能，LLVM 大量采用跨过程分析、激进的别名分析与复杂启发式策略，把它们全部纳入交互式定理证明的代价极其高昂。</li><li><strong>证明成本 vs. SMT 自动化：</strong> 这正是 <strong>Alive2</strong> 作为 CompCert 最佳拍档大放异彩的原因[15]：Alive2 不试图一劳永逸地证明整个 LLVM 的 C++ 源码，而是利用 Z3 自动验证 LLVM 每个 Pass 产出的<strong>具体输出</strong>（<code>P_src ~&gt; P_tgt</code>），在几秒钟内就能直接在主线 LLVM 中捕获真实缺陷！</li></ol>
+<table><thead><tr><th>对比维度</th><th>经验证编译（<strong>CompCert</strong> / <strong>CertiCoq</strong>）[15]</th><th>翻译验证（LLVM 上的 <strong>Alive2</strong>）[15, 16]</th></tr></thead><tbody><tr><td><strong>证明对象</strong></td><td><strong>整个编译器</strong>（对<em>所有</em>可能输入程序均成立）</td><td><strong>每次具体编译/Pass</strong>（$P_{\text{src}} \rightsquigarrow P_{\text{tgt}}$）</td></tr><tr><td><strong>证明引擎</strong></td><td>交互式定理证明器（<strong>Rocq</strong>）；模拟图</td><td>自动 SMT 求解器（<strong>Z3</strong>）；精化公式</td></tr><tr><td><strong>循环覆盖能力</strong></td><td><strong>无界 / 完备</strong>（借助归纳不变式）</td><td><strong>有界（<em>Bounded</em>）</strong>（将循环展开至有限步数 $k$）</td></tr><tr><td><strong>演进速度</strong></td><td>慢（证明新优化需在 Rocq 中投入数周至数月）</td><td>极快（与主线 LLVM 每日迭代同步）</td></tr><tr><td><strong>生态与性能</strong></td><td>ISO C99（CompCert）或 Gallina（CertiCoq）；性能良好</td><td>C、C++、Rust、Swift、Julia、Zig；极限 <code>-O2</code>/<code>-O3</code> 性能</td></tr><tr><td><strong>残余 TCB</strong></td><td>形式化语义 + Rocq 逻辑内核 + 汇编器</td><td>Alive2 编码 + Z3 + 循环展开上界</td></tr></tbody></table>
+<h3>实用选型指南：何时使用哪一种？</h3>
+<ul><li><strong>选择 CompCert：</strong> 当你编写<strong>高安全关键认证 C 代码</strong>（航空电子 DO-178C、轨道交通、医疗设备、核能），能够将代码约束在规整的 ISO C99 子集内，并希望彻底把编译器从<em>任何</em>可能输入的故障源中移除时[15]。</li><li><strong>选择 CertiCoq：</strong> 当你已经在 <strong>Rocq/Gallina</strong> 中形式化了关键算法或验证器，且需要将其编译为 <strong>C</strong> 或 <strong>WebAssembly</strong> 可执行产物而又不愿信任未经验证的 OCaml 提取流程时[15]。</li><li><strong>选择 LLVM + Alive2：</strong> 当你需要<strong>极致性能（<code>-O2</code>/<code>-O3</code>）</strong>、使用 <strong>C++ / Rust / Swift / Julia</strong> 开发，或者你作为编译器开发者/审计人员需要验证新 Pass 或猎捕 LLVM 流水线中的错误编译时[15, 16]。</li></ul>
+<hr />
+<h2>5. 理解经验证编译器时的常见误区</h2>
+<ol><li><strong>误以为 CompCert 证明了你的 C 代码本身：</strong> CompCert 仅在<strong>源程序本身不含未定义行为（UB）的前提下</strong>保持源码语义[15]。如果你的 C 程序存在数组越界或有符号溢出，CompCert 完全有权生成任意行为的机器码。因此，CompCert 与 <strong>Frama-C/Eva + WP</strong> 或事前的 Rocq 证明是互补而非替代关系。</li><li><strong>忽略 FFI、内联汇编与链接器：</strong> CompCert 的证明仅覆盖在其形式化语义内由它自己编译的代码；外部 C/汇编库以及最终的链接器仍然属于 TCB 或需要公理化契约。</li><li><strong>把经验证优化等同于 LLVM <code>-O3</code>：</strong> 在分秒必争的代码中（如向量化密码学或 LLM 推理），CompCert 并未包含 LLVM 的全部前沿优化——这使得 <strong>LLVM + Alive2</strong> 成为当今占主导地位的务实组合[15]。</li></ol>
+<hr />
+<h2>概念实验（第 28 周 — 第 2 部分）</h2>
+<ol><li>构建一份<strong>架构选型决策矩阵</strong>，为以下三个项目论证应当采用哪种方案（<strong>CompCert</strong>、<strong>CertiCoq</strong> 还是 <strong>LLVM + Alive2</strong>）[15]：<ul><li><em>(a)</em> 用于铁路信号控制的关键 ISO C99 嵌入式固件；</li><li><em>(b)</em> 基于 Rust 并通过 LLVM 进行 SIMD 向量化的高性能密码学库；</li><li><em>(c)</em> 用 Rocq 编写、需通过 WebAssembly 在浏览器中运行的函数式验证器。</li></ul></li><li>手工为死代码消除 Pass（<code>a := 1; b := a + 2; return a</code> $\rightsquigarrow$ <code>a := 1; return a</code>）绘制一张完整的模拟图，明确写出耦合不变式 $\mathcal{R}$ 以及用于静默步（<em>stuttering</em>）的递减度量函数 $\mu$。</li><li>对比 <strong>CertiCoq + GCC</strong> 与 <strong>CertiCoq + CompCert</strong> 各自的残余 TCB，说明后一种组合消除了哪一环信任链[15]。</li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[15]</strong> Nuno P. Lopes, Juneyoung Lee, Chung-Kil Hur, Zhengyang Liu, John Regehr, <em>Alive2: Bounded Translation Validation for LLVM</em>（CompCert、CertiCoq 及其与翻译验证的对比）。</li><li><strong>[16]</strong> Nuno P. Lopes &amp; John Regehr, <em>Alive2 — LLVM Dev Meeting Slides</em>。</li></ul>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>返回上级：</strong> <a href="README.html">关卡 14 目录</a></li><li><strong>下一节：</strong> <a href="02-llvm-ir-ub-undef-poison.html">02 — LLVM IR 语义：UB、<code>undef</code>、<code>poison</code> 与精化</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

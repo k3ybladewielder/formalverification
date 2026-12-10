@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04 — Quantifier Instantiation &amp; Scaling Fragility — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-2/stage-03/04-quantifier-instantiation-and-stability.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-2/stage-03/04-quantifier-instantiation-and-stability.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-2/stage-03/04-quantifier-instantiation-and-stability.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-2/stage-03/04-quantifier-instantiation-and-stability.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>04 — Quantifier Instantiation &amp; Scaling Fragility</h1>
+<p><a href="README.html">Stage Index</a> | <a href="03-smt-lib-z3-cvc5-bitwuzla.html">Previous: 03 — SMT-LIB Standard, Z3, cvc5 &amp; Bitwuzla in Practice</a> | <a href="../stage-04/README.html">Next Stage: 04 — Automated Theorem Provers (ATP) →</a></p>
+<hr />
+<p>Imagine a real and notorious scene among engineers using verifiers such as Dafny, Verus, or Frama-C: you write a function verified by Z3 that passes in <strong>80 milliseconds</strong>. The next day, you simply <strong>rename a variable</strong> from <code>idx</code> to <code>pos</code>—or add one extra <code>assert</code> in another function in the file—and without changing a comma of logic, Z3 hangs for <strong>60 seconds</strong> and returns <code>unknown</code>!</p>
+<p>This bizarre phenomenon is called <strong>solver instability</strong> or the <strong>butterfly effect</strong> [6, 26]. It happens precisely at the boundary where we leave quantifier-free formulas (<code>QF_*</code>, decidable and predictable) and introduce <strong>universal quantifiers</strong> (<code>forall</code> / $\forall$), such as <em>"every element of the array of length $n$ is sorted"</em>—where SMT comes to rely on fragile instantiation heuristics such as <strong>E-matching</strong> [6].</p>
+<hr />
+<h2>Core Concepts &amp; Terminology</h2>
+<ul><li><strong><em>Ground</em> vs. Quantified Formula:</strong> A <em>ground</em> formula contains neither $\forall$ nor $\exists$ (free variables in a <code>SAT</code> query act as "there exists at least one value breaking the rule"). A quantified formula $\forall i.\, P(i)$ requires $P(i)$ to hold for <strong>infinitely many</strong> values of $i$ simultaneously.</li><li><strong>E-graph (Equivalence Graph):</strong> Internal data structure maintained by congruence closure storing all concrete (<em>ground</em>) terms known so far and which ones are equal to one another.</li><li><strong>E-matching:</strong> A heuristic invented in the Simplify verifier and adopted by Z3 and cvc5 to handle $\forall \vec{x}.\, \varphi(\vec{x})$. Instead of guessing random numbers ($0, 1, 2, \dots$) for $\vec{x}$, the solver looks for terms already present in the <strong>E-graph</strong> that match syntactically (modulo known equalities) against a chosen <strong>pattern (<em>trigger</em>)</strong> inside the quantifier body [6].</li><li><strong>Trigger / Pattern (<code>:pattern</code>):</strong> A subterm (or set of subterms, called a <em>multi-pattern</em>) containing all variables bound by $\forall$ that acts as an activation trigger. For instance, in $\forall i.\; 0 \le i &lt; n \rightarrow \text{select}(a, i) &gt; 0$, <code>select(a, i)</code> is a good <em>trigger</em>: whenever the program mentions <code>select(a, k)</code> for some <code>k</code>, the SMT solver substitutes <code>i := k</code> and adds the fact <code>0 &lt;= k &lt; n -&gt; select(a, k) &gt; 0</code>.</li><li><strong>Matching Loop:</strong> A vicious cycle where instantiating a quantifier creates <strong>new terms</strong> that fire the same <em>trigger</em> again and again ($f(0) \to f(1) \to f(2) \to \dots$), flooding solver memory with thousands of useless clauses until hitting a timeout or instance cap (<code>qi.max_instances</code>) [6].</li><li><strong>MBQI (<em>Model-Based Quantifier Instantiation</em>):</strong> A semantic alternative to <em>E-matching</em>. The solver first builds a candidate model $M$ satisfying only the <em>ground</em> part, then asks a sub-solver whether there exists some $\vec{x}$ where $\forall \vec{x}.\, \varphi(\vec{x})$ fails in $M$. If such a counterexample $c$ exists, it adds instance $\varphi(c)$ and retries; if not, $M$ holds across the entire domain (<code>sat</code>) [6].</li><li><strong><code>unknown</code> Result:</strong> An honest answer from SMT saying <em>"I exhausted my budget or heuristics without proving <code>unsat</code> or guaranteeing <code>sat</code>"</em>—it must never be interpreted as verification success or a real program bug.</li></ul>
+<hr />
+<h2>1. Why Quantifiers + Theories Break Decidability</h2>
+<p>Consider formalizing "the <em>array</em> <code>a</code> of length <code>n</code> is sorted":</p>
+<div class="math-block">$$\text{Sorted}(a, n) \triangleq \forall i, j \in \mathbb{Z}.\; (0 \le i &lt; j &lt; n) \longrightarrow \text{select}(a, i) \le \text{select}(a, j)$$</div>
+<ul><li><strong>How to read in plain English:</strong> We define <code>Sorted(a, n)</code> as: for any two integer indices $i$ and $j$, if $0 \le i &lt; j &lt; n$, then the element at <code>a[i]</code> is less than or equal to the element at <code>a[j]</code>.</li><li><strong>Why does this make the problem undecidable?</strong> By combining arithmetic (<code>LIA</code>), <em>arrays</em> (<code>Arrays</code>), and arbitrary quantifiers over indices, an <em>array</em> can encode the tape or registers of a Turing machine over time! By the Incompleteness / Halting Theorem, <strong>no</strong> algorithm can simultaneously be always sound, complete, and terminating for arbitrary <code>AUFLIA</code>.</li></ul>
+<hr />
+<h2>2. <em>E-matching</em> vs. <em>MBQI</em>: How the Solver Decides What to Instantiate</h2>
+<div class="mermaid">
+flowchart TD
+    F["Quantified Formula: forall x. P(x) + Ground Part"] --&gt; SPLIT{"Instantiation Strategy"}
+    SPLIT --&gt;|"Syntactic: E-matching"| EGRAPH["Query E-graph for Triggers (:pattern)"]
+    EGRAPH --&gt;|"Term t matches modulo equality"| INST1["Generate ground instance P(t)"]
+    INST1 --&gt;|"If P(t) creates a new matching term!"| EGRAPH
+    SPLIT --&gt;|"Semantic: MBQI"| MODEL["Build Candidate Model M from Ground Part"]
+    MODEL --&gt; CHECK["Check in M: exists x such that NOT P(x)?"]
+    CHECK --&gt;|"UNSAT"| SAT(["SAT! M satisfies all x"])
+    CHECK --&gt;|"SAT with counterexample c"| INST2["Add instance P(c) and refine"]
+    INST2 --&gt; MODEL
+</div>
+<h3>Anatomy of a <em>Matching Loop</em></h3>
+<p>Suppose we write the strict monotonicity axiom:</p>
+<div class="math-block">$$\forall i : \mathbb{Z}.\; f(i) &lt; f(i + 1)$$</div>
+<ul><li><strong>How to read in plain English:</strong> For every integer $i$, the value of $f(i)$ is strictly less than $f(i + 1)$.</li><li><strong>Loop trace when the <em>trigger</em> is <code>f(i)</code> and <code>f(0)</code> is in the E-graph:</strong><ol><li>Generation 0: Term <code>f(0)</code> is in the E-graph and matches pattern <code>f(i)</code> with $i \mapsto 0$. Z3 instantiates <code>f(0) &lt; f(0 + 1)</code>, creating the term <strong><code>f(1)</code></strong> in the E-graph!</li><li>Generation 1: Now <code>f(1)</code> is in the E-graph and matches <code>f(i)</code> with $i \mapsto 1$. Z3 instantiates <code>f(1) &lt; f(2)</code>, creating <strong><code>f(2)</code></strong>!</li><li>Generation 2, 3, ..., $N$: The cycle repeats indefinitely until reaching <code>smt.qi.max_instances</code>, suffocating the CDCL core with thousands of useless clauses [6].</li></ol></li></ul>
+<p><em>Incompleteness note:</em> Besides looping, <em>E-matching</em> can also <strong>fail to fire</strong>! If you need to instantiate <code>i = k + 1</code> to close a proof, yet only <code>f(k)</code> exists in the E-graph (and never <code>f(k + 1)</code>), <em>E-matching</em> never generates the right instance and returns <code>unknown</code> even when the formula is valid!</p>
+<hr />
+<h2>3. Practical Example of the <em>Butterfly Effect</em> with E-matching</h2>
+<p>Why does renaming a variable or reordering two assertions turn Z3 from 20 ms into a <em>timeout</em>?</p>
+<p>Consider two equivalent formulas over an axiom with <strong>two possible triggers</strong> (<code>P(x)</code> and <code>Q(x)</code>), or with equivalent terms in the E-graph:</p>
+<ul><li>Every E-graph vertex carries an internal identifier (<em>AST ID</em>) derived from creation order and symbol-name hash tables.</li><li>When Z3 is not given an explicit <code>:pattern</code>, it heuristically selects an automatic <em>trigger</em>—and when multiple terms match in the E-graph, it traverses them in an order tied to internal IDs and heuristic scores (<em>relevance / generation</em>).</li><li><strong>Concrete scenario:</strong> Suppose we have <code>forall x. (g(x) == 0 =&gt; h(x) == 1)</code> alongside a noisy quantifier <code>forall i. f(i) &lt; f(i + 1)</code> and a chain <code>a0 = a1</code>, <code>f(a0) = 10</code>.<ul><li><strong>Run 1 (variable <code>x</code>):</strong> The <em>hash</em> / creation order causes E-matching to process the first quantifier before hitting <code>qi.max_instances</code>, finding the contradiction in <strong>15 ms</strong> (<code>unsat</code>).</li><li><strong>Run 2 (variable renamed to <code>z_idx</code> + one extra assertion):</strong> The processing order in the E-graph shifts! The looping quantifier <code>f(i) &lt; f(i + 1)</code> consumes the entire instantiation budget (<code>max_instances</code>) first, starving the second quantifier from firing in time—result: <strong><code>unknown</code> after <em>timeout</strong></em>!</li></ul></li></ul>
+<p>In real Dafny/Frama-C projects, this butterfly effect is mitigated by: (1) supplying clean <code>:pattern</code>s (without <code>+</code>, <code>*</code> operators), (2) limiting definition scope with <code>{:opaque}</code>, and (3) replacing long quantifier chains with <strong>lemmas</strong> (covered in Stage 05) [6, 26].</p>
+<hr />
+<h2>4. Practical Experiments in Python Z3 &amp; SMT-LIB with Statistics</h2>
+<p>The script below compares: (1) an instant <em>ground</em> proof, (2) a quantified proof over <em>arrays</em>, (3) a controlled <em>matching loop</em>, and (4) the effect of toggling <strong>MBQI</strong> and instantiation limits [5, 6]:</p>
+<pre><code class="language-python">from z3 import (
+    And, Array, ForAll, Function, Implies, Int, IntSort,
+    Not, Select, Solver, sat, unknown, unsat
+)
+
+
+def ground_sorted_check() -&gt; None:
+    """Fragment QF_ALIA (quantifier-free): always decidable and instant."""
+    s = Solver()
+    a = Array("a", IntSort(), IntSort())
+    for idx in range(3):
+        s.add(Select(a, idx) &lt;= Select(a, idx + 1))
+
+    s.add(Not(Select(a, 0) &lt;= Select(a, 3)))
+    print("1) Ground check:", s.check())
+
+
+def quantified_sorted_experiment() -&gt; None:
+    """Fragment AUFLIA (quantified): tests transitivity under scaling."""
+    s = Solver()
+    s.set("timeout", 2000)
+
+    a = Array("a", IntSort(), IntSort())
+    b = Array("b", IntSort(), IntSort())
+    n = Int("n")
+    i, j, k = Int("i"), Int("j"), Int("k")
+
+    sorted_a = ForAll(
+        [i, j],
+        Implies(And(0 &lt;= i, i &lt; j, j &lt; n), Select(a, i) &lt;= Select(a, j)),
+    )
+    map_double = ForAll(
+        [k],
+        Implies(And(0 &lt;= k, k &lt; n), Select(b, k) == 2 * Select(a, k)),
+    )
+    sorted_b = ForAll(
+        [i, j],
+        Implies(And(0 &lt;= i, i &lt; j, j &lt; n), Select(b, i) &lt;= Select(b, j)),
+    )
+
+    s.add(n &gt;= 0, sorted_a, map_double, Not(sorted_b))
+    res = s.check()
+    print("2) Quantified check:", res)
+    if res == unknown:
+        print("   Reason:", s.reason_unknown())
+
+
+def matching_loop_and_butterfly_demo(mbqi_enabled: bool, max_inst: int) -&gt; None:
+    """Demonstrates instance explosion when trigger f(i) generates f(i+1)."""
+    s = Solver()
+    s.set("smt.mbqi", mbqi_enabled)
+    s.set("smt.qi.max_instances", max_inst)
+
+    f = Function("f", IntSort(), IntSort())
+    i, x = Int("i"), Int("x")
+
+    # Axiom creating f(i+1) from f(i) -&gt; classic matching loop
+    s.add(ForAll([i], f(i) &lt; f(i + 1), patterns=[f(i)]))
+    # Actual contradiction 2 steps away at x + 2: requires 2 instantiation steps
+    s.add(f(x) == 10, f(x + 2) == 5)
+
+    res = s.check()
+    stats = s.statistics()
+    qi = stats.get_key_value("quant instantiations") if "quant instantiations" in stats.keys() else 0
+    print(f"3) mbqi={mbqi_enabled}, max_inst={max_inst} -&gt; {res} (quant_instantiations={qi})")
+
+
+if __name__ == "__main__":
+    ground_sorted_check()
+    quantified_sorted_experiment()
+    matching_loop_and_butterfly_demo(mbqi_enabled=False, max_inst=1)
+    matching_loop_and_butterfly_demo(mbqi_enabled=False, max_inst=50)
+    matching_loop_and_butterfly_demo(mbqi_enabled=True, max_inst=50)</code></pre>
+<h3>Annotated Expected Output</h3>
+<pre><code class="language-text">1) Ground check: unsat
+2) Quantified check: unsat
+3) mbqi=False, max_inst=1 -&gt; unknown (quant_instantiations=1)
+3) mbqi=False, max_inst=50 -&gt; unsat (quant_instantiations=4)
+3) mbqi=True, max_inst=50 -&gt; unsat (quant_instantiations=3)</code></pre>
+<p><em>Notice the critical lesson:</em> With <code>max_inst=1</code>, E-matching managed to instantiate $i = x$ (obtaining $f(x) &lt; f(x+1)$), but lacked the budget for the second step $i = x + 1$ ($f(x+1) &lt; f(x+2)$), returning <strong><code>unknown</code></strong> on a formula that is actually <code>unsat</code>! If another looping quantifier consumed that budget first (the <em>butterfly effect</em>), the exact same proof would fail silently.</p>
+<h3>SMT-LIB v2 Equivalent with Explicit <code>:pattern</code></h3>
+<pre><code class="language-smt2">(set-logic AUFLIA)
+(declare-fun f (Int) Int)
+(declare-const x Int)
+
+; Explicit trigger on f(i): every instantiation creates f(+ i 1) in the E-graph!
+(assert (forall ((i Int))
+  (! (&lt; (f i) (f (+ i 1)))
+     :pattern ((f i)))))
+
+(assert (= (f x) 10))
+(assert (= (f (+ x 2)) 5))
+(check-sat)</code></pre>
+<p>Running with statistics on the command line:</p>
+<pre><code class="language-bash">z3 -st loop_demo.smt2
+cvc5 --stats loop_demo.smt2</code></pre>
+<p>In the trailing statistics blocks (<code>:quant-instantiations</code> in Z3 or <code>instantiations</code> in cvc5), inspect how many times each quantifier fired before the answer was produced.</p>
+<hr />
+<h2>Common Pitfalls</h2>
+<ol><li><strong>A trigger that does not cover all bound variables:</strong> In <code>(forall ((i Int) (j Int)) ... :pattern ((f i)))</code>, variable <code>j</code> is missing from the pattern! Z3 rejects or ignores the invalid pattern and falls back to an unpredictable heuristic trigger.</li><li><strong>Arithmetic inside <em>triggers</em> (<code>:pattern ((f (+ i 1)))</code>):</strong> Never place <code>+</code>, <code>-</code>, or <code>*</code> inside a <em>trigger</em>. If the E-graph only contains <code>f(k)</code> (and <code>k = i + 1</code>), syntactic E-matching often fails to match <code>f(i + 1)</code>! Write <code>forall i, j. j == i + 1 =&gt; ...</code> with <code>:pattern ((f j))</code>, or use a clean <code>f(i)</code>.</li><li><strong>Treating <code>unknown</code> as <code>unsat</code> or <code>sat</code>:</strong> <code>unknown</code> only means <em>inconclusive</em>. In critical systems, <code>unknown</code> is a verification failure until resolved.</li><li><strong>Insisting on SMT for purely quantified reasoning:</strong> When a problem involves rich first-order axiom chains with $\forall/\exists$ (abstract algebra, domain logics, ontologies), superposition-based <strong>Automated Theorem Provers (ATPs)</strong> (Stage 04) outperform <em>E-matching</em> because they are <strong>refutationally complete</strong> for FOL [6, 17, 19].</li></ol>
+<hr />
+<h2>Lab Guide (Week 6 — Part 3)</h2>
+<ol><li>Run the <em>ground</em> vs. quantified experiments in Python Z3 (<code>z3-solver</code>) and SMT-LIB (<code>AUFLIA</code>) [5, 6].</li><li>Enable <code>-st</code> (Z3) and <code>--stats</code> (cvc5) and measure <code>quant-instantiations</code> while varying <code>smt.qi.max_instances</code> and <code>smt.mbqi</code> (<code>true</code> vs. <code>false</code>).</li><li>Build an example with two competing quantifiers and try reproducing the <em>butterfly effect</em> by adding an auxiliary looping axiom (<code>g(i) == g(i + 1) + 1</code>) or capping <code>qi.max_instances</code>.</li><li>Write a short technical note summarizing: (a) when to stay in <code>QF_*</code>, (b) when to tune <code>:pattern</code> / enable MBQI, and (c) when to move to ATPs (Stage 04) or <em>auto-active</em> lemmas (Stage 05) [6, 26].</li></ol>
+<hr />
+<h2>References</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI (<a href="https://is.muni.cz/el/fi/jaro2018/IA159/um/01_intro.pdf?stahnout=1;dk%3DeqQQqZ1V">PDF</a>)</li><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub (<a href="https://github.com/hohieuai/awesome-formal-verification">Repo</a>)</li><li><strong>[6]</strong> AVATAR Modulo Theories - EasyChair (<a href="https://easychair.org/publications/paper/7/open">Paper</a>)</li><li><strong>[17]</strong> The Vampire Diary - arXiv (<a href="https://arxiv.org/html/2506.03030v3">Paper</a>)</li><li><strong>[19]</strong> First-Order Theorem Proving and VAMPIRE (Kovács &amp; Voronkov) (<a href="https://www.fabiomogavero.com/teaching/articles/KV13%20-%20Kovacs,%20Voronkov%20-%20First-Order%20Theorem%20Proving%20and%20Vampire.pdf">PDF</a>)</li><li><strong>[26]</strong> Proof Engineering in Logika: Synergistically Integrating Automated (<a href="https://loonwerks.com/publications/pdf/hallerstede2025fmics.pdf">PDF</a>)</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 — Táticas, Automação Embarcada e Pontes ATP/SMT — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-2/stage-06/03-tactics-and-automation-bridges.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-2/stage-06/03-tactics-and-automation-bridges.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-2/stage-06/03-tactics-and-automation-bridges.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-2/stage-06/03-tactics-and-automation-bridges.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>03 — Táticas, Automação Embarcada e Pontes ATP/SMT</h1>
+<p><a href="README.html">Índice do Estágio</a> | <a href="02-cic-vs-hol-type-theories.html">Anterior: 02 — Cálculo de Construções Indutivas (Rocq/Lean 4) vs. HOL e Agda</a> | <a href="04-verified-sorting-and-data-structures.html">Próximo: 04 — Marco Prático: Ordenação e Estruturas de Dados Verificadas</a></p>
+<hr />
+<p>Escrever termos $\lambda$ puros à mão para demonstrar a correção de um algoritmo de ordenação seria tão impraticável quanto programar um servidor web em código de máquina hexadecimal. Além disso, ninguém quer gastar 20 linhas provando na mão uma desigualdade óbvia como <code>i &lt; j → j + 1 ≤ k → i + 1 &lt; k</code>, ou expandindo um registrador de 32 bits em milhões de passos elementares.</p>
+<p>É exatamente para isso que existem as <strong>linguagens de táticas</strong> e as <strong>pontes de automação certificadas</strong>: elas manipulam o estado de prova interativamente, resolvem aritmética linear (<code>omega</code>/<code>lia</code>) e busca (<code>aesop</code>/<code>auto</code>), e até terceirizam problemas pesados para solucionadores SAT/ATP externos (<strong>CaDiCaL</strong> via <code>bv_decide</code>, <strong>Vampire/Z3</strong> via <strong>Sledgehammer</strong>) — <strong>reconstruindo e verificando tudo dentro do núcleo confiável</strong> [5, 20, 23, 24].</p>
+<hr />
+<h2>Conceitos Fundamentais e Terminologia</h2>
+<ul><li><strong>Estado de Prova (<code>Γ ⊢ G</code>):</strong> Quadro exibido pelo editor do Lean 4 / Rocq a cada passo. Acima da barra <code>⊢</code> está o <strong>contexto local</strong> ($\Gamma$: variáveis e hipóteses disponíveis); abaixo está o <strong>alvo (<em>goal</em>)</strong> $G$ que precisa ser provado.</li><li><strong>Táticas Essenciais de Manipulação:</strong><ul><li><code>intro</code> / <code>intros</code>: move premissas de implicação (<code>A → B</code>) ou quantificadores universais (<code>∀ x</code>) de baixo da barra para o contexto acima.</li><li><code>exact</code>: fecha o alvo entregando exatamente uma hipótese ou termo do tipo certo.</li><li><code>apply</code>: aplica um lema <code>L : H₁ → H₂ → G</code> de trás para a frente — substitui o alvo <code>G</code> pelos novos sub-objetivos <code>H₁</code> e <code>H₂</code>.</li><li><code>cases</code> / <code>destruct</code>: divide uma hipótese indutiva (<code>Bool</code>, <code>A ∨ B</code>, <code>Nat</code>, <code>List</code>) em todos os seus construtores.</li><li><code>induction</code>: igual a <code>cases</code>, mas gera automaticamente uma <strong>Hipótese de Indução (<code>ih</code>)</strong> nos ramos recursivos.</li><li><code>rw</code> / <code>rewrite</code>: substitui usando uma igualdade <code>h : a = b</code> (<code>rw [h]</code> troca <code>a</code> por <code>b</code>; <code>rw [← h]</code> ou <code>rewrite &lt;- H.</code> faz o sentido inverso).</li><li><code>simpl</code> / <code>simp</code>: <code>simpl</code> (Rocq) reduz definições recursivas por cálculo direto; <code>simp</code> (Lean 4) aplica repetidamente uma base de lemas marcados <code>@[simp]</code> até atingir forma normal confluente [20, 24].</li></ul></li><li><strong>Decisores Lineares (<code>lia</code> no Rocq / <code>omega</code> no Lean 4):</strong> Algoritmos completos de decisão para <strong>Aritmética Linear Inteira</strong> (Aritmética de Presburger, via teste de Omega / eliminação de Fourier–Motzkin), gerando automaticamente os passos válidos no núcleo para sistemas de inequações em <code>Nat</code> e <code>Int</code> [20, 24].</li><li><strong>Busca Automática (<code>auto</code> / <code>eauto</code> no Rocq; <code>aesop</code> no Lean 4):</strong> Motores de busca em árvore sobre bancos configuráveis de regras (<code>Hint Resolve</code> / <code>@[aesop]</code>).</li><li><strong>Pontes Certificadas (<code>Sledgehammer</code> e <code>bv_decide</code>):</strong><ul><li><strong>Sledgehammer (Isabelle/HOL):</strong> Traduz a meta atual + lemas da biblioteca para TPTP/SMT-LIB, chama Vampire, E Prover, Z3 e cvc5 em paralelo, descobre os poucos lemas usados e reconstrói uma prova LCF interna via <code>metis</code>/<code>meson</code>/<code>smt</code> [5].</li><li><strong><code>bv_decide</code> (Lean 4):</strong> Converte expressões em <code>BitVec 32</code>/<code>64</code> ou <code>Bool</code> para DIMACS CNF, chama o solucionador SAT <strong>CaDiCaL</strong> para obter um certificado <strong>LRAT</strong>, e verifica o certificado LRAT por reflexão diretamente no núcleo do Lean 4 [5, 23]!</li></ul></li></ul>
+<hr />
+<h2>1. Traço Completo Passo a Passo de um Estado de Prova (<code>Γ ⊢ G</code>)</h2>
+<p>Acompanhe como cada linha de tática transforma o quadro <code>Γ ⊢ G</code> no Lean 4 ao provar <code>(P → Q) → (Q → R) → P → R</code>:</p>
+<pre><code class="language-lean">theorem imp_trans (P Q R : Prop) : (P → Q) → (Q → R) → P → R := by
+  intro hpq
+  intro hqr
+  intro hp
+  apply hqr
+  apply hpq
+  exact hp</code></pre>
+<table><thead><tr><th>Linha Executada</th><th>Estado de Prova Resultante (<code>Γ ⊢ G</code>)</th><th>O que aconteceu</th></tr></thead><tbody><tr><td><em>(Início)</em></td><td><code>P Q R : Prop ⊢ (P → Q) → (Q → R) → P → R</code></td><td>Alvo inicial</td></tr><tr><td><code>intro hpq</code></td><td><code>..., hpq : P → Q ⊢ (Q → R) → P → R</code></td><td>Move <code>P → Q</code> para o contexto</td></tr><tr><td><code>intro hqr</code></td><td><code>..., hpq : P → Q, hqr : Q → R ⊢ P → R</code></td><td>Move <code>Q → R</code> para o contexto</td></tr><tr><td><code>intro hp</code></td><td><code>..., hpq : P → Q, hqr : Q → R, hp : P ⊢ R</code></td><td>Move <code>P</code> para o contexto; falta provar <code>R</code></td></tr><tr><td><code>apply hqr</code></td><td><code>..., hpq : P → Q, hqr : Q → R, hp : P ⊢ Q</code></td><td>Como <code>hqr : Q → R</code>, para provar <code>R</code> basta provar <code>Q</code>!</td></tr><tr><td><code>apply hpq</code></td><td><code>..., hpq : P → Q, hqr : Q → R, hp : P ⊢ P</code></td><td>Como <code>hpq : P → Q</code>, para provar <code>Q</code> basta provar <code>P</code>!</td></tr><tr><td><code>exact hp</code></td><td><em>(No goals)</em></td><td><code>hp : P</code> fecha o alvo!</td></tr></tbody></table>
+<h3>Tabela Rápida de Equivalência: Rocq vs. Lean 4</h3>
+<table><thead><tr><th>Ação na Prova</th><th>Rocq (<code>Ltac</code>)</th><th>Lean 4</th></tr></thead><tbody><tr><td>Introduzir variáveis/hipóteses</td><td><code>intros x H.</code></td><td><code>intro x h</code> (ou <code>rintro</code>)</td></tr><tr><td>Fechar alvo com termo exato</td><td><code>exact H.</code></td><td><code>exact h</code></td></tr><tr><td>Aplicar lema de trás para frente</td><td><code>apply L.</code></td><td><code>apply l</code></td></tr><tr><td>Igualdade por cálculo direto</td><td><code>reflexivity.</code></td><td><code>rfl</code></td></tr><tr><td>Análise de casos mantendo equação</td><td><code>destruct x eqn:E.</code></td><td><code>cases h : x with | ...</code></td></tr><tr><td>Indução estrutural</td><td><code>induction l as [| x xs IH].</code></td><td><code>induction l with | nil =&gt; ... | cons x xs ih =&gt; ...</code></td></tr><tr><td>Reescrita por igualdade</td><td><code>rewrite H.</code> / <code>rewrite &lt;- H.</code></td><td><code>rw [h]</code> / <code>rw [← h]</code></td></tr><tr><td>Redução / Simplificação</td><td><code>simpl.</code> / <code>autorewrite</code></td><td><code>dsimp</code> / <code>simp [defs]</code></td></tr><tr><td>Aritmética linear inteira</td><td><code>lia.</code></td><td><code>omega</code></td></tr><tr><td>Busca automática</td><td><code>auto.</code> / <code>eauto.</code></td><td><code>aesop</code></td></tr><tr><td><em>Bit-blasting</em> certificado</td><td><em>(via SMTCoq)</em></td><td><code>bv_decide</code></td></tr></tbody></table>
+<hr />
+<h2>2. Exemplos Lado a Lado: Táticas, <code>omega</code>/<code>lia</code> e <code>bv_decide</code></h2>
+<h3>Em Lean 4 (<code>induction</code> + <code>simp</code> + <code>omega</code> + <code>bv_decide</code>)</h3>
+<pre><code class="language-lean">import Std.Tactic.BVDecide
+
+-- 1. Propriedade de listas combinando indução, simp e omega
+theorem length_append_rev {α : Type} (xs ys : List α) :
+    (xs ++ ys).reverse.length = xs.length + ys.length := by
+  induction xs with
+  | nil =&gt; simp
+  | cons x xs ih =&gt;
+    simp [List.reverse_cons, ih]
+    omega
+
+-- 2. Truque clássico de troca por XOR em 32 bits verificado via CaDiCaL + LRAT!
+theorem bv_swap_xor (x y : BitVec 32) :
+    let x1 := x ^^^ y
+    let y1 := x1 ^^^ y
+    let x2 := x1 ^^^ y1
+    x2 = y ∧ y1 = x := by
+  bv_decide
+
+-- 3. Identidade bit-twiddling (x &amp;&amp;&amp; (x - 1) == 0 quando x e potencia de 2):
+theorem bv_pow2_mask (x : BitVec 32) (h : x = 16#32) :
+    (x &amp;&amp;&amp; (x - 1#32)) = 0#32 := by
+  bv_decide</code></pre>
+<h3>Em Rocq (<code>induction</code> + <code>simpl</code> + <code>lia</code>)</h3>
+<pre><code class="language-coq">Require Import Coq.Lists.List Coq.Arith.PeanoNat Coq.micromega.Lia.
+Import ListNotations.
+
+Theorem length_app_rev : forall (A : Type) (xs ys : list A),
+  length (rev (xs ++ ys)) = length xs + length ys.
+Proof.
+  intros A xs ys.
+  induction xs as [| x xs' IH].
+  - simpl. rewrite length_rev. reflexivity.
+  - simpl. rewrite length_app, IH. simpl. lia.
+Qed.</code></pre>
+<p>Observe o ganho da automação linear: sem <code>lia</code> / <code>omega</code>, o passo final exigiria invocar manualmente <code>Nat.add_succ</code> e associatividade da soma; com <code>lia</code>/<code>omega</code>, o decisor linear gera o termo de prova válido aceito pelo núcleo [20, 24].</p>
+<hr />
+<h2>3. Como <code>Sledgehammer</code> e <code>bv_decide</code> Funcionam Sem Violar o Kernel</h2>
+<div class="mermaid">
+sequenceDiagram
+    autonumber
+    participant User as "Prova em Lean 4 / Isabelle"
+    participant Bridge as "Ponte (bv_decide / Sledgehammer)"
+    participant Ext as "Motor Externo (CaDiCaL / Vampire / Z3)"
+    participant Kernel as "Núcleo Lógico (Lean / LCF)"
+
+    User-&gt;&gt;Bridge: Meta difícil (ex: BitVec 32 ou FOL)
+    Bridge-&gt;&gt;Ext: Traduz meta negada para DIMACS CNF ou TPTP
+    Ext--&gt;&gt;Bridge: Retorna Certificado (Prova LRAT ou Lista de Lemas)
+    Bridge-&gt;&gt;Kernel: Verifica LRAT / reconstrói prova LCF interna (metis)
+    Kernel--&gt;&gt;User: Meta fechada mantendo 100% da garantia na TCB mínima!
+</div>
+<ul><li><strong>Por que isso é revolucionário?</strong> O CaDiCaL tem dezenas de milhares de linhas de C++ otimizado; o Vampire e o Z3 têm centenas de milhares. Mas nenhum deles entra na TCB!<ul><li>No <strong><code>bv_decide</code></strong> do Lean 4, um pequeno verificador provado correto <em>dentro do próprio Lean</em> confere se o certificado <strong>LRAT</strong> devolvido pelo CaDiCaL realmente deriva a cláusula vazia a partir da fórmula em <code>BitVec</code>. Se o CaDiCaL tivesse um bug, o verificador LRAT rejeitaria o certificado na hora [5, 23]!</li><li>No <strong>Sledgehammer</strong> do Isabelle, o Z3/Vampire devolve <em>apenas os nomes dos 3 ou 4 lemas</em> usados; o Isabelle então chama provadores internos LCF (<code>metis</code>, <code>meson</code>, <code>blast</code>) passando só aqueles poucos lemas para gerar uma derivação <code>thm</code> genuína dentro do núcleo [5].</li></ul></li></ul>
+<hr />
+<h2>4. A Armadilha Nº 1 em Indução: Esquecer de Generalizar (<code>revert</code> / <code>generalize dependent</code>)</h2>
+<p>Considere uma função rápida de inverter lista usando um acumulador <code>acc</code>:</p>
+<pre><code class="language-lean">def revAcc {α : Type} : List α → List α → List α
+  | [], acc =&gt; acc
+  | x :: xs, acc =&gt; revAcc xs (x :: acc)</code></pre>
+<p>Se você tentar provar <code>revAcc xs acc = xs.reverse ++ acc</code> chamando <strong><code>induction xs</code> diretamente</strong> com <code>acc</code> fixo no contexto, a Hipótese de Indução (<code>ih</code>) fica presa ao mesmo <code>acc</code> (<code>revAcc xs acc = xs.reverse ++ acc</code>)! Porém, na chamada recursiva, o argumento muda para <code>(x :: acc)</code> — então <code>ih</code> não casa!</p>
+<p><strong>A solução obrigatória:</strong> generalize <code>acc</code> (<code>revert acc</code> ou <code>induction xs generalizing acc</code> no Lean 4; <code>generalize dependent acc.</code> no Rocq) <strong>antes</strong> da indução:</p>
+<pre><code class="language-lean">theorem revAcc_eq {α : Type} (xs acc : List α) :
+    revAcc xs acc = xs.reverse ++ acc := by
+  induction xs generalizing acc with
+  | nil =&gt; simp [revAcc]
+  | cons x xs ih =&gt;
+    simp [revAcc, ih (x :: acc)]  -- Agora ih vale para QUALQUER acumulador, inclusive (x :: acc)!</code></pre>
+<hr />
+<h2>Armadilhas Comuns</h2>
+<ol><li><strong>Usar <code>simp [*]</code> indiscriminadamente em contextos grandes:</strong> Simplificar com <em>todas</em> as hipóteses locais pode gerar loops infinitos de reescrita se houver uma igualdade do tipo <code>h : x = f x</code>. Prefira <code>simp [lema1, lema2]</code> ou <code>simp only [...]</code> para manter provas rápidas e estáveis.</li><li><strong>Esquecer <code>generalizing</code> / <code>generalize dependent</code> antes de <code>induction</code>:</strong> Sempre generalize acumuladores, índices variáveis ou estados que mudam nas chamadas recursivas [20, 24].</li><li><strong>Confundir <code>rfl</code> / <code>reflexivity</code> com reescrita lógica:</strong> <code>rfl</code> só funciona quando os dois lados reduzem computacionalmente à mesma forma; igualdades vindas de hipóteses <code>h : a = b</code> exigem <code>rw [h]</code> ou <code>omega</code>.</li></ol>
+<hr />
+<h2>Roteiro de Laboratório</h2>
+<ol><li>Em <strong>Lean 4</strong> ou <strong>Rocq</strong>, demonstre <code>app_assoc</code>, <code>rev_involutive</code> e <code>revAcc_eq</code> usando <code>induction ... generalizing</code> / <code>generalize dependent</code> [20, 24].</li><li>Pegue uma desigualdade aritmética com 4 variáveis inteiras e compare o esforço de prová-la manualmente com lemas da biblioteca padrão vs. uma única chamada a <code>omega</code> (Lean 4) ou <code>lia</code> (Rocq).</li><li>Em Lean 4, importe <code>Std.Tactic.BVDecide</code> e prove duas identidades de <em>bit-twiddling</em> de 32 ou 64 bits, rodando <code>#print axioms</code> ao final para comprovar que <code>bv_decide</code> manteve a TCB limpa [5, 23].</li></ol>
+<hr />
+<h2>Referências</h2>
+<ul><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub (<a href="https://github.com/hohieuai/awesome-formal-verification">Repo</a>)</li><li><strong>[20]</strong> Theorem Proving in Lean 4 (<a href="https://leanprover.github.io/theorem_proving_in_lean4/">Livro</a>)</li><li><strong>[23]</strong> Lean 4 &amp; Proof Assistants 2026 — mathlib / Rocq (<a href="https://ttlab.hopto.org/blog/culture/2026-05-16-lean-4-proof-assistants-2026-mathlib-rocq-agda-isabelle-fstar-alphaproof-aimo-deep-dive?lang=en">Artigo</a>)</li><li><strong>[24]</strong> Software Foundations (Pierce et al.) (<a href="https://softwarefoundations.cis.upenn.edu/">Série</a>)</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

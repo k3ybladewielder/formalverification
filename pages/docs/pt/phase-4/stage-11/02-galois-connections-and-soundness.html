@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 — Conexões de Galois e Teorema de Soundness — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-4/stage-11/02-galois-connections-and-soundness.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-4/stage-11/02-galois-connections-and-soundness.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-4/stage-11/02-galois-connections-and-soundness.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-4/stage-11/02-galois-connections-and-soundness.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>02 — Conexões de Galois e Teorema de Soundness</h1>
+<p><a href="README.html">Índice do Estágio 11</a> | <a href="01-complete-lattices-and-fixed-points.html">Anterior: 01 — Reticulados Completos, Pontos Fixos e Semântica Coletora</a> | <a href="03-abstract-domains-spectrum.html">Próximo: 03 — Espectro de Domínios Abstratos</a></p>
+<hr />
+<p>No módulo anterior, concluímos que a semântica coletora concreta $\mathcal{C} = \mathcal{P}(\Sigma)$ é perfeita em teoria, mas incomputável na prática: conjuntos concretos podem ter milhões ou infinitos estados, e a iteração de Kleene pode nunca parar [1, 3]. Para tornar a análise viável, precisamos trocar conjuntos concretos gigantescos por <strong>descrições abstratas compactas</strong> — por exemplo, trocar o conjunto $\{ -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7 \}$ pelo simples par de números $[-3, 7]$.</p>
+<p>Mas uma pergunta imediata surge: se o analisador executa instruções sobre $[-3, 7]$ em vez de executar sobre os valores reais do programa, <strong>como temos certeza matemática de que não "esquecemos" nenhum caso real de erro?</strong> A resposta de Patrick e Radhia Cousot (1977) é a <strong>Conexão de Galois</strong>: uma ponte formal de ida e volta entre o mundo concreto e o mundo abstrato que transforma a garantia contra falsos negativos (<em>soundness</em>) em um teorema algébrico demonstrável uma única vez [3, 43].</p>
+<hr />
+<h2>Conceitos Fundamentais e Terminologia</h2>
+<h3>1. O Mundo Abstrato e a Ponte $(\alpha, \gamma)$</h3>
+<ul><li><strong>Domínio Abstrato $(A, \sqsubseteq^\sharp, \sqcup^\sharp, \sqcap^\sharp, \bot^\sharp, \top^\sharp)$:</strong> Um reticulado (ou pré-ordem com operadores equivalentes) cujos elementos representam famílias inteiras de estados concretos de forma compacta no computador [3, 43]. O sobrescrito $\sharp$ (<em>sharp</em>) serve apenas para lembrar que estamos operando no <strong>mundo abstrato</strong>, e não sobre conjuntos concretos.<ul><li><strong>Como ler em português:</strong> $\sqsubseteq^\sharp$ lê-se <em>"é abstratamente mais preciso que"</em>; $\sqcup^\sharp$ é o <em>join</em> abstrato; $\sqcap^\sharp$ é o <em>meet</em> abstrato.</li><li><strong>Exemplo numérico imediato:</strong> No domínio de intervalos, $[1, 4] \sqsubseteq^\sharp [0, 10]$, $[1, 2] \sqcup^\sharp [8, 9] = [1, 9]$, e $[0, 5] \sqcap^\sharp [3, 8] = [3, 5]$.</li></ul></li><li><strong>Função de Abstração ($\alpha : C \to A$):</strong> Pega um conjunto concreto $c \in C$ e devolve o <strong>melhor (menor / mais apertado)</strong> resumo abstrato em $A$ que cobre todo $c$ [3, 43].<ul><li><strong>Como ler em português:</strong> $\alpha(c)$ lê-se <em>"a abstração ótima do conjunto concreto $c$"</em>.</li><li><strong>Exemplo numérico imediato:</strong> Para o conjunto concreto $c = \{-3, 2, 7\}$, o menor intervalo inteiro que contém todos os três números é $\alpha(\{-3, 2, 7\}) = [-3, 7]$.</li></ul></li><li><strong>Função de Concretização ($\gamma : A \to C$):</strong> Pega um elemento abstrato $a \in A$ e devolve o <strong>conjunto exato de todos os estados concretos</strong> que aquele resumo representa [3, 43].<ul><li><strong>Como ler em português:</strong> $\gamma(a)$ lê-se <em>"a concretização (significado real) de $a$"</em>.</li><li><strong>Exemplo numérico imediato:</strong> $\gamma([-3, 7]) = \{-3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7\}$. Note que $\gamma(\alpha(\{-3, 2, 7\}))$ ganhou os números $\{-2, -1, 0, 1, 3, 4, 5, 6\}$ que não estavam no conjunto original!</li></ul></li><li><strong>Conexão de Galois $(C, \sqsubseteq) \underset{\alpha}{\overset{\gamma}{\rightleftarrows}} (A, \sqsubseteq^\sharp)$:</strong> Um par de funções monótonas $(\alpha, \gamma)$ que liga o mundo concreto $C$ ao mundo abstrato $A$ satisfazendo a <strong>condição de adjunção</strong> [3, 43]:</li></ul>
+<div class="math-block">$$\forall c \in C,\; \forall a \in A : \quad \alpha(c) \sqsubseteq^\sharp a \iff c \sqsubseteq \gamma(a)$$</div>
+<ul><li><strong>Como ler em português:</strong> <em>"Dizer que o resumo ótimo de $c$ cabe dentro do elemento abstrato $a$ ($\alpha(c) \sqsubseteq^\sharp a$) é <strong>exatamente equivalente</strong> a dizer que todos os elementos reais de $c$ pertencem ao significado concreto de $a$ ($c \sqsubseteq \gamma(a)$)."</em></li></ul>
+<ul><li><strong>Inserção de Galois:</strong> Caso especial de Conexão de Galois em que $\alpha(\gamma(a)) = a$ para todo $a \in A$ (ou seja, não há dois elementos abstratos diferentes com a mesma concretização — sem "sinónimos" redundantes no domínio abstrato). Exemplo: em intervalos inteiros, $\alpha(\gamma([2, 5])) = \alpha(\{2, 3, 4, 5\}) = [2, 5]$.</li></ul>
+<h3>2. Transformadores, <em>Soundness</em> e Completude</h3>
+<ul><li><strong>Transformador Abstrato ($F^\sharp : A \to A$):</strong> O algoritmo escrito dentro do analisador estático que simula uma instrução (como <code>+</code>, <code>*</code>, <code>if</code>) operando diretamente sobre elementos abstratos $a \in A$, sem nunca expandir $\gamma(a)$ [3, 43].</li><li><strong>Melhor Transformador Abstrato ($\alpha \circ F \circ \gamma$):</strong> O transformador ideal que concretiza $a$ via $\gamma(a)$, aplica o transformador exato $F$ a todos os elementos e reabstrai o resultado com $\alpha$ [3, 43].<ul><li><strong>Como ler em português:</strong> $(\alpha \circ F \circ \gamma)(a) = \alpha(F(\gamma(a)))$ lê-se <em>"expanda $a$ nos valores reais, execute o programa real sobre eles e faça o resumo ótimo da saída"</em>. Como $\gamma(a)$ pode ser infinito, implementamos regras diretas $F^\sharp$ que sobreaproximam esse ideal.</li></ul></li><li><strong><em>Soundness</em> (Correção Conservativa / Zero Falsos Negativos):</strong> Garantia matemática de que o resultado abstrato final cobre <strong>100% dos estados reais alcançáveis</strong>: $\text{lfp } F \sqsubseteq \gamma(\text{lfp } F^\sharp)$ [1, 3, 43]. Se o analisador diz que não há erro, é matematicamente impossível ocorrer um erro numa execução real (dentro das hipóteses do modelo).</li><li><strong>Falso Alarme (Falso Positivo):</strong> Quando o analisador alerta para um possível erro porque $\gamma(a)$ contém um valor proibido (ex.: $0$ como divisor), mas esse valor é apenas um "estado fantasma" criado pela aproximação e nunca ocorre na execução real $\text{lfp } F$.</li><li><strong>Completude (Precisão Exata):</strong> Ausência total de perda de precisão relativa à abstração: $\alpha(F(c)) = F^\sharp(\alpha(c))$ (<em>completude backward</em>) ou $F(\gamma(a)) = \gamma(F^\sharp(a))$ (<em>completude forward</em>). Na prática, por causa de limites computacionais e do Teorema de Rice, analisadores estáticos gerais <strong>abrem mão da completude para garantir <em>soundness</em> e terminação</strong> [1, 3].</li></ul>
+<hr />
+<h2>1. Anatomia Numérica da Conexão de Galois (Passo a Passo)</h2>
+<p>Vamos validar concretamente a definição da Conexão de Galois entre o domínio concreto $C = (\mathcal{P}(\mathbb{Z}), \subseteq)$ e o domínio abstrato de Intervalos $A = \{\bot^\sharp\} \cup \{ [l, u] \mid l \in \mathbb{Z} \cup \{-\infty\},\; u \in \mathbb{Z} \cup \{+\infty\},\; l \le u \}$:</p>
+<ul><li><strong>Abstração:</strong> $\alpha(\emptyset) = \bot^\sharp$; para $S \neq \emptyset$, $\alpha(S) = [\inf S,\; \sup S]$.</li><li><strong>Concretização:</strong> $\gamma(\bot^\sharp) = \emptyset$; para $[l, u]$, $\gamma([l, u]) = \{ z \in \mathbb{Z} \mid l \le z \le u \}$.</li></ul>
+<h3>Verificação Passo a Passo da Adjunção: $\alpha(c) \sqsubseteq^\sharp a \iff c \sqsubseteq \gamma(a)$</h3>
+<p>Tomemos o conjunto concreto <strong>$c = \{-3, 2, 7\}$</strong>.</p>
+<ol><li>Calculamos a abstração ótima:</li></ol>
+<div class="math-block">$$\alpha(\{-3, 2, 7\}) = [\min\{-3, 2, 7\},\; \max\{-3, 2, 7\}] = [-3, 7]$$</div>
+<ol><li>Calculamos a concretização desse intervalo:</li></ol>
+<div class="math-block">$$\gamma([-3, 7]) = \{-3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7\}$$</div>
+<p>Agora testamos a equivalência $\alpha(c) \sqsubseteq^\sharp a \iff c \subseteq \gamma(a)$ em <strong>dois candidatos</strong> para $a$:</p>
+<ul><li><strong>Teste 1 (Caso Verdadeiro): $a = [-5, 10]$</strong><ul><li><em>Lado Esquerdo ($\alpha(c) \sqsubseteq^\sharp a$):</em> $[-3, 7] \sqsubseteq^\sharp [-5, 10]$? Verificamos os extremos: $-5 \le -3$ (verdadeiro) e $7 \le 10$ (verdadeiro) $\implies$ <strong>Verdadeiro</strong>.</li><li><em>Lado Direito ($c \subseteq \gamma(a)$):</em> $\{-3, 2, 7\} \subseteq \{-5, -4, \dots, 10\}$? Todos os três números estão entre $-5$ e $10$ $\implies$ <strong>Verdadeiro</strong>.</li><li><em>Resultado:</em> Verdadeiro $\iff$ Verdadeiro!</li></ul></li><li><strong>Teste 2 (Caso Falso): $a = [0, 7]$</strong><ul><li><em>Lado Esquerdo ($\alpha(c) \sqsubseteq^\sharp a$):</em> $[-3, 7] \sqsubseteq^\sharp [0, 7]$? Verificamos: $0 \le -3$ é <strong>Falso</strong>!</li><li><em>Lado Direito ($c \subseteq \gamma(a)$):</em> $\{-3, 2, 7\} \subseteq \{0, 1, \dots, 7\}$? Como $-3 \notin \{0, \dots, 7\}$, é <strong>Falso</strong>!</li><li><em>Resultado:</em> Falso $\iff$ Falso!</li></ul></li></ul>
+<h3>O que a Adjunção Nos Dá Automaticamente?</h3>
+<p>A partir dessa única equivalência, derivam-se imediatamente quatro propriedades fundamentais [3, 43]:</p>
+<ol><li><strong>Extensividade ($\forall c.\; c \subseteq \gamma(\alpha(c))$):</strong> Escolha $a = \alpha(c)$ na adjunção; como $\alpha(c) \sqsubseteq^\sharp \alpha(c)$ vale sempre, segue que $c \subseteq \gamma(\alpha(c))$. No nosso exemplo: $\{-3, 2, 7\} \subseteq \{-3, -2, \dots, 7\}$. <strong>Abstrair nunca perde estados reais!</strong></li><li><strong>Redutividade ($\forall a.\; \alpha(\gamma(a)) \sqsubseteq^\sharp a$):</strong> Em intervalos inteiros, vale inclusive a igualdade $\alpha(\gamma(a)) = a$ (Inserção de Galois).</li><li><strong>Unicidade do adjunto:</strong> Dada $\gamma$, existe <strong>uma única</strong> função ótima $\alpha(c) = \bigsqcap^\sharp \{ a \in A \mid c \subseteq \gamma(a) \}$.</li><li><strong>O <em>Join</em> Abstrato Introduz Estados Espúrios:</strong> Se $a_1 = [1, 2]$ ($\{1, 2\}$) e $a_2 = [10, 11]$ ($\{10, 11\}$), então:</li></ol>
+<div class="math-block">$$a_1 \sqcup^\sharp a_2 = [1, 11] \implies \gamma([1, 11]) = \{1, 2, \mathbf{3, 4, 5, 6, 7, 8, 9}, 10, 11\} \supsetneq \gamma(a_1) \cup \gamma(a_2)$$</div>
+<p>Os inteiros $\{3, \dots, 9\}$ são <strong>estados espúrios</strong>: se após o <em>join</em> houver <code>100 / (x - 5)</code>, o analisador verá <code>5</code> dentro de <code>[1, 11]</code> e emitirá um <strong>falso alarme</strong> — preservando <em>soundness</em> ao preço da completude!</p>
+<hr />
+<h2>2. O Teorema Fundamental de Aproximação (<em>Soundness</em>)</h2>
+<p>Como garantimos que rodar uma sequência arbitrária de instruções e laços no domínio abstrato $A$ com $F^\sharp$ produz um resultado seguro em relação ao programa real $F$? [3, 43]</p>
+<div class="mermaid">
+flowchart LR
+    A1["a (Estado Abstrato)"] --&gt;|"F# (Passo Abstrato)"| A2["F#(a) (Saida Abstrata)"]
+    A1 --&gt;|"gamma"| C1["gamma(a) (Estados Reais)"]
+    C1 --&gt;|"F (Passo Concreto)"| C2["F(gamma(a)) (Saida Concreta)"]
+    A2 --&gt;|"gamma"| C3["gamma(F#(a)) (Concretizacao da Saida)"]
+    C2 -.-&gt;|"Deve ser subconjunto &lt;= (Soundness Local)"| C3
+</div>
+<h3>2.1 Condição Local de <em>Soundness</em></h3>
+<p>Um transformador abstrato $F^\sharp : A \to A$ é <strong>localmente <em>sound</strong></em> em relação a $F : C \to C$ se e somente se satisfizer uma de duas desigualdades equivalentes [3, 43]:</p>
+<div class="math-block">$$\alpha(F(\gamma(a))) \sqsubseteq^\sharp F^\sharp(a) \quad \Longleftrightarrow \quad F(\gamma(a)) \subseteq \gamma(F^\sharp(a)) \qquad (\forall a \in A)$$</div>
+<ul><li><strong>Como ler em português:</strong> <em>"Se você pegar qualquer resumo abstrato $a$, expandir todos os estados concretos $\gamma(a)$, executar o comando real $F$ neles e depois olhar onde o transformador abstrato $F^\sharp(a)$ pousou, <strong>todos os resultados reais têm de caber dentro de $\gamma(F^\sharp(a))$</strong>."</em></li></ul>
+<h3>2.2 Exemplo Explícito: Transformador <em>Sound</em> vs. Transformador <em>Unsound</em></h3>
+<p><strong>Caso A — Operação <code>x = x + 1</code> no Domínio de Sinais $S$:</strong> Suponha que antes da instrução sabemos que $x$ é negativo ($a = \text{&lt;0}$, logo $\gamma(\text{&lt;0}) = \{\dots, -3, -2, -1\}$). O resultado concreto após <code>x + 1</code> é:</p>
+<div class="math-block">$$F_{\text{+1}}(\gamma(\text{&lt;0})) = \{\dots, -2, -1, \mathbf{0}\}$$</div>
+<ul><li><strong>Transformador <em>Unsound</em> (Bug no Analisador):</strong> Um programador descuidado escreve a regra <em>"negativo mais um continua negativo"</em>: $F^\sharp_{\text{bug}}(\text{&lt;0}) = \text{&lt;0}$.<ul><li>Testando a condição: $F_{\text{+1}}(\gamma(\text{&lt;0})) = \{\dots, -2, -1, \mathbf{0}\} \not\subseteq \{\dots, -2, -1\} = \gamma(\text{&lt;0})$!</li><li>O valor <strong><code>0</code> escapou!</strong> Se a próxima linha for <code>10 / x</code>, o analisador dirá que o programa é seguro e <strong>deixará passar uma divisão por zero real (Falso Negativo)</strong>!</li></ul></li><li><strong>Transformador <em>Sound</em> (Correto):</strong> Como o resultado concreto contém números negativos e também <code>0</code>, o menor resumo em $S$ é $\alpha(\{\dots, -2, -1, 0\}) = \text{&lt;=0}$. Logo, $F^\sharp_{\text{sound}}(\text{&lt;0}) = \text{&lt;=0}$, e $F_{\text{+1}}(\gamma(\text{&lt;0})) \subseteq \gamma(\text{&lt;=0})$ vale perfeitamente!</li></ul>
+<p><strong>Caso B — Guarda de Desigualdade <code>assume(x != 5)</code> em Intervalos:</strong> Suponha $x \in [0, 10]$ e o programa testa <code>if (x != 5)</code>. Concretamente, sobram $\{0, 1, 2, 3, 4, 6, 7, 8, 9, 10\}$.</p>
+<ul><li><strong>Transformador <em>Unsound</em>:</strong> Escolher apenas $[0, 4]$ (perde $\{6, \dots, 10\}$) ou $[6, 10]$ (perde $\{0, \dots, 4\}$).</li><li><strong>Transformador <em>Sound</em> (Correto):</strong> Como o domínio de intervalos não consegue fazer um "buraco" no meio de $[0, 10]$, a única resposta <em>sound</em> é devolver $[0, 10]$ intacto ($\alpha(\{0..4, 6..10\}) = [0, 10]$)!</li></ul>
+<p><strong>Caso C — Aritmética de Máquina em 8 bits (<code>unsigned char x = x + 1</code>):</strong> Suponha que <code>x</code> é um inteiro sem sinal de 8 bits (<code>uint8_t</code>, faixa $[0, 255]$) e está no intervalo $a = [250, 255]$, logo $\gamma(a) = \{250, 251, 252, 253, 254, 255\}$. Em C, somar <code>1</code> a <code>255</code> faz <em>wraparound</em> para <code>0</code>, logo a saída concreta exata é:</p>
+<div class="math-block">$$F_{\text{+1}}(\gamma(a)) = \{251, 252, 253, 254, 255, \mathbf{0}\}$$</div>
+<ul><li><strong>Transformador <em>Unsound</em>:</strong> Usar aritmética matemática sem checar estouro dá $[251, 256]$, ou truncar em $255$ dá $[251, 255]$. Em ambos os casos, <strong><code>0</code> não está lá</strong> (se o código testar <code>if (x == 0)</code>, o analisador pensará que o ramo é código morto!).</li><li><strong>Transformador <em>Sound</em>:</strong> Ao detetar que $b + 1 = 256 &gt; 255$, o analisador faz a abstração ótima de $\{0, 251..255\}$, devolvendo $[0, 255]$ (ou mantendo a união de dois intervalos $[0, 0] \sqcup^\sharp [251, 255] = [0, 255]$).</li></ul>
+<h3>2.3 Conexão de Galois vs. Inserção de Galois (Exemplo Prático)</h3>
+<p>Quando uma abstração possui <strong>dois elementos diferentes que representam exatamente os mesmos números reais</strong>, temos uma Conexão de Galois que <strong>não</strong> é Inserção de Galois.</p>
+<ul><li><strong>Exemplo:</strong> No domínio de Intervalos sobre pares (<code>2k</code>) ou no domínio de intervalos estendido com "positivo/negativo redundante", suponha um conjunto onde $[1, 2]$ e $\{1, 2\}$ existam separados, ou intervalos sobre inteiros pares onde $[1, 3]$ e $[2, 2]$ representem o mesmo conjunto $\{2\}$ de inteiros pares!</li><li>Para $[1, 3]$ restrito a pares: $\gamma([1, 3]) = \{2\}$, mas $\alpha(\gamma([1, 3])) = \alpha(\{2\}) = [2, 2] \neq [1, 3]$! Note que $[2, 2] \sqsubseteq^\sharp [1, 3]$ (redutividade), embora não haja igualdade.</li><li>Já para intervalos inteiros padrão $\mathbb{Z}$, $\alpha(\gamma([l, u])) = [l, u]$ sempre vale — formando uma <strong>Inserção de Galois</strong> limpa sem elementos redundantes.</li></ul>
+<h3>2.4 Teorema de <em>Soundness</em> Global (Ponto Fixo)</h3>
+<p>Sejam $(C, \sqsubseteq) \underset{\alpha}{\overset{\gamma}{\rightleftarrows}} (A, \sqsubseteq^\sharp)$ uma Conexão de Galois, $F : C \to C$ e $F^\sharp : A \to A$ funções monótonas tais que $F \circ \gamma \sqsubseteq \gamma \circ F^\sharp$. Então [3, 43]:</p>
+<ol><li><strong>Para qualquer pós-ponto fixo abstrato $a \in A$ ($F^\sharp(a) \sqsubseteq^\sharp a$):</strong></li></ol>
+<div class="math-block">$$\text{lfp } F \sqsubseteq \gamma(a)$$</div>
+<ol><li><strong>Em particular, para o menor ponto fixo abstrato:</strong></li></ol>
+<div class="math-block">$$\alpha(\text{lfp } F) \sqsubseteq^\sharp \text{lfp } F^\sharp \quad \text{e} \quad \text{lfp } F \sqsubseteq \gamma(\text{lfp } F^\sharp)$$</div>
+<ul><li><strong>Como ler em português:</strong> <em>"Se cada instrução abstrata $F^\sharp_{op}$ é localmente sound e o analisador encontrou um estado estabilizado $a$ (um pós-ponto fixo onde aplicar mais um passo não sai de $a$), então <strong>todo estado real alcançável do programa ($\text{lfp } F$) está garantidamente dentro de $\gamma(a)$</strong>."</em></li></ul>
+<p><strong>Demonstração em 3 passos (via Knaster–Tarski):</strong> Suponha que o analisador encontrou um pós-ponto fixo $a$ satisfazendo $F^\sharp(a) \sqsubseteq^\sharp a$.</p>
+<ol><li>Como $\gamma$ é monótona, aplicar $\gamma$ nos dois lados preserva a ordem: $\gamma(F^\sharp(a)) \sqsubseteq \gamma(a)$.</li><li>Pela condição local de <em>soundness</em>, $F(\gamma(a)) \sqsubseteq \gamma(F^\sharp(a))$. Juntando (1) e (2) por transitividade:</li></ol>
+<div class="math-block">$$F(\gamma(a)) \sqsubseteq \gamma(a)$$</div>
+<ol><li>Isso significa exatamente que $\gamma(a)$ é um <strong>pós-ponto fixo de $F$</strong> no domínio concreto! Pelo Teorema de Knaster–Tarski ($\text{lfp } F$ é menor ou igual a todo pós-ponto fixo de $F$), concluímos $\text{lfp } F \sqsubseteq \gamma(a)$ [3, 43]. $\blacksquare$</li></ol>
+<p><strong>Exemplo numérico da composição modular (<code>if/else</code>):</strong> Considere $x \in [0, 10]$ antes de <code>if (x &lt; 4) y = x + 10; else y = x - 2;</code>.</p>
+<ul><li>Ramo verdadeiro: guarda <code>x &lt; 4</code> filtra $[0, 10] \sqcap^\sharp (-\infty, 3] = [0, 3]$; soma $+10$ dá $y \in [10, 13]$.</li><li>Ramo falso: guarda <code>x &gt;= 4</code> filtra $[0, 10] \sqcap^\sharp [4, +\infty) = [4, 10]$; subtração $-2$ dá $y \in [2, 8]$.</li><li>Junção após o <code>if/else</code>: $y \in [10, 13] \sqcup^\sharp [2, 8] = [2, 13]$.</li><li>Conferência <em>sound</em>: concretamente, se $x \in \{0,1,2,3\}$ então $y \in \{10,11,12,13\}$; se $x \in \{4..10\}$ então $y \in \{2..8\}$. Logo os valores reais são $\{2..8, 10..13\}$, que estão 100% contidos em $\gamma([2, 13])$ (com apenas <code>9</code> como estado espúrio gerado pelo <em>join</em>)!</li></ul>
+<blockquote class="alert alert-important"><p><strong>IMPORTANT</strong> — <strong>Por que esta prova sustenta toda a indústria:</strong> Nunca precisamos provar a correção de um programa inteiro na hora da análise. Provamos <strong>uma única vez</strong>, no código do analisador (como Frama-C/Eva ou IKOS), que cada operador elementar (<code>+</code>, <code>*</code>, <code>assume</code>) é localmente <em>sound</em>. A composição em laços e chamadas de função herda <em>soundness</em> automaticamente pelo teorema acima!</p></blockquote>
+<hr />
+<h2>3. E Quando Não Existe Conexão de Galois? (Poliedros Convexos)</h2>
+<p>Um resultado sutil, porém importante, é que <strong>alguns domínios abstratos muito úteis não possuem função de abstração $\alpha$</strong> [3, 43].</p>
+<p>Considere o domínio dos <strong>Poliedros Convexos</strong> (interseções finitas de semiplanos lineares, como polígonos no plano 2D) e o conjunto concreto de pontos dentro do círculo unitário:</p>
+<div class="math-block">$$c = \{ (x, y) \in \mathbb{R}^2 \mid x^2 + y^2 \le 1 \}$$</div>
+<p>Todo poliedro possui um número <strong>finito</strong> de lados retos. Um octógono circunscrito ao círculo é mais preciso que um quadrado; um polígono de 16 lados é mais preciso que o octógono; um de 1000 lados é ainda mais preciso — <strong>não existe um único poliedro mínimo que contenha o círculo</strong>, logo $\alpha(c)$ não existe!</p>
+<p><strong>Como manter <em>soundness</em> sem $\alpha$?</strong> Cousot &amp; Cousot (1992) demonstraram que a prova em 3 linhas da Seção 2.3 usa <strong>apenas $\gamma$ (monótona)</strong> e a condição $F(\gamma(a)) \sqsubseteq \gamma(F^\sharp(a))$! Não precisamos de $\alpha$ para garantir <em>soundness</em> ($\text{lfp } F \sqsubseteq \gamma(a)$). Apenas perdemos a noção única de "melhor transformador abstrato" $\alpha \circ F \circ \gamma$, exigindo que o autor do domínio defina regras $F^\sharp$ boas o suficiente na prática.</p>
+<hr />
+<h2>4. Armadilhas Comuns e Erros de Engenharia</h2>
+<ul><li><strong>Violação de <em>Soundness</em> por Aritmética de Máquina (<em>Wraparound</em> de 32 bits):</strong> Em C, uma variável <code>unsigned int x</code> de 32 bits com $x \in [0, 2^{32}-1]$ faz <em>wraparound</em> módulo $2^{32}$ ao somar <code>1</code>. Se o analisador usar aritmética matemática em $\mathbb{Z}$ e devolver $[1, 2^{32}]$ sem modular para $[0, 2^{32}-1]$, o resultado real $0$ (quando $x = 2^{32}-1$) fica de fora! A concretização $\gamma$ tem de modelar exatamente a semântica binária de máquina da linguagem-alvo (largura de bits, sinalização e Comportamento Indefinido) [11, 43].</li><li><strong>Esquecer que <em>Soundness</em> Depende das Hipóteses (<em>Assumptions</em>):</strong> A garantia $\text{lfp } F \sqsubseteq \gamma(a)$ assume que o modelo concreto $F$ reflete o sistema real [1, 11]. Se um <em>stub</em> ACSL prometer <code>ensures \result &gt;= 0;</code> para uma função C externa que na realidade pode devolver <code>-1</code> em erro, o analisador está <em>sound</em> em relação ao <em>stub</em>, mas <em>unsound</em> em relação ao programa real!</li><li><strong>Quebrar a Monotonicidade em Regras Especiais:</strong> Se $a_1 \sqsubseteq^\sharp a_2$ (por exemplo $[5, 5] \sqsubseteq^\sharp [0, 10]$), qualquer regra especial para constantes deve satisfazer $F^\sharp([5, 5]) \sqsubseteq^\sharp F^\sharp([0, 10])$. Tratar casos especiais de forma ad-hoc sem checar monotonicidade gera regressões sutis em iterações de ponto fixo.</li></ul>
+<hr />
+<h2>5. Laboratório Prático (Semana 21 — Parte 2)</h2>
+<ol><li><strong>Verificação Completa de Adjunção em Sinais:</strong> Para $S = \{\bot, &lt;0, =0, &gt;0, \le 0, \ge 0, \neq 0, \top\}$ e $C = \mathcal{P}(\mathbb{Z})$:<ul><li>Escreva a definição explícita de $\alpha(X)$ e $\gamma(s)$.</li><li>Verifique para $c = \{-4, -1\}$ e $s \in \{&lt;0, \le 0, \neq 0, &gt;0\}$ que $\alpha(c) \sqsubseteq^\sharp s \iff c \subseteq \gamma(s)$.</li><li>Construa a tabela completa $8 \times 8$ da soma abstrata $+^\sharp$ em Sinais (e.g., $(&lt;0) +^\sharp (&gt;0) = \top$) e verifique $F_{+}(\gamma(s_1), \gamma(s_2)) \subseteq \gamma(s_1 +^\sharp s_2)$.</li></ul></li><li><strong>Teste Empírico de Galois em Python:</strong> Implemente <code>alpha(S)</code> e <code>gamma(interval)</code> sobre conjuntos finitos no intervalo $[-20, 20]$ e valide com asserções automáticas que <code>S &lt;= gamma(alpha(S))</code> e <code>gamma(a) | gamma(b) &lt;= gamma(join(a, b))</code> valem para pares gerados aleatoriamente, imprimindo os estados espúrios adicionados pelo <code>join</code>.</li></ol>
+<hr />
+<h2>Referências</h2>
+<blockquote><p><em> <strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI (<a href="https://is.muni.cz/el/fi/jaro2018/IA159/um/01_intro.pdf?stahnout=1;dk%3DeqQQqZ1V">PDF</a>) </em> <strong>[3]</strong> Theoretical Advances and Emerging Applications in Abstract Interpretation — Dagstuhl Report 23281 (<a href="https://drops.dagstuhl.de/storage/04dagstuhl-reports/volume13/issue07/23281/DagRep.13.7.66/DagRep.13.7.66.pdf">PDF</a>) <em> <strong>[11]</strong> A gentle introduction to C code verification using the Frama-C platform — Baptiste Pollien (<a href="https://baptiste-pollien.fr/uploads/frama-c_verification_process.pdf">PDF</a>) </em> <strong>[43]</strong> The Compiler Science Behind Abstract Interpretation (<a href="https://systemscoder.substack.com/p/the-compiler-science-behind-abstract">Link</a>)</p></blockquote>
+<hr />
+<h2>Navegação</h2>
+<ul><li><strong>Anterior:</strong> <a href="01-complete-lattices-and-fixed-points.html">01 — Reticulados Completos, Pontos Fixos e Semântica Coletora</a></li><li><strong>Acima:</strong> <a href="README.html">Índice do Estágio 11</a></li><li><strong>Próximo:</strong> <a href="03-abstract-domains-spectrum.html">03 — Espectro de Domínios Abstratos: Não-Relacionais e Relacionais</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04 — Probabilistic Systems &amp; Statistical Model Checking (SMC) — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-3/stage-10/04-probabilistic-and-statistical-mc.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-10/04-probabilistic-and-statistical-mc.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-10/04-probabilistic-and-statistical-mc.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-10/04-probabilistic-and-statistical-mc.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>04 — Probabilistic Systems &amp; Statistical Model Checking (SMC)</h1>
+<p><a href="README.html">Stage 10 Index</a> | <a href="03-hybrid-automata-and-conservatism.html">Previous: 03 — Hybrid Automata &amp; Conservative Hybridization</a> | <a href="../../phase-4/stage-11/README.html">Next: Stage 11 (Phase 4) →</a></p>
+<hr />
+<p>Imagine a retransmission protocol over a noisy Wi-Fi link: each sent packet arrives with $80\%$ probability and gets lost in transit with $20\%$ probability. If we model this in classical LTL or CTL (Stage 07), packet loss becomes a nondeterministic choice—so the checker reports that it <strong>is possible</strong> to drop packets forever and fails <code>AF delivered</code>! Yet in real engineering, we want to ask a <strong>quantitative</strong> question: <em>"What is the exact probability that the packet is delivered within at most 3 attempts? Is it at least $99\%$?"</em></p>
+<p>To answer questions with numbers, we extend Transition Systems with probabilities (<strong>DTMCs</strong>, <strong>CTMCs</strong>, and <strong>MDPs</strong>) and replace Boolean quantifiers <code>A</code>/<code>E</code> with the probabilistic logic <strong>PCTL</strong> [13, 38]. When a model grows too large to solve exact linear systems, <strong>Statistical Model Checking (SMC)</strong> combines <strong>Monte Carlo</strong> simulations with sequential statistical hypothesis tests (<strong>Wald's SPRT</strong>) to decide with a controlled error margin [13].</p>
+<blockquote class="alert alert-note"><p><strong>NOTE</strong> — <strong>Explicit Documentary Gap Alert (UPPAAL SMC):</strong> As established in the curriculum introduction (<em>Cronograma de Verificação Formal</em>, documentary gap #2), the consulted base sources cover the general theory of stochastic timed systems, probabilistic automata, and Markov chains [13, 38], yet <strong>do not document the specific interface of the UPPAAL SMC module nor provide operational details for Monte Carlo hypothesis testing in that tool</strong>. Consequently, this module conducts the study rigorously and conceptually from the probabilistic chapters of Baier &amp; Katoen and the statistical verification literature [13, 38].</p></blockquote>
+<hr />
+<h2>Concepts and Terminology</h2>
+<h3>1. Probabilistic Models (From Scratch)</h3>
+<ul><li><strong>Discrete-Time Markov Chain (DTMC):</strong> A transition system with no nondeterminism where, out of each state $s$, outgoing transitions carry <strong>fixed probabilities</strong> $\mathbf{P}(s, s') \in [0, 1]$ summing to exactly $1$ ($\sum_{s'} \mathbf{P}(s, s') = 1$) [13, 38]. (The next step depends solely on the current state—the Markov property!)</li><li><strong>Continuous-Time Markov Chain (CTMC):</strong> Instead of discrete steps, edges carry <strong>exponential rates</strong> $\mathbf{R}(s, s') &gt; 0$ (e.g., failure rate $\lambda = 0.01\text{ failures/hour}$). Residence time in $s$ follows an exponential distribution with total exit rate $E(s) = \sum_{s'} \mathbf{R}(s, s')$, preserving the <em>memoryless</em> property [13, 38].</li><li><strong>Markov Decision Process (MDP / Probabilistic Automaton):</strong> Combines both worlds! At state $s$, there is first a <strong>nondeterministic choice</strong> among concurrent actions (e.g., Process A acts or Process B acts) and, once action $\alpha$ is chosen, the next state is sampled from distribution $\mathbf{P}(s, \alpha, s')$ [13, 38].</li><li><strong>Scheduler / Adversary:</strong> A policy resolving all nondeterministic choices in an MDP, reducing it to a DTMC and allowing us to compute the <strong>worst-case</strong> ($\mathbb{P}_{\min}$) and <strong>best-case</strong> ($\mathbb{P}_{\max}$) probabilities over all possible schedulers [13, 38].</li></ul>
+<h3>2. PCTL Logic and Algorithms</h3>
+<ul><li><strong>PCTL (<em>Probabilistic CTL</em>):</strong> Replaces CTL's <code>A</code> ("all") and <code>E</code> ("exists") quantifiers with the probabilistic operator $\mathbb{P}_{\bowtie p}[\varphi]$, where $\bowtie \in \{&lt;, \le, \ge, &gt;\}$ and $p \in [0, 1]$ [13, 38].<ul><li><em>Plain-English reading of $\mathbb{P}_{\ge 0.99}[\Diamond^{\le 3} \text{delivered}]$:</em> <strong>"The probability that the system reaches <code>delivered</code> within at most 3 steps is greater than or equal to $0.99$ ($99\%$)."</strong></li></ul></li><li><strong>Exact Numerical Model Checking:</strong> Computes probabilities by solving <strong>systems of linear equations</strong> (in DTMCs/CTMCs) or value iteration / linear programming (in MDPs) [13, 38].</li><li><strong>Statistical Model Checking (SMC):</strong> Rather than assembling giant matrices in memory, generates hundreds or thousands of independent random runs (<strong>Monte Carlo simulations</strong>) and applies statistical hypothesis tests (such as <strong>Wald's SPRT</strong>) to decide $\mathbb{P}(\varphi) \ge \theta$ with bounded errors $(\alpha, \beta)$ [13].</li></ul>
+<hr />
+<h2>1. Comparing DTMC, CTMC, and MDP — and the $\mathbb{P}_{=1}[\Diamond p]$ vs. <code>AF p</code> Paradox</h2>
+<table><thead><tr><th>Formalism</th><th>Has Nondeterminism?</th><th>How Is Time Measured?</th><th>Typical Example</th></tr></thead><tbody><tr><td><strong>DTMC</strong></td><td><strong>No</strong> (purely probabilistic)</td><td>Discrete steps ($0, 1, 2, \dots$)</td><td>Channel with loss $p=0.2$; fair coin</td></tr><tr><td><strong>CTMC</strong></td><td><strong>No</strong></td><td>Continuous time (exponential)</td><td>$M/M/1$ queues; physical disk failure rate</td></tr><tr><td><strong>MDP</strong></td><td><strong>Yes</strong> (concurrent actions)</td><td>Discrete (or timed)</td><td>Two processes flipping coins + interleaving [13, 38]</td></tr></tbody></table>
+<h3>1.1 Subtle Difference: "Almost Surely" ($\mathbb{P}_{=1}[\Diamond p]$) $\neq$ "Always" (<code>AF p</code>)</h3>
+<p>Consider flipping a fair coin ($1/2$ heads, $1/2$ tails) until <strong>tails</strong> (<code>p</code>) appears:</p>
+<ul><li><strong>In CTL (<code>AF p</code>):</strong> There exists an infinite path where <strong>heads</strong> comes up forever (<code>heads, heads, heads, ...</code>)! Thus <code>AF p</code> is <strong>FALSE</strong>!</li><li><strong>In PCTL ($\mathbb{P}_{=1}[\Diamond p]$):</strong> What is the probability of flipping heads infinitely many times? $\lim_{n\to\infty} (1/2)^n = \mathbf{0}$! Therefore, the probability of eventually getting tails is $1 - 0 = \mathbf{1}$! Hence $\mathbb{P}_{=1}[\Diamond p]$ ("reaches $p$ almost surely") is <strong>TRUE</strong> even where <code>AF p</code> fails [13, 38]!</li></ul>
+<hr />
+<h2>2. Step-by-Step Reachability Probability Calculation on a DTMC</h2>
+<p>Let us solve by hand a <strong>4-state DTMC</strong> representing a send protocol with <strong>at most 2 attempts</strong> (if both fail, it transitions to <code>fail</code>), where each transmission succeeds with probability <strong>$0.8$</strong> and drops with probability <strong>$0.2$</strong>:</p>
+<ul><li>States: $S = \{ s_0\text{ (attempt 1)}, \; s_1\text{ (attempt 2)}, \; s_2\text{ (<code>done</code> / success)}, \; s_3\text{ (<code>fail</code>)} \}$.</li><li>Transitions:<ul><li>From $s_0$: goes to $s_2$ (<code>done</code>) with prob. $0.8$; goes to $s_1$ with prob. $0.2$.</li><li>From $s_1$: goes to $s_2$ (<code>done</code>) with prob. $0.8$; goes to $s_3$ (<code>fail</code>) with prob. $0.2$.</li><li>From $s_2$ and $s_3$: absorbing self-loops $s_2 \xrightarrow{1.0} s_2$ and $s_3 \xrightarrow{1.0} s_3$.</li></ul></li></ul>
+<p>We want the exact probability $x_i = \mathbb{P}_{s_i}(\Diamond \, \text{done})$ of reaching $s_2$ starting from each state $s_i$:</p>
+<ol><li><strong>Terminal states (boundary conditions):</strong><ul><li>Already at <code>done</code>: $x_2 = 1$.</li><li>Trapped in <code>fail</code> with no path to <code>done</code>: $x_3 = 0$.</li></ul></li><li><strong>Linear equations for intermediate states</strong> ($x_i = \sum_{s'} \mathbf{P}(s_i, s') \cdot x_{s'}$) [38]:<ul><li>For $s_1$: $x_1 = 0.8 \cdot x_2 + 0.2 \cdot x_3 = 0.8(1) + 0.2(0) = \mathbf{0.80}$.</li><li>For $s_0$: $x_0 = 0.8 \cdot x_2 + 0.2 \cdot x_1 = 0.8(1) + 0.2(0.80) = 0.80 + 0.16 = \mathbf{0.96}$!</li></ul></li><li><strong>PCTL Verification:</strong><ul><li>Property $\mathbb{P}_{\ge 0.95}[\Diamond \text{done}]$ at $s_0$ is <strong>TRUE</strong> ($0.96 \ge 0.95$)!</li><li>Property $\mathbb{P}_{\ge 0.99}[\Diamond \text{done}]$ at $s_0$ is <strong>FALSE</strong> ($0.96 &lt; 0.99$—that would require 3 attempts, giving $1 - 0.2^3 = 0.992$!).</li></ul></li></ol>
+<hr />
+<h2>3. How <em>Statistical Model Checking</em> (SMC) Works (Monte Carlo + SPRT)</h2>
+<p>When a system has $10^{12}$ states or uses non-exponential distributions (such as <em>uniform</em> or <em>Weibull</em>, breaking CTMCs), assembling the linear system above blows up memory [13]. <strong>SMC</strong> solves this by simulating trajectories one at a time (<strong>$O(1)$ memory</strong> in $|S|$!) [13]:</p>
+<div class="mermaid">
+flowchart LR
+    MOD["Purely Stochastic Model (DTMC / CTMC)"] --&gt;|"Draws independent random trace i"| SIM["Monte Carlo Simulator (z_i ∈ {0, 1})"]
+    SIM --&gt;|"Accumulates successes d_m over m samples"| SPRT["Wald's Sequential Test SPRT (Ratio Λ_m)"]
+    SPRT --&gt;|"Indecision Region"| SIM
+    SPRT --&gt;|"Λ_m &lt;= β/(1-α)"| H0["Accept H0: P(φ) &gt;= p0"]
+    SPRT --&gt;|"Λ_m &gt;= (1-β)/α"| H1["Accept H1: P(φ) &lt;= p1"]
+</div>
+<h3>3.1 Numerical Example of Wald's Sequential Test (SPRT)</h3>
+<p>Suppose we want to test whether the delivery probability is at least $\theta = 0.90$ with indifference margin $\delta = 0.05$ (i.e., $H_0: p_0 = 0.95$ vs. $H_1: p_1 = 0.85$) and maximum error bounds $\alpha = 0.05$ (false negative) and $\beta = 0.05$ (false positive) [13]:</p>
+<ul><li><strong>SPRT stopping thresholds:</strong><ul><li>Lower threshold (accept $H_0$, system passes): $B = \frac{\beta}{1-\alpha} = \frac{0.05}{0.95} \approx \mathbf{0.0526}$.</li><li>Upper threshold (reject $H_0$, accept $H_1$): $A = \frac{1-\beta}{\alpha} = \frac{0.95}{0.05} = \mathbf{19.0}$.</li></ul></li><li><strong>Likelihood Ratio after $m$ runs with $d_m$ successes ($z_i = 1$):</strong></li></ul>
+<div class="math-block">$$\Lambda_m = \frac{p_1^{d_m} (1 - p_1)^{m - d_m}}{p_0^{d_m} (1 - p_0)^{m - d_m}} = \left(\frac{0.85}{0.95}\right)^{d_m} \left(\frac{0.15}{0.05}\right)^{m - d_m} \approx (0.8947)^{d_m} \cdot (3.0)^{m - d_m}$$</div>
+<ul><li><strong>Simulating step by step:</strong><ul><li>Suppose the first $m = 27$ simulations <strong>all succeed</strong> ($d_{27} = 27$, zero failures): $\Lambda_{27} = (0.8947)^{27} \approx 0.0496 \le 0.0526$!</li><li>SPRT <strong>stops immediately at simulation 27</strong> and accepts $H_0$ with controlled statistical confidence! Conversely, if 3 failures occur within the first 5 runs ($m=5, d_5=2$): $\Lambda_5 = (0.8947)^2 \cdot (3.0)^3 \approx 21.6 \ge 19.0$—the algorithm <strong>stops after just 5 simulations</strong> and rejects the property!</li></ul></li></ul>
+<hr />
+<h2>4. Critical Pitfalls</h2>
+<ol><li><strong>Applying SMC to an MDP with Unresolved Nondeterminism:</strong> If a model contains concurrent processes with no probability distribution over scheduler choices, a Monte Carlo simulator picks among scheduler actions uniformly at random, <strong>hiding adversarial worst cases</strong>! SMC requires purely stochastic (<em>closed</em>) models [13, 38].</li><li><strong>Testing Ultra-Rare Events ($p = 10^{-9}$) with Naive Monte Carlo:</strong> If a failure happens once in 1 billion runs, you would need tens of billions of simulations just to observe it once. Use exact numerical checking or <em>importance sampling</em> techniques.</li><li><strong>Using Unbounded Properties in SMC:</strong> Each Monte Carlo run must terminate in finite time to return $z_i \in \{0, 1\}$. Always evaluate time/step-bounded properties ($\Diamond^{\le T} \text{goal}$) or properties with almost-sure termination.</li></ol>
+<hr />
+<h2>5. Conceptual Study Guide &amp; Comparative Note (Week 20 — Part 3)</h2>
+<p>Explicitly respecting <strong>documentary gap #2</strong> regarding UPPAAL SMC [13, 38]:</p>
+<ol><li><strong>Mathematical Exercise (Baier &amp; Katoen, Ch. 10):</strong><ul><li>Re-solve the DTMC linear equations from Section 2 now allowing <strong>unbounded retransmissions</strong> ($s_0 \xrightarrow{0.8} \text{done}$, $s_0 \xrightarrow{0.2} s_0$), compute $\mathbb{P}_{s_0}(\Diamond \text{done})$, and compare with <code>AF done</code>.</li></ul></li><li><strong>Final Stage 10 Comparative Note (Deliverable):</strong><ul><li>Consolidate in a 1-page technical note a comparison among <strong>exact UPPAAL (DBMs)</strong> [12], <strong>conservative hybridization for hybrid systems</strong> [9], and <strong>statistical model checking (SMC)</strong> [13] across: (a) decidability, (b) type of guarantee (exact <em>soundness</em> vs. over-approximation vs. statistical $(\alpha, \beta)$), (c) nondeterminism, and (d) memory consumption.</li></ul></li></ol>
+<hr />
+<h2>References</h2>
+<ul><li><strong>[4]</strong> Formal verification - Department of Computer Science and Technology (University of Cambridge / John Harrison).</li><li><strong>[9]</strong> Reachability Analysis of Nonlinear Systems using Conservative Polynomialization and Non-Convex Sets.</li><li><strong>[12]</strong> UPPAAL Lec 02 1 Timed Automata - YouTube.</li><li><strong>[13]</strong> Principles of model checking - Semantic Scholar (Baier &amp; Katoen).</li><li><strong>[38]</strong> Christel Baier &amp; Joost-Pieter Katoen, <em>Principles of Model Checking</em>, MIT Press (Ch. 10: <em>Probabilistic Systems</em>).</li></ul>
+<hr />
+<h2>Navigation</h2>
+<ul><li><strong>Top:</strong> <a href="README.html">Stage 10 Index</a></li><li><strong>Previous:</strong> <a href="03-hybrid-automata-and-conservatism.html">03 — Hybrid Automata &amp; Conservative Hybridization</a></li><li><strong>Next Phase:</strong> <a href="../../phase-4/stage-11/README.html">Phase 4 — Stage 11: Semantic Approximation Theory &amp; Abstract Domains →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

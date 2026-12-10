@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 — GR(1) 片段、$\mu$-演算与 Spectra 规约实战 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-6/stage-15/03-gr1-synthesis-and-spectra.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-6/stage-15/03-gr1-synthesis-and-spectra.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-6/stage-15/03-gr1-synthesis-and-spectra.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-6/stage-15/03-gr1-synthesis-and-spectra.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>03 — GR(1) 片段、$\mu$-演算与 Spectra 规约实战</h1>
+<p><a href="README.html">关卡 15 索引</a> | <a href="02-ltl-synthesis-complexity-and-parity-games.html">上一篇：02 — 通用 LTL 综合复杂度与奇偶博弈</a> | <a href="04-strix-owl-and-tsl.html">下一篇：04 — 现代通用 LTL 综合：Strix（Owl）与 TSL</a></p>
+<hr />
+<p>在上一模块中，我们看到综合任意 LTL 公式因 Safra 确定化而需要 <strong>2EXPTIME</strong> 的代价 [40, 57]。2006 年，Nir Piterman、Amir Pnueli 与 Yaniv Sa'ar 发现了一个非凡的工程甜蜜点：<strong>GR(1)</strong>（<em>Generalized Reactivity of Rank 1</em>，1 阶广义反应性）片段 [40, 55]。通过将规约组织为严谨的 <strong><em>assume-guarantee</em>（假设-保证）契约</strong>（$\varphi^E \rightarrow \varphi^S$），GR(1) <strong>彻底消除了 Safra 确定化</strong>，并在 <strong>$\mu$-演算</strong> 中仅用 <strong>$O(mn|S|^2)$</strong> 符号步即可求解博弈——这使得在 <strong>Spectra</strong> 中综合真实控制器成为现实 [40, 55, 56]。</p>
+<h2>核心概念与基础术语</h2>
+<h3>1. <em>Assume-Guarantee</em> 契约与 GR(1) 解剖</h3>
+<ul><li><strong><em>Assume-Guarantee</em> 契约（$\varphi^E \rightarrow \varphi^S$）：</strong> 将对<strong>环境</strong>的要求（假设 $\varphi^E$，Spectra 中的 <code>asm</code>）与<strong>系统</strong>承诺交付的行为（保证 $\varphi^S$，Spectra 中的 <code>gar</code>）分离的逻辑结构。系统仅在环境遵守 $\varphi^E$ 的<strong>前提下</strong>才必须履行 $\varphi^S$ [40, 55]。</li><li><strong>初始条件（$\theta^E, \theta^S$）：</strong> 不含时序算子的布尔公式，约束初始时刻 $t = 0$ 允许的取值（Spectra 中的 <code>ini</code>）[40, 55]。</li><li><strong>安全性 / 转移不变式（$\Box \rho^E, \Box \rho^S$）：</strong> 在所有周期成立、关联当前状态与下一状态（<code>next(...)</code>）的规则，决定每一步的合法动作（Spectra 中的 <code>alw</code>）[40, 55]。</li><li><strong>公平性 / 循环活性目标（$\Box\Diamond A_i, \Box\Diamond G_j$）：</strong> 在整条执行轨迹上必须<strong>无穷多次</strong>满足的条件——环境需满足 $A_1, \dots, A_m$，系统需满足 $G_1, \dots, G_n$（Spectra 中的 <code>alwEv</code>）[40, 55]。</li></ul>
+<h3>2. $\mu$-演算（<em>Mu-Calculus</em>）与监视器</h3>
+<ul><li><strong>$\mu$-演算（$\mu Z$ 与 $\nu Z$）：</strong> 通过连续迭代直至稳定（不动点）来计算状态集合的语言 [40, 55]：<ul><li><strong>最小不动点（$\mu Z.\, F(Z)$）：</strong> 从<strong>空集</strong>（$Z_0 = \emptyset$）开始，不断加入能在 $1, 2, 3, \dots$ 个有限步内到达目标的状态。刻画<strong>可达性 / 有限进展</strong>。</li><li><strong>最大不动点（$\nu Z.\, F(Z)$）：</strong> 从<strong>全体状态</strong>（$Z_0 = S$）开始，不断剔除坏状态，直到只剩下系统能无限期维持的安全区域。刻画<strong>不变性 / 无穷安全性</strong>。</li></ul></li><li><strong>可控前驱（$\text{CPre}(Z)$）：</strong> 当前状态的集合，满足系统存在合法输出动作 $\vec{y}'$（遵守 $\rho^S$），使得无论环境发出<strong>任何</strong>合法输入 $\vec{x}'$（遵守 $\rho^E$），下一状态必定落入 $Z$ 中。</li><li><strong>确定性观察器（Dwyer 等人的模式）：</strong> 记忆过去事件的辅助状态变量（例如 <em>“是否已收到 <code>req</code> 但尚未收到 <code>ack</code>？”</em>），用于将 Dwyer 等人总结的 55 种工业级 LTL 模式自动翻译成纯 GR(1) 形式 [8, 53]。</li><li><strong>不可实现核心（<em>Unrealizable Core</em>）：</strong> 导致规约无法满足的最小冲突 <code>gar</code> 子集，由 <strong>Spectra</strong> 自动隔离以辅助调试 [56]。</li></ul>
+<hr />
+<h2>1. 剖析 GR(1) 规约的每一个组成部分</h2>
+<p>在 GR(1) 中，状态空间 $S = 2^{\mathcal{X} \cup \mathcal{Y}}$ 上的规约始终由蕴含符号连接两个对称部分 [40, 55]：</p>
+<div class="math-block">$$\varphi = \varphi^E \rightarrow \varphi^S$$</div>
+<p>其中每一半均由三个固定层次构成：</p>
+<div class="math-block">$$\varphi^E \triangleq \theta^E \land \Box \rho^E \land \bigwedge_{i=1}^{m} \Box \Diamond A_i \qquad\qquad \varphi^S \triangleq \theta^S \land \Box \rho^S \land \bigwedge_{j=1}^{n} \Box \Diamond G_j$$</div>
+<p><strong>如何用通俗语言阅读：</strong> <em>“如果在起点（$t=0$）环境处于合法状态 $\theta^E$，且每一步都遵守转移规则 $\rho^E$，并且随时间推移无穷多次访问所有公平性假设 $A_1, \dots, A_m$，<strong>那么</strong>系统将从 $\theta^S$ 起步，始终遵守其转移规则 $\rho^S$，并无穷多次访问其所有目标 $G_1, \dots, G_n$。”</em> [40, 55]</p>
+<p><strong>具体示例（2 客户端仲裁器）：</strong></p>
+<ul><li>$\theta^E$：<code>req0 = 0 &amp; req1 = 0</code>（“初始时没有客户端请求总线”）。</li><li>$\theta^S$：<code>gnt0 = 0 &amp; gnt1 = 0</code>（“初始时没有任何授权生效”）。</li><li>$\Box \rho^E$：$\Box\bigl((\text{req}_0 \land \neg \text{gnt}_0) \rightarrow X\,\text{req}_0\bigr)$（“提出请求但尚未获批的客户端在下一周期保持请求”）。</li><li>$\Box \rho^S$：$\Box\neg(\text{gnt}_0 \land \text{gnt}_1)$（“仲裁器绝不在同一周期向两个客户端同时授权”）。</li><li>$\Box \Diamond A_1$：$\Box\Diamond(\neg \text{req}_0 \lor \text{gnt}_0)$ 或 $\Box\Diamond(\text{env\_ready})$（“环境不会永久阻塞特定条件”）。</li><li>$\Box \Diamond G_1, \Box\Diamond G_2$：$\Box\Diamond(\text{req}_0 \rightarrow \text{gnt}_0)$ 与 $\Box\Diamond(\text{req}_1 \rightarrow \text{gnt}_1)$（“每个发起请求的客户端都能无穷多次获得授权”）。</li></ul>
+<blockquote class="alert alert-warning"><p><strong>WARNING</strong> — <strong>空虚满足（Vacuous Satisfaction）陷阱：</strong> 在经典逻辑中，只要 $F$ 为假，蕴含式 $F \rightarrow G$ 就恒为<strong>真</strong>！因此，如果系统找到某种狡猾的方式去<em>阻止</em>环境满足 $\theta^E$ 或 $\rho^E$，或者环境自身可以轻易违反 $\Box\Diamond A_i$，系统就会不做任何有益工作而“空虚地”获胜 [40, 56]。为此，严格的博弈语义禁止系统阻塞 $\rho^E$（博弈要求只要环境维持 $\theta^E \land \Box\rho^E$，系统就必须在安全性部分维持 $\theta^S \land \Box\rho^S$），而工程师也必须检查假设 $A_i$ 本身并非不可能满足！</p></blockquote>
+<hr />
+<h2>2. 理解 $\mu$-演算与 $O(mn|S|^2)$ 算法</h2>
+<p>在审视完整的 GR(1) 公式前，先在一个有限状态集 $S = \{s_0, s_1, s_2\}$ 上从零观察 $\text{CPre}$、$\mu$ 与 $\nu$ 是如何运作的：</p>
+<ul><li><strong>实战中的 $\text{CPre}(Z)$：</strong> 设 $Z = \{s_2\}$。要检验 $s_1 \in \text{CPre}(Z)$ 是否成立，我们问：<em>“如果当前位于 $s_1$，系统是否存在某个输出 $\vec{y}'$，使得对环境的所有合法输入 $\vec{x}'$，下一状态都必定落入 $\{s_2\}$？”</em> 若是，则 $s_1 \in \text{CPre}(Z)$。</li><li><strong>$\mu Y$ 如何自底向上迭代：</strong> 从 $Y_0 = \emptyset$ 出发，重复计算 $Y_{k+1} = T \cup \text{CPre}(Y_k)$ 直至 $Y_{k+1} = Y_k$。在 $Y_1$ 中的状态可在 $\le 1$ 步到达 $T$；在 $Y_2$ 中的可在 $\le 2$ 步到达；由于最多只有 $|S|$ 个状态，迭代至多 $|S|$ 步即稳定！</li><li><strong>$\nu Z$ 如何自顶向下迭代：</strong> 从 $Z_0 = S$（全体状态）出发，通过 $Z_{k+1} = \text{Cond}(Z_k)$ 不断剪除坏状态。留在不动点内的状态便永远不会丢失该不变性！</li></ul>
+<h3>GR(1) 的三重交替不动点公式</h3>
+<p>无需经过 Safra 确定化或通用奇偶博弈，Piterman、Pnueli 与 Sa'ar 证明 GR(1) 博弈的整个致胜区域 $W$ 可由以下 $\mu$-演算公式直接给出 [40, 55]：</p>
+<div class="math-block">$$W = \nu Z. \bigwedge_{j=1}^{n} \mu Y. \left( \bigvee_{i=1}^{m} \nu X. \Bigl( \bigl(G_j \land \text{CPre}(Z)\bigr) \;\lor\; \text{CPre}(Y) \;\lor\; \bigl(\neg A_i \land \text{CPre}(X)\bigr) \Bigr) \right)$$</div>
+<p><strong>如何用通俗语言阅读（由外向内）：</strong></p>
+<ol><li><strong>$\nu Z$（最外层 —— 无穷循环）：</strong> <em>“保持在一个安全的状态集合 $Z$ 中，从该集合出发，系统能够按轮转依次满足<strong>所有</strong>目标 $G_1, G_2, \dots, G_n$，并在完成后仍能回到 $Z$ 内部以无限重启循环。”</em></li><li><strong>$\mu Y$（中间层 —— 抵达 $G_j$）：</strong> <em>“针对当前目标 $G_j$，找出系统能在有限步内抵达目标 $(G_j \land \text{CPre}(Z))$ 的状态——即达成 $G_j$ 并落回致胜区域 $Z$，以便继续追逐下一个目标 $G_{j+1}$。”</em></li><li><strong>$\nu X$（最内层 —— 因环境违约而胜）：</strong> <em>“即便永远不抵达 $G_j$，系统还有其他获胜方式吗？有：只要系统能强迫对局永远停留在某个集合 $X$ 内，使得其中<strong>某个环境假设 $A_i$ 永远保持为假</strong>（$\neg A_i$）。此时环境违背了 $\Box\Diamond A_i$，契约 $\varphi^E \rightarrow \varphi^S$ 直接判系统获胜！”</em> [40, 55]</li></ol>
+<p><strong>为什么复杂度是 $O(mn|S|^2)$？</strong></p>
+<ul><li>最外层合取 $\bigwedge_{j=1}^n$ 遍历 $n$ 个目标（$n$ 次迭代）；</li><li>尽管 $\nu Z$、$\mu Y$ 和 $\nu X$ 各自在状态空间上最多迭代 $|S|$ 次，但 $\nu X$ 的值可以单调复用，且对每对 $(i, j)$ 而言 $\nu Z$（大小 $\le |S|$）与 $\mu Y$（大小 $\le |S|$）之间的有效重算嵌套次数受限，因此对 $\text{CPre}$ 的符号调用总次数（在 <strong>ROBDD</strong> 上高效执行，无需显式枚举状态！）上限为 <strong>$O(mn|S|^2)$</strong> [40, 55]。</li><li>此外，提取出的策略只是一个从 $1$ 到 $n$ 的简单计数器（<em>当前我正在追逐哪个目标 $G_j$？</em>），完全避免了任何 Safra 树！</li></ul>
+<h3>3 状态上 $\mu Y$ 与 $\nu Z$ 的微型数值推演</h3>
+<p>设一个小系统有 $S = \{s_0, s_1, s_2\}$，无额外假设（$A_1 = \top$），单一目标 $G_1 = \{s_2\}$，可控转移如下：从 $s_2$ 系统可返回 $s_0$；从 $s_1$ 系统可 1 步强行进入 $s_2$；从 $s_0$ 系统可强行进入 $s_1$。</p>
+<ul><li><strong>$\mu Y$ 迭代（从 $Z_0 = \{s_0, s_1, s_2\}$ 出发）：</strong><ol><li>$Y_0 = \emptyset$；</li><li>$Y_1$：$G_1 \cap \text{CPre}(Z_0) = \{s_2\}$ 中的状态（因为从 $s_2$ 可前往 $s_0 \in Z_0$）；</li><li>$Y_2$：加入 $\text{CPre}(Y_1) = \{s_1\}$，于是 $Y_2 = \{s_1, s_2\}$；</li><li>$Y_3$：加入 $\text{CPre}(Y_2) = \{s_0\}$，于是 $Y_3 = \{s_0, s_1, s_2\}$（3 步稳定！）。</li></ol></li><li>若存在一个系统永远无法到达 $G_1$ 的“陷阱”状态 $s_{\text{dead}}$，它就绝不会进入 $Y$，从而在外层 $\nu Z$ 迭代中从 $Z_1$ 被剔除，随后 $\mu Y$ 在 $Z_1$ 上重新运行直至 $Z$ 稳定！</li></ul>
+<hr />
+<h2>3. 利用观察器将 Dwyer 等人的模式编码到 GR(1)</h2>
+<p>针对 GR(1) 的常见质疑是：<em>“但我的保证涉及‘在请求 <code>req</code> 之后、<code>ack</code> 出现前绝不出错’这类规则，这并不是 $\Box\Diamond G_j$ 的形式啊！”</em> 在工业实践中，<strong>Dwyer 等人的 55 种 LTL 规约模式</strong>几乎全部可以通过在 $\theta^S$ 与 $\rho^S$ 中引入<strong>确定性观察器辅助变量</strong>（1 或 2 比特的小型监视器）自动翻译为 GR(1) [8, 53]。</p>
+<p><strong>逐步示例：翻译强制响应（“每个 <code>req</code> 最终都必须产生 <code>ack</code>”）</strong> 在纯 LTL 中，我们写作 $\Box(\text{req} \rightarrow \Diamond \text{ack})$。由于 $\Diamond\text{ack}$ 嵌套在 $\Box$ 内部，该公式<em>不属于</em> $\Box\Diamond G_j$ 语法形式。如何用辅助布尔观察器 <code>pend</code>（“存在待处理请求”）解决？</p>
+<ol><li><strong>初始状态（$\theta^S$）：</strong> <code>pend = req &amp; !ack</code>（若一开始就有请求且未响应，则标记为待处理）。</li><li><strong>监视器的确定性转移（$\rho^S$）：</strong></li></ol>
+<div class="math-block">$$\text{next}(\text{pend}) \leftrightarrow \bigl(\text{next}(\text{req}) \lor (\text{pend} \land \neg \text{ack})\bigr) \land \neg \text{next}(\text{ack})$$</div>
+<p><em>（若此前存在未响应的待处理请求，或下一拍来了新请求，且下一拍仍未用 <code>ack</code> 响应，则 <code>pend</code> 继续保持为真）。</em></p>
+<ol><li><strong>纯公平性目标（$\Box\Diamond G_j$）：</strong> $\Box\Diamond(\neg \text{pend})$！</li></ol>
+<p><strong>为什么它有效？</strong> 一旦 <code>pend</code> 在某一步变为真，只有当 <code>ack</code> 发生时它才能回到假！要求 $\neg\text{pend}$ <em>无穷多次</em>发生（$\Box\Diamond \neg\text{pend}$），就保证了没有任何请求会永远处于挂起状态！<strong>Spectra</strong> 通过 <code>pRespondsToS</code> 和 <code>PREV(...)</code> 等原语原生实现了这些模式 [53, 56]。</p>
+<p>下表展示了观察器 <code>pend</code> 在 4 个具体周期中的运行情况：</p>
+<table><thead><tr><th>周期 $t$</th><th>输入（<code>req</code>）</th><th>输出（<code>ack</code>）</th><th>监视器状态（<code>pend</code>）</th><th>说明</th></tr></thead><tbody><tr><td><strong>$t = 0$</strong></td><td><code>1</code></td><td><code>0</code></td><td><strong><code>1</code></strong>（<code>req &amp; !ack</code>）</td><td>请求到达且尚未响应</td></tr><tr><td><strong>$t = 1$</strong></td><td><code>0</code></td><td><code>0</code></td><td><strong><code>1</code></strong>（<code>pend &amp; !ack</code>）</td><td>即使 <code>req = 0</code>，<code>pend</code> 仍牢记欠下的响应！</td></tr><tr><td><strong>$t = 2$</strong></td><td><code>0</code></td><td><code>1</code></td><td><strong><code>0</code></strong>（<code>!next(ack)</code> 不成立）</td><td>系统响应 <code>ack = 1</code>；欠账结清（<code>!pend</code>）！</td></tr><tr><td><strong>$t = 3$</strong></td><td><code>1</code></td><td><code>1</code></td><td><strong><code>0</code></strong>（当拍即时响应）</td><td>请求在同一周期获批（<code>ack = 1</code>） $\implies$ 无待处理债务</td></tr></tbody></table>
+<hr />
+<h2>4. Spectra 实战实验室（<code>Arbiter2.spectra</code>）</h2>
+<p><strong>Spectra</strong> 工具 [56] 提供了直观的声明块：<code>env</code>（输入 $\mathcal{X}$）、<code>sys</code>（输出 $\mathcal{Y}$）、<code>asm ini</code>/<code>asm alw</code>/<code>asm alwEv</code>（假设 $\theta^E, \rho^E, A_i$）以及 <code>gar ini</code>/<code>gar alw</code>/<code>gar alwEv</code>（保证 $\theta^S, \rho^S, G_j$）。</p>
+<div class="mermaid">
+flowchart TD
+    Write["编写 .spectra（env, sys, asm, gar）"] --&gt; Check["Spectra：基于 BDD 的 mu-演算不动点（O(mn|S|^2)）"]
+    Check --&gt;|"可实现"| Synth["综合 Mealy 控制器（BDD / Java / C）"]
+    Check --&gt;|"不可实现"| Core["提取不可实现核心（Unrealizable Core）"]
+    Core --&gt; Contra["生成具体环境反策略"]
+    Contra --&gt; Fix["调整假设（asm）或修正保证（gar）"]
+    Fix --&gt; Check
+</div>
+<h3>规约 1：可实现的资源仲裁器（<code>Arbiter2.spectra</code>）</h3>
+<pre><code class="language-text">spec Arbiter2
+
+// 由环境（客户端）控制的变量
+env boolean req0;
+env boolean req1;
+
+// 由系统（仲裁器）控制的变量
+sys boolean gnt0;
+sys boolean gnt1;
+
+// 系统初始条件 (theta^S)：第 0 周期无任何授权
+gar ini !gnt0 &amp; !gnt1;
+
+// 安全性 1 (rho^S)：严格互斥（绝不同时授予两者）
+gar alw !(gnt0 &amp; gnt1);
+
+// 安全性 2 (rho^S)：仅向当前确实发起请求的客户端授权
+gar alw gnt0 -&gt; req0;
+gar alw gnt1 -&gt; req1;
+
+// 公平性 / 活性 (G_1 与 G_2)：每个请求最终都会得到响应
+// （或者客户端停止请求）
+gar alwEv req0 -&gt; gnt0;
+gar alwEv req1 -&gt; gnt1;</code></pre>
+<p><strong>逐步分析：</strong></p>
+<ul><li>该文件是<strong>可实现的</strong>：如果客户端 0 请求（<code>req0 = true</code>）且客户端 1 也请求（<code>req1 = true</code>），仲裁器只需交替授权（偶数步 <code>gnt0 = true</code>，奇数步 <code>gnt1 = true</code>），即可同时遵守互斥性并无穷多次访问 <code>req0 -&gt; gnt0</code> 与 <code>req1 -&gt; gnt1</code>！</li></ul>
+<h3>规约 2：制造不可实现性、阅读核心与修复</h3>
+<p>现在添加一条贴近实际总线的需求：<em>“一旦开始授权，客户端至少需要连续 2 个周期的访问权（<code>gnt0</code> 在下一周期必须保持开启）”</em>：</p>
+<pre><code class="language-text">// 添加后会引发不可实现性的规则：
+gar alw (gnt0 &amp; !PREV(gnt0)) -&gt; next(gnt0);</code></pre>
+<p>在 <strong>Spectra</strong> 中运行可实现性检查与 <em>unrealizable core</em> 分析（通过 CLI 或 Eclipse IDE 运行 <code>spectra-tutorial</code> [56]）：</p>
+<ol><li><strong>判定结果：</strong> <code>Result: Specification is UNREALIZABLE</code>。</li><li><strong>不可实现核心（<em>Unrealizable Core</em>）：</strong> Spectra 精准高亮产生冲突的最小规则子集：<ul><li><code>gar alw gnt0 -&gt; req0;</code></li><li><code>gar alw (gnt0 &amp; !PREV(gnt0)) -&gt; next(gnt0);</code></li></ul></li><li><strong>提取出的环境反策略：</strong><ul><li>第 $t=0$ 步：环境发送 <code>req0 = true</code>。系统可以等待或授权；为满足 <code>alwEv req0 -&gt; gnt0</code>，系统最终必须响应 <code>gnt0 = true</code>（此时 <code>PREV(gnt0) = false</code>）。</li><li>第 $t+1$ 步：系统刚拉高 <code>gnt0 = true</code>，环境便恶意拉低 <code>req0 = false</code>！</li><li>致命冲突：持续时间规则要求 <code>next(gnt0) = true</code>，而 <code>gnt0 -&gt; req0</code> 在 <code>req0 = false</code> 时禁止 <code>gnt0 = true</code>！</li></ul></li><li><strong>修复方案（<em>Assume-Guarantee</em>）：</strong> 以<strong>环境假设</strong>（<code>asm</code>）的形式明确写明客户端应遵守的协议：</li></ol>
+<pre><code class="language-text">   // 假设：若客户端刚获得访问授权，在完成最小周期前不会撤销请求：
+   asm alw (gnt0 &amp; !PREV(gnt0)) -&gt; next(req0);</code></pre>
+<p>加上这条 <code>asm</code> 后，规约重新变为<strong>可实现的</strong>，Spectra 即可生成完整的 BDD/C/Java 控制器 [56]。</p>
+<hr />
+<h2>5. 实践路线图（第 29 周）</h2>
+<ol><li>克隆并配置 <strong><code>spectra-tutorial</code></strong> 仓库 [56]。</li><li>编写并综合完整的 <code>Arbiter2.spectra</code>，增加辅助变量或响应模式（<code>pRespondsToS</code>）以确保即便请求闪烁也能保证不漏响应。</li><li>故意诱发第 4 节中的冲突，检查生成的 <em>unrealizable core</em> 与反策略，然后通过添加恰当的 <code>asm</code> 假设恢复可实现性 [40, 56]。</li></ol>
+<h3>Spectra 快速调试清单</h3>
+<ul><li><strong>一上来就报不可实现？</strong> 检查是否遗漏了关于环境输入的持久性 <code>asm</code>（例如请求在被满足前不能消失），或者两条 <code>gar alw</code> 在同一周期内自相矛盾。</li><li><strong>综合瞬间完成，但控制器什么正事都不做？</strong> 怀疑存在<strong>空虚满足</strong>——系统设法破坏了某条 <code>asm alwEv</code>，或该 <code>asm alwEv</code> 本身就与 <code>asm alw</code> 冲突 [40, 56]。</li><li><strong>公式超过几十个布尔变量导致膨胀？</strong> 缩小整型变量范围（<code>Int(0..N)</code>），并使用辅助谓词（<code>define</code>）保持 BDD 紧凑 [56]。</li></ul>
+<h3>Spectra 关键字与 GR(1) 公式对照汇总</h3>
+<table><thead><tr><th>Spectra 语法结构</th><th>GR(1) 数学分量</th><th>工程含义</th></tr></thead><tbody><tr><td><code>env boolean x;</code> / <code>sys boolean y;</code></td><td>$\mathcal{X}$ / $\mathcal{Y}$</td><td>声明环境输入与系统输出</td></tr><tr><td><code>asm ini ...;</code> / <code>gar ini ...;</code></td><td>$\theta^E$ / $\theta^S$</td><td>约束初始周期 $t=0$</td></tr><tr><td><code>asm alw ...;</code> / <code>gar alw ...;</code></td><td>$\Box \rho^E$ / $\Box \rho^S$</td><td>始终成立的不变式与 <code>next(...)</code> 转移</td></tr><tr><td><code>asm alwEv ...;</code> / <code>gar alwEv ...;</code></td><td>$\Box\Diamond A_i$ / $\Box\Diamond G_j$</td><td>无穷多次成立的循环公平性</td></tr></tbody></table>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[8]</strong> <em>GR(1) synthesis for LTL specification patterns</em> — <a href="https://scispace.com/pdf/gr-1-synthesis-for-ltl-specification-patterns-1r7liy8k96.pdf">SciSpace</a></li><li><strong>[40]</strong> <em>Synthesis of Reactive(1) Designs</em> (Piterman, Pnueli &amp; Sa'ar) — <a href="https://leicester.figshare.com/articles/journal_contribution/Synthesis_of_Reactive_1_designs/10105898/files/18217004.pdf">Leicester Figshare</a></li><li><strong>[53]</strong> <em>GR(1) synthesis for LTL specification patterns</em> — <a href="https://www.researchgate.net/publication/299909728_GR1_synthesis_for_LTL_specification_patterns">ResearchGate</a></li><li><strong>[55]</strong> <em>GR(1) Reactive Synthesis</em> — <a href="https://www.emergentmind.com/topics/generalized-reactivity-of-rank-1-gr-1">Emergent Mind</a></li><li><strong>[56]</strong> <code>jringert/spectra-tutorial</code> — <a href="https://github.com/jringert/spectra-tutorial">GitHub</a></li></ul>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>上级：</strong> <a href="README.html">关卡 15：反应式综合</a></li><li><strong>上一篇：</strong> <a href="02-ltl-synthesis-complexity-and-parity-games.html">02 — 通用 LTL 综合复杂度（2EXPTIME）与奇偶博弈</a></li><li><strong>下一篇：</strong> <a href="04-strix-owl-and-tsl.html">04 — 现代通用 LTL 综合：Strix（Owl）与 TSL</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

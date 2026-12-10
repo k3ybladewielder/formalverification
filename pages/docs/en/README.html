@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Formal Verification Engineering — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../docs/en/README.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../pages/docs/pt/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../pages/docs/en/README.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../pages/docs/zh-cn/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>Formal Verification Engineering</h1>
+<p>This project is a structured <strong>32-week curriculum</strong> (6 Macro Phases and 16 Stages) focused on <strong>Applied Software Formal Verification</strong>—progressing from absolute zero in mathematical logic and decidability to the automatic synthesis of controllers and programs that are correct by construction.</p>
+<p>Its goal is to unite mathematical rigor (formal logics, type theory, axiomatic semantics, automata, lattices, and infinite games) with hands-on laboratory practice using the most established open-source tools in academia and industry (<code>CaDiCaL</code>, <code>Z3</code>, <code>cvc5</code>, <code>Vampire</code>, <code>Dafny</code>, <code>Frama-C</code>, <code>Rocq</code>, <code>Lean 4</code>, <code>TLA+</code>, <code>SPIN</code>, <code>NuSMV/nuXmv</code>, <code>CBMC</code>, <code>Kani</code>, <code>CPAchecker</code>, <code>UPPAAL</code>, <code>Infer</code>, <code>IKOS</code>, <code>Alive2</code>, <code>Spectra</code>, <code>Strix</code>, and <code>Rosette</code>).</p>
+<h2>Interactive Site &amp; Progress Tracking</h2>
+<ul><li><strong>Interactive Portal (<code>../../index.html</code>):</strong> Browse phases and stages, search topics in real time, filter (<code>All</code>, <code>Pending</code>, <code>Completed</code>), use the top reading-progress bar and dot navigation, switch languages (<code>PT | EN | 简体中文</code>), and keep completion progress synchronized via <code>localStorage</code> across main, phase, and stage pages.</li><li><strong>Rendered Guides (<code>../../pages/</code>):</strong> Editorial <em>Algebrica</em>-style HTML pages with rendered mathematical equations (KaTeX) and architecture/execution diagrams (Mermaid).</li></ul>
+<h2>Documentation Structure</h2>
+<ul><li><a href="syllabus.html"><strong>Complete Syllabus (<code>syllabus.md</code>)</strong></a> — Full curriculum covering all 6 Phases, 16 Stages, technical topics, lab deliverables, and the Final Capstone Project.</li><li><a href="schedule.html"><strong>32-Week Execution Schedule (<code>schedule.md</code>)</strong></a> — Week-by-week plan (10–15 hrs/week), validation milestones, the 3 calibrated documentary caveats, and bibliographic references.</li></ul>
+<h3>Phase &amp; Stage Study Modules</h3>
+<ul><li><strong><code>phase-1/</code> — Logical Foundations, Decidability &amp; Dependent Types</strong> <em>(Weeks 1–4)</em><ul><li><a href="phase-1/stage-01/README.html">Stage 01: Propositional Logic, Circuits &amp; Decidability Limits</a></li><li><a href="phase-1/stage-02/README.html">Stage 02: First-Order Logic, Functional Programming &amp; Dependent Types</a></li></ul></li><li><strong><code>phase-2/</code> — Deductive Methods &amp; Theorem Proving</strong> <em>(Weeks 5–12)</em><ul><li><a href="phase-2/stage-03/README.html">Stage 03: SAT &amp; SMT Solvers</a></li><li><a href="phase-2/stage-04/README.html">Stage 04: Automated Theorem Provers (ATP)</a></li><li><a href="phase-2/stage-05/README.html">Stage 05: Deductive Program Verification (<em>Auto-Active</em>)</a></li><li><a href="phase-2/stage-06/README.html">Stage 06: Interactive Theorem Provers (ITP)</a></li></ul></li><li><strong><code>phase-3/</code> — Model Checking</strong> <em>(Weeks 13–20)</em><ul><li><a href="phase-3/stage-07/README.html">Stage 07: Transition Systems &amp; Temporal Logics (LTL &amp; CTL)</a></li><li><a href="phase-3/stage-08/README.html">Stage 08: Explicit-State Model Checking (TLA+ &amp; SPIN)</a></li><li><a href="phase-3/stage-09/README.html">Stage 09: Symbolic Model Checking (BDDs &amp; BMC)</a></li><li><a href="phase-3/stage-10/README.html">Stage 10: Software Model Checking (CEGAR), Real-Time, Hybrid &amp; Stochastic Systems</a></li></ul></li><li><strong><code>phase-4/</code> — Abstract Interpretation &amp; Scalable Static Analysis</strong> <em>(Weeks 21–24)</em><ul><li><a href="phase-4/stage-11/README.html">Stage 11: Semantic Approximation Theory &amp; Abstract Domains</a></li><li><a href="phase-4/stage-12/README.html">Stage 12: Industrial Static Analysis Tools (Frama-C/Eva, Infer &amp; IKOS)</a></li></ul></li><li><strong><code>phase-5/</code> — Equivalence Checking</strong> <em>(Weeks 25–28)</em><ul><li><a href="phase-5/stage-13/README.html">Stage 13: Combinational Equivalence, Symbolic Simulation &amp; Bridge to Software</a></li><li><a href="phase-5/stage-14/README.html">Stage 14: Translation Validation &amp; Verified Compilers (Alive2 &amp; CompCert)</a></li></ul></li><li><strong><code>phase-6/</code> — Formal Synthesis &amp; Final Capstone Project</strong> <em>(Weeks 29–32)</em><ul><li><a href="phase-6/stage-15/README.html">Stage 15: Reactive Synthesis (LTL, GR(1) &amp; Strix)</a></li><li><a href="phase-6/stage-16/README.html">Stage 16: Program Synthesis (SyGuS) &amp; Final Capstone Project</a></li></ul></li></ul>
+<h2>Five Pillars of Formal Verification</h2>
+<ol><li><strong>Deductive Methods:</strong> SAT/SMT engines, first-order ATPs, auto-active Hoare-logic verifiers, and interactive proof assistants (Rocq/Lean 4).</li><li><strong>Model Checking:</strong> Automated verification of concurrent, timed, and probabilistic systems with exact counterexample generation.</li><li><strong>Abstract Interpretation:</strong> Sound static analysis over large codebases via complete lattices, Galois connections, and abstract domains.</li><li><strong>Equivalence Checking:</strong> Rigorous behavioral comparison across circuits and translation validation in optimizing compilers (LLVM/Alive2).</li><li><strong>Formal Synthesis:</strong> Automatic generation of reactive controllers and code routines that are correct by construction from specifications and grammars.</li></ol>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04 — Ponte para Software: De Igualdade Booleana a Refinamento — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-5/stage-13/04-bridge-to-compiler-equivalence.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-5/stage-13/04-bridge-to-compiler-equivalence.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-5/stage-13/04-bridge-to-compiler-equivalence.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-5/stage-13/04-bridge-to-compiler-equivalence.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>04 — Ponte para Software: De Igualdade Booleana a Refinamento</h1>
+<p><a href="README.html">Índice do Estágio 13</a> | <a href="03-sequential-equivalence-concepts.html">Anterior: 03 — Equivalência Sequencial (SEC) e Fronteiras de Ferramental</a> | <a href="../stage-14/README.html">Próximo Estágio: Estágio 14 — <em>Translation Validation</em> e Compiladores Verificados →</a></p>
+<hr />
+<p>Ao passar da verificação de circuitos digitais em hardware (CEC/SEC) para a verificação de otimizações em compiladores de software (como GCC, Clang/LLVM ou <code>rustc</code>), surge uma tentação natural: <em>"se eu compilar um programa $P_{\text{src}}$ para uma versão otimizada $P_{\text{tgt}}$, basta provar com um miter que $P_{\text{tgt}} \Leftrightarrow P_{\text{src}}$ para todas as entradas, certo?"</em> [4, 15].</p>
+<p><strong>Não!</strong> Se um verificador exigir igualdade booleana simétrica ($P_{\text{tgt}} \Leftrightarrow P_{\text{src}}$) sobre código C ou LLVM IR compilado com <code>-O2</code>, quase todas as otimizações legítimas de um compilador moderno serão falsamente rejeitadas como bugs [15, 16]! Este módulo explica do zero por que isso acontece — usando passo a passo os exemplos de <code>x * 2</code> virando <code>x &lt;&lt; 1</code> e <code>(x + 1) &gt; x</code> virando <code>1</code> — e constrói a noção matemática correta para software: o <strong>refinamento semântico assimétrico ($P_{\text{tgt}} \sqsubseteq P_{\text{src}}$)</strong> [15, 16].</p>
+<hr />
+<h2>Conceitos e Terminologia</h2>
+<h3>1. Otimizações de Compiladores e Comportamento Observável</h3>
+<ul><li><strong><em>Peephole Optimization</em>:</strong> Otimização local em que o compilador examina uma pequena janela de instruções consecutivas na representação intermediária (IR) e as troca por uma sequência mais curta ou rápida — por exemplo, trocar <code>x * 2</code> por <code>x &lt;&lt; 1</code> (<em>strength reduction</em>), simplificar <code>x - x</code> para <code>0</code>, ou eliminar código inalcançável [15, 16].</li><li><strong>Representação Intermediária (IR / SSA):</strong> Linguagem interna do compilador situada entre o código-fonte (C, Rust) e o assembly da máquina. Em formato <strong>SSA (<em>Static Single Assignment</em>)</strong>, cada variável virtual é definida em apenas um lugar, simplificando análises algébricas.</li><li><strong>Comportamento Observável (<em>Observable Behavior</em>):</strong> Ao contrário de circuitos com pinos físicos fixos, dois programas não precisam executar o mesmo número de instruções nem guardar os mesmos valores intermediários na pilha; precisam concordar apenas no que é visível externamente: valor de retorno, memória observável final, chamadas externas / I/O, acessos <code>volatile</code> e terminação vs. divergência [15].</li></ul>
+<h3>2. Comportamento Indefinido (UB), Não-Determinismo e Refinamento</h3>
+<ul><li><strong>Comportamento Indefinido (<em>Undefined Behavior</em> — UB):</strong> Situação em que o padrão da linguagem (C/C++ ou LLVM IR) <strong>não impõe nenhuma regra</strong> ao resultado — por exemplo, divisão por zero, acesso fora de limites ou <em>signed integer overflow</em> (estouro de inteiro com sinal) [15, 16]. Quando o programa fonte dispara UB, o compilador tem licença total para assumir que esse caso nunca ocorre e gerar qualquer comportamento [15, 16].</li><li><strong>Não-Determinismo:</strong> Situação em que o programa fonte permite <strong>mais de um</strong> comportamento válido (por exemplo, leitura de variável não inicializada marcada como <code>undef</code>, ou ponteiros retornados por <code>malloc</code>) [15, 16].</li><li><strong>Refinamento Semântico ($P_{\text{tgt}} \sqsubseteq P_{\text{src}}$):</strong> Relação <strong>assimétrica</strong> que exige que todo comportamento observável possível do programa alvo $P_{\text{tgt}}$ também seja permitido pelo programa fonte $P_{\text{src}}$ [15, 16]. O alvo pode <strong>reduzir</strong> escolhas não-determinísticas e pode <strong>concretizar</strong> casos de UB da fonte, mas <strong>nunca</strong> pode inventar um resultado impossível nem introduzir UB novo [15, 16].</li></ul>
+<hr />
+<h2>1. Por que <code>x * 2</code> $\rightsquigarrow$ <code>x &lt;&lt; 1</code> NÃO É Igualdade Booleana Simples</h2>
+<p>Todo programador aprende que multiplicar um inteiro por 2 equivale em binário a deslocar todos os bits 1 casa para a esquerda (<code>x &lt;&lt; 1</code>). Então por que verificar essa substituição em C exige muito mais cuidado do que montar um <em>miter</em> booleano de 32 bits?</p>
+<p>Considere as duas funções em C (padrão ISO C99/C11) com <code>int</code> de 32 bits com sinal (<code>INT_MIN = -2147483648</code>, <code>INT_MAX = 2147483647</code>):</p>
+<pre><code class="language-c">int dobra_mul(int x) {
+    return x * 2;
+}
+
+int dobra_shift(int x) {
+    return x &lt;&lt; 1;
+}</code></pre>
+<p>Analise o que acontece em <strong>quatro</strong> faixas distintas da entrada <code>x</code>:</p>
+<table><thead><tr><th>Faixa de <code>x</code> (32 bits com sinal)</th><th>Exemplo</th><th><code>x * 2</code> em C</th><th><code>x &lt;&lt; 1</code> em C99/C11</th><th>Igualdade Booleana (<code>BitVec</code>) vs. C Real</th></tr></thead><tbody><tr><td><strong>Positivos seguros</strong> ($0 \le x \le 2^{30}-1$)</td><td><code>x = 5</code></td><td><code>10</code> (Definido)</td><td><code>10</code> (Definido)</td><td>Idênticos em bits e em C</td></tr><tr><td><strong><em>Overflow</em> positivo</strong> ($x \ge 2^{30}$)</td><td><code>x = INT_MAX</code></td><td><strong>UB</strong> (<em>signed overflow</em>)</td><td><strong>UB</strong> (<em>signed overflow</em>)</td><td>Em <code>BitVec(32)</code> ambos dão <code>-2</code>, mas em C o compilador pode otimizar assumindo que nunca ocorre!</td></tr><tr><td><strong>Negativos seguros</strong> ($-2^{30} \le x &lt; 0$)</td><td><strong><code>x = -3</code></strong></td><td><strong><code>-6</code> (100% Definido!)</strong></td><td><strong>UB em C99/C11!</strong> (<em>shift</em> esquerdo de negativo!)</td><td><strong>Armadilha!</strong> Em <code>BitVec(32)</code> ambos dão <code>-6</code>, mas na semântica de C99/C11 <code>(-3) &lt;&lt; 1</code> introduz UB ilegal!</td></tr><tr><td><strong><em>Overflow</em> negativo</strong> ($x &lt; -2^{30}$)</td><td><code>x = INT_MIN</code></td><td><strong>UB</strong></td><td><strong>UB</strong></td><td>Em <code>BitVec(32)</code> ambos dão <code>0</code>, mas em C são UB</td></tr></tbody></table>
+<p>Viu o contraste duplo?</p>
+<ol><li>Na <strong>direção do nível C</strong>, trocar <code>x * 2</code> por <code>x &lt;&lt; 1</code> sem checar o sinal introduziria UB para <code>x = -3</code> (onde <code>x * 2</code> era perfeitamente definido)!</li><li>Na <strong>direção do LLVM IR</strong>, onde o deslocamento sobre complemento a 2 é definido em bits, o compilador usa a flag <strong><code>nsw</code></strong> (<em>no signed wrap</em>). Se a fonte tem <code>mul nsw i32 %x, 2</code> e o alvo tem <code>shl i32 %x, 1</code> (sem <code>nsw</code>), o alvo é mais definido no caso de <em>overflow</em> e <strong>refina</strong> a fonte; mas se a fonte era <code>mul i32 %x, 2</code> (modular, sem <code>nsw</code>) e o alvo colocou <code>shl nsw i32 %x, 1</code>, o alvo introduziu erro diferido onde não havia!</li></ol>
+<h3>Segundo Exemplo Clássico: <code>(x + 1) &gt; x</code> $\rightsquigarrow$ <code>1</code></h3>
+<p>Considere agora outro caso clássico de <code>-O2</code> [15, 16]:</p>
+<pre><code class="language-c">// Programa fonte P_src
+int maior_que_si(int x) {
+    return (x + 1) &gt; x;
+}
+
+// Programa transformado P_tgt pelo Clang/GCC -O2
+int maior_que_si_opt(int x) {
+    return 1;
+}</code></pre>
+<p>Se testarmos <strong>igualdade booleana estrita</strong> ($P_{\text{tgt}} \Leftrightarrow P_{\text{src}}$) como num <em>miter</em> de hardware [4]:</p>
+<ul><li>Para $x = \text{INT\_MAX}$ (<code>0x7fffffff</code>): na aritmética modular de complemento a 2, <code>INT_MAX + 1</code> vira <code>INT_MIN</code> (<code>0x80000000</code>). Então <code>(x + 1) &gt; x</code> dá <strong><code>0</code> (<code>false</code>)</strong>, enquanto $P_{\text{tgt}}$ retorna <strong><code>1</code> (<code>true</code>)</strong>!</li><li>O <em>miter</em> acusaria contraexemplo $x = \text{INT\_MAX}$ e rejeitaria uma das otimizações mais básicas do GCC/Clang!</li></ul>
+<p>Por que <code>return 1</code> está certo? Porque para $x = \text{INT\_MAX}$, <code>x + 1</code> em <code>int</code> sofre <strong>signed overflow (UB)</strong> — e quando $P_{\text{src}}$ dispara UB, o compilador pode retornar <code>1</code> [15, 16]. E por que a transformação inversa (<code>return 1</code> $\rightsquigarrow$ <code>return (x + 1) &gt; x</code>) é <strong>ILEGAL</strong>? Porque <code>return 1</code> era bem definido para <code>x = INT_MAX</code>, e a volta introduziria UB novo!</p>
+<p><strong>Lição central:</strong> Equivalência em hardware é <strong>simétrica</strong> ($P_n \Leftrightarrow P_0$); equivalência em compiladores é <strong>assimétrica</strong> — uma relação de <strong>refinamento</strong> [15, 16]:</p>
+<div class="math-block">$$P_{\text{tgt}} \sqsubseteq P_{\text{src}}$$</div>
+<hr />
+<h2>2. Formalizando o Refinamento Semântico ($P_{\text{tgt}} \sqsubseteq P_{\text{src}}$)</h2>
+<p>Denote por $\llbracket P \rrbracket(\sigma)$ o conjunto de comportamentos observáveis possíveis do programa $P$ a partir do estado inicial $\sigma$, incluindo um elemento especial $\text{UB}$ que representa <em>"o programa disparou Comportamento Indefinido, logo qualquer resultado é admitido"</em> [15, 16]:</p>
+<div class="math-block">$$P_{\text{tgt}} \sqsubseteq P_{\text{src}} \iff \forall \sigma: \quad \text{UB} \in \llbracket P_{\text{src}} \rrbracket(\sigma) \;\lor\; \Big( \text{UB} \notin \llbracket P_{\text{tgt}} \rrbracket(\sigma) \;\land\; \llbracket P_{\text{tgt}} \rrbracket(\sigma) \subseteq \llbracket P_{\text{src}} \rrbracket(\sigma) \Big)$$</div>
+<blockquote><p><strong>Como ler em português:</strong> "O programa otimizado $P_{\text{tgt}}$ refina o programa fonte $P_{\text{src}}$ se e somente se, para <strong>toda</strong> entrada possível $\sigma$: <strong>OU</strong> o programa fonte $P_{\text{src}}$ já disparava UB (caso em que o compilador pode fazer qualquer coisa), <strong>OU</strong> o alvo $P_{\text{tgt}}$ <strong>não</strong> dispara UB e todo resultado possível de $P_{\text{tgt}}$ está contido nos resultados permitidos por $P_{\text{src}}$." * <strong>Exemplo concreto:</strong> Para $\sigma = (x = 10)$ em <code>(x + 1) &gt; x</code>, $P_{\text{src}}$ não tem UB e retorna $\{1\}$, logo $P_{\text{tgt}}$ precisa retornar $\{1\}$ sem UB. Para $\sigma = (x = \text{INT\_MAX})$, $\text{UB} \in \llbracket P_{\text{src}} \rrbracket(\sigma)$, tornando a fórmula verdadeira mesmo com $P_{\text{tgt}}$ retornando $\{1\}$.</p></blockquote>
+<table><thead><tr><th>Situação de $P_{\text{src}}(\sigma)$</th><th>O que $P_{\text{tgt}}(\sigma)$ pode fazer para manter $P_{\text{tgt}} \sqsubseteq P_{\text{src}}$</th><th>Exemplo</th></tr></thead><tbody><tr><td><strong>1. $P_{\text{src}}$ dispara UB</strong></td><td><strong>Qualquer coisa:</strong> retornar constante, abortar ou manter UB</td><td><code>(INT_MAX + 1) &gt; INT_MAX</code> $\rightsquigarrow$ <code>1</code></td></tr><tr><td><strong>2. $P_{\text{src}}$ é bem definido e não-determinístico</strong></td><td>Livre de UB e devolver um <strong>subconjunto não-vazio</strong></td><td><code>add i32 undef, 0</code> ($\mathbb{Z}_{2^{32}}$) $\rightsquigarrow$ <code>0</code></td></tr><tr><td><strong>3. $P_{\text{src}}$ é bem definido e determinístico</strong> ($v, M$)</td><td>Livre de UB, retornar <strong>exatamente</strong> $v$ e mesma memória $M$</td><td><code>x * 2</code> (para $x = 5$) $\rightsquigarrow$ <code>10</code></td></tr></tbody></table>
+<div class="mermaid">
+flowchart TD
+    In["Estado de Entrada Sigma"] --&gt; CheckSrc{"P_src(Sigma) dispara UB?"}
+    CheckSrc --&gt;|"Sim"| ValidUB["Refinamento Satisfeito: P_tgt pode assumir qualquer valor"]
+    CheckSrc --&gt;|"Nao (Bem Definido)"| CheckTgtUB{"P_tgt(Sigma) introduziu UB novo?"}
+    CheckTgtUB --&gt;|"Sim"| FailUB["MISCOMPILATION: P_tgt introduziu UB ilegal!"]
+    CheckTgtUB --&gt;|"Nao"| CheckVal{"Resultados / Memoria de P_tgt subset P_src?"}
+    CheckVal --&gt;|"Sim"| ValidEq["Refinamento Satisfeito: Ptgt &lt;= Psrc"]
+    CheckVal --&gt;|"Nao"| FailVal["MISCOMPILATION: Divergencia de valor ou memoria!"]
+</div>
+<hr />
+<h2>3. Demonstração Executável em Python + Z3: Igualdade Simétrica vs. Refinamento</h2>
+<p>Para enxergar na prática por que um <em>miter</em> simétrico de hardware rejeita otimizações reais de compiladores, o script abaixo compara <code>(x + 1) &gt; x</code> vs. <code>1</code> (em 32 bits com sinal) sob <strong>dois</strong> critérios no Z3:</p>
+<ol><li><strong>Critério Simétrico (<em>Miter</em> de Hardware):</strong> exige <code>src_res == tgt_res</code> sempre $\to$ falha com <code>x = 2147483647</code> (<code>INT_MAX</code>)!</li><li><strong>Critério Assimétrico (Refinamento com UB):</strong> exige <code>Implies(Not(src_ub), And(Not(tgt_ub), src_res == tgt_res))</code> $\to$ prova <code>UNSAT</code> (válido!), e ainda rejeita a transformação inversa (<code>1</code> $\rightsquigarrow$ <code>(x + 1) &gt; x</code>)!</li></ol>
+<pre><code class="language-python">from z3 import BitVec, BitVecVal, BoolVal, And, Not, Implies, If, Solver, unsat, sat
+
+def check_compiler_equiv():
+    x = BitVec("x", 32)
+    INT_MAX = BitVecVal(0x7FFFFFFF, 32)
+    one = BitVecVal(1, 32)
+
+    # P_src: (x + 1) &gt; x em C (signed overflow quando x == INT_MAX -&gt; UB!)
+    src_ub = (x == INT_MAX)
+    src_res = If(x + one &gt; x, BitVecVal(1, 32), BitVecVal(0, 32))
+
+    # P_tgt: return 1 (nunca tem UB)
+    tgt_ub = BoolVal(False)
+    tgt_res = one
+
+    # 1. Miter Simetrico (Hardware): falha em INT_MAX!
+    s_sym = Solver()
+    s_sym.add(src_res != tgt_res)
+    res_sym = s_sym.check()
+    print("1. Miter Simetrico ((x+1)&gt;x == 1):", res_sym, "| CEX:", s_sym.model() if res_sym == sat else "-")
+
+    # 2. Refinamento (P_tgt &lt;= P_src): valido!
+    s_ref = Solver()
+    refinement_ok = Implies(Not(src_ub), And(Not(tgt_ub), src_res == tgt_res))
+    s_ref.add(Not(refinement_ok))
+    print("2. Refinamento (1 &lt;= (x+1)&gt;x):", "UNSAT (Otimizacao Valida!)" if s_ref.check() == unsat else "SAT")
+
+    # 3. Inverso (introduzir (x+1)&gt;x onde antes era return 1): ILEGAL!
+    s_inv = Solver()
+    inverse_ok = Implies(Not(tgt_ub), And(Not(src_ub), tgt_res == src_res))
+    s_inv.add(Not(inverse_ok))
+    res_inv = s_inv.check()
+    print("3. Inverso ((x+1)&gt;x &lt;= 1):", res_inv, "| CEX:", s_inv.model() if res_inv == sat else "-")
+
+if __name__ == "__main__":
+    check_compiler_equiv()</code></pre>
+<p>Execute e observe a assimetria exata: a direção <code>(x + 1) &gt; x</code> $\rightsquigarrow$ <code>1</code> devolve <code>UNSAT</code> (aceita), enquanto a direção contrária devolve <code>SAT</code> com <code>x = 2147483647</code> (rejeitada por introduzir UB!).</p>
+<blockquote><p><strong>Experimento Extra com <code>x * 2</code> vs. <code>x &lt;&lt; 1</code>:</strong> Se você repetir esse mesmo script trocando <code>src_ub</code> pela condição de <em>overflow</em> de <code>x * 2</code> (<code>Or(x &gt; 0x3fffffff, x &lt; -0x40000000)</code>) e <code>tgt_ub</code> pela regra de C99 para <code>x &lt;&lt; 1</code> (<code>Or(x &lt; 0, x &gt; 0x3fffffff)</code>), o Z3 devolverá imediatamente <strong><code>SAT</code> com contraexemplo <code>x = -1</code></strong> (<code>tgt_ub = True</code>, <code>src_ub = False</code>) — provando que <code>x &lt;&lt; 1</code> em C99 não refina <code>x * 2</code> para negativos!</p><p><strong>E no caso oposto (<code>x &lt;&lt; 1</code> como fonte e <code>x * 2</code> como alvo)?</strong> Aí para <code>x = -1</code>, <code>src_ub</code> já é verdadeiro em C99, logo o alvo tem permissão para retornar <code>-2</code>. Como para todos os não-negativos sem <em>overflow</em> ambos dão o mesmo resultado, <code>x * 2</code> refina <code>x &lt;&lt; 1</code>, mas <code>x &lt;&lt; 1</code> <strong>não</strong> refina <code>x * 2</code>! Esse par resume perfeitamente o significado de "relação assimétrica".</p></blockquote>
+<h3>Terceiro Caso: Eliminação de Verificação de Ponteiro Nulo Após Desreferência</h3>
+<p>Outro efeito famoso de UB em C ocorre quando o programador escreve:</p>
+<pre><code class="language-c">int usa_ponteiro(int *p) {
+    int v = *p;              // Linha 1: se p == NULL, isto ja dispara UB!
+    if (p == NULL) return 0; // Linha 2: verificacao tarde demais!
+    return v;
+}</code></pre>
+<p>Um compilador moderno remove toda a Linha 2 (<code>if (p == NULL) return 0;</code>). Por quê? Porque se <code>p == NULL</code>, a Linha 1 já disparou <strong>UB</strong> ($\text{UB} \in \llbracket P_{\text{src}} \rrbracket(\text{NULL})$), logo o compilador não tem obrigação nenhuma para <code>p == NULL</code> — e para <code>p != NULL</code>, a Linha 2 nunca era executada! Esse comportamento só pode ser validado sob <strong>refinamento semântico assimétrico</strong> [15, 16].</p>
+<hr />
+<h2>4. Quadro Comparativo: Hardware vs. Software</h2>
+<table><thead><tr><th>Dimensão</th><th>Hardware (CEC / STE / SEC) [4]</th><th>Compiladores (CompCert / Alive2) [15, 16]</th></tr></thead><tbody><tr><td><strong>Relação Matemática</strong></td><td>Simétrica ($P_n \Leftrightarrow P_0$) ou Bissimulação ($R$)</td><td>Assimétrica — <strong>Refinamento</strong> ($P_{\text{tgt}} \sqsubseteq P_{\text{src}}$)</td></tr><tr><td><strong>Domínio de Valores</strong></td><td>Bits $\{0, 1\}$ e abstração ternária $\{0, 1, X\}$</td><td>Inteiros (<code>BitVec</code>), ponteiros, memória, <code>undef</code>, <code>poison</code>, UB</td></tr><tr><td><strong>Papel da Indeterminação</strong></td><td><code>X</code> sobreaproxima sinais físicos ignorados (monótono)</td><td><code>undef</code> / <code>poison</code> / UB modelam permissões de otimização</td></tr><tr><td><strong>Estado e Memória</strong></td><td>Combinacional ou <em>flip-flops</em> síncronos finitos</td><td>Pilha, <em>heap</em> dinâmico, <em>aliasing</em> de ponteiros</td></tr><tr><td><strong>Ciclos / Fluxo</strong></td><td>Desenrolamento por ciclos de relógio</td><td>Desenrolamento limitado (<em>bounded</em> no Alive2) ou simulação (CompCert)</td></tr><tr><td><strong>Oráculo Automático</strong></td><td><em>Miter</em> $\to$ SAT / AIG <em>fraiging</em></td><td>Fórmula de refinamento $\to$ SMT (Z3) em <code>alive-tv</code></td></tr></tbody></table>
+<hr />
+<h2>5. Armadilhas na Transição de Hardware para Software</h2>
+<ol><li><strong>Modelar Inteiros de C Apenas como <code>BitVec(32)</code> Sem UB:</strong> Ignorar UB faz com que otimizações válidas (<code>(x + 1) &gt; x</code> $\rightsquigarrow$ <code>1</code>) pareçam bugs e esconde <em>miscompilations</em> perigosas em que o compilador move uma divisão ou acesso a ponteiro para fora de um <code>if</code> [15, 16].</li><li><strong>Tratar <code>undef</code> e <code>poison</code> como o <code>X</code> de Kleene:</strong> Em hardware, <code>X</code> é sempre conservador e monótono. No LLVM IR, <code>undef</code> e <code>poison</code> possuem regras específicas de não-determinismo e propagação adiadas até pontos observáveis — erros nessa distinção estão no centro do <strong>Estágio 14</strong> [15, 16].</li><li><strong>Esquecer Memória, <em>Aliasing</em> e Chamadas Externas:</strong> Diferente de fios fixos em um chip, funções em C recebem ponteiros <code>int *p, int *q</code> que podem apontar para o mesmo endereço (<em>aliasing</em>). Uma otimização que reordena <code>*p = 1; return *q;</code> só é válida se provar que <code>p</code> e <code>q</code> nunca se sobrepõem (ou sob restrições <code>restrict</code>) — exatamente o que modelos de memória em CompCert e Alive2 verificam [15].</li></ol>
+<hr />
+<h2>Entregável de Fecho do Estágio 13 (Semana 26)</h2>
+<p>Para concluir o Estágio 13 antes de entrar no CompCert e no Alive2 [4, 15]:</p>
+<ol><li>Redigir uma <strong>nota técnica comparativa</strong> (1–2 páginas) contrastando:<ul><li>Um exemplo combinacional verificado por <em>miter</em> simétrico ($P_n \Leftrightarrow P_0$), explicando o papel de <code>UNSAT</code> [4];</li><li>Um exemplo com abstração ternária <code>{0, 1, X}</code> ilustrando monotonicidade e <em>X-pessimism</em> [4];</li><li>Um exemplo de software (<code>x * 2</code> $\rightsquigarrow$ <code>x &lt;&lt; 1</code> ou <code>(x + 1) &gt; x</code> $\rightsquigarrow$ <code>1</code>) demonstrando por que o refinamento $P_{\text{tgt}} \sqsubseteq P_{\text{src}}$ é assimétrico e exige modelar UB explicitamente [15, 16].</li><li>Uma tabela resumindo quando uma otimização é aceita vs. rejeitada na fórmula $\text{UB} \in \llbracket P_{\text{src}} \rrbracket(\sigma) \lor (\dots)$ [15, 16].</li></ul></li></ol>
+<hr />
+<h2>Referências</h2>
+<ul><li><strong>[4]</strong> John Harrison, <em>Formal Verification</em> (Notas de Cambridge — CEC, Simulação Simbólica e Equivalência Sequencial).</li><li><strong>[15]</strong> Nuno P. Lopes et al., <em>Alive2: Bounded Translation Validation for LLVM</em> (Modelo de refinamento $P_{\text{tgt}} \sqsubseteq P_{\text{src}}$).</li><li><strong>[16]</strong> Nuno P. Lopes &amp; John Regehr, <em>Alive2 — LLVM Dev Meeting Slides</em> (UB, <code>undef</code>, <code>poison</code> e <em>miscompilations</em>).</li></ul>
+<hr />
+<h2>Navegação</h2>
+<ul><li><strong>Acima:</strong> <a href="README.html">Índice do Estágio 13</a></li><li><strong>Anterior:</strong> <a href="03-sequential-equivalence-concepts.html">03 — Equivalência Sequencial (SEC) e Fronteiras de Ferramental</a></li><li><strong>Próximo Estágio:</strong> <a href="../stage-14/README.html">Estágio 14: <em>Translation Validation</em> e Compiladores Verificados (Alive2 e CompCert) →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

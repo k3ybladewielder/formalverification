@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04 — 拓宽（Widening）、窄化（Narrowing）、状态划分与下近似 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-4/stage-11/04-widening-narrowing-and-underapproximation.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-4/stage-11/04-widening-narrowing-and-underapproximation.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-4/stage-11/04-widening-narrowing-and-underapproximation.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-4/stage-11/04-widening-narrowing-and-underapproximation.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>04 — 拓宽（Widening）、窄化（Narrowing）、状态划分与下近似</h1>
+<p><a href="README.html">关卡 11 索引</a> | <a href="03-abstract-domains-spectrum.html">上一篇：03 — 抽象域谱系：非关系型与关系型抽象域</a> | <a href="../stage-12/01-frama-c-eva-architecture.html">下一关卡：01 — 航空航天背景与 Frama-C/Eva 架构 →</a></p>
+<hr />
+<p>在上一模块中，我们看到<strong>区间域</strong>仅用两个数字 $[l, u]$ 就能表示无穷多个整数集合。然而，这种表达能力带来了一个严重的操作风险：<strong>区间格不满足升链条件（ACC）</strong>[3, 43]。我们可以构造出无限递增链：</p>
+<div class="math-block">$$[0, 0] \sqsubset^\sharp [0, 1] \sqsubset^\sharp [0, 2] \sqsubset^\sharp [0, 3] \sqsubset^\sharp \dots$$</div>
+<p>在带有 <code>while</code> 循环的程序中，分析器不能等上数百万步——甚至永远等下去——才让链稳定。我们需要一种机制来<strong>加速收敛并在有限时间内保证终止</strong>，同时不丧失 <em>soundness</em>；然后还需要另一种机制来<strong>恢复加速过程中损失的精度</strong> [3, 43]。最后，我们将这一经典的<strong>过近似</strong>范式（Cousot &amp; Cousot）与现代的<strong>下近似</strong>范式（O'Hearn 的 <em>Incorrectness Logic</em>）进行对比 [3]。</p>
+<hr />
+<h2>核心概念与术语</h2>
+<h3>1. 不动点加速与精化</h3>
+<ul><li><strong>拓宽算子（<em>Widening</em>, $\nabla : A \times A \to A$）：</strong> 一个二元算子，将上一轮迭代状态（$x$）与新候选状态（$y$）进行比较，并将任何发生增长的边界<strong>直接外推至无穷大</strong>（或预设的有限阈值），从而迫使循环在极少步数内稳定 [3, 43]。<ul><li><strong>通俗读法：</strong> $x \nabla y$ 读作<em>“$x$ 被 $y$ 拓宽”</em>——<em>“保持 $x$ 与 $y$ 之间没有变化的一端，把发生移动的那一端直接抛向 $\pm\infty$！”</em></li><li><strong>直接数值示例：</strong> $[0, 0] \nabla [0, 1] = [0, +\infty)$（下界 $0$ 保持不动，但上界从 $0$ 升到 $1$，于是直接跳至 $+\infty$）。</li></ul></li><li><strong>窄化算子（<em>Narrowing</em>, $\triangle : A \times A \to A$）：</strong> <strong>仅在</strong> <em>widening</em> 收敛到一个 <em>sound</em> 后不动点<strong>之后</strong>才施加的算子。它引导一轮有限步的下降迭代，利用循环守卫将过宽的 $\pm\infty$ 边界替换为代码允许的真实边界 [3, 43]。<ul><li><strong>通俗读法：</strong> $x \triangle y$ 读作<em>“$x$ 被 $y$ 窄化”</em>——<em>“如果 $x$ 的某一端还留在无穷大（$\pm\infty$），就用 $y$ 新发现的有限端点替换它。”</em></li><li><strong>直接数值示例：</strong> $[0, +\infty) \triangle [0, 10] = [0, 10]$。</li></ul></li><li><strong>延迟拓宽（<em>Delayed Widening</em>）与阈值（<em>Thresholds</em>）：</strong> 真实分析器常用的工程启发式策略：不在循环的第 1 轮就立刻启用 $\nabla$，而是先用 $\sqcup^\sharp$ 做 $k$ 轮常规迭代（使 3–4 轮的短循环以精确结果自然终止），或者先将上界外推到从代码中提取出的常量（如数组大小 <code>16</code> 或 <code>256</code>），最后才跳向 $+\infty$。</li><li><strong>状态 / 轨迹划分（<em>State / Trace Partitioning</em>）：</strong> 在每个程序点保留多个相互分离的抽象状态（例如将循环的第 1 轮迭代与后续迭代分开），避免过早用一次 <code>join</code> 将所有情况混为一谈 [3, 43]。</li></ul>
+<h3>2. 过近似与下近似</h3>
+<ul><li><strong>过近似（<em>Over-Approximation</em> — Cousot &amp; Cousot, 1977）：</strong> 保证 $\text{真实状态} \subseteq \gamma(a)$ [1, 3]。证明<strong>不存在 Bug</strong>（零假阴性 = <em>sound</em>），但可能存在<strong>假阳性</strong>（误报）。</li><li><strong>下近似（<em>Under-Approximation</em> / <em>Incorrectness Logic</em> — O'Hearn, 2019+）：</strong> 保证 $\gamma(a) \subseteq \text{真实状态}$ [3]。以<strong>零假阳性</strong>（报告的每个 Bug 在实际中都可达）证明<strong>存在 Bug</strong>，但接受<strong>假阴性</strong>（可能会漏掉复杂路径）。</li></ul>
+<hr />
+<h2>1. 完整逐行追踪：无 <em>Widening</em>、有 <em>Widening</em> 与有 <em>Narrowing</em></h2>
+<p>我们在<strong>区间域</strong>的三种不同策略下分析同一段 C 程序：</p>
+<pre><code class="language-c">int i = 0;        // p0 -&gt; p1 (入口)
+while (i &lt; 10) {  // p1 (循环头)
+    i = i + 1;    // p2 (循环体: i &lt; 10)
+}
+// p3 (出口: i &gt;= 10)</code></pre>
+<p>每一步中，循环头 $p_1$ 处的方程都将初始入口 $[0, 0]$ 与循环体回边合并：</p>
+<div class="math-block">$$F^\sharp_{\text{header}}(I) = [0, 0] \;\sqcup^\sharp\; \Big(\big(I \sqcap^\sharp (-\infty, 9]\big) +^\sharp [1, 1]\Big)$$</div>
+<h3>情景 A：标准 Kleene 迭代（无 <em>Widening</em>）</h3>
+<p>从循环头在赋值 <code>i = 0</code> 后的状态 $I_0 = [0, 0]$ 出发：</p>
+<ol><li>$I_0 = [0, 0]$。循环体（$I_0 \sqcap^\sharp (-\infty, 9]$）= $[0, 0]$。执行 <code>i++</code> 后：$[1, 1]$。$I_1 = [0, 0] \sqcup^\sharp [1, 1] = [0, 1]$。</li><li>$I_1 = [0, 1]$。循环体 = $[0, 1]$。执行 <code>i++</code> 后：$[1, 2]$。$I_2 = [0, 0] \sqcup^\sharp [1, 2] = [0, 2]$。</li><li>$I_2 = [0, 2] \implies I_3 = [0, 3]$。</li><li>$\dots$ 每轮增长 1 个单位：$[0, 4], [0, 5], [0, 6], [0, 7], [0, 8], [0, 9] \dots$</li><li><strong>第 10 步：</strong> $I_{10} = [0, 10]$。循环体（$[0, 10] \sqcap^\sharp (-\infty, 9]$）= $[0, 9]$。执行 <code>i++</code> 后：$[1, 10]$。$I_{11} = [0, 0] \sqcup^\sharp [1, 10] = [0, 10] = I_{10}$！</li></ol>
+<p>对于 <code>while (i &lt; 10)</code> 花了 <strong>11 轮迭代</strong>。如果上限是 <code>while (i &lt; 1000000)</code>，就需要 <strong>1,000,001 轮迭代</strong>；而如果是 <code>while (i &lt; n)</code>（<code>n</code> 未知）或 <code>while (read_sensor() &gt; 0) i++</code>，则<strong>永远不会终止！</strong></p>
+<h3>情景 B：带 <em>Widening</em>（$\nabla$）的迭代——2 步收敛！</h3>
+<p>有效 <em>widening</em> 算子 $\nabla : A \times A \to A$ 的形式化定义要求 [3, 43]：</p>
+<ol><li><strong>覆盖性：</strong> $\forall x, y.\; x \sqsubseteq^\sharp x \nabla y \;\land\; y \sqsubseteq^\sharp x \nabla y$。</li><li><strong>有限稳定：</strong> 任意序列 $x_{n+1} = x_n \nabla y_{n+1}$ 必须在有限步内稳定。</li></ol>
+<p>在区间域上，Cousot &amp; Cousot 的经典 <em>widening</em> 为：</p>
+<div class="math-block">$$[a, b] \nabla [c, d] = \big[\; \text{若 } c &lt; a \text{ 则取 } -\infty \text{ 否则 } a,\quad \text{若 } d &gt; b \text{ 则取 } +\infty \text{ 否则 } b \;\big]$$</div>
+<p><em>（且 $\bot \nabla y = y$，$x \nabla \bot = x$。）</em></p>
+<p>在 <code>while (i &lt; 10) { i = i + 1; }</code> 上逐行执行：</p>
+<ul><li><strong>起始（$I_0$）：</strong> $[0, 0]$。</li><li><strong>第 1 步：</strong><ul><li>循环体：$I_0 \sqcap^\sharp (-\infty, 9] = [0, 0]$。</li><li>执行 <code>i = i + 1</code> 后：$[0, 0] +^\sharp [1, 1] = [1, 1]$。</li><li>经 <em>join</em> 得候选：$Y_1 = [0, 0] \sqcup^\sharp [1, 1] = [0, 1]$。</li><li>施加 $\nabla$：$I_1 = I_0 \nabla Y_1 = [0, 0] \nabla [0, 1]$。因为 $0 \not&lt; 0$（下界稳定）且 $1 &gt; 0$（上界增长！），上界跃迁至 $+\infty$：</li></ul></li></ul>
+<div class="math-block">$$I_1 = \mathbf{[0, +\infty)}$$</div>
+<ul><li><strong>第 2 步：</strong><ul><li>循环体：$[0, +\infty) \sqcap^\sharp (-\infty, 9] = [0, 9]$。</li><li>执行 <code>i = i + 1</code> 后：$[0, 9] +^\sharp [1, 1] = [1, 10]$。</li><li>经 <em>join</em> 得候选：$Y_2 = [0, 0] \sqcup^\sharp [1, 10] = [0, 10]$。</li><li>施加 $\nabla$：$I_2 = I_1 \nabla Y_2 = [0, +\infty) \nabla [0, 10]$。因为 $0 \not&lt; 0$ 且 $10 \not&gt; +\infty$：</li></ul></li></ul>
+<div class="math-block">$$I_2 = [0, +\infty) = I_1 \quad \textbf{(2 步即达到不动点！)}$$</div>
+<ul><li><strong>循环出口（<code>i &gt;= 10</code>）：</strong></li></ul>
+<div class="math-block">$$I_{\text{exit}} = [0, +\infty) \sqcap^\sharp [10, +\infty) = \mathbf{[10, +\infty)}$$</div>
+<p><strong>观察收益与代价：</strong> 仅用 <strong>2 步</strong>即终止（即使换成 <code>i &lt; 1000000000</code> 也同样只需 2 步！）。并且 $[0, +\infty)$ 必定是一个 <strong><em>sound</em> 后不动点</strong>（$F^\sharp([0, +\infty)) = [0, 10] \sqsubseteq^\sharp [0, +\infty)$）。然而在出口处我们得到 $i \in [10, +\infty)$ 而非 $[10, 10]$——若循环后有 <code>buf[i] = 0</code> 且数组为 <code>buf[11]</code>，就会出现<strong>假阳性告警</strong>！</p>
+<h3>情景 C：带 <em>Narrowing</em>（$\triangle$）的下降阶段——恢复 <code>[0, 10]</code> 与 <code>[10, 10]</code>！</h3>
+<p>由于 $I_{\text{wid}} = [0, +\infty)$ 已经是确认的 <em>sound</em> 后不动点（$F^\sharp(I_{\text{wid}}) \sqsubseteq^\sharp I_{\text{wid}}$），我们可以施加<strong>窄化（<em>narrowing</em>, $\triangle$）</strong>来收紧无穷边界，同时绝不跌破真实语义之下 [3, 43]。</p>
+<p>有效 <em>narrowing</em> 需满足：（1）$y \sqsubseteq^\sharp x \implies y \sqsubseteq^\sharp (x \triangle y) \sqsubseteq^\sharp x$，以及（2）任意下降序列在有限步内稳定。在区间域上：</p>
+<div class="math-block">$$[a, b] \triangle [c, d] = \big[\; \text{若 } a = -\infty \text{ 则取 } c \text{ 否则 } a,\quad \text{若 } b = +\infty \text{ 则取 } d \text{ 否则 } b \;\big]$$</div>
+<p>从 $J_0 = I_{\text{wid}} = [0, +\infty)$ 开始逐行执行：</p>
+<ul><li><strong>Narrowing 第 1 步：</strong><ul><li>计算 $F^\sharp(J_0)$：<ul><li>循环体：$[0, +\infty) \sqcap^\sharp (-\infty, 9] = [0, 9]$。</li><li>执行 <code>i = i + 1</code> 后：$[1, 10]$。</li><li>与入口 $[0, 0]$ 做 <em>join</em>：$F^\sharp(J_0) = [0, 10]$。</li></ul></li><li>施加 $\triangle$：</li></ul></li></ul>
+<div class="math-block">$$J_1 = J_0 \triangle F^\sharp(J_0) = [0, +\infty) \triangle [0, 10] = \mathbf{[0, 10]}$$</div>
+<p><em>（因为 $a = 0 \neq -\infty$ 保留了 $0$，而 $b = +\infty$ 被替换为 $d = 10$！）</em></p>
+<ul><li><strong>Narrowing 第 2 步（检验）：</strong><ul><li>$F^\sharp([0, 10]) = [0, 0] \sqcup^\sharp (([0, 10] \sqcap^\sharp (-\infty, 9]) +^\sharp [1, 1]) = [0, 10]$。</li><li>$J_2 = [0, 10] \triangle [0, 10] = [0, 10] = J_1$（已稳定！）。</li></ul></li><li><strong>循环出口（<code>i &gt;= 10</code>）：</strong></li></ul>
+<div class="math-block">$$J_{\text{exit}} = [0, 10] \sqcap^\sharp [10, +\infty) = \mathbf{[10, 10]} \quad \text{（精确值 } i = 10\text{！）}$$</div>
+<div class="mermaid">
+flowchart LR
+    Init["初始循环头 I_0 = [0, 0]"] --&gt;|"上升 + Widening (2 步)"| Wid["Sound 后不动点 [0, +inf)"]
+    Wid --&gt;|"下降 + Narrowing (1 步)"| Nar["精化后 [0, 10] -&gt; 出口 [10, 10]"]
+    Part["状态划分"] -.-&gt;|"避免标志位/if 处的过早 join"| Wid
+</div>
+<blockquote class="alert alert-warning"><p><strong>WARNING</strong> — <strong><em>Soundness</em> 陷阱：</strong> 绝不能在 <em>widening</em> 阶段真正收敛到一个后不动点（$F^\sharp(x) \sqsubseteq^\sharp x$）之前就施加 <em>narrowing</em>！如果因为达到步数上限而强行中断 <em>widening</em> 并随即调用 $\triangle$，结果可能会跌到 $\text{lfp } F$ <strong>下方</strong>，从而破坏 <em>soundness</em> [3, 43]！此外请牢记，$\nabla$ 既不满足交换律也不单调，并且只应施加在<strong>环路割点</strong>（循环头）上，切勿用于普通的 <code>if/else</code> 汇合点 [43]。</p></blockquote>
+<hr />
+<h2>2. 完整 Python 代码：区间静态分析器</h2>
+<p>下方完整脚本实现了 <code>Interval</code> 抽象域（正确处理 $\bot$、$\pm\infty$、安全的 <code>0 * inf</code>、<code>join</code>、<code>meet</code>、<code>widen</code>、<code>narrow</code> 与算术运算），并在三种策略下运行循环 <code>i = 0; while (i &lt; 10) { i = i + 1; }</code>：</p>
+<pre><code class="language-python">import math
+
+INF = math.inf
+
+def safe_mul(x, y):
+    return 0 if x == 0 or y == 0 else x * y
+
+class Interval:
+    def __init__(self, lo, hi):
+        self.lo = lo
+        self.hi = hi
+        self.is_bot = (lo &gt; hi)
+
+    @staticmethod
+    def bot():
+        return Interval(1, 0)
+
+    @staticmethod
+    def top():
+        return Interval(-INF, INF)
+
+    def __eq__(self, other):
+        if self.is_bot and other.is_bot:
+            return True
+        return (not self.is_bot and not other.is_bot and
+                self.lo == other.lo and self.hi == other.hi)
+
+    def __repr__(self):
+        if self.is_bot:
+            return "bot"
+        lo_s = "-inf" if self.lo == -INF else str(int(self.lo))
+        hi_s = "+inf" if self.hi == INF else str(int(self.hi))
+        return f"[{lo_s}, {hi_s}]"
+
+    def join(self, other):
+        if self.is_bot: return other
+        if other.is_bot: return self
+        return Interval(min(self.lo, other.lo), max(self.hi, other.hi))
+
+    def meet(self, other):
+        if self.is_bot or other.is_bot: return Interval.bot()
+        return Interval(max(self.lo, other.lo), min(self.hi, other.hi))
+
+    def widen(self, other):
+        if self.is_bot: return other
+        if other.is_bot: return self
+        lo = -INF if other.lo &lt; self.lo else self.lo
+        hi = INF if other.hi &gt; self.hi else self.hi
+        return Interval(lo, hi)
+
+    def narrow(self, other):
+        if self.is_bot or other.is_bot: return Interval.bot()
+        lo = other.lo if self.lo == -INF else self.lo
+        hi = other.hi if self.hi == INF else self.hi
+        return Interval(lo, hi)
+
+    def add(self, other):
+        if self.is_bot or other.is_bot: return Interval.bot()
+        return Interval(self.lo + other.lo, self.hi + other.hi)
+
+    def sub(self, other):
+        if self.is_bot or other.is_bot: return Interval.bot()
+        return Interval(self.lo - other.hi, self.hi - other.lo)
+
+    def mul(self, other):
+        if self.is_bot or other.is_bot: return Interval.bot()
+        pts = [safe_mul(a, b) for a in (self.lo, self.hi) for b in (other.lo, other.hi)]
+        return Interval(min(pts), max(pts))
+
+def loop_step(header, limit=10):
+    entry = Interval(0, 0)
+    body_in = header.meet(Interval(-INF, limit - 1))
+    body_out = body_in.add(Interval(1, 1))
+    return entry.join(body_out), body_in
+
+def analyze_loop(limit=10, use_widen=True, use_narrow=True):
+    h = Interval(0, 0)
+    step = 0
+    while True:
+        step += 1
+        cand, body = loop_step(h, limit)
+        nxt = h.widen(cand) if use_widen else cand
+        if nxt == h:
+            break
+        h = nxt
+    out_exit = h.meet(Interval(limit, INF))
+    print(f"上升阶段 ({'widening' if use_widen else 'kleene'}): "
+          f"循环头={h}, 循环体={body}, 出口={out_exit} ({step} 步)")
+    if use_narrow:
+        for _ in range(5):
+            cand, body = loop_step(h, limit)
+            nxt = h.narrow(cand)
+            if nxt == h:
+                break
+            h = nxt
+        _, body = loop_step(h, limit)
+        out_exit = h.meet(Interval(limit, INF))
+        print(f"窄化后: 循环头={h}, 循环体={body}, 出口={out_exit}")
+
+if __name__ == "__main__":
+    analyze_loop(10, use_widen=False, use_narrow=False)
+    analyze_loop(10, use_widen=True, use_narrow=False)
+    analyze_loop(10, use_widen=True, use_narrow=True)</code></pre>
+<p>运行该脚本时的精确输出：</p>
+<pre><code class="language-text">上升阶段 (kleene): 循环头=[0, 10], 循环体=[0, 9], 出口=[10, 10] (11 步)
+上升阶段 (widening): 循环头=[0, +inf], 循环体=[0, 9], 出口=[10, +inf] (2 步)
+上升阶段 (widening): 循环头=[0, +inf], 循环体=[0, 9], 出口=[10, +inf] (2 步)
+窄化后: 循环头=[0, 10], 循环体=[0, 9], 出口=[10, 10]</code></pre>
+<hr />
+<h2>3. 状态划分与 <em>Incorrectness Logic</em>（下近似）</h2>
+<h3>3.1 轨迹划分：避免过早 <em>Join</em></h3>
+<p>考虑一个标志变量 <code>init</code>，它用于标记缓冲区是否已在第 1 轮迭代中填充：</p>
+<pre><code class="language-c">int init = 0, buf[10], acc = 0;
+for (int k = 0; k &lt; 10; k++) {
+    if (init == 0) { buf[0] = 5; init = 1; }
+    acc += buf[0];
+}</code></pre>
+<p>如果我们立刻将 <code>init = 0</code>（入口）与 <code>init = 1</code>（第 1 轮结束）合并，就会得到 <code>init in [0, 1]</code>，导致 <code>buf[0]</code> 在每一轮看起来都像是 <code>UNINITIALIZED</code>！借助<strong>轨迹划分</strong>（例如 Frama-C/Eva 中的 <code>-eva-slevel</code>），分析器会将第 1 轮迭代（<code>init == 0</code>，负责初始化 <code>buf[0]</code>）与后续迭代（<code>init == 1</code>，此时必然有 <code>buf[0] == 5</code>）分开维护 [11, 43]。</p>
+<h3>3.2 过近似（Cousot）vs. 下近似（<em>Incorrectness Logic</em>）</h3>
+<p>即使结合了 <em>narrowing</em> 与状态划分，过近似分析器在超大型商业代码库上仍然可能发出假阳性误报（从而引发<strong>告警疲劳</strong>：工程师会无视误报率高达 90% 的工具）[1, 3]。为解决这一痛点，Peter O'Hearn（2019+）形式化了<strong>不正确性逻辑（<em>Incorrectness Logic</em>）</strong>，将近似的方向反转过来 [3]：</p>
+<p>考虑如下代码：</p>
+<pre><code class="language-c">int *p = maybe_null(); // 可能返回 NULL 或有效指针
+if (complex_hash(x) == 42) {
+    // 难以静态分析的复杂路径
+}
+*p = 10; // 若 p == NULL 则为缺陷！</code></pre>
+<ul><li><strong>过近似分析器（Cousot）：</strong> 必须覆盖<strong>所有</strong>路径（$\text{真实状态} \subseteq \gamma(a)$）。即便 <code>maybe_null()</code> 仅在某条抽象域无法理解的不可达条件下才返回 <code>NULL</code>，分析器仍会在抽象集合中保留 <code>NULL</code> 并报告可能误报。反过来，若它报告 <strong>0 条告警</strong>，则证明完全不存在空指针解引用（<em>null dereference</em>）。</li><li><strong>下近似分析器（<em>Incorrectness Logic</em> / Meta Pulse）：</strong> 仅维护<strong>被证明确实可达</strong>的状态集合（$\gamma(a) \subseteq \text{真实状态}$）。当遇到分析代价过高的复杂分支（<code>complex_hash(x) == 42</code>）时，它可以<strong>安全地丢弃该分支</strong>，专注于证明了 <code>p == NULL</code> 的更短路径！如果在该路径上发现了 Bug，就必然对应一个真实输入（<strong>0 假阳性</strong>）；若未发现任何 Bug，则并不证明代码安全（被丢弃的分支中仍可能潜藏 Bug）[3, 51]。</li></ul>
+<table><thead><tr><th>维度</th><th>过近似（Cousot &amp; Cousot, 1977）</th><th>下近似 / <em>Incorrectness Logic</em>（O'Hearn, 2019+）</th></tr></thead><tbody><tr><td><strong>语义包含关系</strong></td><td>$\text{真实语义} \subseteq \gamma(a)$</td><td>$\gamma(a) \subseteq \text{真实语义}$</td></tr><tr><td><strong>核心目标</strong></td><td>证明<strong>不存在 Bug</strong>（安全认证）</td><td>证明<strong>存在真实 Bug</strong>（无噪音 CI/CD）</td></tr><tr><td><strong>假阴性（漏报）</strong></td><td><strong>零</strong>（在模型假设内——<em>sound</em>）</td><td>可能出现（复杂路径会被剪枝）</td></tr><tr><td><strong>假阳性（误报）</strong></td><td>可能出现（源自 <em>join</em>、<em>widening</em>、矩形盒）</td><td><strong>零</strong>（每条告警都有可复现的真实轨迹）</td></tr><tr><td><strong>典型工具</strong></td><td>Astrée、Frama-C/Eva、NASA IKOS [4, 11, 41, 48]</td><td>Meta Infer（<em>Pulse</em> 引擎）[3, 51]</td></tr></tbody></table>
+<hr />
+<h2>4. 实践实验（第 21–22 周 — 关卡 11 交付物）</h2>
+<ol><li><strong>扩展 Python 分析器：</strong> 在第 2 节的 <code>Interval</code> 类中添加 <code>div(self, other)</code> 方法，处理包含零的 3 种除法情况（模块 03 第 1 节），并在 <code>while (i &lt; 100) { i = i + 1; }</code> 上运行分析器，验证 <code>widening</code> $\to$ <code>[0, +inf]</code> 以及 <code>narrowing</code> $\to$ <code>[0, 100]</code>（出口 <code>[100, 100]</code>）。</li><li><strong>符号边界测试：</strong> 改写代码以模拟 <code>i = 0; while (i &lt; n)</code>（其中 <code>n</code> 作为 <code>[1, 100]</code> 输入），观察为何纯区间分析器会在 <code>a[i]</code> 上发出告警，并需要八角形域才能闭合证明 [43]。</li></ol>
+<hr />
+<h2>参考文献</h2>
+<blockquote><p><em> <strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI (<a href="https://is.muni.cz/el/fi/jaro2018/IA159/um/01_intro.pdf?stahnout=1;dk%3DeqQQqZ1V">PDF</a>) </em> <strong>[3]</strong> Theoretical Advances and Emerging Applications in Abstract Interpretation — Dagstuhl Report 23281 (<a href="https://drops.dagstuhl.de/storage/04dagstuhl-reports/volume13/issue07/23281/DagRep.13.7.66/DagRep.13.7.66.pdf">PDF</a>) <em> <strong>[4]</strong> Formal verification — University of Cambridge / John Harrison (<a href="https://www.cl.cam.ac.uk/~jrh13/papers/mark10.pdf">PDF</a>) </em> <strong>[11]</strong> A gentle introduction to C code verification using the Frama-C platform — Baptiste Pollien (<a href="https://baptiste-pollien.fr/uploads/frama-c_verification_process.pdf">PDF</a>) <em> <strong>[41]</strong> CS615: Formal Specification and Verification of Programs — IIT Bombay (<a href="https://www.cse.iitb.ac.in/~supratik/courses/cs615/">Link</a>) </em> <strong>[43]</strong> The Compiler Science Behind Abstract Interpretation (<a href="https://systemscoder.substack.com/p/the-compiler-science-behind-abstract">Link</a>) <em> <strong>[48]</strong> Exploring Frama-C Resources by Verifying Space Software — INESC TEC (<a href="https://repositorio.inesctec.pt/bitstreams/3d8ad557-7cf0-4772-8ca9-e72b70a622e8/download">PDF</a>) </em> <strong>[51]</strong> NYU, CIMS, CSCI-GA.3140-001, Spring 2019, Abstract Interpretation — Patrick Cousot (<a href="https://cs.nyu.edu/~pcousot/courses/spring19/CSCI-GA.3140-001/">Link</a>)</p></blockquote>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>上一篇：</strong> <a href="03-abstract-domains-spectrum.html">03 — 抽象域谱系：非关系型与关系型抽象域</a></li><li><strong>返回上级：</strong> <a href="README.html">关卡 11 索引</a></li><li><strong>下一关卡：</strong> <a href="../stage-12/01-frama-c-eva-architecture.html">关卡 12 — 01：航空航天背景与 Frama-C/Eva 架构 →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

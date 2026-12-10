@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>关卡 08: 显式状态模型检测（TLA+ 与 SPIN） — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --done: #15803d;
+    --done-soft: rgba(21, 128, 61, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition: none !important; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  .breadcrumb {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin-bottom: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .breadcrumb a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .breadcrumb a:hover { color: var(--accent); }
+  h1 {
+    font-family: var(--font-serif);
+    font-size: clamp(1.85rem, 3.8vw, 2.4rem);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    margin: 0 0 12px;
+    text-align: left;
+  }
+  h2 {
+    font-family: var(--font-serif);
+    font-size: 1.4rem;
+    font-weight: 500;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    text-align: left;
+  }
+  .lead {
+    font-size: 1.05rem;
+    color: var(--text-secondary);
+    margin: 0 0 24px;
+  }
+  .status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 28px;
+    gap: 12px;
+  }
+  .status-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+  .status-toggle input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--done);
+    cursor: pointer;
+  }
+  .badge {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+  }
+  .badge.done {
+    background: var(--done-soft);
+    color: var(--done);
+    border-color: rgba(21, 128, 61, 0.25);
+  }
+  .deliverable-box {
+    background: var(--surface);
+    border-left: 2px solid var(--accent);
+    padding: 14px 16px;
+    border-radius: 0 6px 6px 0;
+    margin: 20px 0;
+  }
+  .deliverable-box strong {
+    display: block;
+    margin-bottom: 4px;
+  }
+  .topic-list {
+    padding-left: 18px;
+    margin: 12px 0;
+  }
+  .topic-list li {
+    margin-bottom: 10px;
+  }
+  .topic-list a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .topic-list a:hover { text-decoration: underline; }
+  .stage-guide h3 {
+    font-family: var(--font-serif);
+    font-size: 1.18rem;
+    font-weight: 500;
+    margin: 24px 0 8px;
+    text-align: left;
+  }
+  .stage-guide p { margin: 0 0 16px; }
+  .stage-guide a { color: var(--accent); text-decoration: none; }
+  .stage-guide a:hover { text-decoration: underline; }
+  .stage-guide ul, .stage-guide ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  .stage-guide li { margin-bottom: 6px; }
+  .stage-guide ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .stage-guide .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  .stage-guide blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  .stage-guide blockquote p:last-child { margin-bottom: 0; }
+  .stage-guide code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .stage-guide pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  .stage-guide pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .stage-guide .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .stage-guide .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .stage-guide table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  .stage-guide th, .stage-guide td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .stage-guide th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  .stage-guide hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  .pager {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 48px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    gap: 12px;
+  }
+  .pager a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .pager a:hover { text-decoration: underline; }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../index.html?lang=zh-cn">路线图</a>
+        <a href="./index.html">第三阶段</a>
+        <a href="../../../docs/zh-cn/phase-3/stage-08/README.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../pt/phase-3/stage-08.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../en/phase-3/stage-08.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../zh-cn/phase-3/stage-08.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+    <div class="breadcrumb">
+      <a href="../../../index.html?lang=zh-cn">路线图</a> <span>/</span>
+      <a href="./index.html">第三阶段</a> <span>/</span>
+      <span>关卡 08 · 第 15–16 周</span>
+    </div>
+    <h1>显式状态模型检测（TLA+ 与 SPIN）</h1>
+    <p class="lead">显式状态搜索、偏序约简（POR）、TLA+/TLC、AWS 工业级分布式实践（Newcombe 等，2015）与 SPIN/Promela。</p>
+
+    <div class="status-bar">
+      <label class="status-toggle">
+        <input type="checkbox" id="stage-check" />
+        <span>将 关卡 08 标记为已完成</span>
+      </label>
+      <span class="badge" id="stage-badge">待完成</span>
+    </div>
+
+    <div class="deliverable-box">
+      <strong>学习交付物 — TLA+ 分布式规约与 SPIN 反例调试</strong>
+      使用 TLA+ (TLC) 规约分布式协议，并在 Promela/SPIN 中建模并发协议，通过注入缺陷并利用反例轨迹完成修复。
+    </div>
+
+    <h2>学习模块与专题</h2>
+    <ul class="topic-list">
+            <li><a href="../../docs/zh-cn/phase-3/stage-08/README.html">关卡概览（README）</a></li>
+      <li><a href="../../docs/zh-cn/phase-3/stage-08/01-explicit-search-and-partial-order-reduction.html">01 — 显式状态搜索与偏序约简（POR）</a>: BFS vs. DFS、<em>on-the-fly</em> 按需搜索、POR 逐步消除 $2^n$ 交错、Peled 条件 C0–C3、对称性约简与 <em>Bitstate Hashing</em></li>
+      <li><a href="../../docs/zh-cn/phase-3/stage-08/02-tla-plus-and-tlc.html">02 — TLA+ 时序行动逻辑与 TLC 验证器</a>: 变量 $x/x'$、<code>UNCHANGED</code>、<code>EXCEPT</code>、<code>TwoPhase.tla</code> 逐行解析、真实 TLC 反例输出、<code>WF</code>/<code>SF</code> 与精化验证</li>
+      <li><a href="../../docs/zh-cn/phase-3/stage-08/03-aws-distributed-systems-case-study.html">03 — 工业案例剖析：AWS 分布式系统实战</a>: Newcombe 等人（2015）实战经验：DynamoDB（35 步缺陷）、S3、EBS、分布式锁、<em>Small Scope Hypothesis</em> 与模型–代码鸿沟</li>
+      <li><a href="../../docs/zh-cn/phase-3/stage-08/04-spin-promela-and-debugging.html">04 — SPIN、Promela 与反例调试</a>: <code>proctype</code>、<code>[0]</code> 与 <code>[N]</code> 信道、<code>atomic</code>/<code>d_step</code>、含注入缺陷的完整模型、<code>spin -a</code>、编译 <code>pan</code> 与解读 <code>spin -t -p</code></li>
+    </ul>
+
+    <section class="stage-guide">
+<h2>为什么本关卡至关重要</h2>
+<p>在关卡 07 中，我们学会了在纸上将系统建模为迁移系统，并使用 Büchi 自动机验证 LTL 性质。然而，对于包含 10,000 甚至 10,000,000 个状态的真实系统，手工演算绝无可能。我们需要能够在内存中自动构建状态图并在数秒内发现缺陷的自动化工具。</p>
+<p>这正是<strong>显式状态模型检测（Explicit-State Model Checking）</strong>的使命：验证器将每个已到达的状态单独存入哈希表，并通过广度优先搜索（<strong>BFS</strong>）或深度优先搜索（<strong>DFS</strong>）遍历迁移关系 [1, 13, 38]。为了防止并发进程用数百万种冗余执行顺序耗尽内存，这些工具结合了<strong>偏序约简（POR）</strong>、<strong>对称性约简</strong>以及 <em>bitstate hashing</em> [1, 13, 38]。</p>
+<p><strong>关卡 08（第 15–16 周）</strong>将把软件与协议工程领域最具影响力的两款显式验证工具交到你手中：由 Leslie Lamport 创建、曾在 <strong>AWS</strong> 的 DynamoDB 与 S3 中捕获 35 步关键缺陷的数学规约语言 <strong>TLA+ / TLC</strong> [5]；以及贝尔实验室的经典验证器 <strong>SPIN / Promela</strong>，它能将并发模型编译为高度优化的 C 代码，并通过 <code>spin -t -p</code> 逐步调试故障 [1, 38]。</p>
+<hr />
+<h2>先修知识与符号速查表</h2>
+<p>本关卡仅要求掌握关卡 07 中的迁移系统（$TS$）、<em>safety</em>/<em>liveness</em>、公平性（WF/SF）及 LTL 知识。新符号对照如下：</p>
+<table><thead><tr><th>符号 / 术语</th><th>名称</th><th>中文读法</th><th>工程含义</th></tr></thead><tbody><tr><td>$\text{ample}(s)$</td><td><em>Ample set</em>（充分集）</td><td>“状态 $s$ 处充分的动作子集”</td><td>POR 选取用来替代展开全部 $\text{enabled}(s)$ 的动作集 [38]</td></tr><tr><td>$\text{LTL}_{\setminus \bigcirc}$</td><td>不含 <em>Next</em> 算子的 LTL</td><td>“不计较单步数目的 LTL”</td><td>POR 所保持的 <em>stuttering</em> 不变片段 [38]</td></tr><tr><td>$x$ 与 $x'$</td><td>当前变量与 <em>prime</em> 变量</td><td>“当前的 $x$ 与下一状态的 $x'$”</td><td>TLA+ 中关联动作执行前后状态的记号 [5]</td></tr><tr><td><code>[Next]_vars</code></td><td>动作或空转（stuttering）</td><td>“要么发生 <code>Next</code>，要么 <code>vars</code> 不变”</td><td>在 TLA+ 中允许 <em>stuttering</em> 步（<code>vars&#x27; = vars</code>）[5]</td></tr><tr><td><code>UNCHANGED &lt;&lt;v1, v2&gt;&gt;</code></td><td>未改变变量</td><td>“<code>v1&#x27; = v1</code> 且 <code>v2&#x27; = v2</code>”</td><td>防止未提及的变量在 TLA+ 中任意变化 [5]</td></tr><tr><td><code>WF_vars(A)</code> / <code>SF_vars(A)</code></td><td>TLA+ 中的公平性</td><td>“对动作 <code>A</code> 的弱公平性 / 强公平性”</td><td>按照关卡 07 定义的 WF/SF 保证动作 <code>A</code> 推进 [5, 38]</td></tr><tr><td><code>proctype</code> / <code>chan</code></td><td>Promela 进程与信道</td><td>“进程定义 / FIFO 队列”</td><td>SPIN 中用于建模线程与消息传递的原语 [1]</td></tr><tr><td><code>never claim</code></td><td>永不声明</td><td>“SPIN 中 $\neg\varphi$ 对应的 Büchi 自动机”</td><td>由 <code>ltl</code> 公式自动生成的 Promela 代码 [1, 38]</td></tr></tbody></table>
+<hr />
+<h2>本关卡概念流程</h2>
+<div class="mermaid">
+flowchart LR
+    ALG["01 — 显式搜索 (BFS / DFS) 与偏序约简 (Ample Sets, 对称性)"] --&gt;|"支撑显式状态引擎"| TLA["02 — TLA+ 与 TLC 验证器 (Init ∧ □[Next]_vars ∧ Fairness)"]
+    TLA --&gt;|"云原生工业案例"| AWS["03 — AWS 工业案例剖析 (S3, DynamoDB, EBS, 分布式锁)"]
+    ALG --&gt;|"NDFS 引擎 + Never Claims"| SPIN["04 — SPIN、Promela 与调试 (spin -a, ./pan, spin -t -p)"]
+</div>
+<hr />
+<h2>每周学习计划（第 15–16 周）</h2>
+<ul><li><strong>第 15 周 — 显式状态搜索、POR 与 TLA+ / TLC：</strong><ul><li>结合 AWS 论文（Newcombe et al., 2015）与 <em>Specifying Systems</em> 选读章节，学习模块 <strong>01</strong>、<strong>02</strong> 与 <strong>03</strong> [5, 13, 38]。</li><li>手工演算偏序约简规模缩减（$2^n \to n+1$），并验证 C3 环路条件的反例情形。</li><li>安装 VS Code 的 <strong>TLA+</strong> 扩展（或 TLA+ Toolbox）与 JDK 11+，编写 <code>TwoPhase.tla</code>，在 <code>TMCommit</code> 中注入缺陷，阅读 TLC 的错误轨迹，随后修复缺陷并加入 <code>WF_vars(...)</code>。</li></ul></li><li><strong>第 16 周 — SPIN、Promela 与协议调试：</strong><ul><li>结合 Baier &amp; Katoen 第 8 章学习模块 <strong>04</strong> [1, 38]。</li><li>安装 <strong>SPIN</strong> 与 <code>gcc</code>，用 Promela 实现 Peterson 算法或交替比特协议（<em>Alternating Bit Protocol</em>, ABP），执行 <code>spin -a</code>，编译 <code>pan.c</code> 并运行 <code>./pan -a -f</code>。</li><li>依次注入竞态条件（<code>assert</code> 失败）、死锁（<code>invalid end state</code>）以及漏掉 <code>-f</code> 参数导致的 LTL <em>lasso</em>，利用 <code>spin -t -p -g -l</code> 逐条调试直至达成 <code>errors: 0</code>。</li></ul></li></ul>
+<hr />
+<h2>快速选型指南：何时使用 TLA+ vs. SPIN</h2>
+<table><thead><tr><th>对比维度</th><th>TLA+ / TLC</th><th>SPIN / Promela</th></tr></thead><tbody><tr><td><strong>最适用场景</strong></td><td>分布式算法、共识协议、副本复制、集合与映射抽象 [5]</td><td>点对点网络协议、FIFO 信道、驱动程序与类 C 风格的锁 [1]</td></tr><tr><td><strong>网络建模方式</strong></td><td>数学集合（<code>msgs&#x27; = msgs \cup {m}</code>）</td><td>显式强类型信道（<code>chan q = [N] of { ... }</code>）</td></tr><tr><td><strong>原生优化技术</strong></td><td>对称性约简（<code>SYMMETRY</code>）、多线程 BFS</td><td>POR（<em>Ample Sets</em>）、NDFS、<em>Bitstate Hashing</em> [1, 38]</td></tr></tbody></table>
+<hr />
+<h2>交付物自检清单</h2>
+<p>完成本关卡后，请确认你已达成以下各项要求 [1, 5, 38]：</p>
+<ul><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>论证了 POR 如何在不遗漏 $\text{LTL}_{\setminus \bigcirc}$ 缺陷的前提下将独立动作的 $2^n$ 中间状态约简，并阐明 C3 规则对防止无穷循环遗漏的作用。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>在 TLC 中建模并验证了一个 TLA+ 规约（在 <code>WF</code>/<code>SF</code> 下检查 <code>INVARIANT</code> 与 <code>PROPERTY</code>），并在注入缺陷后成功捕获至少一条真实反例。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>总结了 AWS 案例（Newcombe et al., 2015）的工程教训，说明为何传统测试与代码审查难以发现长序列异步故障。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>使用 SPIN 完成 Promela 模型的编译与运行（<code>spin -a</code> + <code>gcc</code> + <code>./pan -a -f</code>），读懂了 <code>spin -t -p -g -l</code> 输出（包括 <code>&lt;&lt;&lt;&lt;&lt;START OF CYCLE&gt;&gt;&gt;&gt;&gt;</code>），并最终达到 <code>errors: 0</code>。</span></li></ul>
+    </section>
+
+    <div class="pager">
+      <a href="./stage-07.html">← 关卡 07</a>
+      <a href="./stage-09.html">关卡 09 →</a>
+    </div>
+  </main>
+  <script>
+    const STORAGE_KEY = "formal_verification_roadmap_v1";
+    const STAGE_ID = "stage-08";
+    const STATUS_DONE = "\u5df2\u5b8c\u6210";
+    const STATUS_PENDING = "\u5f85\u5b8c\u6210";
+    const checkbox = document.getElementById("stage-check");
+    const badge = document.getElementById("stage-badge");
+
+    function syncUI() {
+      const set = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+      const done = set.has(STAGE_ID);
+      checkbox.checked = done;
+      badge.textContent = done ? STATUS_DONE : STATUS_PENDING;
+      badge.classList.toggle("done", done);
+    }
+
+    checkbox.addEventListener("change", () => {
+      const set = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+      if (checkbox.checked) set.add(STAGE_ID);
+      else set.delete(STAGE_ID);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...set]));
+      syncUI();
+    });
+
+    window.addEventListener("pageshow", syncUI);
+    window.addEventListener("storage", (e) => {
+      if (e.key === STORAGE_KEY) syncUI();
+    });
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+    syncUI();
+  </script>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+</body>
+</html>

@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01 — SyGuS Formulation: 2nd-Order Logic &amp; Grammars (CFGs) — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-6/stage-16/01-sygus-formulation-and-cfgs.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-6/stage-16/01-sygus-formulation-and-cfgs.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-6/stage-16/01-sygus-formulation-and-cfgs.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-6/stage-16/01-sygus-formulation-and-cfgs.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>01 — SyGuS Formulation: 2nd-Order Logic &amp; Grammars (CFGs)</h1>
+<p><a href="README.html">Stage 16 Index</a> | <a href="02-cegis-and-solution-fitting.html">Next: 02 — CEGIS Inductive Loop &amp; <em>Solution Fitting</em></a></p>
+<hr />
+<p>In Stage 15 we synthesized reactive state machines that run forever. Now we shift focus to <strong>Program Synthesis</strong>: automatically generating mathematical functions, loop invariants, and fast code routines (for instance, <code>if</code>-free bit-manipulation tricks) from a declarative specification [7, 54, 60]. Formalized by Rajeev Alur, Armando Solar-Lezama, and colleagues, the <strong>SyGuS (<em>Syntax-Guided Synthesis</em>)</strong> paradigm solves a fatal limitation of purely logical synthesis by requiring two ingredients together: <strong>what</strong> the program must do (2nd-order logic) and <strong>how</strong> it may be written (a CFG grammar) [7, 54, 60]. This module explains every piece from scratch.</p>
+<h2>Core Concepts &amp; Terminology</h2>
+<h3>1. First-Order Logic vs. Second-Order Logic and Theories</h3>
+<ul><li><strong>Verification vs. Program Synthesis:</strong> In verification (e.g., SMT in Stage 3), you have already written function <code>f(x)</code> and ask the solver whether any input <code>x</code> breaks the rule (<em>"does this program I wrote satisfy the spec?"</em>). In synthesis, you <strong>have not written <code>f</code></strong>—you ask the solver: <em>"generate the body of function <code>f</code> so that it satisfies the spec on all possible inputs!"</em> [7, 60].</li><li><strong>First-Order Logic ($\exists \vec{x}$ or $\forall \vec{x}$):</strong> Quantifiers range only over data <strong>values</strong> (integers <code>x = 5</code>, bit-vectors <code>0xFF</code>). That is the standard world of SMT queries [59].</li><li><strong>Second-Order Logic ($\exists f \, \forall \vec{x}. \; P[f, \vec{x}]$):</strong> The existential quantifier $\exists f$ searches for an <strong>entire unknown function</strong> $f$ (a piece of code or formula!) such that property $P[f, \vec{x}]$ holds for <strong>every</strong> possible value of inputs $\vec{x}$ [7, 54, 60].</li><li><strong>Background Theory ($T$):</strong> The mathematical universe in which operations are evaluated—for example, <code>LIA</code> (<em>Linear Integer Arithmetic</em>, integers with <code>+</code>, <code>-</code>, <code>&lt;=</code>), <code>BV</code> (<em>Bit-Vectors</em>, fixed-width machine integers such as 8, 32, or 64 bits with bitwise operations), <code>Arrays</code>, or <code>Strings</code> [59, 60].</li></ul>
+<h3>2. Context-Free Grammars (CFGs), <em>Overfitting</em>, and SyGuS-IF</h3>
+<ul><li><strong>Context-Free Grammar (CFG $G = (N, \Sigma, R, S)$):</strong> Set of syntactic rules defining which "Lego blocks" (variables, constants, operators such as <code>+</code>, <code>bvand</code>, <code>ite</code>) may be combined to assemble the code of $f$ [7, 60]:<ul><li>$N$: <strong>non-terminal</strong> symbols (categories such as <code>Start</code> for integer expressions or <code>StartBool</code> for boolean conditions);</li><li>$\Sigma$: <strong>terminal</strong> symbols (input variables <code>x</code>, constants <code>0</code>, operators <code>+</code>, <code>bvand</code>);</li><li>$R$: production rules (such as <code>Start -&gt; (+ Start Start)</code>);</li><li>$S$: start symbol of the grammar.</li></ul></li><li><strong>Generated Language ($L(G)$):</strong> The set of all abstract syntax trees (valid programs) that can be built following the rules of $G$ [7, 60].</li><li><strong><em>Overfitting</em> (Lookup Table Memorization):</strong> A serious defect that occurs when a synthesizer, guided only by a finite set of test examples and without an adequate syntactic constraint, outputs a giant <code>if-then-else</code> cascade memorizing the examples one by one—passing on tests, yet failing badly on unseen inputs (or producing unreadable, slow code) [7, 60].</li><li><strong>SyGuS-IF (<em>SyGuS Input Format</em>):</strong> Standard S-expression format (<code>.sy</code> extension, sibling of SMT-LIB v2) used by tools such as <strong>cvc5</strong> via commands <code>set-logic</code>, <code>synth-fun</code>, <code>declare-var</code>, <code>constraint</code>, and <code>check-synth</code> [59, 60].</li></ul>
+<hr />
+<h2>1. The Semantics $\times$ Syntax Duality in SyGuS</h2>
+<p>Every <strong>SyGuS</strong> problem is defined by three components $\langle T, \psi, G \rangle$ [7, 54, 60]:</p>
+<ol><li><strong>What the code must do (Semantic Specification $\psi$):</strong></li></ol>
+<div class="math-block">$$\exists f \, \forall \vec{x}. \;\; T \models P[f, \vec{x}]$$</div>
+<ol><li><strong>Which building blocks it may use (Syntactic Restriction $G$):</strong></li></ol>
+<div class="math-block">$$f \in L(G)$$</div>
+<p>Putting both together, the synthesizer must solve:</p>
+<div class="math-block">$$\text{Find } f \in L(G) \quad \text{such that} \quad \forall \vec{x}. \;\; T \models P[f, \vec{x}]$$</div>
+<p><strong>How to read this in plain English:</strong> <em>"Within background theory $T$ (such as integers or bit-vectors), find a function $f$ built exclusively from the pieces permitted by grammar $G$ such that, for absolutely every possible input $\vec{x}$, property $P[f, \vec{x}]$ holds."</em> [7, 60]</p>
+<p><strong>Concrete example:</strong> <em>"Find an expression <code>f(x)</code> built only from <code>x</code>, <code>1</code>, subtraction <code>-</code>, and bitwise <code>&amp;</code> ($L(G)$) such that, for every 8-bit unsigned integer <code>x</code>, <code>f(x)</code> returns <code>0</code> if and only if <code>x</code> is a power of 2 or zero."</em> (Expected answer: <code>x &amp; (x - 1)</code>).</p>
+<div class="mermaid">
+flowchart LR
+    Spec["Semantic Spec: exists f forall x . P(f, x)"] --&gt; Synth["SyGuS Engine (cvc5)"]
+    Theory["Background Theory T (LIA, BV, Strings)"] --&gt; Synth
+    CFG["Syntactic Restriction: CFG Grammar G -&gt; L(G)"] --&gt; Synth
+    Synth --&gt;|"Solution found"| Sol["Function f in L(G) Provably Correct"]
+    Synth --&gt;|"No tree in L(G) works"| Infeas["Result: infeasible"]
+</div>
+<hr />
+<h2>2. Why Without a CFG Grammar the Synthesizer Can Fail or <em>Overfit</em></h2>
+<p>A beginner often asks: <em>"If I already wrote the perfect mathematical contract $P[f, \vec{x}]$, why do I also need to provide a grammar $G$? Wouldn't it be enough to let the solver generate any expression in the language?"</em></p>
+<p>Let us see <strong>step by step</strong> what happens without a restrictive CFG, using the task of synthesizing a <em>branchless</em> (no <code>if</code> branches) routine to compute <code>abs(x)</code> or <code>max2(x, y)</code> on 8-bit integers:</p>
+<ol><li><strong>Scenario 1 — No operator restriction (unrestricted grammar with <code>ite</code> and constants):</strong> Suppose the synthesizer works in iterative rounds testing candidates against finite examples (as we will see with CEGIS in Module 02), starting from examples $E = \{(2, 5), (7, 1), (-3, 4)\}$ for <code>max2(x, y)</code>.<ul><li>If <code>ite</code> and arbitrary constants are unrestricted without structural bounds, a naive learner can generate a <strong>giant lookup table</strong>:</li></ul></li></ol>
+<pre><code class="language-lisp">     (ite (and (= x 2) (= y 5)) 5
+       (ite (and (= x 7) (= y 1)) 7
+         (ite (and (= x -3) (= y 4)) 4 0)))</code></pre>
+<ul><li>That expression passes 100% of current examples, yet suffers from <strong>pure <em>overfitting</strong></em>: on any other input <code>(10, 20)</code> it is wrong! Worse still, over an 8-bit domain (<code>BitVec 8</code>), there are $256 \times 256 = 65{,}536$ pairs—the <code>ite</code> tree blows up before capturing the general rule!</li></ul>
+<ol><li><strong>Scenario 2 — Hardware/security requirements (<em>branchless</em> / <em>constant-time</em> code):</strong> In cryptography or embedded targets without a hardware multiplier, you <strong>forbid</strong> <code>ite</code> (to prevent branch-timing side channels) or forbid multiplication <code>*</code>.<ul><li>If the grammar allows <code>ite</code>, the solver returns <code>(ite (bvslt x #x00) (bvneg x) x)</code>, which <strong>violates</strong> the constant-time requirement!</li><li>By removing <code>ite</code> from grammar $G$ and keeping only arithmetic shift <code>bvashr</code>, <code>bvxor</code>, and <code>bvsub</code>, you <strong>force</strong> the synthesizer to discover the branchless algebraic identity: <code>(x ^ mask) - mask</code> where <code>mask = x &gt;&gt; 31</code>!</li></ul></li></ol>
+<p>In summary, CFG $G$ plays three vital roles: (1) <strong>expressing real architectural constraints</strong> (permitted instructions), (2) <strong>pruning the search space</strong>, and (3) <strong>forcing algebraic generalization</strong> instead of memorized tables [7, 60].</p>
+<h3>Step-by-Step Derivation in a CFG Grammar</h3>
+<p>To visualize how a grammar $G = (N, \Sigma, R, S)$ generates exactly the set $L(G)$, trace the derivation of <code>(bvand x (bvneg x))</code>:</p>
+<ol><li>Start at start symbol <strong><code>Start</code></strong>.</li><li>Apply production <code>Start -&gt; (bvand Start Start)</code> $\implies$ <strong><code>(bvand Start Start)</code></strong>.</li><li>On the first <code>Start</code>, apply terminal rule <code>Start -&gt; x</code> $\implies$ <strong><code>(bvand x Start)</code></strong>.</li><li>On the second <code>Start</code>, apply <code>Start -&gt; (bvneg Start)</code> and then <code>Start -&gt; x</code> $\implies$ <strong><code>(bvand x (bvneg x))</code></strong>!</li></ol>
+<p>Because the grammar contains neither <code>ite</code> nor <code>bvmul</code>, it is <strong>syntactically impossible</strong> for the synthesizer to cheat by generating a lookup table or using multiplication!</p>
+<hr />
+<h2>3. Complete Anatomy of the SyGuS-IF Standard (<code>.sy</code>)</h2>
+<p>Files in the <strong>SyGuS-IF</strong> standard (<code>.sy</code>) use the same parenthesized syntax (<em>S-expressions</em>) as SMT-LIB v2 [59, 60]:</p>
+<ul><li><code>(set-logic &lt;THEORY&gt;)</code>: selects the background theory (<code>LIA</code>, <code>BV</code>, <code>SLIA</code>, etc.).</li><li><code>(synth-fun &lt;name&gt; (&lt;params&gt;) &lt;return_type&gt; (&lt;non-terminals&gt;) (&lt;CFG_productions&gt;))</code>: declares the unknown function $f$ and specifies grammar $G$ in full.</li><li><code>(declare-var &lt;x&gt; &lt;type&gt;)</code>: declares universally quantified variables ($\forall \vec{x}$).</li><li><code>(constraint &lt;formula&gt;)</code>: enforces a boolean condition $P[f, \vec{x}]$ that must hold for <strong>every</strong> combination of values of the declared variables.</li><li><code>(check-synth)</code>: triggers synthesis. If successful, prints <code>(define-fun ...)</code>; if no tree in $L(G)$ satisfies the constraints, prints <code>infeasible</code>.</li></ul>
+<h3>Annotated Example 1: <code>max2.sy</code> in Linear Arithmetic (<code>LIA</code>)</h3>
+<pre><code class="language-lisp">; 1. Set background theory: Linear Integer Arithmetic (no variable-variable multiplication)
+(set-logic LIA)
+
+; 2. Declare unknown function max2(x, y) -&gt; Int and its CFG grammar G
+(synth-fun max2 ((x Int) (y Int)) Int
+  ; List of non-terminal symbols N and their sorts:
+  ((Start Int) (StartBool Bool))
+  ; Production rules R for each non-terminal:
+  ((Start Int (x y 0 1
+               (+ Start Start)
+               (- Start Start)
+               (ite StartBool Start Start)))
+   (StartBool Bool ((and StartBool StartBool)
+                    (or StartBool StartBool)
+                    (not StartBool)
+                    (&lt;= Start Start)
+                    (= Start Start)
+                    (&gt;= Start Start)))))
+
+; 3. Declare universally quantified variables (for all integer x, y)
+(declare-var x Int)
+(declare-var y Int)
+
+; 4. Semantic specification P[max2, x, y]:
+;    (a) max2(x, y) is greater than or equal to x
+(constraint (&gt;= (max2 x y) x))
+;    (b) max2(x, y) is greater than or equal to y
+(constraint (&gt;= (max2 x y) y))
+;    (c) max2(x, y) must equal one of the two arguments (prevents returning x + y + 100!)
+(constraint (or (= (max2 x y) x) (= (max2 x y) y)))
+
+; 5. Invoke the synthesizer
+(check-synth)</code></pre>
+<p>Notice the third constraint: without <code>(constraint (or (= (max2 x y) x) (= (max2 x y) y)))</code>, a nonsense function such as <code>(+ (ite (&lt;= x 0) 0 x) (ite (&lt;= y 0) 0 y))</code> or <code>(+ (+ x y) 1)</code> could satisfy <code>&gt;= x</code> and <code>&gt;= y</code> for positive integers, yet would not be the maximum! Running <code>cvc5 --lang=sygus2 max2.sy</code>, the engine outputs <code>(define-fun max2 ((x Int) (y Int)) Int (ite (&lt;= x y) y x))</code> [59].</p>
+<h3>Annotated Example 2: <em>Branchless</em> Bit-Vector Trick (<code>isolate_lsb.sy</code> in <code>BV</code>)</h3>
+<p>A classic use of SyGuS is <strong>superoptimization / <em>bit-twiddling</strong></em>: given an 8-bit byte <code>x</code> (<code>(_ BitVec 8)</code>), we want to <strong>isolate only the least-significant <code>1</code> bit</strong> (rightmost <code>1</code>) of <code>x</code> (returning <code>#x00</code> if <code>x == #x00</code>). For example, for <code>x = 0b01011000</code>, the output must be <code>0b00001000</code>—<strong>without using any <code>ite</code> or loop</strong>!</p>
+<pre><code class="language-lisp">(set-logic BV)
+
+; Deterministic helper function used only in the spec to check
+; whether v has at most 1 set bit: v &amp; (v - 1) == 0
+(define-fun is-power-of-two-or-zero ((v (_ BitVec 8))) Bool
+  (= (bvand v (bvsub v #x01)) #x00))
+
+; Strictly branchless grammar (no ite!) to guarantee branchless code
+(synth-fun isolate-lsb ((x (_ BitVec 8))) (_ BitVec 8)
+  ((Start (_ BitVec 8)))
+  ((Start (_ BitVec 8) (x #x00 #x01
+                        (bvnot Start)
+                        (bvneg Start)
+                        (bvand Start Start)
+                        (bvor Start Start)
+                        (bvxor Start Start)
+                        (bvadd Start Start)
+                        (bvsub Start Start)))))
+
+(declare-var x (_ BitVec 8))
+
+; 1. Zero in -&gt; zero out; non-zero in -&gt; output cannot be zero
+(constraint (= (= x #x00) (= (isolate-lsb x) #x00)))
+; 2. The set bit in the output must originally be set in x
+(constraint (= (bvand (isolate-lsb x) x) (isolate-lsb x)))
+; 3. Output has at most 1 set bit
+(constraint (is-power-of-two-or-zero (isolate-lsb x)))
+; 4. No bit of x further right (lower weight) lies below the isolated bit
+(constraint (= (bvand (bvsub (isolate-lsb x) #x01) x) #x00))
+
+(check-synth)</code></pre>
+<p>Running <code>cvc5 --lang=sygus2 isolate_lsb.sy</code>, the synthesizer automatically discovers the classic two's-complement idiom: <code>(bvand x (bvneg x))</code> (in C: <code>x &amp; (-x)</code>), proved valid for all $2^8 = 256$ possible bit-vectors! [59, 60]</p>
+<hr />
+<h2>4. Loop Invariant Synthesis (<code>synth-inv</code>)</h2>
+<p>Beyond functions, <strong>SyGuS-IF</strong> connects directly to <strong>Hoare Logic</strong> (Stage 5) through automatic loop invariant synthesis (<code>synth-inv</code> + <code>inv-constraint</code>) [59, 60]:</p>
+<ul><li>You supply three predicates: precondition <code>pre(x)</code>, loop-body transition relation <code>trans(x, x&#x27;)</code>, and postcondition <code>post(x)</code>.</li><li>The synthesizer searches for an invariant $I(x)$ satisfying all three Hoare obligations at once: (1) <code>pre(x) =&gt; I(x)</code>, (2) <code>I(x) /\ trans(x, x&#x27;) =&gt; I(x&#x27;)</code>, and (3) <code>I(x) =&gt; post(x)</code>—automating the hardest step of deductive verification!</li></ul>
+<p>Consider proving that a countdown starting at $x = 10$ never goes negative upon exiting <code>while (x &gt; 0) { x--; }</code>:</p>
+<pre><code class="language-lisp">(set-logic LIA)
+(synth-inv inv-loop ((x Int)))
+
+(define-fun pre-f ((x Int)) Bool (= x 10))
+(define-fun trans-f ((x Int) (x! Int)) Bool (and (&gt; x 0) (= x! (- x 1))))
+(define-fun post-f ((x Int)) Bool (not (and (&lt;= x 0) (&lt; x 0)))) ; i.e., on exit, x == 0 (&gt;= 0)
+
+(inv-constraint inv-loop pre-f trans-f post-f)
+(check-synth)</code></pre>
+<p>The engine automatically checks all 3 conditions on candidate $I(x) \equiv (x \ge 0)$:</p>
+<ol><li><strong>Initialization:</strong> $x = 10 \implies 10 \ge 0$ (true!);</li><li><strong>Preservation:</strong> $x \ge 0 \land x &gt; 0 \land x' = x - 1 \implies x' \ge 0$ (true!);</li><li><strong>Exit Usefulness:</strong> $x \ge 0 \land x \le 0 \implies x = 0$ (true!).</li></ol>
+<hr />
+<h3>Practical Exercise (Week 31)</h3>
+<ol><li>Modify <code>isolate_lsb.sy</code> to synthesize the sibling operation <strong><code>clear_lsb(x)</code></strong> ("clear the least-significant <code>1</code> bit of <code>x</code>," whose expected answer is <code>x &amp; (x - 1)</code>), testing it with <code>cvc5 --lang=sygus2</code>.</li><li>Remove <code>ite</code> from <code>max2.sy</code> in <code>LIA</code>, keeping only <code>+</code>, <code>-</code>, <code>x</code>, <code>y</code>, <code>0</code>, <code>1</code>, and run <code>cvc5 --lang=sygus2 max2.sy</code>: observe the synthesizer return <strong><code>infeasible</code></strong> because <code>max2</code> cannot be represented by a single affine linear function without <code>ite</code>!</li></ol>
+<hr />
+<h2>References</h2>
+<ul><li><strong>[7]</strong> <em>A Procedure for SyGuS Solution Fitting via Matching and Rewrite</em> — <a href="https://repositum.tuwien.at/bitstream/20.500.12708/188826/1/Mohamed-2023-A%20Procedure%20for%20SyGuS%20Solution%20Fitting%20via%20Matching%20and%20Rewr...-vor.pdf">TU Wien Repositum</a></li><li><strong>[54]</strong> <em>Program Synthesis (Oregon Programming Languages Summer School Notes)</em> — <a href="https://www.cs.uoregon.edu/research/summerschool/summer23/_lectures/Program_Synthesis_notes.pdf">PDF</a></li><li><strong>[59]</strong> <em>Syntax-Guided Synthesis in an SMT Solver</em> (Andrew Reynolds) — <a href="http://homepage.divms.uiowa.edu/~ajreynol/pres-sygus2023.pdf">Slides PDF</a></li><li><strong>[60]</strong> <em>Search-based Program Synthesis</em> (Alur et al., CACM 2018) — <a href="https://www.cis.upenn.edu/~alur/CACM18.pdf">PDF</a></li></ul>
+<hr />
+<h2>Navigation</h2>
+<ul><li><strong>Up:</strong> <a href="README.html">Stage 16: Program Synthesis &amp; Capstone</a></li><li><strong>Next:</strong> <a href="02-cegis-and-solution-fitting.html">02 — CEGIS Inductive Loop &amp; <em>Solution Fitting</em></a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

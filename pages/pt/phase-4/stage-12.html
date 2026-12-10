@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Estágio 12: Ferramentas Industriais de Análise Estática (Frama-C/Eva, Infer e IKOS) — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --done: #15803d;
+    --done-soft: rgba(21, 128, 61, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition: none !important; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  .breadcrumb {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin-bottom: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .breadcrumb a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .breadcrumb a:hover { color: var(--accent); }
+  h1 {
+    font-family: var(--font-serif);
+    font-size: clamp(1.85rem, 3.8vw, 2.4rem);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    margin: 0 0 12px;
+    text-align: left;
+  }
+  h2 {
+    font-family: var(--font-serif);
+    font-size: 1.4rem;
+    font-weight: 500;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    text-align: left;
+  }
+  .lead {
+    font-size: 1.05rem;
+    color: var(--text-secondary);
+    margin: 0 0 24px;
+  }
+  .status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 28px;
+    gap: 12px;
+  }
+  .status-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+  .status-toggle input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--done);
+    cursor: pointer;
+  }
+  .badge {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+  }
+  .badge.done {
+    background: var(--done-soft);
+    color: var(--done);
+    border-color: rgba(21, 128, 61, 0.25);
+  }
+  .deliverable-box {
+    background: var(--surface);
+    border-left: 2px solid var(--accent);
+    padding: 14px 16px;
+    border-radius: 0 6px 6px 0;
+    margin: 20px 0;
+  }
+  .deliverable-box strong {
+    display: block;
+    margin-bottom: 4px;
+  }
+  .topic-list {
+    padding-left: 18px;
+    margin: 12px 0;
+  }
+  .topic-list li {
+    margin-bottom: 10px;
+  }
+  .topic-list a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .topic-list a:hover { text-decoration: underline; }
+  .stage-guide h3 {
+    font-family: var(--font-serif);
+    font-size: 1.18rem;
+    font-weight: 500;
+    margin: 24px 0 8px;
+    text-align: left;
+  }
+  .stage-guide p { margin: 0 0 16px; }
+  .stage-guide a { color: var(--accent); text-decoration: none; }
+  .stage-guide a:hover { text-decoration: underline; }
+  .stage-guide ul, .stage-guide ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  .stage-guide li { margin-bottom: 6px; }
+  .stage-guide ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .stage-guide .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  .stage-guide blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  .stage-guide blockquote p:last-child { margin-bottom: 0; }
+  .stage-guide code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .stage-guide pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  .stage-guide pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .stage-guide .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .stage-guide .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .stage-guide table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  .stage-guide th, .stage-guide td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .stage-guide th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  .stage-guide hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  .pager {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 48px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    gap: 12px;
+  }
+  .pager a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .pager a:hover { text-decoration: underline; }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../index.html?lang=pt">Roadmap</a>
+        <a href="./index.html">Fase 4</a>
+        <a href="../../../docs/pt/phase-4/stage-12/README.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../pt/phase-4/stage-12.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../en/phase-4/stage-12.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../zh-cn/phase-4/stage-12.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+    <div class="breadcrumb">
+      <a href="../../../index.html?lang=pt">Roadmap</a> <span>/</span>
+      <a href="./index.html">Fase 4</a> <span>/</span>
+      <span>Estágio 12 · Semanas 23–24</span>
+    </div>
+    <h1>Ferramentas Industriais de Análise Estática (Frama-C/Eva, Infer e IKOS)</h1>
+    <p class="lead">Fluxo CLI do Frama-C/Eva + RTE, stubs ACSL, afinação de precisão, descarga híbrida com WP e analisadores industriais Meta Infer, CodeContracts e NASA IKOS.</p>
+
+    <div class="status-bar">
+      <label class="status-toggle">
+        <input type="checkbox" id="stage-check" />
+        <span>Marcar Estágio 12 como concluído</span>
+      </label>
+      <span class="badge" id="stage-badge">Pendente</span>
+    </div>
+
+    <div class="deliverable-box">
+      <strong>Marco da Fase 4 — Código C Livre de RTE (Eva + WP) &amp; Infer/IKOS</strong>
+      Provar ausência de erros de execução em módulo C crítico com Frama-C (Eva + RTE + WP) dentro das hipóteses declaradas e rodar análise composicional no Infer ou IKOS.
+    </div>
+
+    <h2>Módulos de Estudo &amp; Tópicos</h2>
+    <ul class="topic-list">
+            <li><a href="../../docs/pt/phase-4/stage-12/README.html">Visão Geral do Estágio (README)</a></li>
+      <li><a href="../../docs/pt/phase-4/stage-12/01-frama-c-eva-architecture.html">01 — Contexto Aeronáutico e Arquitetura do Frama-C/Eva</a>: Airbus A380, lacuna explícita do <strong>Astrée</strong>, ABI C, <code>cvalue</code>/<code>ival</code> (base + offset em bits), sensibilidade ao contexto/caminho e poda de ramos mortos</li>
+      <li><a href="../../docs/pt/phase-4/stage-12/02-eva-cli-rte-and-tuning.html">02 — Fluxo CLI, Stubs ACSL, Plugin RTE e Afinação do Eva</a>: Tutorial completo com código C real: <code>-cpp-extra-args</code>, escrita de <em>stub</em> ACSL, <code>-save</code>, asserções exatas do <code>-rte</code>, <code>-eva</code> antes vs. depois de <code>-eva-slevel</code> e <code>octagon,gauges</code></li>
+      <li><a href="../../docs/pt/phase-4/stage-12/03-hybrid-eva-and-wp.html">03 — Sinergia Híbrida: Eva + WP para Alarmes Residuais</a>: Limites dos domínios numéricos, passagem de testemunhos Eva $\to$ WP sem circularidade, <code>-report</code> consolidado e ponte de modelos de memória (<code>cvalue</code> vs. <code>Typed</code>)</li>
+      <li><a href="../../docs/pt/phase-4/stage-12/04-industrial-analyzers-infer-ikos.html">04 — Análise em Grande Escala: Meta Infer, CodeContracts e NASA IKOS</a>: Análise composicional e incremental, <strong>bi-abdução</strong> passo a passo em Lógica de Separação, exemplos reais de <code>infer run</code> e <code>ikos</code> (LLVM IR), e CodeContracts/Clousot</li>
+    </ul>
+
+    <section class="stage-guide">
+<h2>Por que este estágio importa</h2>
+<p>No Estágio 11, construímos a matemática dos reticulados completos, Conexões de Galois, domínios numéricos e <em>widening</em>/<em>narrowing</em> sobre variáveis matemáticas ideais [3, 43]. Mas código <strong>C e C++ real</strong> não opera sobre inteiros matemáticos infinitos $\mathbb{Z}$: ele manipula bytes em memória, ponteiros, aritmética de largura fixa (32/64 bits com <em>overflow</em> indefinido), <em>casts</em>, <em>unions</em>, bibliotecas externas sem código-fonte e milhões de linhas espalhadas por dezenas de cabeçalhos [11, 48].</p>
+<p>Em sistemas críticos como os controladores de voo da <strong>Airbus (A380)</strong> e <em>software</em> espacial, um único erro em tempo de execução (<em>Runtime Error</em> — RTE) pode ser catastrófico [4, 48]. O analisador comercial <strong>Astrée</strong> provou que a interpretação abstrata escala a centenas de milhares de linhas em aviação; como as fontes deste currículo não incluem manuais operacionais dessa ferramenta proprietária, este estágio adota a plataforma aberta equivalente <strong>Frama-C/Eva</strong> [4, 11], integrando-a ao provador dedutivo <strong>WP</strong> [50] e contrastando-a com motores industriais em escala corporativa e aeroespacial (<strong>Meta Infer</strong>, <strong>CodeContracts/Clousot</strong> e <strong>NASA IKOS</strong>) [41, 51].</p>
+<hr />
+<h2>Pré-requisitos e Guia de Símbolos</h2>
+<p>Pressupõe-se domínio dos conceitos do Estágio 11 (sobreaproximação, <em>join</em> $\sqcup^\sharp$, <em>meet</em> $\sqcap^\sharp$, <em>widening</em> $\nabla$, <em>narrowing</em> $\triangle$, Octógonos) e noções básicas de compilação em C (<code>gcc</code>, <code>#include</code>, ponteiros e <code>struct</code>). Todos os termos de ABI, ACSL e análise industrial são explicados do zero nos módulos abaixo:</p>
+<table><thead><tr><th>Termo / Símbolo</th><th>Significado Técnico</th><th>Como ler / Interpretar na Prática</th></tr></thead><tbody><tr><td><strong>ABI C / <code>-machdep</code></strong></td><td><em>Application Binary Interface</em> / arquitetura alvo</td><td>Define quantos bytes têm <code>int</code>, <code>long</code> e ponteiros (ex.: <code>x86_64</code> vs. <code>arm_eabi</code>) e <em>endianness</em></td></tr><tr><td><strong>RTE (<em>Runtime Error</em>)</strong></td><td>Erro em tempo de execução / <em>Undefined Behavior</em></td><td>Divisão por zero, <em>signed overflow</em>, ponteiro inválido, acesso fora de <em>array</em>, <em>shift</em> inválido [11, 48]</td></tr><tr><td><strong><code>cvalue</code> / <code>ival</code></strong></td><td>Domínio base do Eva (região + deslocamento)</td><td>Representa cada ponteiro como <code>(base, offset)</code> onde <code>offset</code> é intervalo + congruência (<code>ival</code>) [11]</td></tr><tr><td><strong><em>Stub</em> ACSL</strong></td><td>Contrato substituto <code>/*@ requires; assigns; ensures; */</code></td><td>Descreve memória modificada e retorno de funções externas sem código-fonte disponível [49]</td></tr><tr><td><strong><code>-eva-slevel N</code></strong></td><td>Orçamento de particionamento de estados</td><td>Mantém até $N$ estados abstratos separados por ponto antes de fundi-los com $\sqcup^\sharp$ [11, 49]</td></tr><tr><td><strong><code>Valid</code> / <code>Unknown</code> / <code>Invalid</code></strong></td><td>Estados de propriedade no Frama-C</td><td><code>Valid</code> = provado seguro; <code>Unknown</code> = alarme (bug ou falso alarme); <code>Invalid</code> = erro certo [11]</td></tr><tr><td><strong>WP (<em>Weakest Precondition</em>)</strong></td><td>Motor dedutivo SMT do Frama-C (via Why3)</td><td>Descarrega alarmes residuais não-lineares ou quantificados ($\forall k$) usando Alt-Ergo/Z3 [11, 50]</td></tr><tr><td><strong>Bi-abdução (<em>Bi-Abduction</em>)</strong></td><td>Abdução + <em>Frame Inference</em> (Meta Infer)</td><td>Infere automaticamente pré-condição de <em>heap</em> necessária e memória restante intacta, sem anotações [51]</td></tr></tbody></table>
+<hr />
+<h2>Diagrama de Arquitetura e Fluxo Operacional</h2>
+<div class="mermaid">
+flowchart LR
+    CodeC["Codigo C Critico + Headers"] --&gt;|"1. CLI Prep (-cpp-extra-args, -machdep, Stubs ACSL, -save)"| Session["Sessao Normalizada (.sav)"]
+    Session --&gt;|"2. Plugin RTE (-rte)"| Asserts["Assercoes ACSL de Seguranca (Div0, Overflow, Ponteiros, Arrays)"]
+    Asserts --&gt;|"3. Eva (-eva, -eva-slevel, Octagon/Gauges)"| Status{"Estado das Propriedades"}
+    Status --&gt;|"Valid (~95-99%)"| Safe["Provado Livre de RTE (Sound)"]
+    Status --&gt;|"Invalid"| Bug["Erro Real Encontrado"]
+    Status --&gt;|"Unknown (Alarme Residual)"| WP["4. Plugin Dedutivo WP (Alt-Ergo / Z3 / cvc5)"]
+    WP --&gt;|"Descarrega Obrigacoes sem Circularidade"| Safe
+    Scale["Escala Corporativa e Aeroespacial C++/Java/.NET"] -.-&gt;|"Alternativas Arquiteturais"| Tools["Meta Infer (Bi-abducao) / CodeContracts / NASA IKOS (LLVM IR)"]
+</div>
+<hr />
+<h2>Plano Semanal (Semanas 23 e 24)</h2>
+<ul><li><strong>Semana 23 — Domínio Operacional do Frama-C/Eva [11, 48, 49]:</strong><ul><li>Ler os Módulos <strong>01</strong> e <strong>02</strong> e verificar a instalação local do Frama-C (<code>eva</code>, <code>rtegen</code>, <code>wp</code>).</li><li>Selecionar ou criar o módulo C embarcado (controlador/filtro com <em>ring buffer</em> e ponteiro de entrada) e escrever <em>stubs</em> ACSL conservadores em arquivo <code>.h</code>.</li><li>Executar o fluxo completo em CLI: <code>-cpp-extra-args</code> $\to$ <code>-save</code> $\to$ <code>-rte</code> $\to$ <code>-eva</code> <em>baseline</em> (catalogando alarmes <code>Unknown</code>) $\to$ afinação (<code>-eva-slevel</code>, <code>-eva-partition-history</code>, <code>-eva-domains equality,gauges,octagon</code>) e inspeção em <code>frama-c-gui</code> / <code>ivette</code>.</li></ul></li><li><strong>Semana 24 — Sinergia Eva + WP e Escala Industrial (Infer / IKOS) [11, 41, 50, 51]:</strong><ul><li>Ler os Módulos <strong>03</strong> e <strong>04</strong>.</li><li>Adicionar ao módulo C uma propriedade não-linear ou quantificada (<code>\forall integer k</code>), descarregar o alarme residual com <code>-wp</code> sem dependências circulares e auditar <code>-report</code>.</li><li>Executar <code>infer run</code> (ou <code>ikos</code>) num pequeno projeto C com defeitos interprocedurais (<em>null dereference</em> e <em>resource leak</em>) e comparar esforço de anotação vs. força da garantia.</li></ul></li></ul>
+<hr />
+<h2>Checklist do Entregável</h2>
+<p>Ao concluir a <strong>Fase 4 (Estágio 12)</strong>, confirme que você possui:</p>
+<ul><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Módulo C crítico com <em>stubs</em> ACSL auditados e script CLI reprodutível (<code>-cpp-extra-args</code>, <code>-machdep</code>, <code>-rte</code>, <code>-eva</code>, <code>-save</code>);</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Comparativo documentado de alarmes antes vs. depois da afinação do Eva (<code>-eva-slevel</code>, <code>gauges</code>, <code>octagon</code>);</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Relatório consolidado (<code>-report</code>) combinando <strong>Eva + WP</strong> com 0 alarmes <code>Unknown</code> não justificados e sem dependências circulares;</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Registro prático de execução do <strong>Meta Infer</strong> (ou <strong>NASA IKOS</strong>) detetando automaticamente falhas interprocedurais sem anotações manuais;</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Lista explícita da <em>Trusted Computing Base</em> (TCB) e das hipóteses assumidas (<em>stubs</em>, modelo de memória e arquitetura).</span></li></ul>
+<hr />
+<h2>Referências</h2>
+<blockquote><p><em> <strong>[3]</strong> Theoretical Advances and Emerging Applications in Abstract Interpretation — Dagstuhl Report 23281 (<a href="https://drops.dagstuhl.de/storage/04dagstuhl-reports/volume13/issue07/23281/DagRep.13.7.66/DagRep.13.7.66.pdf">PDF</a>) </em> <strong>[4]</strong> Formal verification — University of Cambridge / John Harrison (<a href="https://www.cl.cam.ac.uk/~jrh13/papers/mark10.pdf">PDF</a>) <em> <strong>[11]</strong> A gentle introduction to C code verification using the Frama-C platform — Baptiste Pollien (<a href="https://baptiste-pollien.fr/uploads/frama-c_verification_process.pdf">PDF</a>) </em> <strong>[35]</strong> Introduction to C program proof with Frama-C and its WP plugin — Allan Blanchard (<a href="https://allan-blanchard.fr/publis/frama-c-wp-tutorial-master-en.pdf">PDF</a>) <em> <strong>[41]</strong> CS615: Formal Specification and Verification of Programs — IIT Bombay (<a href="https://www.cse.iitb.ac.in/~supratik/courses/cs615/">Link</a>) </em> <strong>[43]</strong> The Compiler Science Behind Abstract Interpretation (<a href="https://systemscoder.substack.com/p/the-compiler-science-behind-abstract">Link</a>) <em> <strong>[47]</strong> On-the-fly Abstract Debugging for Frama-C/Eva — HAL (<a href="https://cea.hal.science/cea-05673292/document">PDF</a>) </em> <strong>[48]</strong> Exploring Frama-C Resources by Verifying Space Software — INESC TEC (<a href="https://repositorio.inesctec.pt/bitstreams/3d8ad557-7cf0-4772-8ca9-e72b70a622e8/download">PDF</a>) <em> <strong>[49]</strong> A simple Eva tutorial, part 1 — Frama-C Blog (<a href="https://www.frama-c.com/2017/03/07/A-simple-Eva-tutorial-part-1.html">Link</a>) </em> <strong>[50]</strong> Combined Static and Dynamic Analyses in Frama-C: An Overview — Nikolai Kosmatov (<a href="https://nikolai-kosmatov.eu/publications/tutorial_2018_03_20_costrv2018.pdf">PDF</a>) * <strong>[51]</strong> NYU, CIMS, CSCI-GA.3140-001, Spring 2019, Abstract Interpretation — Patrick Cousot (<a href="https://cs.nyu.edu/~pcousot/courses/spring19/CSCI-GA.3140-001/">Link</a>)</p></blockquote>
+    </section>
+
+    <div class="pager">
+      <a href="./stage-11.html">← Estágio 11</a>
+      <a href="../phase-5/stage-13.html">Estágio 13 →</a>
+    </div>
+  </main>
+  <script>
+    const STORAGE_KEY = "formal_verification_roadmap_v1";
+    const STAGE_ID = "stage-12";
+    const STATUS_DONE = "Conclu\u00eddo";
+    const STATUS_PENDING = "Pendente";
+    const checkbox = document.getElementById("stage-check");
+    const badge = document.getElementById("stage-badge");
+
+    function syncUI() {
+      const set = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+      const done = set.has(STAGE_ID);
+      checkbox.checked = done;
+      badge.textContent = done ? STATUS_DONE : STATUS_PENDING;
+      badge.classList.toggle("done", done);
+    }
+
+    checkbox.addEventListener("change", () => {
+      const set = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+      if (checkbox.checked) set.add(STAGE_ID);
+      else set.delete(STAGE_ID);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...set]));
+      syncUI();
+    });
+
+    window.addEventListener("pageshow", syncUI);
+    window.addEventListener("storage", (e) => {
+      if (e.key === STORAGE_KEY) syncUI();
+    });
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+    syncUI();
+  </script>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+</body>
+</html>

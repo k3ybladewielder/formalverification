@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 — Simulação Simbólica e Abstração Ternária {0, 1, X} — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-5/stage-13/02-symbolic-simulation-ternary-abstraction.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-5/stage-13/02-symbolic-simulation-ternary-abstraction.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-5/stage-13/02-symbolic-simulation-ternary-abstraction.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-5/stage-13/02-symbolic-simulation-ternary-abstraction.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>02 — Simulação Simbólica e Abstração Ternária <code>{0, 1, X}</code></h1>
+<p><a href="README.html">Índice do Estágio 13</a> | <a href="01-combinational-equivalence-and-miters.html">Anterior: 01 — Equivalência Combinacional (CEC) e Construção <em>Miter</em></a> | <a href="03-sequential-equivalence-concepts.html">Próximo: 03 — Equivalência Sequencial (SEC) e Fronteiras de Ferramental</a></p>
+<hr />
+<p>No módulo anterior, provamos equivalência tratando todos os fios do circuito como variáveis booleanas exatas (<code>0</code> ou <code>1</code>). Porém, quando verificamos grandes unidades de um processador — como um banco com 32 registradores de 64 bits (2.048 bits de estado) ou uma memória cache inteira — enfrentamos dois extremos opostos [4]:</p>
+<ol><li><strong>Simulação concreta</strong> (colocar <code>0</code>s e <code>1</code>s específicos em cada fio) exige testar $2^k$ combinações. Para $k = 2.048$, é fisicamente impossível [4].</li><li><strong>Simulação simbólica pura</strong> (colocar uma variável booleana simbólica diferente $a_1, a_2, \dots, a_{2048}$ em cada fio) evita rodar $2^{2048}$ testes, mas constrói fórmulas booleanas gigantescas até para os milhares de bits que <strong>nem sequer influenciam a operação atual</strong> [4].</li></ol>
+<p>A solução clássica da verificação formal de hardware — que deu origem ao método industrial <strong>STE (<em>Symbolic Trajectory Evaluation</em>)</strong> — é combinar <strong>variáveis simbólicas booleanas</strong> nos fios de interesse com um terceiro valor abstrato <strong><code>X</code></strong> ("desconhecido" / <em>don't care</em>) nos fios irrelevantes, operando sobre a <strong>álgebra ternária de Kleene</strong> $\{0, 1, X\}$ [4].</p>
+<hr />
+<h2>Conceitos e Terminologia</h2>
+<h3>1. Simulação Concreta vs. Simulação Simbólica</h3>
+<ul><li><strong>Simulação Concreta (Binária):</strong> Executa o circuito atribuindo constantes fixas <code>0</code> ou <code>1</code> a cada entrada. Cada execução testa apenas <strong>um único ponto</strong> no universo de $2^k$ entradas possíveis [4].</li><li><strong>Simulação Simbólica:</strong> Em vez de passar <code>0</code> ou <code>1</code>, atribui <strong>variáveis simbólicas</strong> ($a, b, s, \dots$) às entradas e propaga expressões algébricas/lógicas pelas portas. Uma única passagem simbólica representa simultaneamente bilhões ou trilhões de execuções concretas [4].</li></ul>
+<h3>2. Abstração Ternária, Álgebra de Kleene e STE</h3>
+<ul><li><strong>Abstração Ternária ($\mathcal{T} = \{0, 1, X\}$):</strong> Extensão do conjunto booleano $\{0, 1\}$ com um terceiro valor <strong><code>X</code></strong> (<em>unknown</em>), que significa "este fio pode valer <code>0</code> ou <code>1</code> no hardware real, e não queremos rastrear qual dos dois é" [4].</li><li><strong>Ordem Parcial de Informação ($\sqsubseteq_i$):</strong> Relação que ordena os três valores pelo grau de certeza que temos sobre o fio: <code>X</code> tem menos informação do que <code>0</code> e menos informação do que <code>1</code> ($X \sqsubseteq_i 0$ e $X \sqsubseteq_i 1$), enquanto <code>0</code> e <code>1</code> são incomparáveis (ambos representam conhecimento completo).</li><li><strong>Álgebra Ternária de Kleene (Lógica Trivalente Forte):</strong> Definição exata de como as portas <code>NOT</code>, <code>AND</code>, <code>OR</code>, <code>XOR</code> e <code>MUX</code> respondem quando recebem <code>X</code> na entrada, garantindo a propriedade matemática de <strong>monotonicidade</strong> (substituir <code>X</code> por <code>0</code> ou <code>1</code> nunca contradiz uma saída que já havia resultado em <code>0</code> ou <code>1</code>) [4].</li><li><strong>Perda de Correlação (<em>X-Pessimism</em>):</strong> Fenômeno em que a abstração ternária pura trata duas ocorrências do mesmo <code>X</code> como independentes (por exemplo, $X \oplus X = X$ em vez de <code>0</code>), gerando resultados conservadores demais (<code>X</code>) onde o circuito real sempre daria uma constante [4].</li><li><strong>Codificação <em>Dual-Rail</em>:</strong> Técnica para representar $\{0, 1, X\}$ e símbolos booleanos juntos dentro de um solucionador SAT/SMT usando <strong>dois bits booleanos por fio</strong>: <code>(can_be_1, can_be_0)</code> [4].</li><li><strong>STE (<em>Symbolic Trajectory Evaluation</em>):</strong> Técnica formal criada por Bryant e Seger (usada amplamente na Intel, IBM e Arm) que mistura valores simbólicos booleanos e <code>X</code> ao longo de janelas finitas de ciclos de relógio para verificar caches, memórias e unidades aritméticas inteiras [4].</li></ul>
+<hr />
+<h2>1. Simulação Simbólica: De Constantes a Expressões</h2>
+<p>Considere um multiplexador $2:1$ com um bit seletor $s$ e dois barramentos de 64 bits $\vec{A}$ e $\vec{B}$:</p>
+<div class="math-block">$$Y = \text{MUX}(s, \vec{A}, \vec{B}) = (\neg s \land \vec{A}) \lor (s \land \vec{B})$$</div>
+<blockquote><p><strong>Como ler em português:</strong> "Se o seletor $s$ for <code>0</code> ($\neg s = 1$), a saída $Y$ copia $\vec{A}$; se o seletor $s$ for <code>1</code>, a saída $Y$ copia $\vec{B}$." * <strong>Exemplo concreto:</strong> Se $s = 0$, $\vec{A} = \text{0xFF}$ e $\vec{B} = \text{0x12}$, então $Y = (1 \land \text{0xFF}) \lor (0 \land \text{0x12}) = \text{0xFF}$.</p></blockquote>
+<p>Na simulação concreta, testar todas as combinações de $(s, \vec{A}, \vec{B})$ exigiria $2^{1 + 64 + 64} = 2^{129}$ execuções. Na <strong>simulação simbólica</strong> [4]:</p>
+<ol><li>Atribuímos variáveis simbólicas $\vec{a} = (a_0, \dots, a_{63})$ a $\vec{A}$ e $\vec{b} = (b_0, \dots, b_{63})$ a $\vec{B}$.</li><li>Fixamos o seletor $s = 0$ e propagamos as expressões: $\neg 0 \land a_i = 1 \land a_i = a_i$, enquanto $0 \land b_i = 0$.</li><li>Logo, $Y = \vec{a} \lor 0 = \vec{a}$. Com <strong>uma única execução simbólica</strong>, provamos que $\text{MUX}(0, \vec{A}, \vec{B}) = \vec{A}$ vale para todos os $2^{128}$ pares de palavras de 64 bits!</li></ol>
+<p>Mas note o desperdício: se $\vec{B}$ vier da saída de um multiplicador gigante de 64 bits antes de chegar ao multiplexador, a simulação simbólica pura vai construir toda a fórmula gigante do multiplicador em $\vec{b}$ só para multiplicá-la por <code>0</code> no final [4]. Se colocarmos $\vec{B} = X$, a propagação pula completamente o multiplicador!</p>
+<hr />
+<h2>2. Tabelas-Verdade Completas da Álgebra Ternária de Kleene (<code>{0, 1, X}</code>)</h2>
+<p>Na álgebra trivalente forte de Kleene, uma porta só devolve <code>0</code> ou <code>1</code> quando <strong>todas</strong> as possíveis substituições concretas de <code>X</code> por <code>{0, 1}</code> produzem exatamente aquele mesmo bit. Caso contrário, a porta devolve <code>X</code> [4].</p>
+<p>Abaixo estão as tabelas completas para os cinco operadores fundamentais: <code>NOT</code>, <code>AND</code>, <code>OR</code>, <code>XOR</code> e <code>MUX</code>.</p>
+<h3><code>NOT</code> ($\neg a$)</h3>
+<table><thead><tr><th>$a$</th><th>$\neg a$</th><th>Justificativa</th></tr></thead><tbody><tr><td><code>0</code></td><td><code>1</code></td><td>Negação clássica</td></tr><tr><td><code>1</code></td><td><code>0</code></td><td>Negação clássica</td></tr><tr><td><code>X</code></td><td><strong><code>X</code></strong></td><td>Se <code>X</code> for <code>0</code> vira <code>1</code>; se <code>X</code> for <code>1</code> vira <code>0</code></td></tr></tbody></table>
+<h3><code>AND</code> ($a \land b$)</h3>
+<table><thead><tr><th><code>AND</code></th><th><code>0</code></th><th><code>1</code></th><th><code>X</code></th></tr></thead><tbody><tr><td><strong><code>0</code></strong></td><td><code>0</code></td><td><code>0</code></td><td><strong><code>0</code></strong></td></tr><tr><td><strong><code>1</code></strong></td><td><code>0</code></td><td><code>1</code></td><td><code>X</code></td></tr><tr><td><strong><code>X</code></strong></td><td><strong><code>0</code></strong></td><td><code>X</code></td><td><code>X</code></td></tr></tbody></table>
+<blockquote><p><strong>Por que <code>0 AND X = 0</code>?</strong> Porque <code>0 AND 0 = 0</code> e <code>0 AND 1 = 0</code>. Não importa qual bit real esteja escondido atrás de <code>X</code>, o resultado sempre será <code>0</code>! Dizemos que <code>0</code> <strong>absorve</strong> o <code>X</code> [4].</p></blockquote>
+<h3><code>OR</code> ($a \lor b$)</h3>
+<table><thead><tr><th><code>OR</code></th><th><code>0</code></th><th><code>1</code></th><th><code>X</code></th></tr></thead><tbody><tr><td><strong><code>0</code></strong></td><td><code>0</code></td><td><code>1</code></td><td><code>X</code></td></tr><tr><td><strong><code>1</code></strong></td><td><code>1</code></td><td><code>1</code></td><td><strong><code>1</code></strong></td></tr><tr><td><strong><code>X</code></strong></td><td><code>X</code></td><td><strong><code>1</code></strong></td><td><code>X</code></td></tr></tbody></table>
+<blockquote><p><strong>Por que <code>1 OR X = 1</code>?</strong> Porque <code>1 OR 0 = 1</code> e <code>1 OR 1 = 1</code>: o <code>1</code> domina a porta <code>OR</code> e absorve <code>X</code> [4].</p></blockquote>
+<h3><code>XOR</code> ($a \oplus b$)</h3>
+<table><thead><tr><th><code>XOR</code></th><th><code>0</code></th><th><code>1</code></th><th><code>X</code></th></tr></thead><tbody><tr><td><strong><code>0</code></strong></td><td><code>0</code></td><td><code>1</code></td><td><code>X</code></td></tr><tr><td><strong><code>1</code></strong></td><td><code>1</code></td><td><code>0</code></td><td><code>X</code></td></tr><tr><td><strong><code>X</code></strong></td><td><code>X</code></td><td><code>X</code></td><td><strong><code>X</code></strong></td></tr></tbody></table>
+<blockquote><p><strong>Por que <code>X XOR X = X</code> (e não <code>0</code>)?</strong> Como a álgebra ternária pura não guarda identidade entre ocorrências distintas do símbolo <code>X</code>, o primeiro <code>X</code> pode representar um fio <code>p</code> e o segundo <code>X</code> pode representar outro fio <code>q</code>. Para <code>(p=0, q=1)</code>, <code>0 XOR 1 = 1</code>; para <code>(p=0, q=0)</code>, <code>0 XOR 0 = 0</code>. Como ambos são possíveis, a tabela devolve <code>X</code>.</p></blockquote>
+<h3><code>MUX(sel, d0, d1)</code> (Seletor <code>sel</code> escolhe <code>d0</code> quando <code>0</code> e <code>d1</code> quando <code>1</code>)</h3>
+<table><thead><tr><th><code>sel</code></th><th><code>d0</code></th><th><code>d1</code></th><th><code>MUX(sel, d0, d1)</code></th><th>Justificativa</th></tr></thead><tbody><tr><td><code>0</code></td><td><code>v</code></td><td><code>X</code></td><td><strong><code>v</code></strong></td><td><code>0</code> absorve o ramo <code>d1</code> inativo (<code>v</code> pode ser <code>0</code>, <code>1</code> ou <code>X</code>)</td></tr><tr><td><code>1</code></td><td><code>X</code></td><td><code>v</code></td><td><strong><code>v</code></strong></td><td><code>1</code> absorve o ramo <code>d0</code> inativo</td></tr><tr><td><code>X</code></td><td><code>0</code></td><td><code>0</code></td><td><strong><code>0</code></strong> (ideal) / <code>X</code> (via portas)</td><td>Ambos os ramos dão <code>0</code> (ver Seção 4 sobre <em>X-pessimism</em>!)</td></tr><tr><td><code>X</code></td><td><code>1</code></td><td><code>1</code></td><td><strong><code>1</code></strong> (ideal) / <code>X</code> (via portas)</td><td>Ambos os ramos dão <code>1</code></td></tr><tr><td><code>X</code></td><td><code>0</code></td><td><code>1</code></td><td><strong><code>X</code></strong></td><td>Depende de <code>sel</code> ser <code>0</code> ou <code>1</code></td></tr></tbody></table>
+<hr />
+<h2>3. O Teorema da Monotonicidade (<em>Soundness</em> da Abstração)</h2>
+<p>Definimos a ordem de informação $\sqsubseteq_i$ em $\mathcal{T} = \{0, 1, X\}$ por:</p>
+<div class="math-block">$$X \sqsubseteq_i 0, \quad X \sqsubseteq_i 1, \quad \forall v \in \mathcal{T}.\; v \sqsubseteq_i v$$</div>
+<blockquote><p><strong>Como ler em português:</strong> "<code>X</code> é menos informativo que <code>0</code> e menos informativo que <code>1</code>; qualquer valor é ao menos tão informativo quanto ele próprio."</p></blockquote>
+<p>Todos os operadores da álgebra de Kleene são <strong>monótonos</strong> relativamente a $\sqsubseteq_i$:</p>
+<div class="math-block">$$\vec{u} \sqsubseteq_i \vec{v} \implies f^{\mathcal{T}}(\vec{u}) \sqsubseteq_i f^{\mathcal{T}}(\vec{v})$$</div>
+<blockquote><p><strong>Como ler em português:</strong> "Se trocarmos entradas <code>X</code> por valores concretos <code>0</code> ou <code>1</code> (aumentando a informação de $\vec{u}$ para $\vec{v}$), a saída também só pode ficar igual ou mais precisa — <strong>nunca</strong> pode mudar de <code>0</code> para <code>1</code> nem de <code>1</code> para <code>0</code>." * <strong>Exemplo concreto:</strong> Com $\vec{u} = (0, X)$, <code>AND(0, X) = 0</code>. Refinando $X \to 1$ ($\vec{v} = (0, 1)$), <code>AND(0, 1) = 0</code>, que satisfaz $0 \sqsubseteq_i 0$.</p></blockquote>
+<div class="mermaid">
+flowchart TD
+    In1["Entrada Ativa A = simb(a) em {0, 1}"] --&gt; Gate1["Logica do Caminho Selecionado"]
+    In2["Registradores Inativos B = X"] --&gt;|"Propagacao Ternaria"| Gate2["Circuito Secundario -&gt; X"]
+    Gate1 --&gt; MUX["MUX(sel=0, In1, In2)"]
+    Gate2 --&gt; MUX
+    MUX --&gt;|"0 AND X = 0 (Absorcao)"| Out["Saida Y = simb(a) (Livre de X!)"]
+    Out --&gt;|"Teorema da Monotonicidade"| Proof["Prova Sound para Qualquer Valor Concreto em B"]
+</div>
+<p>Consequência direta para engenharia [4]: se você atribuir <code>X</code> a 99% dos registradores não lidos e mantiver apenas os fios do caminho ativo como símbolos booleanos, e a saída observada resultar <strong>livre de <code>X</code></strong>, então <strong>por monotonicidade</strong>, a prova é matematicamente válida (<em>sound</em>) para todas as $2^{2000}$ combinações possíveis nos registradores ignorados!</p>
+<hr />
+<h2>4. Perda de Correlação (<em>X-Pessimism</em>) vs. Simulação Simbólica</h2>
+<p>Embora a álgebra ternária pura nunca minta quando devolve <code>0</code> ou <code>1</code> (<em>soundness</em>), ela é <strong>incompleta</strong>: às vezes devolve <code>X</code> mesmo quando o circuito real sempre produziria uma constante fixa [4].</p>
+<p>Veja dois exemplos clássicos de <strong>perda de correlação (<em>X-pessimism</em>)</strong>:</p>
+<ol><li><strong><code>p XOR p</code> (ou <code>p OR ~p</code>):</strong><ul><li>Na <strong>abstração ternária pura</strong>, se colocarmos $p = X$, perdemos a informação de que os dois lados são o <em>mesmo</em> fio! Logo $X \oplus X = X$ e $X \lor \neg X = X \lor X = X$.</li><li>Na <strong>simulação simbólica</strong>, atribuímos o símbolo booleano $p$ ao fio. Então $p \oplus p$ simplifica para <code>0</code>, e $p \lor \neg p$ simplifica para <code>1</code>!</li></ul></li><li><strong><code>MUX(X, 1, 1)</code> decomposto em portas:</strong><ul><li>Se construirmos <code>MUX(s, d0, d1)</code> como <code>(~s &amp; d0) | (s &amp; d1)</code> e passarmos <code>s = X, d0 = 1, d1 = 1</code>, a álgebra ternária calcula <code>(~X &amp; 1) | (X &amp; 1) = X | X = X</code>, esquecendo que <code>s</code> e <code>~s</code> nunca podem ser ambos <code>0</code> ao mesmo tempo!</li></ul></li></ol>
+<p><strong>Como a indústria (STE) resolve isso [4]?</strong> Usando a <strong>codificação <em>dual-rail</strong></em>: cada fio carrega um par de expressões booleanas <code>(c1, c0)</code> ("pode ser 1?", "pode ser 0?"). Com isso, os fios de dados inativos ficam em <code>X = (True, True)</code>, enquanto qualquer fio que cause reconvergência correlacionada (como <code>sel</code> ou <code>p</code>) é promovido seletivamente para um símbolo booleano <code>(p, Not(p))</code>!</p>
+<hr />
+<h2>5. Exemplo Prático: Simulador <em>Dual-Rail</em> Simbólico-Ternário em Python + Z3</h2>
+<p>O código abaixo implementa um simulador completo em Python + <code>z3-solver</code> com <code>NOT</code>, <code>AND</code>, <code>OR</code>, <code>XOR</code> e <code>MUX</code> sobre a codificação <em>dual-rail</em> <code>(c1, c0)</code> [4]. Ele demonstra:</p>
+<ol><li>Leitura simbólica correta num banco de 4 registradores de 4 bits quando os 3 registradores não endereçados estão em <code>X</code>;</li><li>Perda de correlação (<code>X ^ X</code> dando <code>X-PESSIMISM</code>) na abstração ternária pura e sua resolução instantânea ao promover o fio para símbolo booleano <code>p</code>.</li></ol>
+<pre><code class="language-python">from z3 import Bool, And, Or, Not, Solver, unsat
+
+
+class TernaryVal:
+    """
+    Codificacao Dual-Rail Simbolica de {0, 1, X}:
+    Cada fio e um par booleano (can_be_1, can_be_0):
+      - '0' concreto : (False, True)
+      - '1' concreto : (True,  False)
+      - 'X' abstrato : (True,  True)   -&gt; pode assumir 1 ou 0
+      - Simbolo b    : (b, Not(b))     -&gt; booleano simbolico exato
+    """
+    def __init__(self, can_1, can_0):
+        self.c1 = can_1
+        self.c0 = can_0
+
+    @staticmethod
+    def const0():
+        return TernaryVal(False, True)
+
+    @staticmethod
+    def const1():
+        return TernaryVal(True, False)
+
+    @staticmethod
+    def unknown_x():
+        return TernaryVal(True, True)
+
+    @staticmethod
+    def symbolic_bool(name):
+        b = Bool(name)
+        return TernaryVal(b, Not(b))
+
+    def __invert__(self):
+        return TernaryVal(self.c0, self.c1)
+
+    def __and__(self, other):
+        # Pode ser 1 sse ambos puderem ser 1; pode ser 0 sse algum puder ser 0
+        return TernaryVal(And(self.c1, other.c1), Or(self.c0, other.c0))
+
+    def __or__(self, other):
+        # Pode ser 1 sse algum puder ser 1; pode ser 0 sse ambos puderem ser 0
+        return TernaryVal(Or(self.c1, other.c1), And(self.c0, other.c0))
+
+    def __xor__(self, other):
+        # Pode ser 1 sse (A=1 e B=0) ou (A=0 e B=1); pode ser 0 sse (A=1 e B=1) ou (A=0 e B=0)
+        can_1 = Or(And(self.c1, other.c0), And(self.c0, other.c1))
+        can_0 = Or(And(self.c1, other.c1), And(self.c0, other.c0))
+        return TernaryVal(can_1, can_0)
+
+
+def mux2(sel, d0, d1):
+    """MUX(sel, d0, d1) = (~sel &amp; d0) | (sel &amp; d1)."""
+    return ((~sel) &amp; d0) | (sel &amp; d1)
+
+
+def mux4_word(addr_bits, words):
+    """Seleciona uma palavra (lista de TernaryVal) entre 4 usando addr=[a1, a0]."""
+    w01 = [mux2(addr_bits[0], words[0][i], words[1][i]) for i in range(len(words[0]))]
+    w23 = [mux2(addr_bits[0], words[2][i], words[3][i]) for i in range(len(words[0]))]
+    return [mux2(addr_bits[1], w01[i], w23[i]) for i in range(len(words[0]))]
+
+
+def prove_word_equals(word_a, word_b, desc):
+    """Prova via Z3 que word_a == word_b e nenhum bit contem ambiguidade X."""
+    s = Solver()
+    disagrees = [
+        Or(And(a.c1, b.c0), And(a.c0, b.c1))
+        for a, b in zip(word_a, word_b)
+    ]
+    s.add(Or(*disagrees))
+    res = s.check()
+    print(f"{desc}: {'PROVED (UNSAT)' if res == unsat else 'FAILED / X-PESSIMISM (SAT)'}")
+
+
+if __name__ == "__main__":
+    # 1. Banco de 4 registradores de 4 bits: queremos ler o registo 1 (addr = [1, 0])
+    # Apenas reg1 tem simbolos; reg0, reg2 e reg3 sao completamente abstratos (X)!
+    reg1 = [TernaryVal.symbolic_bool(f"r1_{i}") for i in range(4)]
+    reg_x = [TernaryVal.unknown_x() for _ in range(4)]
+    regs = [reg_x, reg1, reg_x, reg_x]
+
+    addr = [TernaryVal.const1(), TernaryVal.const0()]  # bit0=1, bit1=0 -&gt; indice 1
+    out_word = mux4_word(addr, regs)
+    prove_word_equals(out_word, reg1, "Caso 1 (Leitura reg1 com reg0, reg2, reg3 = X)")
+
+    # 2. Perda de correlacao (X-pessimism) em X ^ X == 0
+    x_val = TernaryVal.unknown_x()
+    prove_word_equals([x_val ^ x_val], [TernaryVal.const0()], "Caso 2a (X ^ X == 0 com X puro)")
+
+    # 3. Promover o fio para simbolo booleano p recupera a correlacao exata
+    p_sym = TernaryVal.symbolic_bool("p")
+    prove_word_equals([p_sym ^ p_sym], [TernaryVal.const0()], "Caso 2b (p ^ p == 0 com p simbolico)")</code></pre>
+<p>Note a elegância dessa construção: <code>Case 1</code> prova a leitura exata para todas as combinações de <code>reg1</code> e de todos os registradores abstraídos para <code>X</code>; <code>Case 2a</code> falha por <em>X-pessimism</em> porque <code>X</code> perdeu correlação consigo mesmo; e <code>Case 2b</code> prova <code>UNSAT</code> imediatamente ao promover <code>p</code> para símbolo booleano.</p>
+<hr />
+<h2>6. Armadilhas Comuns em Simulação Simbólica Ternária</h2>
+<ol><li><strong>Confundir o <code>X</code> de Kleene com o <code>x</code> do Verilog RTL:</strong> Em simulação padrão de Verilog, <code>if (x)</code> ou <code>case (x)</code> frequentemente assume o ramo <code>else</code>/<code>default</code> de forma <em>otimista</em>, podendo esconder bugs reais do silício. Na <strong>álgebra ternária de Kleene</strong>, <code>X</code> é uma sobreaproximação conservadora (<em>sound</em>): ele nunca esconde um bug real; no máximo produz um falso alarme por <em>X-pessimism</em>.</li><li><strong>Abstrair Sinais de Controle para <code>X</code>:</strong> Colocar <em>clock enable</em>, <em>reset</em> ou bits de endereço em <code>X</code> propaga <code>X</code> pela árvore inteira de multiplexadores. A regra prática do STE é manter sinais de <strong>controle</strong> simbólicos ou fixos por caso e abstrair para <code>X</code> apenas <strong>caminhos de dados</strong> não selecionados [4].</li></ol>
+<hr />
+<h2>Laboratório (Semana 26 — Parte 1)</h2>
+<ol><li>Executar o simulador <em>dual-rail</em> acima e ampliar o banco de registradores para 4 palavras de 8 bits com operação <code>XOR</code> condicional na saída [4].</li><li>Provar simbolicamente que, ao selecionar o endereço <code>[0, 1]</code>, a saída coincide com a palavra no registrador 2 mesmo com os 24 bits dos registradores 0, 1 e 3 em <code>X</code> [4].</li><li>Testar <code>mux2(TernaryVal.unknown_x(), TernaryVal.const1(), TernaryVal.const1())</code> e verificar por que ele sofre <em>X-pessimism</em>, implementando uma regra de normalização no <code>mux2</code> ou promovendo <code>sel</code> para símbolo booleano.</li></ol>
+<hr />
+<h2>Referências</h2>
+<ul><li><strong>[4]</strong> John Harrison, <em>Formal Verification</em> (Notas de Cambridge — Simulação Simbólica, Álgebra Ternária <code>{0, 1, X}</code> e <em>Symbolic Trajectory Evaluation</em>).</li></ul>
+<hr />
+<h2>Navegação</h2>
+<ul><li><strong>Acima:</strong> <a href="README.html">Índice do Estágio 13</a></li><li><strong>Anterior:</strong> <a href="01-combinational-equivalence-and-miters.html">01 — Equivalência Combinacional (CEC) e Construção <em>Miter</em></a></li><li><strong>Próximo:</strong> <a href="03-sequential-equivalence-concepts.html">03 — Equivalência Sequencial (SEC) e Fronteiras de Ferramental</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 — Hybrid Automata &amp; Conservative Hybridization — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-3/stage-10/03-hybrid-automata-and-conservatism.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-10/03-hybrid-automata-and-conservatism.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-10/03-hybrid-automata-and-conservatism.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-10/03-hybrid-automata-and-conservatism.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>03 — Hybrid Automata &amp; Conservative Hybridization</h1>
+<p><a href="README.html">Stage 10 Index</a> | <a href="02-timed-automata-and-uppaal.html">Previous: 02 — Timed Automata, Zone Matrices (DBMs) &amp; UPPAAL</a> | <a href="04-probabilistic-and-statistical-mc.html">Next: 04 — Probabilistic Systems &amp; Statistical Model Checking (SMC)</a></p>
+<hr />
+<p>In Module 02, every clock obeyed a clean, comfortable rule: all clocks always advanced at exact unit rate $\dot{c} = 1$. Yet the real physical world rarely runs on simple stopwatches! In an autonomous vehicle, a temperature controller, or an aircraft, a discrete computer (software with modes <code>Accelerate</code>, <code>Brake</code>, <code>On</code>, <code>Off</code>) governs continuous physical variables—position $x$, velocity $v$, angle $\theta$, temperature $T$—that evolve according to <strong>Ordinary Differential Equations (ODEs)</strong> such as $\dot{x} = v$ or $\dot{v} = -g$ [4, 9].</p>
+<p>A system combining <strong>discrete software jumps</strong> with <strong>continuous evolution via differential equations</strong> is called a <strong>Hybrid System</strong>, formally modeled by a <strong>Hybrid Automaton</strong> [4, 9]. Unlike timed automata, verifying whether a hybrid automaton reaches a collision state is <strong>mathematically undecidable</strong>—forcing modern algorithms to rely on <strong>conservative over-approximations</strong> and <strong>hybridization</strong> [9].</p>
+<blockquote class="alert alert-note"><p><strong>NOTE</strong> — <strong>Explicit Documentary Gap Alert (SpaceEx):</strong> As established in the curriculum introduction (<em>Cronograma de Verificação Formal</em>, documentary gap #1), although the hybrid checker <strong>SpaceEx</strong> belongs to the theoretical reference hierarchy of this area, the consulted base sources <strong>do not contain operational documentation or practical lab scripts specific to SpaceEx</strong>, covering only the underlying mathematical principles (conservative hybridization and non-convex reachable sets) [4, 9]. Therefore, this module focuses entirely on the conceptual and algorithmic rigor of conservative reachability analysis, while the hands-on lab for this fortnight uses the documented open equivalent for timed systems (<strong>UPPAAL</strong>) [11, 12].</p></blockquote>
+<hr />
+<h2>Concepts and Terminology</h2>
+<h3>1. Anatomy of a Hybrid Automaton</h3>
+<ul><li><strong>Ordinary Differential Equation (ODE — $\dot{x} = f(x)$):</strong> The notation $\dot{x}$ ("x dot") means the derivative $\frac{dx}{dt}$, i.e., <strong>the instantaneous rate at which continuous variable $x$ changes over time</strong> [9].<ul><li><em>Plain-English reading of $\dot{T} = -0.1(T - 20)$:</em> <strong>"The rate of change of temperature $T$ is proportional to the difference between $T$ and ambient temperature $20^\circ\text{C}$ (continuous cooling)."</strong></li></ul></li><li><strong>Hybrid Automaton ($HA$):</strong> A machine with discrete locations $q \in Q$ (operating modes), continuous variables $\vec{x} \in \mathbb{R}^n$, and for each location:<ol><li>A <strong>Flow:</strong> ODE $\dot{\vec{x}} = f_q(\vec{x})$ (or differential inclusion $\dot{\vec{x}} \in F_q(\vec{x})$ when parameters have uncertainty) [9].</li><li>A <strong>Domain Invariant ($\text{Inv}(q)$):</strong> the region within which the system is permitted to keep flowing (e.g., $T \ge 18$).</li><li><strong>Discrete Jumps:</strong> edges carrying a <strong>Guard</strong> (when a jump may fire, e.g., $T \le 18$) and a <strong>Reset Map</strong> (how $\vec{x}$ jumps instantaneously, e.g., $v' := -0.8 v$) [9].</li></ol></li><li><strong>Hybrid Trajectory:</strong> Alternating between <strong>flowing continuously</strong> along ODE solution curves inside $\text{Inv}(q)$ for some duration $\Delta t$ and taking an <strong>instantaneous discrete jump</strong> when a guard is satisfied [9].</li><li><strong>Zeno Behavior:</strong> When a hybrid automaton executes <strong>infinitely many discrete jumps within a finite interval of physical time</strong>—freezing the physical clock! (See concrete example in Section 1.1.)</li></ul>
+<h3>2. Undecidability, Hybridization, and Geometry</h3>
+<ul><li><strong>Reachable Set ($\text{Reach}(HA)$):</strong> All states $(q, \vec{x})$ the physical system can reach from initial states $X_0$ [9].</li><li><strong>Conservative Over-Approximation ($\widehat{\text{Reach}} \supseteq \text{Reach}(HA)$):</strong> Because we cannot compute $\text{Reach}(HA)$ exactly for general ODEs, we compute a geometric envelope guaranteed to be <strong>a superset of</strong> the true set (<em>sound</em>) [4, 9]. If that envelope never touches the danger zone (<code>Unsafe</code>), the real system is <strong>guaranteed never to collide</strong>; if it touches it, that could be either a real bug or approximation slack!</li><li><strong>Hybridization:</strong> A technique that partitions the continuous state space into small cells and, within each cell, replaces a hard nonlinear ODE ($\dot{x} = \sin(x) + x^2$) with a <strong>simple linear/polynomial ODE + a rigorous worst-case error bound</strong> ($\dot{x} \in A_i x + b_i \oplus [-\varepsilon, +\varepsilon]$) enclosing 100% of the true dynamics [9].</li><li><strong>Wrapping Effect:</strong> Explosive artificial inflation of geometric slack when enclosing a tilted or curved reachable set inside an axis-aligned rectangular box repeatedly step after step [9].</li></ul>
+<hr />
+<h2>1. Intuitive Examples: Thermostat, Bouncing Ball, and Zeno Behavior</h2>
+<h3>1.1 Example 1: Bouncing Ball and Zeno Behavior</h3>
+<p>Consider a ball dropped from height $x = 10\text{ m}$ with velocity $v = 0\text{ m/s}$ under gravity $g = 9.8\text{ m/s}^2$ and restitution coefficient $r = 0.5$:</p>
+<ul><li><strong>Single Mode (<code>Falling</code>):</strong> Invariant $x \ge 0$; continuous flow $\dot{x} = v$ and $\dot{v} = -9.8$.</li><li><strong>Bounce Jump (<code>Falling -&gt; Falling</code>):</strong> Guard $x = 0 \land v &lt; 0$; Reset $v' := -0.5\, v$ (reverses velocity, losing 50% per bounce).</li></ul>
+<div class="mermaid">
+flowchart LR
+    Q0["Mode: Falling (x &gt;= 0) | Flow: x_dot = v, v_dot = -9.8"] --&gt;|"Guard: x == 0 ∧ v &lt; 0 / Reset: v' := -0.5*v"| Q0
+</div>
+<p>Now compute how long each bounce takes!</p>
+<ul><li>Initial drop: $t_0 = \sqrt{20/9.8} \approx 1.43\text{ s}$.</li><li>1st bounce (up and down): $t_1 = 0.5 \times (2 t_0) = 1.43\text{ s}$.</li><li>2nd bounce: $t_2 = 0.5\, t_1 = 0.715\text{ s}$.</li><li>$k$-th bounce: $t_k = (0.5)^k (2 t_0)$.</li></ul>
+<p>What is the total elapsed time after <strong>infinitely many</strong> bounces? It is a convergent geometric series:</p>
+<div class="math-block">$$T_{\text{total}} = t_0 + \sum_{k=1}^{\infty} (0.5)^k (2 t_0) = 3 t_0 \approx \mathbf{4.29\text{ seconds}}!$$</div>
+<p>The idealized model executes <strong>infinitely many discrete jumps before $t = 4.3\text{ s}$</strong> and never reaches $t = 5\text{ s}$! That is <strong>Zeno behavior</strong>. In realistic verification, we must add a <code>Resting</code> mode ($\dot{x}=0, \dot{v}=0$) once $|v|$ drops below a minimum threshold $\epsilon$ [9].</p>
+<h3>1.2 Why Are Hybrid Automata Undecidable?</h3>
+<p>In timed automata (Module 02), every clock has derivative $\dot{c} = 1$, so differences $c_i - c_j$ remain constant during flow and only finitely many equivalence regions exist. As soon as we allow two distinct rates ($\dot{x} = 1$ and $\dot{y} = 2$) or nonlinear equations, ratios between variables let us simulate two arbitrary integer counters (<strong>Minsky Machine</strong>)—which is Turing-complete and renders the Halting / reachability problem <strong>mathematically undecidable</strong> [9]!</p>
+<hr />
+<h2>2. How Conservative Hybridization Works Step by Step</h2>
+<p>Because exact reachability is undecidable and standard numerical simulations (such as Euler or Runge–Kutta RK4) only test <strong>a single isolated initial point</strong> (missing sensor uncertainty and rounding), we need <strong>conservative reachability analysis (<em>flowpipe computation</em>)</strong> [4, 9]:</p>
+<div class="mermaid">
+flowchart LR
+    NL["True Nonlinear ODE (x_dot = f(x))"] --&gt;|"1. Partition space + guaranteed error"| HYB["2. Conservative Hybridization (f(x) ∈ A_i x + b_i ⊕ E_i)"]
+    HYB --&gt;|"3. Propagate per step δ (Zonotopes / Taylor Models)"| FLOW["Flowpipe (Reach_hat ⊇ Reach)"]
+    FLOW --&gt; CHK{"Reach_hat ∩ Unsafe == ∅ ?"}
+    CHK --&gt;|"Yes"| SAFE["Sound Guarantee: System Safe!"]
+    CHK --&gt;|"No"| REF["Refine step δ / partition or inspect real bug"]
+</div>
+<h3>Step by Step on a Nonlinear ODE ($\dot{x} = x^2$)</h3>
+<p>Suppose a system evolves via $\dot{x} = x^2$ starting from $x(0) \in [0.9, \; 1.1]$ and we want to verify the reachable set inside local domain $\Omega = [0.8, \; 1.3]$:</p>
+<ol><li><strong>Local Linearization / Polynomialization:</strong> At midpoint $x_0 = 1$, the tangent line to $f(x) = x^2$ is $\tilde{f}(x) = 1 + 2(x - 1) = 2x - 1$.</li><li><strong>Compute the Guaranteed Conservative Error ($\varepsilon$):</strong> What is the maximum gap $|f(x) - \tilde{f}(x)| = |x^2 - (2x - 1)| = (x - 1)^2$ inside $\Omega = [0.8, \; 1.3]$?<ul><li>The maximum occurs at $x = 1.3$: $(1.3 - 1)^2 = \mathbf{0.09}$!</li></ul></li><li><strong>Replace with the Conservative Hybrid Inclusion:</strong></li></ol>
+<div class="math-block">$$\dot{x} \in (2x - 1) + [0, \; 0.09] \qquad \text{(for all } x \in [0.8, \; 1.3]\text{)}$$</div>
+<p>We now have a <strong>simple affine linear dynamic</strong> with bounded disturbance $[0, 0.09]$! Every true trajectory of $\dot{x} = x^2$ is <strong>guaranteed to lie inside</strong> the trajectories of this linear inclusion, preserving full <em>soundness</em>!</p>
+<h3>Choosing the Geometric <em>Flowpipe</em> Domain</h3>
+<table><thead><tr><th>Geometric Representation</th><th>Intuitive Definition</th><th>Advantage vs. Limitation</th></tr></thead><tbody><tr><td><strong>Boxes / Intervals</strong></td><td>Axis-aligned rectangles ($l_i \le x_i \le u_i$)</td><td>Very fast ($O(n)$), yet suffer catastrophic <strong>wrapping effect</strong> under any rotation [9]</td></tr><tr><td><strong>Zonotopes</strong></td><td>Center + weighted sum of generator vectors ($c + \sum \beta_i g_i$)</td><td>Excellent for linear ODEs (no <em>wrapping effect</em> under rotation!), yet hard to intersect with linear guards</td></tr><tr><td><strong>Convex Polyhedra</strong></td><td>Intersection of half-spaces ($A\vec{x} \le \vec{b}$)</td><td>Intersect cleanly with linear guards, though cost explodes with dimension $n$</td></tr><tr><td><strong>Non-Convex Polynomial Sets / <em>Taylor Models</strong></em></td><td>High-order polynomial $p(\vec{x})$ + interval remainder $I$</td><td>Capture <strong>nonlinear curvature</strong> without inflating the envelope, avoiding false alarms on curved flows (<em>conservative polynomialization</em>) [9]</td></tr></tbody></table>
+<hr />
+<h2>3. Critical Pitfalls</h2>
+<ol><li><strong>Confusing RK4 Simulation with Formal Verification:</strong> Running 10,000 numerical simulations checks isolated points and does <strong>not</strong> prove collision freedom between sample points or under sensor noise. Only conservative methods guarantee <em>soundness</em> [4, 9].</li><li><strong>Ignoring the <em>Wrapping Effect</em>:</strong> Using simple boxes on rotational trajectories causes the over-approximation to blow up to $[-\infty, +\infty]$ within a few simulated seconds, making safety impossible to prove [9].</li><li><strong>Forgetting the SpaceEx Documentary Gap:</strong> Do not invent SpaceEx commands or configuration files beyond official documentation; in this curriculum's lab track, executable continuous-time labs are conducted in <strong>UPPAAL</strong> (Module 02), while the hybrid study is strictly theoretical and comparative [4, 9, 11].</li></ol>
+<hr />
+<h2>4. Conceptual Study Guide (Week 20 — Part 2)</h2>
+<p>Explicitly respecting <strong>documentary gap #1</strong> regarding SpaceEx [4, 9, 11]:</p>
+<ol><li><strong>Directed Theoretical Reading:</strong><ul><li>Study <strong>conservative polynomialization/hybridization with non-convex sets</strong> in reference [9] and hybrid-system foundations in the Cambridge notes [4].</li></ul></li><li><strong>Comparative Note Section (Week 20 Deliverable):</strong><ul><li>Answer clearly in writing:<ol><li>Why does $\dot{c} = 1$ keep UPPAAL decidable via DBMs while $\dot{x} = f(x)$ leads to undecidability?</li><li>How does hybridization in the $\dot{x} = x^2$ example guarantee that no true trajectory escapes the approximated set $\widehat{\text{Reach}}$?</li><li>Why do non-convex polynomial sets outperform boxes and polyhedra when dynamics are curved and nonlinear [9]?</li></ol></li></ul></li></ol>
+<hr />
+<h2>References</h2>
+<ul><li><strong>[4]</strong> Formal verification - Department of Computer Science and Technology (University of Cambridge / John Harrison).</li><li><strong>[9]</strong> Reachability Analysis of Nonlinear Systems using Conservative Polynomialization and Non-Convex Sets.</li><li><strong>[11]</strong> A gentle introduction to C code verification using the Frama-C platform (lab calibration cross-reference).</li><li><strong>[12]</strong> UPPAAL Lec 02 1 Timed Automata - YouTube.</li></ul>
+<hr />
+<h2>Navigation</h2>
+<ul><li><strong>Top:</strong> <a href="README.html">Stage 10 Index</a></li><li><strong>Previous:</strong> <a href="02-timed-automata-and-uppaal.html">02 — Timed Automata, Zone Matrices (DBMs) &amp; UPPAAL</a></li><li><strong>Next:</strong> <a href="04-probabilistic-and-statistical-mc.html">04 — Probabilistic Systems &amp; Statistical Model Checking (SMC)</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

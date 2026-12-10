@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stage 16: Program Synthesis (SyGuS) &amp; Final Capstone Project — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-6/stage-16/README.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-6/stage-16/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-6/stage-16/README.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-6/stage-16/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>Stage 16: Program Synthesis (SyGuS) &amp; Final Capstone Project</h1>
+<p><a href="../../README.html">Back to Overview</a> | <a href="../../syllabus.html">Complete Syllabus</a> | <a href="../../schedule.html">Schedule</a></p>
+<hr />
+<h2>Why This Stage Matters</h2>
+<p>Whereas Stage 15 synthesized <strong>reactive controllers</strong> over infinite temporal traces, <strong>Stage 16 (Weeks 31–32)</strong> applies formal synthesis directly to <strong>program code</strong>—generating arithmetic functions, loop invariants, and high-performance <em>branchless</em> routines (<em>bit-twiddling</em>, <em>superoptimization</em>) provably correct for <strong>all</strong> possible inputs [7, 41, 59, 60]—and concludes the 32-week curriculum with the <strong>Final Capstone Project</strong> [41].</p>
+<p>In <strong>Week 31</strong>, we study the <strong>SyGuS (<em>Syntax-Guided Synthesis</em>)</strong> paradigm, which combines a mathematical specification in second-order logic ($\exists f \, \forall \vec{x}. \; P[f, \vec{x}]$) with a structural constraint given by a <strong>Context-Free Grammar (CFG)</strong> $G$ [7, 59, 60]. We see how the <strong>CEGIS</strong> loop, <strong><em>solution fitting</strong></em> in <strong>cvc5</strong>, and <strong><em>sketching</strong></em> in <strong>Rosette</strong> solve this problem—and why choosing the right formulation can cut synthesis time from <strong>1.5 hours down to ~2 seconds</strong> (case <code>#10578</code>) [7, 61, 62]. In <strong>Week 32</strong>, the <strong>Capstone</strong> integrates all five major areas of the course into a single critical component documented by an <strong><em>Assurance Case</strong></em> and an auditable <strong>TCB</strong> [5, 11, 15, 41].</p>
+<table><thead><tr><th>Approach</th><th>What the Engineer Writes</th><th>Engine / Algorithm</th><th>Best Use Case</th></tr></thead><tbody><tr><td><strong>SyGuS (<code>cvc5</code>)</strong></td><td>Spec $\forall \vec{x}.\, P[f, \vec{x}]$ + CFG Grammar $G$</td><td>CEGIS + Unification + <em>Solution Fitting</em> [7, 59]</td><td>Bit tricks, invariants (<code>synth-inv</code>), arithmetic functions</td></tr><tr><td><strong>Sketching (<code>Rosette</code>)</strong></td><td>Racket skeleton + <code>choose</code> holes + <code>assert</code></td><td>Partial symbolic evaluation + SMT solver [61]</td><td>Routines with known structure but uncertain constants/branches [62]</td></tr><tr><td><strong>Capstone (Week 32)</strong></td><td>TLA+ + verified C/Rust + Alive2/SyGuS</td><td>Multi-paradigm pipeline + <em>Assurance Case</em> [41]</td><td>End-to-end real critical components [5, 41]</td></tr></tbody></table>
+<hr />
+<h2>Prerequisites &amp; Quick Symbol Guide</h2>
+<p>This stage connects SMT logic (Stage 3), Hoare invariants (Stage 5), model checking in TLA+/CBMC/Kani (Phases 3–4), and equivalence in Alive2 (Stage 14). The table below summarizes the key symbols and concepts:</p>
+<table><thead><tr><th>Symbol / Term</th><th>Plain English Reading</th><th>Role in Stage 16</th></tr></thead><tbody><tr><td>$\exists f \, \forall \vec{x}. \; P[f, \vec{x}]$</td><td>"There exists a function $f$ such that for all inputs $\vec{x}$, $P$ holds"</td><td>Synthesis query in <strong>2nd-order logic</strong> [7, 60]</td></tr><tr><td>$G$ and $L(G)$</td><td>Context-Free Grammar ($G$) and its language ($L(G)$)</td><td>Defines the allowed syntactic building blocks to construct $f$ [7, 60]</td></tr><tr><td><strong>CEGIS</strong></td><td><em>Counter-Example Guided Inductive Synthesis</em></td><td>Alternating loop between <em>Learner</em> (proposes $f_t$) and <em>Verifier</em> (finds $\vec{x}^*$) [25, 61]</td></tr><tr><td>$E_t$ and $\vec{x}^*$</td><td>Finite example set ($E_t$) and counterexample ($\vec{x}^*$)</td><td>Test points accumulated until the <em>Verifier</em> returns <code>UNSAT</code> [25, 61]</td></tr><tr><td><code>choose</code> / <code>??</code></td><td>Symbolic choice holes (<em>sketching</em>)</td><td>Gaps in a program skeleton filled by <strong>Rosette</strong> [7, 61]</td></tr><tr><td>$P_{\text{tgt}} \sqsubseteq P_{\text{src}}$</td><td>Target program refines source program</td><td><strong>Alive2</strong> criterion in Step 3 of the <em>Capstone</em> [15, 16]</td></tr><tr><td><strong>TCB</strong></td><td><em>Trusted Computing Base</em></td><td>Minimal set of components whose correctness is <em>assumed</em> without proof [5, 15]</td></tr></tbody></table>
+<div class="mermaid">
+flowchart LR
+    SyGuS["SyGuS Formulation (Semantic Spec + CFG)"] --&gt; CEGIS["CEGIS Loop (Learner &lt;-&gt; SMT Verifier)"]
+    Rosette["Rosette Sketching (define-symbolic / choose)"] --&gt; SMT["Underlying Solver (Z3 / cvc5)"]
+    CEGIS --&gt; CodeSynth["Synthesized Routine Correct by Construction"]
+    SMT --&gt; CodeSynth
+    TLA["Step 1: TLA+ / UPPAAL (Protocol)"] --&gt; CodeVer["Step 2: Frama-C + CBMC or Kani + Verus"]
+    CodeSynth -.-&gt;|"Branchless Subroutine"| CodeVer
+    CodeVer --&gt; Equiv["Step 3: Alive2 (alive-tv) or Synthesis"]
+    Equiv --&gt; Cap["Step 4: Assurance Case and TCB (Week 32)"]
+</div>
+<hr />
+<h2>Topic Index</h2>
+<table><thead><tr><th>#</th><th>Document</th><th>Theoretical &amp; Algorithmic Focus</th><th>Practical &amp; Tooling Impact</th></tr></thead><tbody><tr><td><strong>01</strong></td><td><a href="01-sygus-formulation-and-cfgs.html">SyGuS Formulation: 2nd-Order Logic &amp; Grammars (CFGs)</a></td><td>$\exists f \, \forall \vec{x}. \; P[f, \vec{x}]$, background theory $T$, role of CFG $G$ and $L(G)$, preventing <em>overfitting</em></td><td>Writing complete problems in <strong>SyGuS-IF</strong> (<code>synth-fun</code>, <code>synth-inv</code>, <code>constraint</code>) for <code>LIA</code> and <code>BV</code> [7, 54, 59, 60]</td></tr><tr><td><strong>02</strong></td><td><a href="02-cegis-and-solution-fitting.html">CEGIS Inductive Loop &amp; <em>Solution Fitting</em></a></td><td>Eliminating $\exists\forall$ via <em>Learner</em> + SMT <em>Verifier</em>, 4-iteration trace, unification, and <strong><em>solution fitting</strong></em></td><td>How <strong>cvc5</strong> finds candidates in $L(G)$ and proves universal correctness via <code>UNSAT</code> [7, 25, 59, 61]</td></tr><tr><td><strong>03</strong></td><td><a href="03-cvc5-sygus-and-rosette-sketching.html">cvc5 (SyGuS-IF), Rosette &amp; Formulation Impact (<code>#10578</code>)</a></td><td><em>Solver-aided programming</em> and <em>sketching</em> (<code>choose</code>), symbolic evaluation, and analysis of case <strong><code>#10578</code></strong></td><td>Executable examples in <strong>cvc5 (<code>--lang=sygus2</code>)</strong> and <strong>Rosette</strong> (~2 s vs. 1.5 h) [7, 59, 61, 62]</td></tr><tr><td><strong>04</strong></td><td><a href="04-capstone-multi-paradigm-verification.html">Final Capstone Project: Multi-Paradigm Verification Pipeline</a></td><td>Complete 4-step <em>Ring Buffer</em> architecture (TLA+, Frama-C/CBMC or Kani/Verus, Alive2/SyGuS, <strong>TCB</strong>)</td><td>Step-by-step Week 32 guide (<em>Assurance Case</em>), post-course tracks, and conferences [5, 15, 23, 41]</td></tr></tbody></table>
+<hr />
+<h2>Weekly Plan (Weeks 31 and 32)</h2>
+<ul><li><strong>Week 31 — Program Synthesis (SyGuS, CEGIS, and Rosette):</strong><ul><li>Read Modules <strong>01</strong>, <strong>02</strong>, and <strong>03</strong>, understanding why CFG $G$ prevents giant <em>lookup</em> tables and tracing the CEGIS loop step by step down to <code>UNSAT</code> [7, 60].</li><li>Install and run <strong><code>cvc5</code></strong> (<code>--lang=sygus2</code>) and <strong>Racket + Rosette</strong> (<code>#lang rosette</code>) on <code>LIA</code>, loop invariants (<code>synth-inv</code>), and <em>bit-twiddling</em> (<code>BV</code>) problems, reproducing the formulation difference discussed in <code>#10578</code> [59, 62].</li></ul></li><li><strong>Week 32 — Final Capstone Project:</strong><ul><li>Read Module <strong>04</strong> and select a single tightly scoped target (e.g., SPSC <em>ring buffer</em> or binary packet validator) [41].</li><li>Execute all 4 chained steps (TLA+ $\to$ Frama-C/CBMC or Kani/Verus $\to$ Alive2/SyGuS) and write the <strong><em>Assurance Case</strong></em> report with an explicit <strong>TCB</strong> inventory [5, 15, 41].</li></ul></li></ul>
+<hr />
+<h2>Deliverable Checklist</h2>
+<ul><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Write and run 3 <code>.sy</code> problems in <strong>cvc5</strong> (<code>--lang=sygus2</code>): one <code>LIA</code> function, one loop <code>synth-inv</code>, and one branchless <code>BV</code> routine [59, 60].</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Implement a <em>sketch</em> in <strong>Rosette</strong> (<code>#lang rosette</code>) and empirically compare execution time against a direct SyGuS formulation [61, 62].</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Complete the <strong>Week 32 Capstone</strong> with reproducible artifacts from Steps 1, 2, and 3 for the same component [41].</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Deliver the complete <strong><em>Assurance Case</strong></em> answering the 4 audit questions (what was proved, assumptions, model-to-code correspondence, <strong>TCB</strong>) [15, 41].</span></li></ul>
+<hr />
+<h2>Practical Advice for Completing the Curriculum</h2>
+<ol><li><strong>Keep your SyGuS CFG lean:</strong> Whenever a <code>.sy</code> file hits a timeout, prune unnecessary operators or switch to a structural <em>sketch</em> in <strong>Rosette</strong> [59, 62].</li><li><strong>Do not skip Step 4 of the Capstone:</strong> The engineering value of a multi-paradigm project lies in how clearly you separate what was proved from what remained in the <strong>TCB</strong> [15, 41].</li><li><strong>Preserve all reproducible commands and logs:</strong> A professional <em>Assurance Case</em> records exact tool versions (<code>cvc5</code>, <code>frama-c</code>, <code>cbmc</code>, <code>kani</code>, <code>alive-tv</code>) and the exact flags used at every step [41].</li></ol>
+<h3>Closing View of the 32 Weeks</h3>
+<p>By completing Stage 16, you will have traversed the full spectrum of modern formal verification—from propositional logic (Stage 1) and deductive/SMT proving (Stages 2–6), through Model Checking and Abstract Interpretation (Stages 7–12) and hardware/compiler equivalence (Stages 13–14), all the way to reactive synthesis, program synthesis, and multi-paradigm integration (Stages 15–16). This repertoire equips you to choose the right engine—or combine several into one unified <em>Assurance Case</em>—for any real-world critical system [1, 5, 41].</p>
+<blockquote class="alert alert-note"><p><strong>NOTE</strong> — <strong>Tip for the Capstone:</strong> Start by writing a minimal TLA+ model with just 2 or 3 crisp invariants, then translate that same invariant into ACSL/Kani before adding optimizations or synthesized routines [41].
+<em> <strong>Suggested execution order:</strong> (1) Close the proof in TLC/Apalache $\to$ (2) Verify code in Frama-C/CBMC or Kani/Verus $\to$ (3) Add the synthesized routine or Alive2 check $\to$ (4) Complete the </em>Assurance Case* and TCB [5, 15, 41].</p></blockquote>
+<hr />
+<h2>Navigation</h2>
+<ul><li><strong>Up:</strong> <a href="../../README.html">Overview</a> | <a href="../../syllabus.html">Complete Syllabus</a> | <a href="../../schedule.html">Schedule</a></li><li><strong>Start Reading:</strong> <a href="01-sygus-formulation-and-cfgs.html">01 — SyGuS Formulation: 2nd-Order Logic &amp; Grammars (CFGs)</a></li><li><strong>Previous Stage:</strong> <a href="../stage-15/README.html">← Stage 15: Reactive Synthesis (LTL, GR(1), and Strix)</a></li><li><strong>Curriculum Completion:</strong> <a href="../../syllabus.html">Complete Syllabus (Integrated View) →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

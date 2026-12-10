@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 — 时序逻辑 LTL、CTL 与 CTL — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-3/stage-07/03-ltl-and-ctl-temporal-logics.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-07/03-ltl-and-ctl-temporal-logics.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-07/03-ltl-and-ctl-temporal-logics.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-07/03-ltl-and-ctl-temporal-logics.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>03 — 时序逻辑 LTL、CTL 与 CTL*</h1>
+<p><a href="README.html">返回关卡 07 目录</a> | <a href="02-safety-liveness-and-fairness.html">上一节：02 — 安全性（Safety）、活性（Liveness）与公平性（Fairness）</a> | <a href="04-buchi-automata-and-ltl-checking.html">下一节：04 — Büchi 自动机与基于自动机的 LTL 检测</a></p>
+<hr />
+<p>在自然语言中，诸如 <em>“当请求到达时，服务器总是最终响应，或者在出错时重启”</em> 这样的句子充满了歧义。“总是”是指一条执行中的每个时刻，还是指所有可能的执行？“重启”是指系统<em>必须</em>重启，还是仅指从任意状态出发都<em>有可能</em>重启？为了把需求毫无歧义地交给自动验证器，我们需要一种严谨的关于时间的数学语言：<strong>时序逻辑（Temporal Logics）</strong> [8, 38]。</p>
+<p>20 世纪 70 年代末至 80 年代初，诞生了两大主流分支：<strong>LTL（线性时序逻辑 <em>Linear Temporal Logic</em>，Amir Pnueli，1977）</strong>，将每条执行的时间视为一条笔直的线；以及 <strong>CTL（计算树逻辑 <em>Computation Tree Logic</em>，Edmund Clarke 与 E. Allen Emerson，1981）</strong>，将时间视为一棵不断分叉的无穷未来树 [8, 38]。与许多初学者的直觉相反，两者并非谁包含谁：存在可以在 LTL 中表达却无法在 CTL 中表达的需求，反之亦然——而两者都是统一逻辑 <strong>CTL\</strong>* 的真子集 [38]。</p>
+<hr />
+<h2>核心概念与术语</h2>
+<h3>1. 观察未来的两种视角：线性 vs. 分支树</h3>
+<ul><li><strong>线性时间（LTL）：</strong> 在<strong>单条无穷轨迹</strong> $\sigma = A_0 A_1 A_2 \dots \in (2^{AP})^\omega$ 上求值。当且仅当系统的<strong>所有</strong>可能轨迹均满足 $\varphi$ 时，称系统 $TS$ 满足该公式（$TS \models \varphi$）（即公式最前方隐含了一个全称“对所有路径”量词）[8, 38]。</li><li><strong>分支时间（CTL）：</strong> 从初始状态出发将 $TS$ 展开为一棵<strong>无穷计算树</strong>，并允许在公式的任意位置显式指定讨论的是<strong>所有</strong>未来分支（$A$）还是<strong>至少一条</strong>未来分支（$E$）[8, 38]。</li><li><strong>状态公式（$\Phi$）与路径公式（$\varphi$）：</strong> 在 CTL 与 CTL* 中，<strong>状态公式</strong>在单个状态 $s$ 上求值为真或假（例如 <code>EX p</code>），而<strong>路径公式</strong>沿一条状态序列 $\pi = s_0 s_1 s_2 \dots$ 求值（例如 <code>X p</code> 或 <code>p U q</code>）[38]。</li></ul>
+<h3>2. 从零解析全部时序算子</h3>
+<p>考虑无穷路径 $\pi = s_0 s_1 s_2 \dots$，其状态标注为 $A_i = L(s_i)$。</p>
+<ul><li><strong>Next（$\bigcirc \varphi$ 或 <code>X</code> $\varphi$）：</strong><ul><li><em>自然语言读法：</em> <strong>“在下一步，成立 $\varphi$。”</strong></li><li><em>精确定义：</em> $\varphi$ 从状态 $s_1$（$s_0$ 的直接后继）起成立 [8, 38]。</li><li><em>示例：</em> 在轨迹 $\{a\}, \{b\}, \{a\}, \dots$ 上，公式 <code>X b</code> 在 $s_0$ 成立，因为 $b \in L(s_1)$。</li></ul></li><li><strong>强 Until（$\varphi \, U \, \psi$）：</strong><ul><li><em>自然语言读法：</em> <strong>“$\varphi$ 在每一步都成立，直到 $\psi$ 发生——且 $\psi$ 必须真正发生！”</strong></li><li><em>精确定义：</em> 存在下标 $j \ge 0$ 使得 $\psi$ 在 $s_j$ 成立，且 $\varphi$ 在此前的所有状态 $s_0, s_1, \dots, s_{j-1}$ 中均成立 [8, 38]。（若 $\psi$ 在 $s_0$ 就已成立，即 $j=0$，该公式立即为真！）</li><li><em>示例：</em> 若进程在 <code>wait</code> 停留 0、1、2... 步后进入 <code>crit</code>，则 <code>wait U crit</code> 成立；若永远停在 <code>wait</code> 而永不进入 <code>crit</code>，则 <code>wait U crit</code> 为<strong>假</strong>。</li></ul></li><li><strong>Weak Until（$\varphi \, W \, \psi$）：</strong><ul><li><em>自然语言读法：</em> <strong>“$\varphi$ 保持成立直到 $\psi$ 发生——或者当 $\psi$ 永不发生时，$\varphi$ 永远成立。”</strong></li><li><em>精确定义：</em> $\varphi \, W \, \psi \equiv (\varphi \, U \, \psi) \lor \Box \varphi$ [38]。当 $\varphi$ 和 $\psi$ 为简单命题时，这是一条 <em>safety</em> 性质！</li><li><em>示例：</em> <code>gate_closed W train_passed</code>（“道口栏杆保持关闭直到火车通过，若无火车经过则一直关闭”）。</li></ul></li><li><strong>Release（$\varphi \, R \, \psi$）：</strong><ul><li><em>自然语言读法：</em> <strong>“$\varphi$ 释放 $\psi$：$\psi$ 必须持续保持为真，直到（并包括！）$\varphi$ 发生的时刻——若 $\varphi$ 永不发生，则 $\psi$ 永远保持为真。”</strong></li><li><em>精确定义：</em> 它是 <em>Until</em> 的逻辑对偶：$\varphi \, R \, \psi \equiv \neg(\neg\varphi \, U \, \neg\psi)$ [38]。</li><li><em>示例：</em> <code>reset R safe</code>（“系统持续保持 <code>safe</code>，直至 <code>reset</code> 发生，包括发生 <code>reset</code> 的那一刻”）。</li></ul></li><li><strong>Eventually / Finally（$\Diamond \varphi$ 或 <code>F</code> $\varphi$）：</strong><ul><li><em>自然语言读法：</em> <strong>“最终（现在或在未来某一步），将成立 $\varphi$。”</strong></li><li><em>精确定义：</em> $\top \, U \, \varphi$ 的简写（存在 $j \ge 0$ 使得 $\varphi$ 在 $s_j$ 成立）[8, 38]。</li><li><em>示例：</em> $\Diamond \text{ack}$ 在轨迹 $\emptyset, \emptyset, \{\text{ack}\}, \dots$ 上成立（于 $j=2$）。</li></ul></li><li><strong>Always / Globally（$\Box \varphi$ 或 <code>G</code> $\varphi$）：</strong><ul><li><em>自然语言读法：</em> <strong>“始终（现在及所有未来步骤），都成立 $\varphi$。”</strong></li><li><em>精确定义：</em> $\neg \Diamond \neg \varphi$ 的简写（对所有 $j \ge 0$，$\varphi$ 在 $s_j$ 成立）[8, 38]。</li><li><em>示例：</em> $\Box \neg(\text{crit}_0 \land \text{crit}_1)$ 保证所有时刻都满足互斥性。</li></ul></li><li><strong>路径量词（CTL 与 CTL\* 专属）：</strong><ul><li><strong><code>A</code>（<em>All paths</em>）：</strong> <em>“对从当前状态出发的<strong>所有</strong>路径而言……”</em> [38]</li><li><strong><code>E</code>（<em>Exists path</em>）：</strong> <em>“从当前状态出发<strong>存在至少一条</strong>路径，使得……”</em> [38]</li></ul></li></ul>
+<hr />
+<h2>1. 线性时序逻辑（LTL）</h2>
+<h3>1.1 语法与逐步语义</h3>
+<p>给定原子命题集 $AP$，任意 LTL 公式由以下文法生成 [38]：</p>
+<div class="math-block">$$\varphi ::= \top \mid a \mid \neg \varphi \mid \varphi_1 \land \varphi_2 \mid \bigcirc \varphi \mid \varphi_1 \, U \, \varphi_2 \qquad (a \in AP)$$</div>
+<p>设 $\sigma = A_0 A_1 A_2 \dots$ 为一条轨迹，$\sigma[i..] = A_i A_{i+1} \dots$ 为从第 $i$ 步开始的后缀：</p>
+<ul><li>$\sigma \models a \iff a \in A_0$</li><li>$\sigma \models \bigcirc \varphi \iff \sigma[1..] \models \varphi$</li><li>$\sigma \models \varphi_1 \, U \, \varphi_2 \iff \exists j \ge 0.\; \big(\sigma[j..] \models \varphi_2 \;\land\; \forall 0 \le k &lt; j.\; \sigma[k..] \models \varphi_1\big)$</li></ul>
+<p><strong>具体求值示例：</strong> 考虑轨迹 $\sigma = \{p\}, \{p, q\}, \{q\}, \{q\}, \dots$：</p>
+<ul><li>$\sigma \models p \, U \, q$ 吗？<strong>是</strong>（$j=1$ 时有 $q$，且 $k=0$ 时有 $p$）。</li><li>$\sigma \models \Box q$ 吗？<strong>否</strong>，因为在 $A_0 = \{p\}$ 时 $q \notin A_0$！</li><li>$\sigma \models \bigcirc \Box q$ 吗？<strong>是</strong>，因为从 $\sigma[1..] = \{p, q\}, \{q\}, \{q\}, \dots$ 起，$q$ 在所有位置 $j \ge 1$ 均成立！</li></ul>
+<h3>1.2 LTL 核心惯用模式</h3>
+<table><thead><tr><th>LTL 公式</th><th>自然语言读法</th><th>工程含义</th><th>典型示例</th></tr></thead><tbody><tr><td>$\Box p$ (<code>G p</code>)</td><td><em>“始终成立 $p$”</em></td><td><em>Safety</em> 不变式</td><td>$\Box (\text{sem} \ge 0)$ [38]</td></tr><tr><td>$\Diamond p$ (<code>F p</code>)</td><td><em>“终有一天成立 $p$”</em></td><td>必然可达性</td><td>$\Diamond \text{boot\_complete}$</td></tr><tr><td>$\Box(p \to \Diamond q)$</td><td><em>“每当 $p$ 发生，最终必然发生 $q$”</em></td><td><strong>响应保证</strong>（<em>liveness</em>）</td><td>$\Box(\text{req} \to \Diamond \text{ack})$ [8, 38]</td></tr><tr><td>$\Box\Diamond p$ (<code>G F p</code>)</td><td><em>“对每个时刻，未来总有成立 $p$ 的时刻”</em> $\equiv$ <strong>“$p$ 无穷次发生”</strong></td><td><strong>往复性（Recurrence）</strong> / 持续进展</td><td>$\Box\Diamond \text{heartbeat}$ [38]</td></tr><tr><td>$\Diamond\Box p$ (<code>F G p</code>)</td><td><em>“存在某个时刻，自该时刻起 $p$ 永远成立”</em></td><td><strong>稳定化 / 持久性（Persistence）</strong></td><td>$\Diamond\Box \text{leader\_elected}$ [38]</td></tr><tr><td>$\Box\Diamond en \to \Box\Diamond ex$</td><td><em>“若被无穷次使能，则被无穷次执行”</em></td><td>LTL 中的<strong>强公平性（SF）</strong>！</td><td>公平信号量 [38]</td></tr></tbody></table>
+<blockquote class="alert alert-tip"><p><strong>TIP</strong> — <strong>展开恒等式（时序展开，Temporal Unrolling）：</strong>
+时序算子满足将“当前时刻”与“下一时刻”分离的递归方程——这既是 BMC（关卡 09）也是 Büchi 自动机（模块 04）的理论基石 [38]：
+$$\Box \varphi \equiv \varphi \land \bigcirc \Box \varphi, \qquad \Diamond \varphi \equiv \varphi \lor \bigcirc \Diamond \varphi, \qquad \varphi_1 \, U \, \varphi_2 \equiv \varphi_2 \lor \big(\varphi_1 \land \bigcirc(\varphi_1 \, U \, \varphi_2)\big)$$</p></blockquote>
+<hr />
+<h2>2. 计算树逻辑（CTL）</h2>
+<p><strong>CTL</strong> 有一条严格的句法规则：<strong>任何时序算子（$X, U, G, F$）都不能单独出现</strong>——它前面必须紧跟着 <code>A</code> 或 <code>E</code> [8, 38]。由此构成 CTL 的八个经典算子：</p>
+<table><thead><tr><th>CTL 算子</th><th>自然语言读法</th><th>最小完备基等价式</th></tr></thead><tbody><tr><td><strong><code>EX</code> $\Phi$</strong></td><td><em>“存在至少一个后继状态满足 $\Phi$”</em></td><td>基本算子</td></tr><tr><td><strong><code>AX</code> $\Phi$</strong></td><td><em>“在所有后继状态中均满足 $\Phi$”</em></td><td>$\neg \text{EX} \neg \Phi$</td></tr><tr><td><strong><code>EF</code> $\Phi$</strong></td><td><em>“存在某条路径最终到达 $\Phi$”</em>（“可能达到 $\Phi$”）</td><td>$\text{E}[\top \, U \, \Phi]$</td></tr><tr><td><strong><code>AF</code> $\Phi$</strong></td><td><em>“在所有路径上都最终到达 $\Phi$”</em>（“必然达到 $\Phi$”）</td><td>$\neg \text{EG} \neg \Phi$</td></tr><tr><td><strong><code>EG</code> $\Phi$</strong></td><td><em>“存在某条路径使得 $\Phi$ 始终成立”</em></td><td>基本算子</td></tr><tr><td><strong><code>AG</code> $\Phi$</strong></td><td><em>“在所有路径的所有状态上，$\Phi$ 始终成立”</em>（“全局不变式”）</td><td>$\neg \text{EF} \neg \Phi$</td></tr><tr><td><strong><code>E[</code>$\Phi \, U \, \Psi$<code>]</code></strong></td><td><em>“存在某条路径，其中 $\Phi$ 一直成立直到 $\Psi$ 发生”</em></td><td>基本算子</td></tr><tr><td><strong><code>A[</code>$\Phi \, U \, \Psi$<code>]</code></strong></td><td><em>“在所有路径上，$\Phi$ 一直成立直到 $\Psi$ 发生”</em></td><td>$\neg\text{E}[\neg\Psi \, U \, (\neg\Phi \land \neg\Psi)] \land \neg\text{EG}\neg\Psi$ [38]</td></tr></tbody></table>
+<p>请注意使符号化 CTL 验证（关卡 09）如此高效的奥妙：这 8 个算子可以全部归约为仅<strong>三个</strong>基本算子（<code>EX</code>、<code>EG</code>、<code>E[· U ·]</code>），从而能够以<strong>线性时间</strong>复杂度 $O(|TS| \cdot |\Phi|)$ 验证任意 CTL 公式 [38]！</p>
+<div class="mermaid">
+flowchart TD
+    S0(("s0")) --&gt; S1(("s1: p"))
+    S0 --&gt; S2(("s2: ¬p"))
+    S1 --&gt; S1
+    S2 --&gt; S2
+    N1["AG p : 假 (分支 s0 -&gt; s2^ω 违反 p)"]
+    N2["EF p : 真 (分支 s0 -&gt; s1 到达 p)"]
+    N3["AF p : 假 (分支 s0 -&gt; s2^ω 永不到达 p)"]
+    N4["AG EF p : 假 (在 s2 处已无法再到达 p)"]
+</div>
+<hr />
+<h2>3. 双向翻译与 LTL vs. CTL 不可比性证明</h2>
+<h3>3.1 扩展对照翻译表：自然语言 $\leftrightarrow$ LTL $\leftrightarrow$ CTL</h3>
+<table><thead><tr><th>自然语言需求</th><th>LTL 公式</th><th>CTL 公式</th><th>表达能力说明</th></tr></thead><tbody><tr><td><em>“两个进程永不同时处于临界区”</em></td><td>$\Box \neg(\text{crit}_0 \land \text{crit}_1)$</td><td><code>AG !(crit0 &amp; crit1)</code></td><td>等价（简单不变式）</td></tr><tr><td><em>“每个请求最终都会得到响应”</em></td><td>$\Box(\text{req} \to \Diamond \text{ack})$</td><td><code>AG (req -&gt; AF ack)</code></td><td>在此反应式模式下等价</td></tr><tr><td><em>“在下一步，<code>ready</code> 为真”</em></td><td>$\bigcirc \text{ready}$</td><td><code>AX ready</code></td><td>等价（全称直接后继）</td></tr><tr><td><em>“<code>busy</code> 持续为真直到 <code>done</code> 发生”</em></td><td>$\text{busy} \, U \, \text{done}$</td><td><code>A[busy U done]</code></td><td>要求所有路径上 <code>done</code> 均发生</td></tr><tr><td><em>“在 <code>reset</code> 发生前（或永远）无错误”</em></td><td>$\neg\text{err} \, W \, \text{reset}$</td><td><code>A[!err W reset]</code>（或 <code>!(E[!reset U (err &amp; !reset)])</code>）</td><td><em>Weak Until</em>（安全性）</td></tr><tr><td><em>“存在到达错误状态的可能”</em></td><td><em>（仅可通过否定 $\Box\neg\text{error}$ 表达）</em></td><td><code>EF error</code></td><td>LTL 无法直接表达存在量词（<code>E</code>）</td></tr><tr><td><em>“从任意状态出发，总是能够重启”</em></td><td><strong>LTL 中不存在！</strong></td><td><strong><code>AG EF reset</code></strong></td><td><strong>CTL 独有</strong> [38]</td></tr><tr><td><em>“从每个状态出发，总有一步能到 <code>p</code> 且另一步到 <code>¬p</code>”</em></td><td><strong>LTL 中不存在！</strong></td><td><strong><code>AG (EX p &amp; EX !p)</code></strong></td><td><strong>CTL 独有</strong>（分支能力）</td></tr><tr><td><em>“在每条执行中，$p$ 最终稳定并永久成立”</em></td><td><strong><code>◊ □ p</code></strong>（$\Diamond \Box p$）</td><td><strong>CTL 中不存在！</strong></td><td><strong>LTL 独有</strong> [38]</td></tr><tr><td><em>“若 <code>en</code> 无穷次发生，则 <code>ex</code> 也无穷次发生”</em></td><td><strong>$\Box\Diamond en \to \Box\Diamond ex$</strong></td><td><strong>纯 CTL 中不存在！</strong></td><td><strong>LTL 独有</strong>（需借助 <em>Fair CTL</em>）[38]</td></tr></tbody></table>
+<h3>3.2 具体证明 1：为什么 <code>◊ □ p</code>（$\Diamond\Box p$）在 CTL 中不存在</h3>
+<p>许多学生试图将 $\Diamond\Box p$（“$p$ 最终变为永久成立”）在 CTL 中翻译为 <strong><code>AF AG p</code></strong>。我们来构造一个仅 3 个状态的迁移系统，证明 <strong><code>AF AG p</code> 在 $\Diamond\Box p$ 为真的系统上反而为假</strong> [38]！</p>
+<p>考虑以 $s_0$ 为初始状态的 $TS$：</p>
+<ul><li>$s_0$（标注 $\{p\}$）有两条迁移：$s_0 \to s_0$ 与 $s_0 \to s_1$。</li><li>$s_1$（标注 $\emptyset$，即 $\neg p$）仅有一条迁移：$s_1 \to s_2$。</li><li>$s_2$（标注 $\{p\}$）仅有一个指向自身的自环：$s_2 \to s_2$。</li></ul>
+<div class="mermaid">
+flowchart LR
+    S0(("s0: {p}")) --&gt; S0
+    S0 --&gt; S1(("s1: {¬p}"))
+    S1 --&gt; S2(("s2: {p}"))
+    S2 --&gt; S2
+</div>
+<p>我们在纸上逐状态求值：</p>
+<table><thead><tr><th>状态</th><th><code>AG p</code> 在此状态成立吗？</th><th><code>AF AG p</code> 在此状态成立吗？</th><th>从此出发的所有轨迹都满足 $\Diamond\Box p$ 吗？</th></tr></thead><tbody><tr><td><strong>$s_2$</strong></td><td><strong>是</strong>（仅转移至 $s_2$，其中 $p$ 成立）</td><td><strong>是</strong>（<code>AG p</code> 在 $s_2$ 已成立！）</td><td><strong>是</strong>（$\{p\}^\omega \models \Diamond\Box p$）</td></tr><tr><td><strong>$s_1$</strong></td><td><strong>否</strong>（$p$ 在 $s_1$ 为假）</td><td><strong>是</strong>（唯一后继是 $s_2$，而在 $s_2$ 中 <code>AG p</code> 成立！）</td><td><strong>是</strong>（$\emptyset \{p\}^\omega \models \Diamond\Box p$）</td></tr><tr><td><strong>$s_0$</strong></td><td><strong>否</strong>（存在分支 $s_0 \to s_1$）</td><td><strong>否！</strong>（路径 $s_0^\omega$ 永不访问 $s_1$ 或 $s_2$，它无穷次经过 $s_0$，而 <code>AG p</code> 在 $s_0$ 为假！）</td><td><strong>是！</strong>（无论 $s_0^\omega$ 还是 $s_0^k s_1 s_2^\omega$ 最终都进入 $\{p\}^\omega$！）</td></tr></tbody></table>
+<p>因此，在 $s_0$ 处：$TS \models_{\text{LTL}} \Diamond\Box p$ 为<strong>真</strong>，而 $s_0 \models_{\text{CTL}} \text{AF AG } p$ 为<strong>假</strong>！Baier &amp; Katoen 的形式化定理进一步表明，没有任何 CTL 公式能够表达 $\Diamond\Box p$ [38]。</p>
+<h3>3.3 具体证明 2：为什么 <code>AG EF p</code> 在 LTL 中不存在</h3>
+<p>考虑两个分别以 $s_0$ 和 $t_0$ 为初始状态的迁移系统 $TS_A$ 与 $TS_B$，原子命题 $AP = \{p\}$：</p>
+<ul><li><strong>$TS_A$：</strong> $s_0(\emptyset) \to s_0(\emptyset)$ 且 $s_0(\emptyset) \to s_1(\{p\}) \to s_1(\{p\})$。</li><li><strong>$TS_B$：</strong> $t_0(\emptyset) \to t_0(\emptyset)$，$t_0(\emptyset) \to t_1(\{p\}) \to t_1(\{p\})$，<strong>并且还有</strong> $t_0(\emptyset) \to t_2(\emptyset) \to t_2(\emptyset)$（其中 $t_2$ 是一个永远无法到达 $p$ 的“死胡同”！）。</li></ul>
+<p>逐步对比这两个系统：</p>
+<ol><li><strong>$TS_A$ 的轨迹集合是什么？</strong> 要么永远停留在 $\emptyset$（$\emptyset^\omega$），要么在 $\emptyset$ 停留有限步后永远进入 $\{p\}$（$\emptyset^k \{p\}^\omega$，其中 $k \ge 1$）。</li><li><strong>$TS_B$ 的轨迹集合是什么？</strong> 经由 $t_1$ 的路径生成 $\emptyset^k \{p\}^\omega$；路径 $t_0^\omega$ 生成 $\emptyset^\omega$；经由 $t_2$ 的路径生成 $\emptyset \emptyset^\omega = \emptyset^\omega$！因此 <strong>$\text{Traces}(TS_A) = \text{Traces}(TS_B)$ 完全相等！</strong></li><li><strong>对 LTL 的影响：</strong> 因为 LTL 仅依据集合 $\text{Traces}(TS)$ 求值，<strong>任意 LTL 公式在 $TS_A$ 和 $TS_B$ 上必然具有完全相同的真值（全真或全假）！</strong> 没有任何 LTL 公式能够区分 $TS_A$ 与 $TS_B$。</li><li><strong>对 CTL 的影响：</strong><ul><li>在 $TS_A$ 中：在 $s_0$ 总存在通向 $s_1(\{p\})$ 的出口；而在 $s_1$ 处 $p$ 已成立 $\implies$ <strong>$TS_A \models \text{AG EF } p$（真）</strong>！</li><li>在 $TS_B$ 中：从 $t_0$ 可能落入 $t_2(\emptyset)$，而从 $t_2$ 出发<strong>不再存在通往 $\{p\}$ 的路径</strong>（<code>EF p</code> 在 $t_2$ 失败）$\implies$ <strong>$TS_B \not\models \text{AG EF } p$（假）</strong>！</li></ul></li></ol>
+<p>由此可见，<code>AG EF p</code> 区分开了两个在任何 LTL 公式下都不可分辨的系统——这就证明了 <code>AG EF p</code> 在 LTL 中不存在等价公式 [38]！</p>
+<h3>3.4 总结对比：LTL vs. CTL vs. CTL\*</h3>
+<table><thead><tr><th>对比维度</th><th>LTL</th><th>CTL</th><th>CTL\*</th></tr></thead><tbody><tr><td><strong>时间观</strong></td><td>线性（按轨迹）</td><td>分支（计算树）</td><td>混合（兼具两者）</td></tr><tr><td><strong>能否表达 $\Diamond\Box p$（稳定化）？</strong></td><td>能</td><td>不能</td><td>能（$A \Diamond \Box p$）</td></tr><tr><td><strong>能否表达 <code>AG EF p</code>（可重置性）？</strong></td><td>不能</td><td>能</td><td>能</td></tr><tr><td><strong>能否直接在公式中表达公平性？</strong></td><td>能（$\Box\Diamond a \to \Box\Diamond b$）</td><td>不能（需 <em>Fair CTL</em>）</td><td>能</td></tr><tr><td><strong>时间复杂度</strong></td><td>$O(</td><td>TS</td><td>\cdot 2^{O(</td></tr></tbody></table>
+<p><strong>CTL\</strong>* 通过移除 <code>A/E</code> 必须与 <code>X/U/G/F</code> 成对出现的语法限制，将两者统一起来（$\text{LTL} \subset \text{CTL}^* \supset \text{CTL}$）[38]。</p>
+<hr />
+<h2>4. 关键陷阱</h2>
+<ol><li><strong>把 $\Box\Diamond p$ 译为 <code>AG AF p</code> 或把 $\Diamond\Box p$ 译为 <code>AF AG p</code>：</strong> 如前所述，它们在语义上是不同的！需要稳定化性质（$\Diamond\Box p$）或原生公平性时请用 LTL；需要可重置性（<code>AG EF reset</code>）以及基于 BDD 的快速验证时请用 CTL [38]。</li><li><strong><code>AG(req -&gt; AF ack)</code> 中的空洞满足（<em>Vacuity</em>）：</strong> 如果模型中的某个缺陷使得 <code>req</code> 永远无法为真，那么 <code>req -&gt; AF ack</code> 就退化为 <code>F -&gt; ...</code>，恒为 <code>真</code>！务必补充一个健全性检查 <code>EF req</code>（或将 $\Diamond \text{req}$ 设为预期失败的性质）以确认 <code>req</code> 确实能够发生 [38]。</li><li><strong>把公平性写成合取而非蕴涵：</strong> 在公平性假设 $\varphi_{\text{fair}}$ 下正确的公式是 $\varphi_{\text{fair}} \to \varphi_{\text{prop}}$（<em>“对所有公平路径，性质均成立”</em>），<strong>绝不能</strong>写成 $\varphi_{\text{fair}} \land \varphi_{\text{prop}}$！</li></ol>
+<hr />
+<h2>5. 实验指导（第 14 周 — 第一部分）</h2>
+<p>基于第 14 周实验安排 [8, 38]：</p>
+<ol><li><strong>翻译第 13 周的 10 条需求：</strong><ul><li>将 10 条需求逐一翻译为 <strong>LTL</strong>，并在可行时写出对应的 <strong>CTL</strong> 公式。</li><li>必须涵盖：互斥性、响应保证（$\Box(\text{req} \to \Diamond \text{grant})$）、可重置性（<code>AG EF idle</code>——说明为何 LTL 无法表达）、稳定化（$\Diamond\Box \text{elected}$——说明为何 CTL 无法表达），以及<em>“故障并恢复后，错误不再重现”</em>（$\Box(\text{err} \to \Diamond(\text{rec} \land \bigcirc\Box\neg\text{err}))$）。</li></ul></li><li><strong>纸面验证不可比性证明：</strong><ul><li>绘制第 3.3 节中的 $TS_A$ 与 $TS_B$ 状态图，核对 $\text{Traces}(TS_A) = \text{Traces}(TS_B)$ 成立，而 <code>AG EF p</code> 仅在其中之一成立。</li></ul></li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[8]</strong> GR(1) synthesis for LTL specification patterns - SciSpace.</li><li><strong>[38]</strong> Christel Baier &amp; Joost-Pieter Katoen, <em>Principles of Model Checking</em>, MIT Press（第 5 章：<em>Linear Temporal Logic</em> 与第 6 章：<em>Computation Tree Logic</em>）。</li></ul>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>顶部：</strong> <a href="README.html">返回关卡 07 目录</a></li><li><strong>上一节：</strong> <a href="02-safety-liveness-and-fairness.html">02 — 安全性（Safety）、活性（Liveness）与公平性（Fairness）</a></li><li><strong>下一节：</strong> <a href="04-buchi-automata-and-ltl-checking.html">04 — Büchi 自动机与基于自动机的 LTL 检测</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

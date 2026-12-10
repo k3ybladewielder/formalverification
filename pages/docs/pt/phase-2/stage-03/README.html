@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Estágio 03: Solucionadores SAT e SMT — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-2/stage-03/README.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-2/stage-03/README.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-2/stage-03/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-2/stage-03/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>Estágio 03: Solucionadores SAT e SMT</h1>
+<p><a href="../../README.html">Voltar para Visão Geral</a> | <a href="../../syllabus.html">Syllabus Completo</a></p>
+<hr />
+<h2>Por que este estágio importa</h2>
+<p>Quase toda ferramenta moderna de verificação automática — de verificadores de contratos em C e Rust (Frama-C, Kani, Verus) até verificadores <em>auto-active</em> (Dafny), <em>model checkers</em> simbólicos (CBMC, Apalache) e táticas de assistentes interativos (Lean 4 <code>bv_decide</code>, Isabelle <code>Sledgehammer</code>) — termina delegando a mesma pergunta fundamental a um motor de decisão [1, 5]: <em>"Existe alguma atribuição de valores às variáveis do programa que satisfaz as hipóteses e viola a propriedade desejada?"</em></p>
+<p>Se você usar essas ferramentas como caixas pretas, qualquer <code>unknown</code> ou <em>timeout</em> parecerá aleatório e impossível de depurar. Ao abrir o capô dos solucionadores <strong>SAT</strong> (lógica booleana) e <strong>SMT</strong> (<em>Satisfiability Modulo Theories</em>), você aprende como eles podam espaços de busca exponenciais, por que estruturas como <em>bit-vectors</em> e <em>arrays</em> são rápidas sem quantificadores, e exatamente por que um único quantificador <code>forall</code> mal formulado pode transformar milissegundos em <em>timeout</em> [1, 5, 6, 25].</p>
+<h2>Visão Geral</h2>
+<p>O <strong>Estágio 03</strong> (Semanas 5 e 6 da Fase 2) constrói a infraestrutura algorítmica dos métodos dedutivos modernos [1, 5]:</p>
+<ol><li><strong>Núcleo Booleano (CDCL):</strong> como o algoritmo <em>Conflict-Driven Clause Learning</em>, os literais vigiados (<em>Two-Watched Literals</em>), o corte <strong>1-UIP</strong> e os certificados <strong>DRAT/LRAT</strong> resolvem fórmulas proposicionais com milhões de cláusulas [5, 25].</li><li><strong>Arquitetura DPLL($T$) e Teorias:</strong> como combinar o núcleo SAT com teorias matemáticas decidíveis (<code>EUF</code>, <code>LIA</code>/<code>LRA</code>, <code>BV</code>, <code>Arrays</code>, <code>Strings</code>, <code>FP</code>) usando o coordenador de <strong>Nelson–Oppen</strong> sem destruir a estrutura algébrica [1, 5].</li><li><strong>Prática em SMT-LIB v2, Z3, cvc5 e Bitwuzla:</strong> modelagem de invariantes, detecção de <em>overflows</em> em complemento de 2, extração de contraexemplos (<code>get-model</code>) e diagnóstico de especificações contraditórias (<code>unsat_core</code>) [5].</li><li><strong>Quantificadores e Instabilidade:</strong> a fronteira entre fragmentos <em>ground</em> decidíveis e fórmulas quantificadas guiadas por <em>E-matching</em>, <em>triggers</em> e <strong>MBQI</strong>, explicando o <em>efeito borboleta</em> (<em>solver instability</em>) [6, 26].</li></ol>
+<hr />
+<h2>Pré-requisitos e Guia Rápido de Símbolos</h2>
+<p>Antes de iniciar, certifique-se de dominar o conteúdo da <strong>Fase 1</strong> (CNF, transformação de Tseitin, resolução proposicional e quantificadores em FOL). Use esta tabela como consulta rápida ao longo do estágio:</p>
+<table><thead><tr><th>Símbolo / Notação</th><th>Nome</th><th>Como ler em português</th><th>Exemplo rápido</th></tr></thead><tbody><tr><td>$\top$ / $\bot$</td><td>Verdadeiro / Falso (ou cláusula vazia)</td><td>"Topo" (verdadeiro) / "Fundo" (falso ou contradição)</td><td>$p \lor \neg p \equiv \top$; derivar $\bot$ prova <code>UNSAT</code></td></tr><tr><td>$\overline{l}$ ou $\neg l$</td><td>Literal negado (complemento)</td><td>"Negação de $l$"</td><td>Se $l = x_1$, então $\overline{l} = \neg x_1$</td></tr><tr><td>$l^d@k$</td><td>Literal decidido no nível $k$</td><td>"Decisão $l$ no nível de decisão $k$"</td><td>$x_1^d@1$ indica escolha heurística no nível 1</td></tr><tr><td>$\kappa$</td><td>Nó/cláusula de conflito</td><td>"Conflito kappa"</td><td>Cláusula cujos literais ficaram todos falsos</td></tr><tr><td>$\models$ / $\equiv_{\text{sat}}$</td><td>Consequência / Equisatisfatibilidade</td><td>"Satisfaz/implica" / "tem a mesma satisfatibilidade que"</td><td>$P \models Q$; CNF de Tseitin $\equiv_{\text{sat}} \varphi$</td></tr><tr><td>$\mathbb{Z}$ / $\mathbb{R}$</td><td>Inteiros / Reais matemáticos</td><td>"Conjunto dos inteiros / reais sem limite de bits"</td><td><code>Int</code> em SMT-LIB modela $\mathbb{Z}$ (sem <em>overflow</em>)</td></tr><tr><td>$\mathbb{Z} / 2^w \mathbb{Z}$</td><td>Aritmética modular de $w$ bits</td><td>"Inteiros módulo $2^w$ (largura fixa de máquina)"</td><td><code>(_ BitVec 32)</code> com <em>wraparound</em> em $2^{32}$</td></tr><tr><td>$\sim$</td><td>Equivalência em <code>EUF</code></td><td>"Está na mesma classe de equivalência de"</td><td>$a \sim b \implies f(a) \sim f(b)$</td></tr><tr><td>$\text{select}(a, i)$ / $\text{store}(a, i, v)$</td><td>Leitura e escrita em <em>array</em></td><td>"Valor de $a$ no índice $i$" / "novo <em>array</em> $a$ com $i \mapsto v$"</td><td>$\text{select}(\text{store}(a, 2, 9), 2) = 9$</td></tr></tbody></table>
+<hr />
+<h2>Diagrama de Arquitetura do Estágio 03</h2>
+<div class="mermaid">
+flowchart LR
+    DIMACS["DIMACS CNF (Módulo 01)"] --&gt; CDCL["Núcleo SAT: CDCL (2WL, 1-UIP, Backjumping)"]
+    SMTLIB["SMT-LIB v2 / Python Z3 &amp; cvc5 (Módulo 03)"] --&gt; DPLLT["Arquitetura DPLL(T) / CDCL(T) (Módulo 02)"]
+    CDCL --&gt;|"SAT / UNSAT + DRAT/LRAT"| OUT1["Modelo Booleano ou Prova Auditável"]
+    DPLLT --&gt;|"Abstração Booleana e(phi)"| CDCL
+    DPLLT --&gt;|"Purificação &amp; Nelson-Oppen"| TS["Theory Solvers (EUF, LIA/LRA, BV, Arrays)"]
+    TS --&gt;|"Theory Propagation &amp; Theory Lemmas"| DPLLT
+    DPLLT --&gt;|"Fórmulas com forall / exists (Módulo 04)"| QI["Instanciação (E-matching / Triggers / MBQI)"]
+    QI -.-&gt;|"Novas Instâncias Ground (risco de Matching Loop)"| DPLLT
+    DPLLT --&gt; OUT2["sat (+ get-model) / unsat (+ unsat-core) / unknown"]
+</div>
+<hr />
+<h2>Índice de Tópicos</h2>
+<table><thead><tr><th>#</th><th>Documento</th><th>Foco Técnico Central</th><th>Impacto Direto na Verificação</th></tr></thead><tbody><tr><td><strong>01</strong></td><td><a href="01-cdcl-and-modern-sat-solvers.html">Algoritmo CDCL e Solucionadores SAT Modernos</a></td><td>DPLL vs. CDCL, <em>Two-Watched Literals</em>, grafo de implicação, 1-UIP, <em>backjumping</em> não-cronológico, VSIDS/LRB, reinícios, certificados DRAT/LRAT, MiniSat, Kissat, CaDiCaL</td><td>Entender por que problemas $NP$-completos com milhões de cláusulas resolvem-se na prática e como auditar provas <code>UNSAT</code></td></tr><tr><td><strong>02</strong></td><td><a href="02-dpll-t-and-smt-theories.html">Arquitetura DPLL(T) e Teorias SMT Fundamentais</a></td><td>Fecho de congruência (<code>EUF</code>), Simplex dual (<code>LRA</code>/<code>LIA</code>), <em>bit-vectors</em> em complemento de 2 (<code>BV</code>), axiomas de McCarthy (<code>Arrays</code>), <code>Strings</code>/<code>FP</code>, Nelson–Oppen</td><td>Preservar estrutura algébrica de inteiros, ponteiros e memória sem explodir fórmulas por <em>bit-blasting</em> prematuro</td></tr><tr><td><strong>03</strong></td><td><a href="03-smt-lib-z3-cvc5-bitwuzla.html">Padrão SMT-LIB, Z3, cvc5 e Bitwuzla na Prática</a></td><td>Lógicas (<code>QF_LIA</code>, <code>QF_BV</code>, <code>QF_ALIA</code>, <code>QF_ABV</code>), semântica modular 32/64 bits, API Python do Z3 e cvc5, <code>model()</code>, <code>unsat_core()</code>, <code>push</code>/<code>pop</code></td><td>Modelar invariantes de código, capturar <em>integer overflows</em> reais e extrair contraexemplos ou núcleos de contradição</td></tr><tr><td><strong>04</strong></td><td><a href="04-quantifier-instantiation-and-stability.html">Instanciação de Quantificadores e Fragilidade de Escala</a></td><td>Fórmulas <em>ground</em> vs. quantificadas ($\forall$/$\exists$), <em>E-matching</em>, <em>triggers</em>, <em>matching loops</em>, MBQI, <code>unknown</code> e efeito borboleta</td><td>Diagnosticar <em>timeouts</em> e instabilidade em verificadores <em>auto-active</em> antes de alterar especificações às cegas</td></tr></tbody></table>
+<hr />
+<h2>Plano Semanal (Semanas 5 e 6)</h2>
+<ul><li><strong>Semana 5 — Núcleo SAT e Codificações Combinatórias (Módulo 01):</strong><ul><li><em>Teoria (4–5 h):</em> Estudar transição DPLL $\rightarrow$ CDCL, <em>Two-Watched Literals</em>, traço manual do grafo de implicação com derivação de cláusula <strong>1-UIP</strong> e certificados DRAT/LRAT [5, 25].</li><li><em>Prática (5–6 h):</em> Implementar um gerador Python para formato DIMACS CNF resolvendo $k$-coloração de grafos ou <em>N-Queens</em>, comparar codificação direta vs. Tseitin [4] no <strong>CaDiCaL</strong> / <strong>MiniSat</strong> [5] e validar uma refutação <code>UNSAT</code> com <code>drat-trim</code>.</li><li><em>Depuração (2–3 h):</em> Medir impacto de quebra de simetria no número de conflitos e propagações por segundo.</li></ul></li><li><strong>Semana 6 — Teorias SMT, Ferramental e Quantificadores (Módulos 02, 03 e 04):</strong><ul><li><em>Teoria (4–5 h):</em> Traçar manualmente fecho de congruência (<code>EUF</code>), Simplex dual (<code>LRA</code>), axiomas de <em>arrays</em> e combinação de Nelson–Oppen; estudar <em>E-matching</em> vs. MBQI [1, 5, 6].</li><li><em>Prática (5–6 h):</em> Escrever scripts <code>.smt2</code> para <code>QF_LIA</code>, <code>QF_BV</code> (busca binária com <em>overflow</em> de 32 bits) e <code>QF_ALIA</code> executando em <strong>Z3</strong>, <strong>cvc5</strong> e <strong>Bitwuzla</strong>; construir modelos em Python (<code>z3-solver</code>) com <code>model()</code> e <code>unsat_core()</code> [5].</li><li><em>Depuração (2–3 h):</em> Introduzir quantificadores $\forall$ sobre <em>arrays</em>, provocar um <em>matching loop</em> controlado e registar o efeito nas estatísticas (<code>quant-instantiations</code>) [6].</li></ul></li></ul>
+<hr />
+<h2>Checklist do Entregável</h2>
+<ul><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>Traço CDCL no papel:</strong> Grafo de implicação completo com derivação da cláusula 1-UIP e salto não-cronológico (<em>backjumping</em>).</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>Gerador DIMACS CNF + CaDiCaL/MiniSat:</strong> Problema combinatório codificado em Python (comparando Tseitin vs. direta) e certificado DRAT validado em instância <code>UNSAT</code>.</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>Bateria SMT-LIB v2 (<code>.smt2</code>):</strong> Scripts testados em Z3, cvc5 e Bitwuzla cobrindo <code>QF_LIA</code>, <code>QF_BV</code> (bug <code>(lo + hi) / 2</code> e correção) e <code>QF_ALIA</code> (troca em <em>array</em>).</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>Diagnóstico em Python (<code>z3-solver</code>):</strong> Extração de contraexemplo concreto (<code>model()</code>), isolamento de pré-condições contraditórias (<code>unsat_core()</code>) e experimento documentado de <em>matching loop</em> / efeito borboleta.</span></li></ul>
+<hr />
+<h2>Navegação</h2>
+<ul><li><strong>Acima:</strong> <a href="../../README.html">Visão Geral</a> | <a href="../../syllabus.html">Syllabus Completo</a></li><li><strong>Estágio Anterior:</strong> <a href="../../phase-1/stage-02/README.html">← Estágio 02: Lógica de Primeira Ordem, Programação Funcional e Tipos Dependentes</a></li><li><strong>Começar Leitura:</strong> <a href="01-cdcl-and-modern-sat-solvers.html">01 — Algoritmo CDCL e Solucionadores SAT Modernos</a></li><li><strong>Próximo Estágio:</strong> <a href="../stage-04/README.html">Estágio 04: Provadores Automáticos de Teoremas (ATP) →</a></li></ul>
+<hr />
+<h2>Referências</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI (<a href="https://is.muni.cz/el/fi/jaro2018/IA159/um/01_intro.pdf?stahnout=1;dk%3DeqQQqZ1V">PDF</a>)</li><li><strong>[4]</strong> Formal verification - University of Cambridge / John Harrison (<a href="https://www.cl.cam.ac.uk/~jrh13/papers/mark10.pdf">PDF</a>)</li><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub (<a href="https://github.com/hohieuai/awesome-formal-verification">Repo</a>)</li><li><strong>[6]</strong> AVATAR Modulo Theories - EasyChair (<a href="https://easychair.org/publications/paper/7/open">Paper</a>)</li><li><strong>[25]</strong> Appendix: Essential Tools &amp; Resources — Program Synthesis (<a href="https://leanpub.com/read/neural-symbolic/appendix-essential-tools--resources">Texto</a>)</li><li><strong>[26]</strong> Proof Engineering in Logika: Synergistically Integrating Automated (<a href="https://loonwerks.com/publications/pdf/hallerstede2025fmics.pdf">PDF</a>)</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

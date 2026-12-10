@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01 — LCF 架构与最小可信证明核 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-2/stage-06/01-trusted-kernel-and-lcf-architecture.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-2/stage-06/01-trusted-kernel-and-lcf-architecture.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-2/stage-06/01-trusted-kernel-and-lcf-architecture.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-2/stage-06/01-trusted-kernel-and-lcf-architecture.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>01 — LCF 架构与最小可信证明核</h1>
+<p><a href="README.html">关卡目录</a> | <a href="02-cic-vs-hol-type-theories.html">下一篇：02 — 归纳构造演算（Rocq/Lean 4）对比 HOL 与 Agda</a></p>
+<hr />
+<p>请问自己一个可靠性工程问题：<strong>你会把一颗卫星或 C 编译器的安全性托付给一个包含 50 万行充满启发式优化的 C++ 软件，还是托付给一个每行代码都可以由人类审计员逐行阅读的 500–4,000 行微小核心？</strong></p>
+<p>SMT 求解器（Z3、cvc5）与 <em>auto-active</em> 验证器（Boogie、Dafny）都是庞大且复杂的软件——正如任何大型软件一样，它们的预处理器历史上也曾出现过罕见缺陷，错误地返回 <code>unsat</code>！此外，面对嵌套结构归纳或基于<strong>分离逻辑（Separation Logic）</strong>的指针链接结构时，它们也会束手无策。如今甚至连 AI 模型（如 Google DeepMind 的 <strong>AlphaProof</strong>）都能生成复杂的数学证明 [5, 23]。我们究竟如何才能既利用精巧的策略、外部 ATP 乃至神经网络来寻找证明，又绝不冒“接受一个错误定理”的风险？答案就是 <strong>LCF 架构</strong>与 <strong>De Bruijn 准则</strong> [5, 20, 24]。</p>
+<hr />
+<h2>核心概念与术语</h2>
+<ul><li><strong>何时 <em>Auto-Active</em>/SMT 力所不及：</strong> 在以下场景中，自动验证器往往失败或丧失可预测性：（1）<strong>嵌套归纳</strong>或互递归数据结构上的归纳；（2）<strong>复杂的存在见证构造</strong>；（3）深层<strong>表示不变式</strong>；（4）<strong>分离逻辑</strong>（在 Rocq 的 <strong>Iris</strong> 框架中，使用分离合取 $P * Q$ 验证并发指针数据结构——链表、树、无锁队列）；以及（5）<strong>编译器元理论</strong>（针对整门语言操作语义的证明，如 CompCert）[5, 24]。</li><li><strong>分离逻辑（$P * Q$）：</strong> 面向堆内存指针的霍尔逻辑扩展。普通合取 $P \land Q$ 允许 <code>p</code> 与 <code>q</code> 指向同一地址（<em>aliasing</em>），而分离合取 <strong>$P * Q$</strong> 断言 $P$ 在堆的一块区域成立、$Q$ 在内存中<strong>完全不相交</strong>的另一块区域成立（例如 <code>p ↦ 10 * q ↦ 20</code> 自动保证了 <code>p ≠ q</code>！）。</li><li><strong>TCB（<em>Trusted Computing Base</em>，可信计算基）：</strong> 为了相信“已证明”这一裁决结果，我们必须无条件信任的最小代码与公理集合。TCB <strong>之外</strong>的任何缺陷最多导致找不到证明，但<strong>绝不可能</strong>让错误定理蒙混过关！</li><li><strong>De Bruijn 准则（<em>De Bruijn Criterion</em>）：</strong> 被 <strong>Rocq</strong>、<strong>Lean 4</strong> 与 <strong>Agda</strong> 采用的架构原则，要求每一步证明都必须生成一个<strong>显式证明对象</strong>（符合 Curry–Howard 同构的带类型 $\lambda$ 项），并由一个<strong>微小且独立的类型检查器</strong>——即 <em>trusted kernel</em>——从头验证 [5]。</li><li><strong>LCF 证明核（<em>Logic for Computable Functions</em>）：</strong> 由 Robin Milner 于 20 世纪 70 年代发明的架构（<strong>Isabelle/HOL</strong> 与 <strong>HOL4</strong> 的基石）。它不在内存中存储庞大的证明树，而是利用实现语言（ML/OCaml）定义一个<strong>抽象数据类型 <code>thm</code></strong>，其所属模块对外封闭所有构造器，仅暴露逻辑的公理与原始推理规则 [5]。</li><li><strong>策略（<em>Tactic</em>）：</strong> 编写在证明核之外的启发式程序（Rocq 中的 <code>Ltac2</code>/OCaml、Lean 4 中的元编程或 Isabelle 中的 ML），自顶向下地逆向拆解目标，并尝试生成合法证明项或调用 LCF 原始规则 [5, 20, 24]。</li><li><strong>终止性检查与严格正性（Strict Positivity）检查：</strong> 在 CIC 中，不终止的函数（<code>loop x = loop x</code>）或非严格正性的归纳类型会让人伪造出 <code>False</code>（$\bot$）的假“证明”。因此，终止性与正性检查是证明核不可或缺的一部分 [20]。</li></ul>
+<hr />
+<h2>1. 从零理解 LCF 架构（不可能伪造 <code>thm</code>）</h2>
+<p>为什么存在缺陷的策略或产生幻觉的 AI <strong>无法</strong>在 LCF 架构中伪造一个定理？请看下面完整的 OCaml/ML 风格教学代码：</p>
+<pre><code class="language-ocaml">(* ================================================================ *)
+(* ARQUIVO 1: kernel.ml (TRUSTED KERNEL — ~500 linhas auditáveis!)  *)
+(* ================================================================ *)
+module Kernel : sig
+  type formula = Var of string | Imp of formula * formula
+  type thm  (* &lt;--- TIPO ABSTRATO! Quem está fora NAO vê como thm é representado! *)
+
+  val axiom_k      : formula -&gt; formula -&gt; thm       (* |- A -&gt; (B -&gt; A) *)
+  val axiom_s      : formula -&gt; formula -&gt; formula -&gt; thm
+  val modus_ponens : thm -&gt; thm -&gt; thm               (* De |- A -&gt; B e |- A, gera |- B *)
+  val conclude     : thm -&gt; formula                  (* Apenas lê a fórmula provada *)
+end = struct
+  type formula = Var of string | Imp of formula * formula
+  type thm = formula  (* Só dentro deste módulo sabemos que thm = formula *)
+
+  let axiom_k a b = Imp (a, Imp (b, a))
+  let axiom_s a b c = Imp (Imp (a, Imp (b, c)), Imp (Imp (a, b), Imp (a, c)))
+  let modus_ponens th_ab th_a =
+    match th_ab with
+    | Imp (a, b) when a = th_a -&gt; b
+    | _ -&gt; failwith "Regra primitiva modus_ponens violada!"
+  let conclude th = th
+end</code></pre>
+<p>再看<strong>非可信</strong>代码（50 万行策略、SMT 翻译器或 AI）：</p>
+<pre><code class="language-ocaml">(* ================================================================ *)
+(* ARQUIVO 2: tactics.ml (NÃO CONFIÁVEL — pode conter bugs!)        *)
+(* ================================================================ *)
+(* Tática derivada: prova |- P -&gt; P combinando apenas regras do Kernel! *)
+let prove_imp_refl (p : Kernel.formula) : Kernel.thm =
+  let k1 = Kernel.axiom_k p (Imp (p, p)) in          (* |- P -&gt; ((P -&gt; P) -&gt; P) *)
+  let k2 = Kernel.axiom_k p p in                     (* |- P -&gt; (P -&gt; P) *)
+  let s  = Kernel.axiom_s p (Imp (p, p)) p in
+  Kernel.modus_ponens (Kernel.modus_ponens s k1) k2  (* |- P -&gt; P *)
+
+(* E se um bug tentar retornar diretamente "Imp (True, False)" como thm? *)
+(* ERRO DE COMPILAÇÃO! O compilador OCaml impede criar qualquer Kernel.thm fora do Kernel! *)</code></pre>
+<p><strong>看懂这个精妙的设计了吗？</strong> 凭借宿主语言的类型系统，内存中物理上不可能存在任何未经 <code>Kernel</code> 模块原始规则逐层构造而直接捏造出的 <code>Kernel.thm</code> 对象 [5]！</p>
+<hr />
+<h2>2. De Bruijn 对比 LCF：隔离可信核的两种方式</h2>
+<div class="mermaid">
+flowchart TD
+    subgraph DB ["De Bruijn 准则（Rocq / Lean 4 / Agda）"]
+        T1["策略引擎（Ltac / Lean Meta / AI）"] --&gt;|"构造"| TERM["带类型 Lambda 项（显式证明对象）"]
+        TERM --&gt;|"独立审计"| K1["最小类型检查器（Kernel）"]
+        K1 --&gt;|"类型正确？"| OK1["定理被接受（可导出给外部检验器！）"]
+    end
+
+    subgraph LCF ["LCF 架构（Isabelle/HOL / HOL4）"]
+        T2["策略 / Sledgehammer（ML）"] --&gt;|"仅调用受保护模块的 API"| K2["Kernel 模块：抽象类型 thm"]
+        K2 --&gt;|"执行公理与原始推理规则"| OK2["内存中已认证的 thm 值"]
+    end
+</div>
+<p><em>De Bruijn 准则（Lean 4 / Rocq）的额外优势：</em> 由于证明变成了<strong>可导出的显式 $\lambda$ 项</strong>，极小且独立的外部检查器（如 <code>lean4checker</code>）甚至无需信任主编译器就能从头复验所有定理 [5, 23]！</p>
+<hr />
+<h2>3. 查看证明项并理解严格正性（Strict Positivity）</h2>
+<p>在 Curry–Howard 同构（关卡 02）下，策略所做的不过是组装一个提交给证明核的带类型函数式项 [20, 24]：</p>
+<pre><code class="language-lean">theorem and_comm_tactic (P Q : Prop) : P ∧ Q → Q ∧ P := by
+  intro h
+  cases h with
+  | intro hp hq =&gt; exact ⟨hq, hp⟩
+
+#print and_comm_tactic
+-- Saída real:
+-- fun P Q h =&gt; And.casesOn h fun hp hq =&gt; ⟨hq, hp⟩</code></pre>
+<p>在 Rocq 中，<code>Print and_comm_tactic.</code> 会输出证明项 <code>match H with | conj HP HQ =&gt; conj HQ HP end</code>。</p>
+<h3>为什么证明核要求归纳类型满足严格正性？</h3>
+<p>设想如果证明核允许你声明一个 <code>Bad</code> 出现在箭头（<code>-&gt;</code>）<strong>左侧</strong>的归纳类型：</p>
+<pre><code class="language-lean">-- REJEITADO PELO KERNEL (non-positive occurrence of Bad!):
+-- inductive Bad : Type where | mk : (Bad → False) → Bad</code></pre>
+<p>如果允许这种定义，我们就能写 <code>delta (x : Bad) : False := match x with | .mk f =&gt; f x</code>，随后将 <code>delta (.mk delta)</code> 应用于自身，便能凭空造出<strong>一个 <code>False</code> 的证明</strong>——瞬间摧毁整个逻辑体系的一致性！因此，检查严格正性与终止性是 <em>trusted kernel</em> 不可省略的核心职责 [20]。</p>
+<hr />
+<h2>4. 在实践中审计 TCB：<code>#print axioms</code> 与 <code>Print Assumptions</code></h2>
+<p>即便拥有微小的证明核，如果你声明了一个错误的 <code>axiom</code> 或遗漏了一个 <code>sorry</code> / <code>Admitted</code>，依然会击穿 TCB：</p>
+<pre><code class="language-lean">#print axioms and_comm_tactic
+-- 'and_comm_tactic' does not depend on any axioms</code></pre>
+<p>如果某个辅助引理中藏有任何 <code>sorry</code>，Lean 会立刻报警 <code>depends on axioms: [sorryAx]</code>。在 <strong>Rocq</strong> 中，等价命令是 <code>Print Assumptions meu_teorema.</code>（返回 <code>Closed under the global context</code> 表示零额外公理！）[20, 24]。</p>
+<hr />
+<h2>常见陷阱</h2>
+<ol><li><strong>为了“赶进度”而声明一个不一致的 <code>Axiom</code>：</strong> 这是 ITP 版本的 <em>Ex Falso Quodlibet</em>。务必运行 <code>#print axioms</code> / <code>Print Assumptions</code>，确认只依赖预期的标准公理（例如 Lean 4 中的 <code>propext</code>、<code>Classical.choice</code>、<code>Quot.sound</code>）。</li><li><strong>误以为 <code>bv_decide</code> 或 <code>Sledgehammer</code> 把 CaDiCaL/Z3 放进了 TCB：</strong> 并没有！<code>bv_decide</code> 在 TCB 之外运行 CaDiCaL 以获取 <strong>LRAT</strong> 证明证书，随后 Lean 证明核在内部亲自校验该 LRAT 证书 [5, 23]。</li><li><strong>混淆数学模型证明与提取代码的正确性：</strong> 证明核只保证数学模型本身正确；如果代码提取或初始规约有误，缺陷就位于核外。</li></ol>
+<hr />
+<h2>实验指导</h2>
+<ol><li>在 <strong>Lean 4</strong> 或 <strong>Rocq</strong> 中使用策略证明三个命题逻辑与一阶逻辑定理，并用 <code>#print</code> / <code>Print</code> 查看生成的 lambda 证明项 [20, 24]。</li><li>不使用 <code>by</code> / <code>Proof.</code>，手工写出其中一个 lambda 证明项，直观体验证明核直接校验的内容。</li><li>在一个辅助引理中插入 <code>sorry</code> / <code>Admitted</code> 前后分别运行 <code>#print axioms</code> / <code>Print Assumptions</code>，观察 TCB 审计输出的变化。</li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub (<a href="https://github.com/hohieuai/awesome-formal-verification">Repo</a>)</li><li><strong>[20]</strong> Theorem Proving in Lean 4 (<a href="https://leanprover.github.io/theorem_proving_in_lean4/">Livro</a>)</li><li><strong>[23]</strong> Lean 4 &amp; Proof Assistants 2026 — mathlib / Rocq (<a href="https://ttlab.hopto.org/blog/culture/2026-05-16-lean-4-proof-assistants-2026-mathlib-rocq-agda-isabelle-fstar-alphaproof-aimo-deep-dive?lang=en">Artigo</a>)</li><li><strong>[24]</strong> Software Foundations (Pierce et al.) (<a href="https://softwarefoundations.cis.upenn.edu/">Série</a>)</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

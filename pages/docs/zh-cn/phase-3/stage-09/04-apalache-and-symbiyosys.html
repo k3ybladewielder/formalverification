@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04 — Apalache（符号化 TLA+）与硬件边界 SymbiYosys — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-3/stage-09/04-apalache-and-symbiyosys.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-09/04-apalache-and-symbiyosys.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-09/04-apalache-and-symbiyosys.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-09/04-apalache-and-symbiyosys.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>04 — Apalache（符号化 TLA+）与硬件边界 SymbiYosys</h1>
+<p><a href="README.html">返回关卡 09 目录</a> | <a href="03-cbmc-jbmc-and-kani.html">上一节：03 — 源码级 BMC：CBMC、JBMC 与 Kani</a> | <a href="../stage-10/README.html">下一关卡：关卡 10 →</a></p>
+<hr />
+<p>我们在前几节看到了<strong>有界模型检测（BMC）</strong>与 <strong>$k$-归纳法</strong>如何验证 C、Java 与 Rust 代码。然而，同一套 SAT/SMT 引擎也解决了位于应用代码“之上”与“之下”的两道关键边界：</p>
+<ol><li><strong>代码之上（TLA+ 协议与架构）：</strong> 在关卡 08 中，<strong>TLC</strong> 需要逐一枚举每个状态。但如果你的 TLA+ 规约里要挑选一个初始批大小或纪元 <code>pending \in 0..1000000</code> 呢？TLC 甚至在走出第一步之前就会因为枚举一百万个初始状态而卡死！<strong>Apalache</strong> 通过将 TLA+ 翻译为 <strong>Z3 中的 SMT 公式</strong>解决了这一瓶颈 [5]。</li><li><strong>代码之下（RTL 数字硬件）：</strong> 用 <strong>Verilog / SystemVerilog</strong> 编写的同步数字电路本质上就是由时钟（<code>posedge clk</code>）驱动的有限迁移系统。<strong>SymbiYosys（<code>sby</code>）</strong> 利用 Z3 与 ABC 等开源引擎，将 BMC 与 $k$-归纳法直接应用于 RTL 电路 [5]。</li></ol>
+<hr />
+<h2>核心概念与术语</h2>
+<h3>1. Apalache：基于 SMT 的符号化 TLA+</h3>
+<ul><li><strong>Apalache：</strong> 面向 TLA+ 的符号化模型检测器（诞生于维也纳工业大学 TU Wien，现由 Informal Systems 维护），它将 TLA+ 规约转换为面向 <strong>Z3</strong> 求解器的 <strong>SMT</strong> 约束，从而执行 <strong>BMC</strong> 与<strong>归纳检查</strong> [5]。</li><li><strong><em>Snowcat</em> 类型检查器（<code>\* @type:</code>）：</strong> 还记得经典 TLA+ 没有静态类型（一切皆为 ZFC 集合）吗？而 Z3 是多类属（<em>many-sorted</em>）逻辑求解器（必须明确变量是 <code>Int</code>、<code>Bool</code>、<code>Set(Int)</code> 还是函数）。因此，Apalache 要求使用结构化注释 <code>\* @type: ...;</code>，并由静态类型检查器 <strong>Snowcat</strong> 加以校验。</li><li><strong>动作符号化划分：</strong> Apalache 不会为 <code>x \in 0..1000000</code> 展开一百万个具体取值；它会将该选择翻译为 Z3 中的单个符号整数变量 $x$ 及约束 $0 \le x \le 1000000$——使求解开销几乎与区间大小无关！</li></ul>
+<h3>2. SymbiYosys：RTL 硬件的形式化验证</h3>
+<ul><li><strong>RTL（<em>Register-Transfer Level</em>，寄存器传输级）：</strong> 使用 <strong>Verilog</strong> 或 <strong>SystemVerilog</strong> 对同步数字电路的描述，刻画了时钟边沿触发的寄存器（<code>always_ff @(posedge clk)</code>）以及时钟周期之间的组合逻辑。</li><li><strong>SymbiYosys（<code>sby</code>）：</strong> 基于 Yosys 工具链的开源形式化验证编排器，将 RTL 电路与 <strong>SVA</strong>（<em>SystemVerilog Assertions</em>）断言转换为 <code>smtbmc</code>（Z3、Yices、Bitwuzla）与 <code>abc</code>（PDR/IC3）等形式化引擎的输入 [5]。</li><li><strong>SVA 原语（<code>assert</code>、<code>assume</code>、<code>cover</code>）：</strong><ul><li><code>assume(cond)</code>：约束合法的外部环境输入信号（例如：第 0 周期时 <em>reset</em> 信号处于拉高状态）。</li><li><code>assert(cond)</code>：绝对不允许失败的安全性属性。</li><li><code>cover(cond)</code>：检查某个关键状态（例如队列 100% 满载）是否确实可达——防止验证因空洞满足而通过！</li></ul></li></ul>
+<hr />
+<h2>1. TLA+ 中的显式 TLC vs. 符号化 Apalache</h2>
+<div class="mermaid">
+flowchart LR
+    TLA["TLA+ 规约 (+ @type: 注释)"] --&gt;|"显式状态检测"| TLC["TLC: 内存中的 BFS/DFS 状态枚举"]
+    TLA --&gt;|"Snowcat 类型检查"| APA["Apalache: 符号化翻译为 SMT (Z3)"]
+    APA --&gt;|"--length=k"| BMC["符号化 BMC (大整数与大集合)"]
+    APA --&gt;|"--length=0 --init=Inv --inv=Inv"| IND["无界归纳证明"]
+</div>
+<table><thead><tr><th>对比维度</th><th>TLC（关卡 08）</th><th>Apalache（关卡 09）</th></tr></thead><tbody><tr><td><strong>核心引擎</strong></td><td>内存显式哈希表 [5]</td><td><strong>Z3</strong> SMT 求解器（BMC + 归纳不变式）[5]</td></tr><tr><td><strong>大值域（<code>0..10^6</code>）</strong></td><td>枚举 $10^6$ 个状态导致爆炸</td><td>用 $O(1)$ 个符号整数变量直接求解</td></tr><tr><td><strong>验证深度</strong></td><td>探索有限模型的完整状态图</td><td>在 BMC 中受 <code>--length=k</code> 限制，或在归纳模式下达<strong>无穷深度</strong>！</td></tr><tr><td><strong>带公平性（<code>WF</code>/<code>SF</code>）的 LTL</strong></td><td>原生完整支持</td><td>聚焦于 <em>safety</em> 不变式（<em>liveness</em> 通过有界归约处理）</td></tr><tr><td><strong>类型系统</strong></td><td>无静态类型（依靠运行时 <code>TypeOK</code>）</td><td>要求由 <strong>Snowcat</strong> 检查的 <code>@type:</code> 注释</td></tr></tbody></table>
+<h3>1.1 Apalache 完整实例（<code>BatchCounter.tla</code>）</h3>
+<p>考虑一个批处理计数器，其中 <code>pending</code> 初始可取 <code>0</code> 到 <code>1,000,000</code> 之间的任意整数，每步处理一个大小为 <code>1..1000</code> 的批次，直至余额归零：</p>
+<pre><code class="language-tla">---------------------------- MODULE BatchCounter ----------------------------
+EXTENDS Integers
+
+VARIABLES
+    \* @type: Int;
+    pending,
+    \* @type: Int;
+    committed
+
+Init ==
+    /\ pending \in 0..1000000
+    /\ committed = 0
+
+CommitSome ==
+    \E k \in 1..1000 :
+        /\ k &lt;= pending
+        /\ pending' = pending - k
+        /\ committed' = committed + k
+
+Next == CommitSome \/ UNCHANGED &lt;&lt;pending, committed&gt;&gt;
+
+\* Invariante de segurança (também é um invariante indutivo!)
+NonNegative == pending &gt;= 0 /\ committed &gt;= 0
+=============================================================================</code></pre>
+<p><strong>为何 TLC 在此崩溃而 Apalache 却能瞬间完成？</strong></p>
+<ul><li>在 <strong>TLC</strong> 中，光是求值 <code>Init</code> 就需要生成 <strong>1,000,001 个初始状态</strong>，并且对每个状态还要分支出 1,000 种 <code>k</code> 的选择！</li><li>在 <strong>Apalache</strong> 中，我们先检查类型，随后即可同时运行 BMC 与<strong>面向无穷步数的完整归纳证明</strong>：</li></ul>
+<pre><code class="language-bash"># 1. Validar tipos estaticamente com o Snowcat
+apalache-mc typecheck BatchCounter.tla
+
+# 2. BMC simbólico até 10 passos (instantâneo mesmo com pending até 1.000.000!)
+apalache-mc check --length=10 --inv=NonNegative BatchCounter.tla
+
+# 3. Prova Indutiva Ilimitada (checa Init =&gt; NonNegative e NonNegative /\ Next =&gt; NonNegative')
+apalache-mc check --length=0 --init=NonNegative --inv=NonNegative BatchCounter.tla</code></pre>
+<p>在命令 3（<code>--length=0 --init=NonNegative --inv=NonNegative</code>）中，Apalache 通过 Z3 证明：从<strong>任意</strong>满足 <code>NonNegative</code> 的状态出发沿 <code>Next</code> 走 1 步后 <code>NonNegative&#x27;</code> 依然成立——从而在数秒内证明了该性质对<strong>无穷多步</strong>以及高达 <code>1,000,000</code> 的所有取值全部安全！</p>
+<h3>1.2 深入 Apalache 内部：<code>BatchCounter</code> 如何转化为 SMT 约束</h3>
+<p>为了理解 Apalache 为何不会在 <code>pending \in 0..1000000</code> 上爆炸，下面列出它在第 0 步与第 1 步发给 Z3 的精确约束：</p>
+<ul><li><strong>第 0 步（<code>Init</code>）：</strong> 在 Z3 中创建整数变量 <code>pending_0</code> 与 <code>committed_0</code> 并断言：</li></ul>
+<div class="math-block">$$(0 \le \text{pending}_0 \le 1\,000\,000) \;\land\; (\text{committed}_0 = 0)$$</div>
+<ul><li><strong>第 1 步（经动作划分的 <code>Next</code>）：</strong> 创建 <code>pending_1</code>、<code>committed_1</code> 与一个符号整数 <code>k_0</code>（对应 <code>\E k \in 1..1000</code>），并断言：</li></ul>
+<div class="math-block">$$\big((1 \le k_0 \le 1000) \land (k_0 \le \text{pending}_0) \land (\text{pending}_1 = \text{pending}_0 - k_0) \land (\text{committed}_1 = \text{committed}_0 + k_0)\big) \;\lor\; (\text{pending}_1 = \text{pending}_0 \land \text{committed}_1 = \text{committed}_0)$$</div>
+<ul><li><strong>不变式检查：</strong> 询问 Z3 公式 <code>¬NonNegative(pending_1, committed_1)</code> 是否可满足。由于 <code>pending_0 - k_0 &gt;= 0</code> 且 <code>committed_0 + k_0 &gt;= 0</code>，Z3 直接利用线性整数算术（LIA）瞬间判定为 <code>UNSAT</code>，全程无需逐个尝试那 100 万个数值！</li></ul>
+<hr />
+<h2>2. 硬件边界：面向 Verilog / SystemVerilog 的 SymbiYosys</h2>
+<p>形式化验证诞生于芯片工业（一颗流片制造后的 CPU 缺陷会带来数百万美元的召回损失）。借助 <strong>SymbiYosys（<code>sby</code>）</strong>，你可以结合 BMC 与 $k$-归纳法证明开源 RTL 模块的形式化性质 [5]：</p>
+<pre><code class="language-systemverilog">// counter_fifo.sv — Contador/FIFO síncrono com asserções SVA formais
+module counter_fifo #(parameter MAX = 8) (
+    input  logic       clk,
+    input  logic       rst,
+    input  logic       push,
+    input  logic       pop,
+    output logic [3:0] count
+);
+    always_ff @(posedge clk) begin
+        if (rst)
+            count &lt;= 4'd0;
+        else if (push &amp;&amp; !pop &amp;&amp; count &lt; MAX)
+            count &lt;= count + 4'd1;
+        else if (pop &amp;&amp; !push &amp;&amp; count &gt; 0)
+            count &lt;= count - 4'd1;
+    end
+
+`ifdef FORMAL
+    // Garante que o circuito inicia em reset no ciclo 0
+    initial assume(rst);
+
+    always @(posedge clk) begin
+        // Safety: a fila nunca ultrapassa MAX (mesmo se push=1 quando cheia!)
+        assert(count &lt;= MAX);
+
+        // Cobertura: é realmente possível encher a fila até MAX?
+        cover(count == MAX);
+    end
+`endif
+endmodule</code></pre>
+<p>为了运行 <code>sby</code>，我们编写配置脚本 <code>counter_fifo.sby</code>：</p>
+<pre><code class="language-ini">[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 20
+cover: mode cover
+cover: depth 20
+
+[engines]
+smtbmc z3
+
+[script]
+read -formal counter_fifo.sv
+prep -top counter_fifo
+
+[files]
+counter_fifo.sv</code></pre>
+<p>执行 <code>sby -f counter_fifo.sby</code> 时：</p>
+<ol><li><strong><code>prove</code> 任务：</strong> 先执行深度为 20 的 BMC（基础步），再执行 <strong>$k$-归纳法</strong>（归纳步），从数学上证明对于任意 <code>push</code>、<code>pop</code> 和 <code>rst</code> 信号序列，<code>count &lt;= MAX</code> 在<strong>所有未来时钟周期永远成立</strong>！若我们注入一个缺陷（例如删掉 <code>&amp;&amp; count &lt; MAX</code>），<code>sby</code> 就会失败并生成 <code>.vcd</code> 波形文件，可用 <strong>GTKWave</strong> 打开直观查看 <code>count</code> 究竟在第几个时钟周期变成了 <code>9</code>！</li><li><strong><code>cover</code> 任务：</strong> 让 Z3 寻找一组能够达到 <code>count == MAX</code> 的输入序列（例如在第 0 周期 <code>rst=1</code> 后连续 8 个周期输入 <code>push=1</code>，共 9 个周期到达），以证明上述断言并非因空洞满足而通过！</li></ol>
+<hr />
+<h2>3. 关键陷阱</h2>
+<ol><li><strong>Apalache 中的 <code>@type:</code> 注释错误：</strong> 把函数（<code>Int -&gt; Str</code>）与记录（<code>{ a: Int, b: Str }</code>），或者把序列（<code>Seq(Int)</code>）与集合（<code>Set(Int)</code>）混用，会导致 Snowcat 拒绝通过。在验证前务必先运行 <code>apalache-mc typecheck</code>。</li><li><strong>在 SymbiYosys 中滥用 <code>assume</code> 掩盖缺陷：</strong> 如果你写下 <code>assume(!(push &amp;&amp; count == MAX));</code>，你是在强行禁止外部环境在缓冲区满时发送 <code>push</code>，而不是验证硬件自身能否防溢出！<code>assume</code> 只能用于合法的总线协议约束或初始 <em>reset</em>。</li><li><strong>在 RTL 中忘记添加 <code>cover</code>：</strong> 一个误写的 <code>assume(0)</code> 或卡死在 <em>reset</em> 状态的状态机会让 <code>mode prove</code> 下的所有 <code>assert(...)</code> 全部通过！务必为关键状态配合编写 <code>cover</code>。</li></ol>
+<hr />
+<h2>4. 实验指导（第 18 周 — 第三部分）</h2>
+<p>通过串联分布式规约与 RTL 硬件来收官关卡 09 [5]：</p>
+<ol><li><strong>显式 TLA+（TLC）vs. 符号化（Apalache）：</strong><ul><li>创建 <code>BatchCounter.tla</code>，执行 <code>apalache-mc typecheck BatchCounter.tla</code>，运行 BMC（<code>--length=10</code>）以及归纳证明（<code>--length=0 --init=NonNegative --inv=NonNegative</code>）。</li><li>为关卡 08 的 <code>TwoPhase.tla</code> 补全 <code>@type:</code> 注释，并测试 <code>apalache-mc check --length=8 --inv=Consistent TwoPhase.tla</code> [5]。</li></ul></li><li><strong>RTL 硬件验证探索（SymbiYosys）：</strong><ul><li>若已安装开源 OSS CAD Suite（<code>sby</code> + <code>yosys</code> + <code>z3</code>），运行 <code>sby -f counter_fifo.sby</code>，观察 <code>prove</code> 与 <code>cover</code> 通过；随后删除 <code>counter_fifo.sv</code> 中的 <code>&amp;&amp; count &lt; MAX</code>，并用波形查看器检查生成的 <code>.vcd</code> 反例轨迹。</li></ul></li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub（Apalache 与 SymbiYosys 工具资料）。</li></ul>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>顶部：</strong> <a href="README.html">返回关卡 09 目录</a></li><li><strong>上一节：</strong> <a href="03-cbmc-jbmc-and-kani.html">03 — 源码级 BMC：CBMC、JBMC 与 Kani</a></li><li><strong>下一关卡：</strong> <a href="../stage-10/README.html">关卡 10：软件模型检测（CEGAR）、实时、混成与随机系统 →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

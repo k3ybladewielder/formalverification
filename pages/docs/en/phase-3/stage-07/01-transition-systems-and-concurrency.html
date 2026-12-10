@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01 — Transition Systems &amp; Concurrency Models — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-3/stage-07/01-transition-systems-and-concurrency.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-07/01-transition-systems-and-concurrency.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-07/01-transition-systems-and-concurrency.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-07/01-transition-systems-and-concurrency.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>01 — Transition Systems &amp; Concurrency Models</h1>
+<p><a href="README.html">Stage 07 Index</a> | <a href="02-safety-liveness-and-fairness.html">Next: 02 — Safety, Liveness &amp; Fairness Properties</a></p>
+<hr />
+<p>Imagine two simple programs (two <em>threads</em>) running on the same server and incrementing a shared counter <code>x</code>, initially <code>0</code>: both execute a single line of C or Python, <code>x = x + 1;</code>. Intuitively, after both finish, we would expect <code>x</code> to equal <code>2</code>. Yet under real concurrency on a multicore CPU, if you run this code 1,000 times in unit tests, you will almost always see <code>x == 2</code>—until one day in production, under load, you observe <strong><code>x == 1</code></strong>! This classic bug is called a <strong>lost update</strong>.</p>
+<p>Why do traditional tests fail to catch it? Because <code>x = x + 1</code> <strong>is not a single step</strong>: the processor splits it into three separate instructions (<code>read x</code>, <code>add 1</code>, <code>write x</code>), and the operating system can switch (<em>interleave</em>) the two threads at any boundary between instructions. To reason mathematically about <strong>all</strong> possible interleavings—without relying on the luck of a random test run—we must translate concurrent programs and protocols into a precise mathematical object: the <strong>Transition System ($TS$)</strong> [1, 14, 38].</p>
+<hr />
+<h2>Concepts and Terminology</h2>
+<h3>1. The Building Blocks of a Transition System</h3>
+<ul><li><strong>State ($s \in S$):</strong> A complete "snapshot" of the system at a given instant. In a concurrent program, the state contains the value of all global and local variables <strong>plus</strong> the current line (<em>program counter</em>, <code>pc</code>) at which each process is located [38].</li><li><strong>Action ($\alpha \in Act$):</strong> A name/label identifying an atomic step of computation (for example, <code>load_0</code>, <code>store_1</code>, <code>send_msg</code>, or an internal silent action $\tau$, pronounced "tau"). Actions let us tell <em>which</em> process or component took the step and model synchronizations [38].</li><li><strong>Transition Relation ($\to \subseteq S \times Act \times S$):</strong> The set of arrows $s \xrightarrow{\alpha} s'$ describing from which state $s$ the system can move to the next state $s'$ by executing action $\alpha$ [38]. If there is no arrow out of $s$ labeled $\alpha$, that action is disabled in $s$.</li><li><strong>Initial States ($I \subseteq S$):</strong> The states in which the system may start its execution. Often there is only one initial state ($|I| = 1$), though when a system starts with unknown parameters, $|I|$ can be larger [38].</li><li><strong>Atomic Propositions ($AP$):</strong> A finite set of Boolean questions (true/false) that we care to observe about states. For example, $AP = \{\text{crit}_0, \text{crit}_1, \text{x\_eq\_1}\}$ [38].</li><li><strong>Labeling Function ($L : S \to 2^{AP}$):</strong> A table mapping each state $s$ to the exact subset of atomic propositions that hold in that state. The symbol $2^{AP}$ reads "the set of all subsets of $AP$" (power set). Temporal properties observe <strong>only</strong> the labels $L(s)$ [38].</li><li><strong>Nondeterminism:</strong> Occurs when, from a single state $s$, there are <strong>two or more possible transitions</strong> (for example, Process 0 may take a step <em>or</em> Process 1 may take a step; or a network packet may be delivered <em>or</em> dropped). In formal verification, nondeterminism does <strong>not</strong> mean probabilistic randomness—it means <em>"any of these paths may occur, and the checker must verify all of them"</em> [38].</li></ul>
+<h3>2. Executions, Paths, and Traces</h3>
+<ul><li><strong>Successors and Predecessors ($\text{Post}(s)$ and $\text{Pre}(s)$):</strong> $\text{Post}(s)$ is the set of all states reachable in a single step from $s$; $\text{Pre}(s)$ is the set of states that can reach $s$ in one step [38].</li><li><strong>Terminal State (<em>Deadlock</em> / <em>Sink</em>):</strong> A state $s$ with no outgoing transitions ($\text{Post}(s) = \emptyset$). In a sequential program that finishes with <code>return 0</code>, stopping is normal; in a server or protocol meant to run continuously, falling into an unexpected terminal state is a severe <strong>deadlock</strong> bug [38].</li><li><strong>Path ($\pi$):</strong> A maximal sequence of states $s_0 s_1 s_2 \dots$ starting from an initial state $s_0 \in I$, connected by valid transitions ($s_{i+1} \in \text{Post}(s_i)$), that either continues forever or stops at a terminal state [38].</li><li><strong>Trace ($\text{trace}(\pi)$):</strong> The sequence of propositions observed along a path $\pi = s_0 s_1 s_2 \dots$, namely $\text{trace}(\pi) = L(s_0) L(s_1) L(s_2) \dots$ [38]. If $\pi$ is infinite, $\text{trace}(\pi)$ belongs to $(2^{AP})^\omega$—the set of infinite sequences ($\omega$-words) of subsets of $AP$ [38].</li></ul>
+<h3>3. Concurrency and Communication</h3>
+<ul><li><strong>Interleaving ($TS_1 \parallel TS_2$):</strong> The standard mathematical model for asynchronous concurrency on one or more CPUs: at each discrete step, <strong>only one</strong> process executes an atomic instruction, while the scheduling order among processes is completely arbitrary [38]. (Even when two cores execute physically in the same clock cycle, unsynchronized instructions produce the same observable effect as some interleaved order of atomic steps.)</li><li><strong>Shared Variables:</strong> Common memory read and written by multiple processes (such as <code>x</code>, <code>turn</code>, or <code>lock</code>).</li><li><strong>Action Synchronization (<em>Handshaking</em> / <em>Rendezvous</em>):</strong> Synchronous communication in which two processes execute a joint action $\alpha \in H$ <strong>in the exact same step</strong> (for example, one sends and the other receives simultaneously, with no intermediate buffer) [38].</li><li><strong>State-Space Explosion:</strong> The central obstacle of model checking: when composing $n$ processes, the number of combined states grows multiplicatively (exponentially in $n$) [1, 38].</li></ul>
+<hr />
+<h2>1. Formal Definition of a Transition System</h2>
+<p>Following Baier &amp; Katoen [38], a <strong>Transition System</strong> is defined by six components:</p>
+<div class="math-block">$$TS = (S, Act, \to, I, AP, L)$$</div>
+<p><strong>Plain-English reading:</strong> <em>"A transition system $TS$ consists of a set of states $S$, a set of actions $Act$, a transition relation $\to$ linking states via actions, a subset of initial states $I$, a set of observable atomic propositions $AP$, and a labeling function $L$ stating which propositions hold in each state."</em></p>
+<p>Formally [38]:</p>
+<ol><li>$S$ is a set of states ($TS$ is called <strong>finite</strong> when $S$, $Act$, and $AP$ are finite).</li><li>$Act$ is a set of actions.</li><li>$\to \subseteq S \times Act \times S$ is the transition relation (we write $s \xrightarrow{\alpha} s'$ for $(s, \alpha, s') \in \to$).</li><li>$I \subseteq S$ is the set of initial states.</li><li>$AP$ is a set of atomic propositions.</li><li>$L : S \to 2^{AP}$ is the labeling function.</li></ol>
+<h3>1.1 Why Path $\neq$ Trace (and Why We Complete Terminal States)</h3>
+<p>Consider two different states $s_1$ and $s_2$ that have the exact same label $L(s_1) = L(s_2) = \{\text{wait}_0\}$. Even though they are distinct states in memory (e.g., with different internal counters), an external observer who only sees $AP$ observes the <strong>same trace</strong>! Moreover, so that temporal logic formulas (LTL and CTL) never have to deal with paths that "end mid-way," legitimate terminal states are commonly eliminated by adding an artificial silent self-loop (<em>stuttering</em>) $s_{\text{done}} \xrightarrow{\tau} s_{\text{done}}$ [38]. Thus, every maximal path is infinite:</p>
+<div class="math-block">$$\text{Traces}(TS) = \{ L(s_0) L(s_1) L(s_2) \dots \mid s_0 \in I \text{ and } \forall i \ge 0.\; s_i \to s_{i+1} \} \subseteq (2^{AP})^\omega$$</div>
+<p><strong>Plain-English reading:</strong> <em>"The set of traces of $TS$ consists of all infinite sequences of labels $L(s_0) L(s_1) \dots$ generated by paths that start in an initial state and follow valid transitions forever."</em></p>
+<hr />
+<h2>2. Step-by-Step Worked Example: Building the $TS$ of a <em>Lost Update</em></h2>
+<p>Let us build <strong>from scratch</strong>, state by state, the Transition System for the problem that opened this module: two processes $P_0$ and $P_1$ incrementing <code>x</code> (initially <code>0</code>) without a lock (<em>mutex</em>).</p>
+<p>At the atomic-instruction level, each process $P_i$ ($i \in \{0, 1\}$) has a private local register $r_i$ and executes three steps, moving through program counters <code>l0</code>, <code>l1</code>, <code>l2</code>, <code>done</code>:</p>
+<ul><li><code>l0 -&gt; l1</code>: action <code>load_i</code>, sets $r_i := x$ (reads shared memory into the register).</li><li><code>l1 -&gt; l2</code>: action <code>add_i</code>, sets $r_i := r_i + 1$ (adds in the private register).</li><li><code>l2 -&gt; done</code>: action <code>store_i</code>, sets $x := r_i$ (writes the result back to memory).</li><li><code>done -&gt; done</code>: silent action $\tau$ (remains terminated).</li></ul>
+<h3>Step 1: Define the shape of a state</h3>
+<p>A state must capture everything that affects future execution: <code>s = (pc0, pc1, x, r0, r1)</code>.</p>
+<ul><li>Initially, <code>x = 0</code>, <code>r0 = 0</code>, <code>r1 = 0</code>, and both processes are at <code>l0</code>.</li><li>Therefore, $I = \{ s_0 \}$, where $s_0 = (\text{l0}, \text{l0}, x=0, r_0=0, r_1=0)$.</li></ul>
+<h3>Step 2: Define $AP$ and $L$</h3>
+<p>We want to verify whether, once both finish, <code>x == 2</code>. So we choose:</p>
+<div class="math-block">$$AP = \{ \text{both\_done}, \text{x\_is\_2} \}$$</div>
+<p>For instance:</p>
+<ul><li>In $s_0 = (\text{l0}, \text{l0}, 0, 0, 0)$: neither has finished and $x=0$, so $L(s_0) = \emptyset$.</li><li>In a good final state $(\text{done}, \text{done}, 2, 1, 2)$: both finished and $x=2$, so $L(s) = \{\text{both\_done}, \text{x\_is\_2}\}$.</li><li>In an erroneous final state $(\text{done}, \text{done}, 1, 1, 1)$: both finished and $x=1$, so $L(s) = \{\text{both\_done}\}$.</li></ul>
+<h3>Step 3: Explore transitions under interleaving</h3>
+<p>From $s_0 = (\text{l0}, \text{l0}, 0, 0, 0)$, two steps are enabled: <code>load_0</code> (from $P_0$) or <code>load_1</code> (from $P_1$). Let us trace two different paths in the same structure:</p>
+<ol><li><strong>Sequential Execution (no issue—seems to work in tests!):</strong><ul><li>$s_0 = (\text{l0}, \text{l0}, 0, 0, 0) \xrightarrow{\text{load\_0}} (\text{l1}, \text{l0}, 0, 1\text{? no, } r_0=0, 0)$</li><li>$\xrightarrow{\text{add\_0}} (\text{l2}, \text{l0}, 0, 1, 0) \xrightarrow{\text{store\_0}} (\text{done}, \text{l0}, x=1, 1, 0)$</li><li>$\xrightarrow{\text{load\_1}} (\text{done}, \text{l1}, 1, 1, r_1=1) \xrightarrow{\text{add\_1}} (\text{done}, \text{l2}, 1, 1, 2) \xrightarrow{\text{store\_1}} s_{\text{ok}} = (\text{done}, \text{done}, x=2, 1, 2)$.</li><li>Final label: $L(s_{\text{ok}}) = \{\text{both\_done}, \text{x\_is\_2}\}$. Everything looks fine here!</li></ul></li><li><strong>Adversarial Interleaved Execution (<em>Lost Update</em>!):</strong><ul><li>$s_0 = (\text{l0}, \text{l0}, 0, 0, 0) \xrightarrow{\text{load\_0}} s_1 = (\text{l1}, \text{l0}, 0, 0, 0)$ ($P_0$ read $x=0$).</li><li><strong>The scheduler switches to $P_1$!</strong> $s_1 \xrightarrow{\text{load\_1}} s_2 = (\text{l1}, \text{l1}, 0, 0, 0)$ ($P_1$ also read $x=0$!).</li><li>$s_2 \xrightarrow{\text{add\_0}} s_3 = (\text{l2}, \text{l1}, 0, 1, 0)$ ($P_0$ computes $r_0=1$).</li><li>$s_3 \xrightarrow{\text{add\_1}} s_4 = (\text{l2}, \text{l2}, 0, 1, 1)$ ($P_1$ computes $r_1=1$).</li><li>$s_4 \xrightarrow{\text{store\_0}} s_5 = (\text{done}, \text{l2}, x=1, 1, 1)$ ($P_0$ writes <code>1</code>).</li><li>$s_5 \xrightarrow{\text{store\_1}} s_{\text{bug}} = (\text{done}, \text{done}, x=1, 1, 1)$ ($P_1$ overwrites <code>x</code> with <code>1</code>!).</li><li>Final label: $L(s_{\text{bug}}) = \{\text{both\_done}\}$ — <strong><code>x_is_2</code> is FALSE!</strong></li></ul></li></ol>
+<p>How many total orderings exist? With 3 steps in $P_0$ and 3 steps in $P_1$, there are $\binom{6}{3} = \frac{6!}{3!3!} = 20$ possible complete interleavings. The model checker builds the complete graph and immediately finds the 6-step path to $s_{\text{bug}}$.</p>
+<hr />
+<h2>3. Formal Rules of Parallel Composition ($TS_1 \parallel TS_2$)</h2>
+<p>When two transition systems $TS_1$ and $TS_2$ synchronize over a set of shared actions $H \subseteq Act_1 \cap Act_2$ (for instance, $H = \{\text{send\_msg}\}$ where one sends and the other receives at the same instant), the product $TS_1 \parallel_H TS_2$ obeys three operational rules (known as SOS rules — <em>Structural Operational Semantics</em>) [38]:</p>
+<ol><li><strong>Independent step of $TS_1$</strong> (when $\alpha \notin H$):</li></ol>
+<div class="math-block">$$\frac{s_1 \xrightarrow{\alpha}_1 s_1'}{\langle s_1, s_2 \rangle \xrightarrow{\alpha} \langle s_1', s_2 \rangle}$$</div>
+<p><em>(Read: if $TS_1$ can move from $s_1$ to $s_1'$ without synchronizing, the composed system advances only component $s_1$, keeping $s_2$ idle.)</em></p>
+<ol><li><strong>Independent step of $TS_2$</strong> (when $\alpha \notin H$):</li></ol>
+<div class="math-block">$$\frac{s_2 \xrightarrow{\alpha}_2 s_2'}{\langle s_1, s_2 \rangle \xrightarrow{\alpha} \langle s_1, s_2' \rangle}$$</div>
+<ol><li><strong>Synchronization (<em>Handshaking</em>)</strong> (when $\alpha \in H$):</li></ol>
+<div class="math-block">$$\frac{s_1 \xrightarrow{\alpha}_1 s_1' \quad \land \quad s_2 \xrightarrow{\alpha}_2 s_2'}{\langle s_1, s_2 \rangle \xrightarrow{\alpha} \langle s_1', s_2' \rangle}$$</div>
+<p><em>(Read: if $\alpha$ is a synchronization action, both processes must be simultaneously ready to execute $\alpha$ together; otherwise, whichever arrives first blocks waiting for the other.)</em></p>
+<p>When processes communicate via <strong>shared variables</strong> rather than synchronous channels ($H = \emptyset$), each process is described by a <strong>Program Graph ($PG$)</strong> with Boolean guards (such as <code>y &gt; 0</code>) and variable effects (<code>y := y - 1</code>). A composite state has the form $\langle \ell_1, \ell_2, \eta \rangle$, where $\eta$ is the current variable evaluation [38].</p>
+<div class="mermaid">
+flowchart TD
+    subgraph P1 ["Process 1 (Binary Semaphore)"]
+        N1["noncrit1"] --&gt;|"req1: y &gt; 0 / y := y - 1"| C1["crit1"]
+        C1 --&gt;|"rel1 / y := y + 1"| N1
+    end
+    subgraph P2 ["Process 2 (Binary Semaphore)"]
+        N2["noncrit2"] --&gt;|"req2: y &gt; 0 / y := y - 1"| C2["crit2"]
+        C2 --&gt;|"rel2 / y := y + 1"| N2
+    end
+    subgraph TS ["Reachable TS (State = (l1, l2, y))"]
+        S0["(noncrit1, noncrit2, y=1)"]
+        S1["(crit1, noncrit2, y=0)"]
+        S2["(noncrit1, crit2, y=0)"]
+        S0 --&gt;|"req1"| S1
+        S0 --&gt;|"req2"| S2
+        S1 --&gt;|"rel1"| S0
+        S2 --&gt;|"rel2"| S0
+    end
+</div>
+<p>Notice in the diagram above: the theoretical Cartesian product has $2 \times 2 \times 2 = 8$ possible combinations for <code>(l1, l2, y)</code> (including <code>(crit1, crit2, y=0)</code>), yet <strong>only 3 states are reachable</strong> from <code>(noncrit1, noncrit2, y=1)</code>! Let us write out the complete formal 6-tuple $TS_{\text{sem}} = (S, Act, \to, I, AP, L)$ of this binary semaphore step by step [38]:</p>
+<ul><li><strong>$S$:</strong> $\{ s_0 = (\text{noncrit}_1, \text{noncrit}_2, 1),\; s_1 = (\text{crit}_1, \text{noncrit}_2, 0),\; s_2 = (\text{noncrit}_1, \text{crit}_2, 0) \}$ (or all 8 vectors, with 5 unreachable).</li><li><strong>$Act$:</strong> $\{ \text{req}_1, \text{rel}_1, \text{req}_2, \text{rel}_2 \}$.</li><li><strong>$\to$:</strong> $\{ (s_0, \text{req}_1, s_1),\; (s_1, \text{rel}_1, s_0),\; (s_0, \text{req}_2, s_2),\; (s_2, \text{rel}_2, s_0) \}$.</li><li><strong>$I$:</strong> $\{ s_0 \}$ (the semaphore starts free, $y = 1$).</li><li><strong>$AP$:</strong> $\{ \text{crit}_1, \text{crit}_2 \}$.</li><li><strong>$L$:</strong> $L(s_0) = \emptyset$, $L(s_1) = \{\text{crit}_1\}$, $L(s_2) = \{\text{crit}_2\}$.</li></ul>
+<p>Because $\{ \text{crit}_1, \text{crit}_2 \} \subseteq L(s)$ does not hold in any reachable state, we have proved by exhaustive inspection that mutual exclusion holds [38]!</p>
+<hr />
+<h2>4. Peterson's Algorithm and the Impact of Granularity</h2>
+<p>In <strong>Peterson's</strong> algorithm for two processes $P_0$ and $P_1$, there is no hardware semaphore instruction; processes rely solely on normal reads and writes over three shared variables: <code>b[0]</code>, <code>b[1]</code> (Booleans initially <code>false</code> meaning "I want to enter") and <code>turn</code> ($\in \{0, 1\}$, indicating "yielding the turn") [38]. Each process $P_i$ ($j = 1 - i$) executes:</p>
+<ol><li><code>noncrit_i</code>: normal work $\to$ <code>b[i] := true</code> (announces interest) $\to$ <code>turn := j</code> (politely yields the turn).</li><li><code>wait_i</code>: waits while <code>b[j] == true &amp;&amp; turn == j</code>.</li><li><code>crit_i</code>: critical section (where $\text{crit}_i \in L(s)$).</li><li>Exit: <code>b[i] := false</code> $\to$ returns to <code>noncrit_i</code>.</li></ol>
+<h3>4.1 Step-by-Step Trace of How Reordering Breaks Peterson's Algorithm</h3>
+<p>Suppose a developer swaps the order of the first two instructions to <code>turn := j</code> <strong>before</strong> <code>b[i] := true</code>, with states <code>(pc0, pc1, b0, b1, turn)</code>:</p>
+<table><thead><tr><th>Step</th><th>Process / Action</th><th>Resulting State <code>(pc0, pc1, b0, b1, turn)</code></th><th>What Happened?</th></tr></thead><tbody><tr><td><strong>0</strong></td><td>Initial $s_0$</td><td><code>(noncrit, noncrit, F, F, 0)</code></td><td>Both outside the critical section</td></tr><tr><td><strong>1</strong></td><td>$P_0$: <code>turn := 1</code></td><td><code>(set_b0, noncrit, F, F, 1)</code></td><td>$P_0$ yielded the turn, but has <strong>not</strong> set <code>b0</code> yet!</td></tr><tr><td><strong>2</strong></td><td>$P_1$: <code>turn := 0</code></td><td><code>(set_b0, set_b1, F, F, 0)</code></td><td>$P_1$ also has not set <code>b1</code> yet</td></tr><tr><td><strong>3</strong></td><td>$P_1$: <code>b[1] := true</code></td><td><code>(set_b0, wait, F, T, 0)</code></td><td>$P_1$ reaches <code>wait</code> seeing <code>b0 == F</code>!</td></tr><tr><td><strong>4</strong></td><td>$P_1$: checks guard</td><td><code>(set_b0, crit, F, T, 0)</code></td><td><code>b0 == F</code>, so $P_1$ <strong>enters <code>crit</code>!</strong></td></tr><tr><td><strong>5</strong></td><td>$P_0$: <code>b[0] := true</code></td><td><code>(wait, crit, T, T, 0)</code></td><td>$P_0$ sets <code>b0</code> and checks the guard; but <strong><code>turn == 0</code>!</strong></td></tr><tr><td><strong>6</strong></td><td>$P_0$: checks guard</td><td><strong><code>(crit, crit, T, T, 0)</code></strong></td><td><code>turn != 1</code>, so $P_0$ <strong>also enters <code>crit</code>!</strong></td></tr></tbody></table>
+<p>In just 6 atomic interleaving steps, both processes enter the critical section together—a bug impossible to spot if someone modeled <code>turn := j; b[i] := true</code> as a single artificial atomic step!</p>
+<p>Notice how the choice of <strong>atomic granularity</strong> changes everything in modeling:</p>
+<table><thead><tr><th>Modeling Decision</th><th>Effect on State Space</th><th>Practical Consequence</th></tr></thead><tbody><tr><td><strong>Fine Granularity:</strong> <code>b[i] := true</code> and <code>turn := j</code> as <strong>two separate steps</strong></td><td>Creates more intermediate states</td><td>Faithful to a real CPU; if someone reverses the order (<code>turn := j</code> before <code>b[i] := true</code>), $TS$ uncovers the bug where both enter <code>crit_0</code> and <code>crit_1</code> simultaneously! [38]</td></tr><tr><td><strong>Artificial Coarse Granularity:</strong> merging <code>b[i] := true; turn := j;</code> into one atomic step</td><td>Fewer states, faster checking</td><td><strong>Hides real bugs!</strong> Would mask the reversed-order bug if the CPU lacks a compound atomic instruction</td></tr><tr><td><strong>Large Variable Domains:</strong> using <code>int32</code> instead of <code>0..2</code></td><td>$2^{32}$ values per variable</td><td>Immediate state explosion; requires abstraction or symbolic methods (Stages 09–10) [1, 38]</td></tr><tr><td><strong>Scaling Processes ($N$):</strong> going from 2 to 10 processes</td><td>Grows as $O(</td><td>S_1</td></tr></tbody></table>
+<hr />
+<h2>5. Critical Pitfalls</h2>
+<ol><li><strong>Confusing $S_1 \times S_2$ with Reachable States:</strong> Having <code>(crit1, crit2)</code> in the theoretical combination table does not mean a bug exists—it is only a violation if a path from $I$ reaches it [38].</li><li><strong>Forgetting Terminal States (<em>Silent Deadlocks</em>):</strong> Before checking temporal properties over infinite traces, always verify that no unintended state has $\text{Post}(s) = \emptyset$. Otherwise, the artificial extension $s \xrightarrow{\tau} s$ can mask a severe deadlock [38].</li><li><strong>Overly Optimistic Atomicity:</strong> If you model <code>x := x + 1</code> as a single indivisible transition in an unlocked shared-memory model, the checker will report "safe" while the C/Rust program loses updates in production.</li></ol>
+<hr />
+<h2>6. Lab Guide (Week 13 — Part 1)</h2>
+<p>Based on the Week 13 lab guide [14, 38]:</p>
+<ol><li><strong>Manual Construction of $TS$:</strong><ul><li>Choose <strong>Peterson's</strong> algorithm (with <code>b[i] := true</code> and <code>turn := 1 - i</code> as separate steps) or the <strong>binary semaphore</strong> from Section 3.</li><li>Write out the full 6-tuple $TS = (S, Act, \to, I, AP, L)$ explicitly using $AP = \{\text{wait}_0, \text{crit}_0, \text{wait}_1, \text{crit}_1\}$.</li></ul></li><li><strong>Breadth-First Exploration (BFS) on Paper:</strong><ul><li>Starting from $I$, list layer by layer (distance 0, 1, 2, ...) all reachable states until no new states appear, drawing the resulting graph.</li><li>Confirm that in no reachable state does $\{\text{crit}_0, \text{crit}_1\} \subseteq L(s)$ hold.</li></ul></li><li><strong>Reordering Bug Injection:</strong><ul><li>Swap the order in Peterson's algorithm to <code>turn := 1 - i</code> before <code>b[i] := true</code> and write down the exact path $s_0 \to s_1 \to \dots \to s_{\text{err}}$ where both processes occupy the critical section simultaneously [38].</li></ul></li></ol>
+<hr />
+<h2>References</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI.</li><li><strong>[14]</strong> Principles of Model Checking - Wikipedia.</li><li><strong>[38]</strong> Christel Baier &amp; Joost-Pieter Katoen, <em>Principles of Model Checking</em>, MIT Press (Ch. 2: <em>Modelling Concurrent Systems</em>).</li></ul>
+<hr />
+<h2>Navigation</h2>
+<ul><li><strong>Top:</strong> <a href="README.html">Stage 07 Index</a></li><li><strong>Next:</strong> <a href="02-safety-liveness-and-fairness.html">02 — Safety, Liveness &amp; Fairness Properties</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

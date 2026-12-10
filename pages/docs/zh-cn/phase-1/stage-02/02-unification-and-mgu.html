@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 — 合一算法与最一般合一子（MGU） — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-1/stage-02/02-unification-and-mgu.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-1/stage-02/02-unification-and-mgu.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-1/stage-02/02-unification-and-mgu.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-1/stage-02/02-unification-and-mgu.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>02 — 合一算法与最一般合一子（MGU）</h1>
+<p><a href="README.html">关卡目录</a> | <a href="01-first-order-logic-and-interpretations.html">上一篇：01 — 一阶逻辑、等词与语义解释</a> | <a href="03-functional-programming-and-curry-howard.html">下一篇：03 — 纯函数式编程与 Curry–Howard 同构</a></p>
+<hr />
+<p>当你在 Rust 或 TypeScript 中编写泛型函数 <code>primeiro&lt;T&gt;(lista: List&lt;T&gt;) -&gt; T</code> 并传入 <code>List&lt;Int&gt;</code> 调用它时，编译器是如何自己推导出 <code>T</code> 必须是 <code>Int</code> 的？又或者在形式化验证中，当证明器已知 $\forall x.\, \text{Seguro}(\text{dobro}(x))$ 且需要检验 $\neg \text{Seguro}(y)$ 时，它是如何发现只需令 $y = \text{dobro}(x)$ 就能产生矛盾的？</p>
+<p>在命题逻辑中，归结规则要求两个文字必须一字不差地完全匹配（$p$ 与 $\neg p$）。在一阶逻辑中，我们需要一个算法来自动寻找能够让两个表达式变得一模一样的“变量填充方案”——例如把 $f(x, g(x))$ 与 $f(h(z), y)$ 配对。这个算法就是<strong>一阶合一（First-Order Unification）</strong> [19]。</p>
+<hr />
+<h2>核心概念与术语</h2>
+<ul><li><strong>语法恒等（$s \equiv t$）：</strong> 表示两个项 $s$ 与 $t$ 是<strong>逐字符完全相同的符号树</strong>（例如 $f(a) \equiv f(a)$，但 $x \not\equiv f(a)$，即便 $x$ 在代换之后可以变成 $f(a)$）。</li><li><strong>代换（$\theta = \{x_1 \mapsto t_1, \dots, x_n \mapsto t_n\}$）：</strong> 一个有限映射字典，指定将互不相同的变量 $x_i$ 替换为项 $t_i$（要求 $x_i \not\equiv t_i$，不含 $x \mapsto x$ 这类无用映射）。记号 $t\theta$ 表示“将 $\theta$ <strong>同时</strong>应用到 $t$ 内部出现的所有变量上”。<ul><li><em>注意：</em> “同时”意味着若 $\theta = \{x \mapsto y,\; y \mapsto a\}$，则 $(f(x, y))\theta = f(y, a)$，而<strong>不是</strong> $f(a, a)$！</li></ul></li><li><strong>代换的复合（$\sigma \circ \theta$）：</strong> 先应用 $\theta$，再对结果应用 $\sigma$：$t(\sigma \circ \theta) \triangleq (t\theta)\sigma$。</li><li><strong>合一子（Unifier）：</strong> 能使两个项 $s$ 与 $t$ 在代换后达成语法恒等的代换 $\theta$，即满足 $s\theta \equiv t\theta$。</li><li><strong>最一般合一子（MGU，<em>Most General Unifier</em>）：</strong> “最克制、最完美”的合一子——它只执行<strong>绝对必要的最小代换</strong>，绝不凭空编造多余的常量。形式化地，若对于任意其他合一子 $\sigma$，都存在一个补充代换 $\lambda$ 使得 $\sigma = \lambda \circ \theta$，则称 $\theta$ 是 $(s, t)$ 的 MGU [19]。</li><li><strong>合一等式（$s \stackrel{?}{=} t$）：</strong> 一个待求解问题，要求“找出一个使 $s\theta \equiv t\theta$ 成立的代换 $\theta$”。</li><li><strong>$\text{vars}(t)$：</strong> 项 $t$ 内部出现的所有变量的集合（例如 $\text{vars}(f(x, g(z))) = \{x, z\}$）。</li><li><strong><em>Clash</em>（符号冲突）：</strong> 当试图合一两个名称不同的函数（如 $f(x) \stackrel{?}{=} g(x)$）或元数不同的函数（如 $f(x) \stackrel{?}{=} f(x, y)$）时发生的不可恢复错误。</li><li><strong><em>Occurs Check</em>（出现检查）：</strong> 一项安全检查，用于拒绝诸如 $x \stackrel{?}{=} f(x)$ 这样 $x \in \text{vars}(f(x))$（“$x$ 出现在右侧项内部”）的等式。</li></ul>
+<hr />
+<h2>1. 为什么最一般合一子（MGU）如此重要？</h2>
+<p>考虑项对 $P(x, f(y))$ 与 $P(g(z), w)$：</p>
+<ul><li>代换 $\sigma = \{x \mapsto g(a),\; w \mapsto f(b),\; z \mapsto a,\; y \mapsto b\}$ 是一个合法的合一子（两者都变为 $P(g(a), f(b))$），<strong>但它过度特化了！</strong> 它擅自猜了两个没人要求的常量 $a$ 和 $b$，从而丢掉了 $z$ 和 $y$ 本可以取 <code>0</code>、<code>1</code>、<code>h(k)</code> 等的所有其他解。</li><li>而 $\theta = \{x \mapsto g(z),\; w \mapsto f(y)\}$ 才是<strong>最一般合一子（MGU）</strong>：应用 $\theta$ 后，两个项都变成 $P(g(z), f(y))$。任何其他合一子 $\sigma$ 都可以通过在 $\theta$ 之后复合 $\lambda = \{z \mapsto a, y \mapsto b\}$ 得到。</li></ul>
+<p>在自动定理证明器（Vampire、E）与类型系统（OCaml、Haskell、Rust、Lean）中，保持 MGU 保证了算法<strong>既不会漏掉合法证明，也不会误拒正确程序</strong> [19]。此外，MGU 在变量重命名意义下是<strong>唯一</strong>的。</p>
+<hr />
+<h2>2. Martelli–Montanari 算法（基于 6 条规则的合一）</h2>
+<p>1982 年，Martelli 与 Montanari 将合一算法清晰地表述为有限等式集合 $E = \{s_1 \stackrel{?}{=} t_1, \dots, s_k \stackrel{?}{=} t_k\}$ 上的重写系统：</p>
+<div class="mermaid">
+flowchart TD
+    Eq["等式集合 E"] --&gt; Check{"选取等式 s ?= t"}
+    Check --&gt;|"1. f(s1..sn) ?= f(t1..tn)"| Decomp["分解：替换为 {s1 ?= t1, ..., sn ?= tn}"]
+    Check --&gt;|"2. f(...) ?= g(...) 且 f ≠ g 或元数不等"| Fail["失败：符号冲突 Clash"]
+    Check --&gt;|"3. x ?= x"| Del["平凡消去：删除该等式"]
+    Check --&gt;|"4. t ?= x (t 非变量)"| Swap["定向：反转为 x ?= t"]
+    Check --&gt;|"5. x ?= t 且 x ∈ vars(t) 且 x ≠ t"| Occ["失败：Occurs Check！"]
+    Check --&gt;|"6. x ?= t 且 x ∉ vars(t) 且 x 出现在 E 中"| Elim["消元：将 {x ↦ t} 应用到 E 的其余等式"]
+    Decomp --&gt; Eq
+    Del --&gt; Eq
+    Swap --&gt; Eq
+    Elim --&gt; Eq
+</div>
+<p><strong>如何用通俗语言理解这 6 条规则：</strong></p>
+<ol><li><strong>分解（Decompose）：</strong> 若等式两边以<em>相同</em>的函数 $f$ 开头，则它们的对应参数必须逐位匹配。（特例：对于两个相同常量 $a \stackrel{?}{=} a$，由于有 0 个参数，该等式直接消失！）</li><li><strong>符号冲突（Clash）：</strong> 若一边以 $f$ 开头而另一边以 $g \neq f$ 开头，绝不可能相等 $\to$ <strong>失败</strong>。</li><li><strong>平凡消去（Delete）：</strong> $x \stackrel{?}{=} x$ 恒成立 $\to$ 直接删掉。</li><li><strong>定向（Orient）：</strong> 我们希望变量始终位于左侧（<code>x ?= t</code>），因此将 <code>t ?= x</code> 调换方向。</li><li><strong>出现检查（Occurs Check）：</strong> 若 <code>x</code> 出现在 <code>t</code> 内部（且 <code>t</code> 不只是 <code>x</code> 自己），没有任何有限语法树能满足 <code>x = ...x...</code> $\to$ <strong>失败</strong>。</li><li><strong>消元（Eliminate）：</strong> 若 <code>x ?= t</code> 干净无环（$x \notin \text{vars}(t)$）且 $x$ 还出现在 $E$ 的<em>其他</em>等式中，则把其余所有等式里的 $x$ 替换为 $t$（同时将 <code>x ?= t</code> 作为最终解的一部分保留下来）。</li></ol>
+<p>当没有任何规则可再应用时，$E$ 便处于<strong>已解形式</strong> $\{x_1 \stackrel{?}{=} t_1, \dots, x_m \stackrel{?}{=} t_m\}$，从而直接给出 MGU $\theta = \{x_1 \mapsto t_1, \dots, x_m \mapsto t_m\}$！</p>
+<hr />
+<h2>3. 三个完整手工演算示例（分步追踪）</h2>
+<h3>示例 1 —— 成功（求得 MGU）</h3>
+<p>合一 $E_0 = \{\; f(x, g(x)) \stackrel{?}{=} f(h(z), y) \;\}$.</p>
+<table><thead><tr><th>步骤</th><th>选中的等式</th><th>应用的规则</th><th>$E$ 的当前状态</th></tr></thead><tbody><tr><td><strong>1</strong></td><td>$f(x, g(x)) \stackrel{?}{=} f(h(z), y)$</td><td><strong>分解（$f$）</strong></td><td>$\{x \stackrel{?}{=} h(z),\; g(x) \stackrel{?}{=} y\}$</td></tr><tr><td><strong>2</strong></td><td>$x \stackrel{?}{=} h(z)$</td><td><strong>消元（$x \mapsto h(z)$）</strong></td><td>$\{x \stackrel{?}{=} h(z),\; g(h(z)) \stackrel{?}{=} y\}$</td></tr><tr><td><strong>3</strong></td><td>$g(h(z)) \stackrel{?}{=} y$</td><td><strong>定向</strong></td><td>$\{x \stackrel{?}{=} h(z),\; y \stackrel{?}{=} g(h(z))\}$</td></tr></tbody></table>
+<p>已达已解形式！<strong>MGU：</strong> $\theta = \{x \mapsto h(z),\; y \mapsto g(h(z))\}$。 <em>校验：</em> $f(x, g(x))\theta = f(h(z), g(h(z))) = f(h(z), y)\theta$。</p>
+<div class="mermaid">
+flowchart LR
+    T1["项 1: f(x, g(x))"] --&gt;|"应用 θ = {x ↦ h(z), y ↦ g(h(z))}"| Res["完全相同的语法树: f(h(z), g(h(z)))"]
+    T2["项 2: f(h(z), y)"] --&gt;|"应用 θ"| Res
+</div>
+<h3>示例 1B —— 带变量链与多次消元的成功情形</h3>
+<p>为了看清 <code>solved</code> 如何同步更新已记录的代换，追踪 $p(a, x, h(g(z))) \stackrel{?}{=} p(z, h(y), h(y))$：</p>
+<table><thead><tr><th>步骤</th><th>选中的等式</th><th>应用的规则</th><th>结果状态（$E$ + $\text{solved}$）</th></tr></thead><tbody><tr><td><strong>1</strong></td><td>$p(a, x, h(g(z))) \stackrel{?}{=} p(z, h(y), h(y))$</td><td><strong>分解（$p$）</strong></td><td>$\{a \stackrel{?}{=} z,\; x \stackrel{?}{=} h(y),\; h(g(z)) \stackrel{?}{=} h(y)\}$</td></tr><tr><td><strong>2</strong></td><td>$a \stackrel{?}{=} z$</td><td><strong>定向</strong></td><td>$\{z \stackrel{?}{=} a,\; x \stackrel{?}{=} h(y),\; h(g(z)) \stackrel{?}{=} h(y)\}$</td></tr><tr><td><strong>3</strong></td><td>$z \stackrel{?}{=} a$</td><td><strong>消元（$z \mapsto a$）</strong></td><td>$\{x \stackrel{?}{=} h(y),\; h(g(a)) \stackrel{?}{=} h(y)\}$；<code>solved={z↦a}</code></td></tr><tr><td><strong>4</strong></td><td>$h(g(a)) \stackrel{?}{=} h(y)$</td><td><strong>分解（$h$）</strong></td><td>$\{x \stackrel{?}{=} h(y),\; g(a) \stackrel{?}{=} y\}$</td></tr><tr><td><strong>5</strong></td><td>$x \stackrel{?}{=} h(y)$</td><td><strong>消元（$x \mapsto h(y)$）</strong></td><td>$\{g(a) \stackrel{?}{=} y\}$；<code>solved={z↦a, x↦h(y)}</code></td></tr><tr><td><strong>6</strong></td><td>$g(a) \stackrel{?}{=} y$</td><td><strong>定向</strong></td><td>$\{y \stackrel{?}{=} g(a)\}$</td></tr><tr><td><strong>7</strong></td><td>$y \stackrel{?}{=} g(a)$</td><td><strong>消元（$y \mapsto g(a)$）</strong></td><td><strong><code>solved = {z↦a, x↦h(g(a)), y↦g(a)}</code></strong> <em>（注意 <code>x</code> 也被同步更新了！）</em></td></tr></tbody></table>
+<h3>示例 2 —— 因 <em>Clash</em> 失败（符号不兼容）</h3>
+<p>合一 $E_0 = \{\; p(a, k(x), h(z)) \stackrel{?}{=} p(z, h(y), h(y)) \;\}$.</p>
+<table><thead><tr><th>步骤</th><th>选中的等式</th><th>应用的规则</th><th>$E$ 的当前状态</th></tr></thead><tbody><tr><td><strong>1</strong></td><td>$p(a, k(x), h(z)) \stackrel{?}{=} p(z, h(y), h(y))$</td><td><strong>分解（$p$）</strong></td><td>$\{a \stackrel{?}{=} z,\; k(x) \stackrel{?}{=} h(y),\; h(z) \stackrel{?}{=} h(y)\}$</td></tr><tr><td><strong>2</strong></td><td>$a \stackrel{?}{=} z$</td><td><strong>定向</strong></td><td>$\{z \stackrel{?}{=} a,\; k(x) \stackrel{?}{=} h(y),\; h(z) \stackrel{?}{=} h(y)\}$</td></tr><tr><td><strong>3</strong></td><td>$z \stackrel{?}{=} a$</td><td><strong>消元（$z \mapsto a$）</strong></td><td>$\{z \stackrel{?}{=} a,\; k(x) \stackrel{?}{=} h(y),\; h(a) \stackrel{?}{=} h(y)\}$</td></tr><tr><td><strong>4</strong></td><td>$k(x) \stackrel{?}{=} h(y)$</td><td><strong>CLASH（<code>k</code> $\neq$ <code>h</code>）</strong></td><td><strong>失败（<code>ClashError</code>）！</strong></td></tr></tbody></table>
+<p>无论给 <code>x</code> 或 <code>y</code> 代换什么，都无法把根符号 <code>k</code> 变成 <code>h</code>。</p>
+<h3>示例 3 —— 因 <em>Occurs Check</em> 失败及其省略后的悖论</h3>
+<p>合一 $E_0 = \{\; f(x, g(x)) \stackrel{?}{=} f(g(y), y) \;\}$.</p>
+<table><thead><tr><th>步骤</th><th>选中的等式</th><th>应用的规则</th><th>$E$ 的当前状态</th></tr></thead><tbody><tr><td><strong>1</strong></td><td>$f(x, g(x)) \stackrel{?}{=} f(g(y), y)$</td><td><strong>分解（$f$）</strong></td><td>$\{x \stackrel{?}{=} g(y),\; g(x) \stackrel{?}{=} y\}$</td></tr><tr><td><strong>2</strong></td><td>$x \stackrel{?}{=} g(y)$</td><td><strong>消元（$x \mapsto g(y)$）</strong></td><td>$\{x \stackrel{?}{=} g(y),\; g(g(y)) \stackrel{?}{=} y\}$</td></tr><tr><td><strong>3</strong></td><td>$g(g(y)) \stackrel{?}{=} y$</td><td><strong>定向</strong></td><td>$\{x \stackrel{?}{=} g(y),\; y \stackrel{?}{=} g(g(y))\}$</td></tr><tr><td><strong>4</strong></td><td>$y \stackrel{?}{=} g(g(y))$</td><td><strong>OCCURS CHECK（$y \in \text{vars}(g(g(y)))$）</strong></td><td><strong>失败（<code>OccursCheckError</code>）！</strong></td></tr></tbody></table>
+<p><strong>为什么省去 <em>occurs check</em> 会摧毁逻辑一致性？</strong> 假设一个有缺陷的验证器接受了 $y = g(g(y))$（构造出无限循环项 $g(g(g(\dots)))$）。在一阶逻辑中，哪怕我们只拥有完全一致的公理 $\forall u.\, \text{Menor}(u, g(u))$（<em>“每个数都小于它的下一个数”</em>）和 $\forall v.\, \neg \text{Menor}(v, v)$（<em>“没有任何数小于它自己”</em>），缺少 <em>occurs check</em> 的证明器也会把 $v \stackrel{?}{=} u$ 与 $v \stackrel{?}{=} g(u)$ 合一，从而推导出虚假矛盾！因此，所有正规的形式化验证器与类型推导器（Vampire、Z3、Lean、Rocq、Rust、OCaml）都<strong>强制执行</strong> <em>occurs check</em> [19]。</p>
+<hr />
+<h2>4. 合一算法在真实世界中的应用</h2>
+<ol><li><strong>一阶归结（ATP）：</strong> 下面展示一个基于 MGU 的完整分步反驳证明，由子句 $\{C_1: (\neg \text{Humano}(x) \lor \text{Mortal}(x)),\; C_2: (\text{Humano}(\text{socrates})),\; C_3: (\neg \text{Mortal}(\text{socrates}))\}$ 证明苏格拉底必死：<ul><li><strong>第 1 步：</strong> 文字 $\neg \text{Humano}(x)$ 与 $\text{Humano}(\text{socrates})$ 并非完全相同，但我们对 $\text{Humano}(x) \stackrel{?}{=} \text{Humano}(\text{socrates})$ 执行合一，求得 MGU $\theta_1 = \{x \mapsto \text{socrates}\}$。</li><li><strong>第 2 步：</strong> 将 $\theta_1$ 应用到 $C_1$ 得到 $(\neg \text{Humano}(\text{socrates}) \lor \text{Mortal}(\text{socrates}))$，并与 $C_2$ 归结，推导出 $R_1: (\text{Mortal}(\text{socrates}))$ [19]。</li><li><strong>第 3 步：</strong> 将 $R_1$ 与 $C_3: (\neg \text{Mortal}(\text{socrates}))$ 归结（空 MGU $\theta_2 = \{\}$），推导出 <strong>$\square$</strong>！</li></ul></li><li><strong>编译器类型推导（Hindley–Milner）：</strong> 在检查 Rust、Haskell 或 OCaml 中的泛型表达式时，编译器会求解诸如 $\text{List}(\text{Pair}(A, \text{Int})) \stackrel{?}{=} \text{List}(\text{Pair}(\text{Bool}, B))$ 的方程，直接得出 MGU $\{A \mapsto \text{Bool},\; B \mapsto \text{Int}\}$——而 <em>occurs check</em> 则阻止了诸如 <code>T = List&lt;T&gt;</code>（未包裹在 <code>struct</code>/<code>enum</code> 中）的非法无限递归类型！</li></ol>
+<p><em>（效率说明：反复复制整棵树在包含共享子项时可能呈现指数开销；工业级实现使用基于 DAG 的并查集（Union-Find）表示项，从而达到近线性时间复杂度 $O(n)$ —— Paterson–Wegman 算法。）</em></p>
+<h3>从零实现合一算法的 4 个常见陷阱</h3>
+<ol><li><strong>忘记同步更新 <code>solved</code> 字典：</strong> 应用规则 6（<code>x ↦ t</code>）时，必须把 <code>x</code> 替换为 <code>t</code> <strong>既</strong>应用到剩余等式 <code>eqs</code>，<strong>也</strong>应用到 <code>solved</code> 中已存的值！否则 <code>solved</code> 最终可能残留 <code>{x ↦ y, y ↦ a}</code> 这样未展开的链条，而不是 <code>{x ↦ a, y ↦ a}</code>。</li><li><strong>顺序应用而非同时应用代换：</strong> 将 <code>{x ↦ y, y ↦ a}</code> 应用到 <code>f(x, y)</code> 时，每个原始变量只能在叶子节点 <code>Var</code> 处查表<em>一次</em>——因此下方 <code>apply_subst</code> 中使用 <code>sub.get(t.name, t)</code> 而不对返回值继续递归。</li><li><strong>函数名相同时忘记检查元数（arity）：</strong> <code>f(x)</code> 与 <code>f(x, y)</code> 拥有相同的名称 <code>&quot;f&quot;</code>，但元数分别为 <code>1</code> 和 <code>2</code>——必须在调用 <code>zip(s.args, t.args)</code> 之前抛出 <code>ClashError</code>（在 Python 中 <code>zip</code> 会默默按较短列表截断！）。</li><li><strong>在 <em>occurs check</em> 之前遗漏 <code>s == t</code> 判断：</strong> 若对平凡等式 <code>x ?= x</code> 检查 <code>x ∈ vars(t)</code>，会错误触发 <code>OccursCheckError</code>！规则 3（<code>s == t -&gt; continue</code>）必须始终排在前面。</li></ol>
+<hr />
+<h2>5. 完整 Python 实现（约 75 行）</h2>
+<p>下面是可直接运行的 Martelli–Montanari 完整 Python 实现，覆盖了上述全部三个示例：</p>
+<pre><code class="language-python">from dataclasses import dataclass
+from typing import Union
+
+@dataclass(frozen=True)
+class Var:
+    name: str
+    def __repr__(self) -&gt; str: return self.name
+
+@dataclass(frozen=True)
+class App:
+    fn: str
+    args: tuple["Term", ...] = ()
+    def __repr__(self) -&gt; str:
+        return self.fn if not self.args else f"{self.fn}({', '.join(map(repr, self.args))})"
+
+Term = Union[Var, App]
+class ClashError(Exception): pass
+class OccursCheckError(Exception): pass
+
+def free_vars(t: Term) -&gt; set[str]:
+    if isinstance(t, Var):
+        return {t.name}
+    return set().union(*(free_vars(a) for a in t.args))
+
+def apply_subst(t: Term, sub: dict[str, Term]) -&gt; Term:
+    if isinstance(t, Var):
+        return sub.get(t.name, t)
+    return App(t.fn, tuple(apply_subst(a, sub) for a in t.args))
+
+def unify(equations: list[tuple[Term, Term]]) -&gt; dict[str, Term]:
+    eqs = list(equations)
+    solved: dict[str, Term] = {}
+    while eqs:
+        s, t = eqs.pop(0)
+        if s == t:
+            continue  # 规则 3：平凡消去（x ?= x 或 c ?= c）
+        if isinstance(s, App) and isinstance(t, App):
+            if s.fn != t.fn or len(s.args) != len(t.args):
+                raise ClashError(f"{s} 与 {t} 发生符号冲突")  # 规则 2
+            eqs = list(zip(s.args, t.args)) + eqs  # 规则 1：分解
+        elif isinstance(t, Var):
+            eqs.insert(0, (t, s))  # 规则 4：定向（变量置于左侧）
+        elif isinstance(s, Var):
+            if s.name in free_vars(t):
+                raise OccursCheckError(f"Occurs check: {s} 出现在 {t} 中")  # 规则 5
+            step = {s.name: t}
+            # 规则 6：将 {s -&gt; t} 同时应用到剩余等式与已解映射中
+            eqs = [(apply_subst(a, step), apply_subst(b, step)) for a, b in eqs]
+            solved = {k: apply_subst(v, step) for k, v in solved.items()}
+            solved[s.name] = t
+    return solved
+
+if __name__ == "__main__":
+    x, y, z = Var("x"), Var("y"), Var("z")
+    a = App("a")
+    f = lambda *xs: App("f", xs); g = lambda *xs: App("g", xs)
+    h = lambda *xs: App("h", xs); k = lambda *xs: App("k", xs); p = lambda *xs: App("p", xs)
+    print("示例 1 MGU:", unify([(f(x, g(x)), f(h(z), y))]))
+    try:
+        unify([(p(a, k(x), h(z)), p(z, h(y), h(y)))])
+    except ClashError as e:
+        print("示例 2 Clash:", e)
+    try:
+        unify([(f(x, g(x)), f(g(y), y))])
+    except OccursCheckError as e:
+        print("示例 3 Occurs Check:", e)</code></pre>
+<hr />
+<h2>实验指导</h2>
+<ol><li>用分步表格手工追踪 Martelli–Montanari 算法对以下项对的处理过程：<ul><li>(a) $p(a, x, h(g(z))) \stackrel{?}{=} p(z, h(y), h(y))$ <em>（将你的表格与示例 1B 对照！）</em></li><li>(b) $\text{add}(x, \text{mul}(y, z)) \stackrel{?}{=} \text{add}(\text{mul}(z, w), w)$</li><li>(c) $\text{pair}(x, f(y)) \stackrel{?}{=} \text{pair}(y, x)$</li></ul></li><li>构造一对因<strong>元数冲突</strong>（函数名相同但参数个数不同）而触发 <em>clash</em> 的项，以及另一对触发涉及 2 个变量的<strong>间接 <em>occurs check</strong></em> 的项（$x \stackrel{?}{=} f(y)$ 与 $y \stackrel{?}{=} g(x)$）。</li><li>运行上述 Python 脚本并测试上述所有项对，确认在成功情形下 <code>apply_subst</code> 能使两边完全相等，而在非法情形下抛出预期的异常（<code>ClashError</code> 或 <code>OccursCheckError</code>）。</li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[19]</strong> Laura Kovács &amp; Andrei Voronkov — <em>First-Order Theorem Proving and VAMPIRE</em>.</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 — Unification Algorithm &amp; Most General Unifier (MGU) — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-1/stage-02/02-unification-and-mgu.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-1/stage-02/02-unification-and-mgu.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-1/stage-02/02-unification-and-mgu.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-1/stage-02/02-unification-and-mgu.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>02 — Unification Algorithm &amp; Most General Unifier (MGU)</h1>
+<p><a href="README.html">Stage Index</a> | <a href="01-first-order-logic-and-interpretations.html">Previous: 01 — First-Order Logic, Equality &amp; Interpretations</a> | <a href="03-functional-programming-and-curry-howard.html">Next: 03 — Pure Functional Programming &amp; Curry–Howard Isomorphism</a></p>
+<hr />
+<p>When you write a generic function <code>first&lt;T&gt;(list: List&lt;T&gt;) -&gt; T</code> in Rust or TypeScript and call it with <code>List&lt;Int&gt;</code>, how does the compiler automatically deduce that <code>T</code> must be <code>Int</code>? Or, in formal verification, if a prover knows $\forall x.\, \text{Safe}(\text{double}(x))$ and needs to check $\neg \text{Safe}(y)$, how does it discover that setting $y = \text{double}(x)$ produces a contradiction?</p>
+<p>In propositional logic, two literals matched in the resolution rule only when they were letter-for-letter identical ($p$ and $\neg p$). In First-Order Logic, we need an algorithm that automatically finds the "variable instantiation" that makes two expressions identical—such as matching $f(x, g(x))$ with $f(h(z), y)$. That algorithm is <strong>First-Order Unification</strong> [19].</p>
+<hr />
+<h2>Concepts &amp; Terminology</h2>
+<ul><li><strong>Syntactic Identity ($s \equiv t$):</strong> indicates that terms $s$ and $t$ are <strong>the exact same symbol tree</strong> character by character (for example, $f(a) \equiv f(a)$, whereas $x \not\equiv f(a)$ even though $x$ could become $f(a)$ after substitution).</li><li><strong>Substitution ($\theta = \{x_1 \mapsto t_1, \dots, x_n \mapsto t_n\}$):</strong> a finite mapping that replaces distinct variables $x_i$ with terms $t_i$ (requiring $x_i \not\equiv t_i$, no trivial $x \mapsto x$ bindings). The notation $t\theta$ means "apply $\theta$ simultaneously to all variables inside $t$".<ul><li><em>Careful:</em> "simultaneous" means that if $\theta = \{x \mapsto y,\; y \mapsto a\}$, then $(f(x, y))\theta = f(y, a)$, <strong>not</strong> $f(a, a)$!</li></ul></li><li><strong>Substitution Composition ($\sigma \circ \theta$):</strong> apply $\theta$ first and then $\sigma$ to the result: $t(\sigma \circ \theta) \triangleq (t\theta)\sigma$.</li><li><strong>Unifier:</strong> a substitution $\theta$ that makes two terms $s$ and $t$ syntactically identical after application, i.e., $s\theta \equiv t\theta$.</li><li><strong>Most General Unifier (MGU):</strong> the "best" possible unifier—one that performs <strong>only the strictly necessary substitutions</strong>, without inventing arbitrary constants. Formally, $\theta$ is an MGU of $(s, t)$ if for any other unifier $\sigma$, there exists a complementary substitution $\lambda$ such that $\sigma = \lambda \circ \theta$ [19].</li><li><strong>Unification Equation ($s \stackrel{?}{=} t$):</strong> an open problem asking "find a substitution $\theta$ that makes $s\theta \equiv t\theta$".</li><li><strong>$\text{vars}(t)$:</strong> the set of all variables occurring inside term $t$ (for example, $\text{vars}(f(x, g(z))) = \{x, z\}$).</li><li><strong>Clash (Symbol Conflict):</strong> unrecoverable error when attempting to unify two functions with different names (e.g., $f(x) \stackrel{?}{=} g(x)$) or different arities (e.g., $f(x) \stackrel{?}{=} f(x, y)$).</li><li><strong>Occurs Check:</strong> safety check that rejects equations of the form $x \stackrel{?}{=} f(x)$, where $x \in \text{vars}(f(x))$ ("$x$ occurs inside the term on the right").</li></ul>
+<hr />
+<h2>1. Why Does the Most General Unifier (MGU) Matter?</h2>
+<p>Consider the pair of terms $P(x, f(y))$ and $P(g(z), w)$:</p>
+<ul><li>The substitution $\sigma = \{x \mapsto g(a),\; w \mapsto f(b),\; z \mapsto a,\; y \mapsto b\}$ is a valid unifier (both become $P(g(a), f(b))$), <strong>but it over-specializes!</strong> It guessed constants $a$ and $b$ that nobody asked for, losing all other solutions where $z$ and $y$ could be <code>0</code>, <code>1</code>, <code>h(k)</code>, etc.</li><li>By contrast, $\theta = \{x \mapsto g(z),\; w \mapsto f(y)\}$ is the <strong>Most General Unifier (MGU)</strong>: applying $\theta$, both terms become $P(g(z), f(y))$. Any other unifier $\sigma$ can be recovered from $\theta$ by composing $\lambda = \{z \mapsto a, y \mapsto b\}$.</li></ul>
+<p>In automated theorem provers (Vampire, E) and type systems (OCaml, Haskell, Rust, Lean), preserving the MGU ensures the algorithm <strong>never misses valid proofs or rejects well-typed programs</strong> [19]. Moreover, the MGU is <strong>unique</strong> up to variable renaming.</p>
+<hr />
+<h2>2. Martelli–Montanari Algorithm (Unification in 6 Rules)</h2>
+<p>In 1982, Martelli and Montanari formulated unification cleanly as a rewrite system over a finite set of equations $E = \{s_1 \stackrel{?}{=} t_1, \dots, s_k \stackrel{?}{=} t_k\}$:</p>
+<div class="mermaid">
+flowchart TD
+    Eq["Set of Equations E"] --&gt; Check{"Select equation s ?= t"}
+    Check --&gt;|"1. f(s1..sn) ?= f(t1..tn)"| Decomp["Decomposition: replace with {s1 ?= t1, ..., sn ?= tn}"]
+    Check --&gt;|"2. f(...) ?= g(...) with f ≠ g or arities ≠"| Fail["FAIL: Symbol Clash"]
+    Check --&gt;|"3. x ?= x"| Del["Trivial Removal: delete equation"]
+    Check --&gt;|"4. t ?= x (t is not a variable)"| Swap["Orientation: flip to x ?= t"]
+    Check --&gt;|"5. x ?= t with x ∈ vars(t) and x ≠ t"| Occ["FAIL: Occurs Check!"]
+    Check --&gt;|"6. x ?= t with x ∉ vars(t) and x occurs in E"| Elim["Elimination: apply {x ↦ t} to remaining equations in E"]
+    Decomp --&gt; Eq
+    Del --&gt; Eq
+    Swap --&gt; Eq
+    Elim --&gt; Eq
+</div>
+<p><strong>How to read the rules in plain English:</strong></p>
+<ol><li><strong>Decomposition:</strong> if both sides start with the <em>same</em> function $f$, their arguments must match position by position. (Special case: for two matching constants $a \stackrel{?}{=} a$, with 0 arguments, the equation simply disappears!)</li><li><strong>Clash:</strong> if one side starts with $f$ and the other with $g \neq f$, they can never match $\to$ <strong>FAIL</strong>.</li><li><strong>Trivial Removal:</strong> $x \stackrel{?}{=} x$ is already always true $\to$ delete it.</li><li><strong>Orientation:</strong> we want variables on the left (<code>x ?= t</code>), so we flip <code>t ?= x</code>.</li><li><strong>Occurs Check:</strong> if <code>x</code> appears inside <code>t</code> (and <code>t</code> is not simply <code>x</code>), no finite tree solves <code>x = ...x...</code> $\to$ <strong>FAIL</strong>.</li><li><strong>Elimination:</strong> if <code>x ?= t</code> is clean ($x \notin \text{vars}(t)$) and $x$ still appears in <em>other</em> equations of $E$, we substitute $x$ with $t$ in all other equations (keeping <code>x ?= t</code> saved as part of the final solution).</li></ol>
+<p>When no more rules apply, $E$ is in <strong>solved form</strong> $\{x_1 \stackrel{?}{=} t_1, \dots, x_m \stackrel{?}{=} t_m\}$ and directly defines the MGU $\theta = \{x_1 \mapsto t_1, \dots, x_m \mapsto t_m\}$!</p>
+<hr />
+<h2>3. Three Worked Examples by Hand (Step by Step)</h2>
+<h3>Example 1 — Success (Finding the MGU)</h3>
+<p>Unify $E_0 = \{\; f(x, g(x)) \stackrel{?}{=} f(h(z), y) \;\}$.</p>
+<table><thead><tr><th>Step</th><th>Selected Equation</th><th>Applied Rule</th><th>Resulting State of $E$</th></tr></thead><tbody><tr><td><strong>1</strong></td><td>$f(x, g(x)) \stackrel{?}{=} f(h(z), y)$</td><td><strong>Decomposition ($f$)</strong></td><td>$\{x \stackrel{?}{=} h(z),\; g(x) \stackrel{?}{=} y\}$</td></tr><tr><td><strong>2</strong></td><td>$x \stackrel{?}{=} h(z)$</td><td><strong>Elimination ($x \mapsto h(z)$)</strong></td><td>$\{x \stackrel{?}{=} h(z),\; g(h(z)) \stackrel{?}{=} y\}$</td></tr><tr><td><strong>3</strong></td><td>$g(h(z)) \stackrel{?}{=} y$</td><td><strong>Orientation</strong></td><td>$\{x \stackrel{?}{=} h(z),\; y \stackrel{?}{=} g(h(z))\}$</td></tr></tbody></table>
+<p>Solved form reached! <strong>MGU:</strong> $\theta = \{x \mapsto h(z),\; y \mapsto g(h(z))\}$. <em>Check:</em> $f(x, g(x))\theta = f(h(z), g(h(z))) = f(h(z), y)\theta$.</p>
+<div class="mermaid">
+flowchart LR
+    T1["Term 1: f(x, g(x))"] --&gt;|"Apply θ = {x ↦ h(z), y ↦ g(h(z))}"| Res["Identical Tree: f(h(z), g(h(z)))"]
+    T2["Term 2: f(h(z), y)"] --&gt;|"Apply θ"| Res
+</div>
+<h3>Example 1B — Success with Variable Chaining and Multiple Eliminations</h3>
+<p>To see how <code>solved</code> updates already-recorded substitutions, trace $p(a, x, h(g(z))) \stackrel{?}{=} p(z, h(y), h(y))$:</p>
+<table><thead><tr><th>Step</th><th>Selected Equation</th><th>Applied Rule</th><th>Resulting State ($E$ + $\text{solved}$)</th></tr></thead><tbody><tr><td><strong>1</strong></td><td>$p(a, x, h(g(z))) \stackrel{?}{=} p(z, h(y), h(y))$</td><td><strong>Decomposition ($p$)</strong></td><td>$\{a \stackrel{?}{=} z,\; x \stackrel{?}{=} h(y),\; h(g(z)) \stackrel{?}{=} h(y)\}$</td></tr><tr><td><strong>2</strong></td><td>$a \stackrel{?}{=} z$</td><td><strong>Orientation</strong></td><td>$\{z \stackrel{?}{=} a,\; x \stackrel{?}{=} h(y),\; h(g(z)) \stackrel{?}{=} h(y)\}$</td></tr><tr><td><strong>3</strong></td><td>$z \stackrel{?}{=} a$</td><td><strong>Elimination ($z \mapsto a$)</strong></td><td>$\{x \stackrel{?}{=} h(y),\; h(g(a)) \stackrel{?}{=} h(y)\}$; <code>solved={z↦a}</code></td></tr><tr><td><strong>4</strong></td><td>$h(g(a)) \stackrel{?}{=} h(y)$</td><td><strong>Decomposition ($h$)</strong></td><td>$\{x \stackrel{?}{=} h(y),\; g(a) \stackrel{?}{=} y\}$</td></tr><tr><td><strong>5</strong></td><td>$x \stackrel{?}{=} h(y)$</td><td><strong>Elimination ($x \mapsto h(y)$)</strong></td><td>$\{g(a) \stackrel{?}{=} y\}$; <code>solved={z↦a, x↦h(y)}</code></td></tr><tr><td><strong>6</strong></td><td>$g(a) \stackrel{?}{=} y$</td><td><strong>Orientation</strong></td><td>$\{y \stackrel{?}{=} g(a)\}$</td></tr><tr><td><strong>7</strong></td><td>$y \stackrel{?}{=} g(a)$</td><td><strong>Elimination ($y \mapsto g(a)$)</strong></td><td><strong><code>solved = {z↦a, x↦h(g(a)), y↦g(a)}</code></strong> <em>(note <code>x</code> was updated!)</em></td></tr></tbody></table>
+<h3>Example 2 — Failure by <em>Clash</em> (Incompatible Symbols)</h3>
+<p>Unify $E_0 = \{\; p(a, k(x), h(z)) \stackrel{?}{=} p(z, h(y), h(y)) \;\}$.</p>
+<table><thead><tr><th>Step</th><th>Selected Equation</th><th>Applied Rule</th><th>Resulting State of $E$</th></tr></thead><tbody><tr><td><strong>1</strong></td><td>$p(a, k(x), h(z)) \stackrel{?}{=} p(z, h(y), h(y))$</td><td><strong>Decomposition ($p$)</strong></td><td>$\{a \stackrel{?}{=} z,\; k(x) \stackrel{?}{=} h(y),\; h(z) \stackrel{?}{=} h(y)\}$</td></tr><tr><td><strong>2</strong></td><td>$a \stackrel{?}{=} z$</td><td><strong>Orientation</strong></td><td>$\{z \stackrel{?}{=} a,\; k(x) \stackrel{?}{=} h(y),\; h(z) \stackrel{?}{=} h(y)\}$</td></tr><tr><td><strong>3</strong></td><td>$z \stackrel{?}{=} a$</td><td><strong>Elimination ($z \mapsto a$)</strong></td><td>$\{z \stackrel{?}{=} a,\; k(x) \stackrel{?}{=} h(y),\; h(a) \stackrel{?}{=} h(y)\}$</td></tr><tr><td><strong>4</strong></td><td>$k(x) \stackrel{?}{=} h(y)$</td><td><strong>CLASH (<code>k</code> $\neq$ <code>h</code>)</strong></td><td><strong>FAIL (<code>ClashError</code>)!</strong></td></tr></tbody></table>
+<p>No substitution for <code>x</code> or <code>y</code> can change root symbol <code>k</code> into <code>h</code>.</p>
+<h3>Example 3 — Failure by <em>Occurs Check</em> and the Paradox if Omitted</h3>
+<p>Unify $E_0 = \{\; f(x, g(x)) \stackrel{?}{=} f(g(y), y) \;\}$.</p>
+<table><thead><tr><th>Step</th><th>Selected Equation</th><th>Applied Rule</th><th>Resulting State of $E$</th></tr></thead><tbody><tr><td><strong>1</strong></td><td>$f(x, g(x)) \stackrel{?}{=} f(g(y), y)$</td><td><strong>Decomposition ($f$)</strong></td><td>$\{x \stackrel{?}{=} g(y),\; g(x) \stackrel{?}{=} y\}$</td></tr><tr><td><strong>2</strong></td><td>$x \stackrel{?}{=} g(y)$</td><td><strong>Elimination ($x \mapsto g(y)$)</strong></td><td>$\{x \stackrel{?}{=} g(y),\; g(g(y)) \stackrel{?}{=} y\}$</td></tr><tr><td><strong>3</strong></td><td>$g(g(y)) \stackrel{?}{=} y$</td><td><strong>Orientation</strong></td><td>$\{x \stackrel{?}{=} g(y),\; y \stackrel{?}{=} g(g(y))\}$</td></tr><tr><td><strong>4</strong></td><td>$y \stackrel{?}{=} g(g(y))$</td><td><strong>OCCURS CHECK ($y \in \text{vars}(g(g(y)))$)</strong></td><td><strong>FAIL (<code>OccursCheckError</code>)!</strong></td></tr></tbody></table>
+<p><strong>Why does omitting the occurs check destroy logic?</strong> Suppose a buggy verifier accepts $y = g(g(y))$ (creating a circular infinite term $g(g(g(\dots)))$). In First-Order Logic, if we have the completely consistent axioms $\forall u.\, \text{Less}(u, g(u))$ (<em>"every number is less than its next"</em>) and $\forall v.\, \neg \text{Less}(v, v)$ (<em>"nothing is less than itself"</em>), a prover without the occurs check unifies $v \stackrel{?}{=} u$ and $v \stackrel{?}{=} g(u)$, deriving a bogus contradiction! Every formal verifier and type checker (Vampire, Z3, Lean, Rocq, Rust, OCaml) <strong>enforces</strong> the occurs check [19].</p>
+<hr />
+<h2>4. Where Unification Appears in the Real World</h2>
+<ol><li><strong>First-Order Resolution (ATP):</strong> Trace a complete step-by-step refutation using MGU to prove Socrates is mortal from clauses $\{C_1: (\neg \text{Human}(x) \lor \text{Mortal}(x)),\; C_2: (\text{Human}(\text{socrates})),\; C_3: (\neg \text{Mortal}(\text{socrates}))\}$:<ul><li><strong>Step 1:</strong> Literals $\neg \text{Human}(x)$ and $\text{Human}(\text{socrates})$ are not identical, but we unify $\text{Human}(x) \stackrel{?}{=} \text{Human}(\text{socrates})$, obtaining MGU $\theta_1 = \{x \mapsto \text{socrates}\}$.</li><li><strong>Step 2:</strong> Apply $\theta_1$ to $C_1$ to get $(\neg \text{Human}(\text{socrates}) \lor \text{Mortal}(\text{socrates}))$ and resolve with $C_2$, deriving $R_1: (\text{Mortal}(\text{socrates}))$ [19].</li><li><strong>Step 3:</strong> Resolve $R_1$ with $C_3: (\neg \text{Mortal}(\text{socrates}))$ (empty MGU $\theta_2 = \{\}$), deriving <strong>$\square$</strong>!</li></ul></li><li><strong>Type Inference in Compilers (Hindley–Milner):</strong> When type-checking a generic expression in Rust, Haskell, or OCaml, the compiler solves equations like $\text{List}(\text{Pair}(A, \text{Int})) \stackrel{?}{=} \text{List}(\text{Pair}(\text{Bool}, B))$, directly obtaining MGU $\{A \mapsto \text{Bool},\; B \mapsto \text{Int}\}$—and the occurs check prevents illegal infinite recursive types like <code>T = List&lt;T&gt;</code> without a <code>struct</code>/<code>enum</code>!</li></ol>
+<p><em>(Efficiency note: repeatedly substituting entire trees can take exponential time on shared terms; in production, terms are represented as DAGs with Union-Find, achieving nearly linear $O(n)$ time—the Paterson–Wegman algorithm.)</em></p>
+<h3>4 Common Pitfalls When Implementing Unification from Scratch</h3>
+<ol><li><strong>Forgetting to update the <code>solved</code> dictionary:</strong> when applying Rule 6 (<code>x ↦ t</code>), we must substitute <code>t</code> for <code>x</code> <strong>both</strong> in the remaining equations <code>eqs</code> <strong>and</strong> in the values already stored in <code>solved</code>! Otherwise, <code>solved</code> can end with unexpanded chains like <code>{x ↦ y, y ↦ a}</code> instead of <code>{x ↦ a, y ↦ a}</code>.</li><li><strong>Applying substitutions sequentially instead of simultaneously:</strong> when applying <code>{x ↦ y, y ↦ a}</code> to <code>f(x, y)</code>, each original variable must be looked up <em>once</em> at the leaf <code>Var</code> node—which is why <code>apply_subst</code> below calls <code>sub.get(t.name, t)</code> without recursing into the returned term.</li><li><strong>Forgetting to check arity when function names match:</strong> <code>f(x)</code> and <code>f(x, y)</code> share the name <code>&quot;f&quot;</code>, yet have distinct arities <code>1</code> and <code>2</code>—they must raise <code>ClashError</code> before calling <code>zip(s.args, t.args)</code> (in Python, <code>zip</code> silently truncates to the shorter list!).</li><li><strong>Skipping the <code>s == t</code> check before the occurs check:</strong> if we checked <code>x ∈ vars(t)</code> on the trivial equation <code>x ?= x</code>, we would raise a spurious <code>OccursCheckError</code>! Rule 3 (<code>s == t -&gt; continue</code>) must always come first.</li></ol>
+<hr />
+<h2>5. Complete Python Implementation (~75 lines)</h2>
+<p>Below is the complete Martelli–Montanari algorithm in Python, ready to run on all three examples above:</p>
+<pre><code class="language-python">from dataclasses import dataclass
+from typing import Union
+
+@dataclass(frozen=True)
+class Var:
+    name: str
+    def __repr__(self) -&gt; str: return self.name
+
+@dataclass(frozen=True)
+class App:
+    fn: str
+    args: tuple["Term", ...] = ()
+    def __repr__(self) -&gt; str:
+        return self.fn if not self.args else f"{self.fn}({', '.join(map(repr, self.args))})"
+
+Term = Union[Var, App]
+class ClashError(Exception): pass
+class OccursCheckError(Exception): pass
+
+def free_vars(t: Term) -&gt; set[str]:
+    if isinstance(t, Var):
+        return {t.name}
+    return set().union(*(free_vars(a) for a in t.args))
+
+def apply_subst(t: Term, sub: dict[str, Term]) -&gt; Term:
+    if isinstance(t, Var):
+        return sub.get(t.name, t)
+    return App(t.fn, tuple(apply_subst(a, sub) for a in t.args))
+
+def unify(equations: list[tuple[Term, Term]]) -&gt; dict[str, Term]:
+    eqs = list(equations)
+    solved: dict[str, Term] = {}
+    while eqs:
+        s, t = eqs.pop(0)
+        if s == t:
+            continue  # Rule 3: Trivial removal (x ?= x or c ?= c)
+        if isinstance(s, App) and isinstance(t, App):
+            if s.fn != t.fn or len(s.args) != len(t.args):
+                raise ClashError(f"Clash between {s} and {t}")  # Rule 2
+            eqs = list(zip(s.args, t.args)) + eqs  # Rule 1: Decomposition
+        elif isinstance(t, Var):
+            eqs.insert(0, (t, s))  # Rule 4: Orientation (variable on the left)
+        elif isinstance(s, Var):
+            if s.name in free_vars(t):
+                raise OccursCheckError(f"Occurs check: {s} occurs in {t}")  # Rule 5
+            step = {s.name: t}
+            # Rule 6: Apply {s -&gt; t} to remaining equations and already solved bindings
+            eqs = [(apply_subst(a, step), apply_subst(b, step)) for a, b in eqs]
+            solved = {k: apply_subst(v, step) for k, v in solved.items()}
+            solved[s.name] = t
+    return solved
+
+if __name__ == "__main__":
+    x, y, z = Var("x"), Var("y"), Var("z")
+    a = App("a")
+    f = lambda *xs: App("f", xs); g = lambda *xs: App("g", xs)
+    h = lambda *xs: App("h", xs); k = lambda *xs: App("k", xs); p = lambda *xs: App("p", xs)
+    print("Ex1 MGU:", unify([(f(x, g(x)), f(h(z), y))]))
+    try:
+        unify([(p(a, k(x), h(z)), p(z, h(y), h(y)))])
+    except ClashError as e:
+        print("Ex2 Clash:", e)
+    try:
+        unify([(f(x, g(x)), f(g(y), y))])
+    except OccursCheckError as e:
+        print("Ex3 Occurs Check:", e)</code></pre>
+<hr />
+<h2>Lab Guide</h2>
+<ol><li>Manually trace the Martelli–Montanari algorithm in a step-by-step table for the pairs:<ul><li>(a) $p(a, x, h(g(z))) \stackrel{?}{=} p(z, h(y), h(y))$ <em>(check your table against Example 1B!)</em></li><li>(b) $\text{add}(x, \text{mul}(y, z)) \stackrel{?}{=} \text{add}(\text{mul}(z, w), w)$</li><li>(c) $\text{pair}(x, f(y)) \stackrel{?}{=} \text{pair}(y, x)$</li></ul></li><li>Construct a pair of terms that fails due to <strong>arity</strong> <em>clash</em> (same function name, different number of arguments) and another that fails due to an indirect <em>occurs check</em> involving 2 variables ($x \stackrel{?}{=} f(y)$ and $y \stackrel{?}{=} g(x)$).</li><li>Run the Python script above and test all these pairs, confirming that in success cases <code>apply_subst</code> makes both sides equal and in invalid cases it raises the expected exception (<code>ClashError</code> vs. <code>OccursCheckError</code>).</li></ol>
+<hr />
+<h2>References</h2>
+<ul><li><strong>[19]</strong> Laura Kovács &amp; Andrei Voronkov — <em>First-Order Theorem Proving and VAMPIRE</em>.</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>关卡 04：自动定理证明器（ATP） — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-2/stage-04/README.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-2/stage-04/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-2/stage-04/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-2/stage-04/README.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>关卡 04：自动定理证明器（ATP）</h1>
+<p><a href="../../README.html">返回课程概览</a> | <a href="../../syllabus.html">完整教学大纲</a></p>
+<hr />
+<h2>为什么本关卡至关重要</h2>
+<p>在关卡 03 中，我们看到了 SMT 求解器的边界：一旦规约依赖于串联在数学公理、抽象代数或领域逻辑规则中的<strong>任意量词</strong>（$\forall$ 与 $\exists$），<em>E-matching</em> 这类启发式算法就会变得不完备并返回 <code>unknown</code> [6]。<strong>自动定理证明器（ATP — <em>Automated Theorem Provers</em>）</strong>正是为了解决这一问题而生：它们直接工作在<strong>带等词的完整一阶逻辑（FOL）</strong>之上，提供<strong>反驳完备（<em>refutationally complete</em>）</strong>的演算系统——只要猜想确实是公理的逻辑推论，ATP 就必然能在有限步内找到证明（仅受时间与内存限制）[17, 19]。</p>
+<p>掌握 ATP 还能让你免受形式化建模中最危险的错误之一侵害：从相互矛盾的公理推导出“任意结论”（<em>Ex Falso Quodlibet</em>，爆炸原理），或者使模型退化为单元素平凡域（域坍缩 <em>domain collapse</em>）[31]。此外，理解叠加演算（Superposition）与 <em>splitting</em> 也能为你操作 Isabelle 中的 <strong>Sledgehammer</strong> 等自动化桥梁（关卡 06）打下基础 [5]。</p>
+<h2>概览</h2>
+<p><strong>关卡 04</strong>（第二阶段第 7–8 周）深入剖析现代自动定理证明器的内部架构 [5, 6, 17, 19, 31]：</p>
+<ol><li><strong>子句化与反驳证明：</strong> 如何通过 NNF、<em>miniscoping</em>、<strong>Skolem 化</strong>与 CNF 将 $\Gamma \cup \{\neg C\}$ 转化为子句集合，并将 Herbrand 定理与基于 <strong>MGU</strong> 的归结饱和过程连接起来 [17, 18, 19]。</li><li><strong>有序归结与叠加演算（Superposition）：</strong> 如何内建支持等词，并借助 <strong>KBO/LPO</strong> 项序与<strong>解调重写（<em>demodulation</em>）</strong>定向重写方向，从而避免显式同余公理引发的组合爆炸 [6, 17, 19]。</li><li><strong>Given Clause、Vampire（AVATAR/ALASCA）与 E Prover：</strong> <em>Active</em> 与 <em>Passive</em> 集合在 <strong>Otter</strong> 与 <strong>Discount</strong> 循环中的演化方式，<strong>AVATAR</strong> 如何耦合 SAT/SMT 引擎来拆分（<em>split</em>）子句，以及 <strong>ALASCA</strong> 如何整合量化算术 [5, 6, 17, 19, 28]。</li><li><strong>TPTP 格式与公理健全性检查：</strong> <code>cnf</code>/<code>fof</code>/<code>tff</code> 语法、<strong>SZS</strong> 状态本体，以及利用 <strong>Mace4</strong> / <code>--mode casc_sat</code> 防范矛盾与域坍缩的 4 步检查协议 [31]。</li></ol>
+<hr />
+<h2>前置基础与符号速查指南</h2>
+<p>请确保回顾<strong>第一阶段（关卡 02）</strong>中的合一（Unification）、最一般合一子（MGU）与 Skolem 化。阅读本关卡时，可将下表作为速查字典：</p>
+<table><thead><tr><th>符号 / 记法</th><th>名称</th><th>通俗读法</th><th>速览示例</th></tr></thead><tbody><tr><td>$\Gamma \models C$</td><td>语义蕴含</td><td>“从公理 $\Gamma$ 必然推出猜想 $C$”</td><td>$\Gamma \cup \{\neg C\}$ 为 <code>UNSAT</code></td></tr><tr><td>$\square$ 或 $\bot$</td><td>空子句</td><td>“显式矛盾 / 反驳终点”</td><td>将 $P(a)$ 与 $\neg P(a)$ 归结得到 $\square$</td></tr><tr><td>$sk(x)$</td><td>Skolem 函数</td><td>“依赖于 $x$ 的存在见证（witness）”</td><td>$\forall x \exists y.\, R(x,y) \leadsto R(x, sk(x))$</td></tr><tr><td>$\theta = \text{mgu}(s, t)$</td><td>最一般合一子</td><td>“使 $s$ 与 $t$ 完全相同的最小代换”</td><td>$\text{mgu}(P(x, a), P(b, y)) = \{x \mapsto b, y \mapsto a\}$</td></tr><tr><td>$H_U$ / $H_B$</td><td>Herbrand 域与 Herbrand 基</td><td>“所有可构造的无变量项 / 无变量原子”</td><td>由 <code>0</code>、<code>s(_)</code> 构成：$H_U = \{0, s(0), s(s(0)), \dots\}$</td></tr><tr><td>$l \succ r$</td><td>项序（Term Ordering）</td><td>“在 KBO/LPO 下 $l$ 严格大于 $r$”</td><td><code>m(m(x,y),z) &gt; m(x,m(y,z))</code></td></tr><tr><td><code>![X]:</code> / <code>?[X]:</code></td><td>TPTP 量词</td><td>“对所有 <code>X</code>”（$\forall$）/ “存在 <code>X</code>”（$\exists$）</td><td>变量<strong>首字母大写</strong>；常量<strong>首字母小写</strong></td></tr><tr><td><code>$o</code>, <code>$int</code>, <code>$tType</code></td><td><code>tff</code> 基础类型</td><td>“布尔型、整型与新抽象类型”</td><td><code>user: $tType</code>, <code>level: user &gt; $int</code></td></tr></tbody></table>
+<hr />
+<h2>关卡 04 架构图</h2>
+<div class="mermaid">
+flowchart LR
+    TPTP["TPTP 问题（fof / tff / cnf）：公理 Gamma + 猜想 C"] --&gt; NEG["否定猜想：S0 = Gamma U {NOT C}"]
+    NEG --&gt; CLAUS["子句化（NNF -&gt; Skolem -&gt; PNF -&gt; CNF）（模块 01）"]
+    CLAUS --&gt; GC["Given Clause 算法：Active 对比 Passive（模块 03）"]
+    GC --&gt; SUP["有序归结与 KBO/LPO 叠加演算（模块 02）"]
+    SUP --&gt;|"解调重写与子句包含（Subsumption）"| GC
+    GC &lt;--&gt;|"AVATAR：不共享变量分量的 Splitting"| AVA["内嵌 SAT / SMT 引擎"]
+    GC --&gt;|"推导出空子句"| THM["SZS status Theorem（执行健全性检查！模块 04）"]
+    GC --&gt;|"已饱和 / Mace4"| SAT["有限反例（模型大小 |D| &gt;= 2）"]
+</div>
+<hr />
+<h2>主题索引</h2>
+<table><thead><tr><th>#</th><th>文档</th><th>核心技术焦点</th><th>对验证的直接影响</th></tr></thead><tbody><tr><td><strong>01</strong></td><td><a href="01-clausification-and-refutation.html">子句化与反驳饱和证明</a></td><td>NNF $\to$ <em>miniscoping</em> $\to$ Skolem $\to$ PNF $\to$ CNF 流水线、Herbrand 域与基、基于 MGU 的提升（<em>lifting</em>）、饱和与冗余消除</td><td>理解为何否定猜想并搜寻 $\square$ 能够避免穷举无穷模型</td></tr><tr><td><strong>02</strong></td><td><a href="02-ordered-resolution-and-superposition.html">有序归结与叠加演算（Superposition）</a></td><td>简化序（<strong>KBO</strong>、<strong>LPO</strong>）、极大文字、左/右叠加规则、因子化（Factorization）、<em>Demodulation</em> 与 <em>Subsumption</em></td><td>消除代数证明中显式等词与同余公理带来的组合爆炸</td></tr><tr><td><strong>03</strong></td><td><a href="03-given-clause-vampire-e-prover.html">Given Clause 算法、Vampire（AVATAR/ALASCA）与 E Prover</a></td><td><em>Active</em>/<em>Passive</em> 演化、公平性（权重 vs. 年龄）、Otter 对比 Discount 循环、<strong>AVATAR</strong>、<strong>ALASCA</strong> 与归纳、E Prover、Prover9/Mace4</td><td>驾驭 CASC 顶尖 ATP，理解它们如何结合叠加演算、SAT/SMT 与算术</td></tr><tr><td><strong>04</strong></td><td><a href="04-tptp-and-axiom-sanity-checks.html">TPTP 格式与公理一致性健全性检查</a></td><td><code>cnf</code>/<code>fof</code>/<code>tff</code> 语法、SZS 本体、爆炸原理（<em>Ex Falso Quodlibet</em>）、域坍缩（$</td><td>D</td></tr></tbody></table>
+<hr />
+<h2>周学习计划（第 7–8 周）</h2>
+<ul><li><strong>第 7 周 — 子句化、叠加演算与首批 TPTP 定理（模块 01、02、03）：</strong><ul><li><em>理论（4–5 小时）：</em> 手工执行包含 Skolem 化的完整子句化流程，计算 <strong>KBO</strong> 与 <strong>LPO</strong> 的权重与优先级，追踪叠加演算步骤及 <em>Given Clause</em> 循环 [17, 19]。</li><li><em>实践（5–6 小时）：</em> 安装 <strong>Vampire</strong>、<strong>E Prover</strong> 与 <strong>Prover9 / Mace4</strong> [5]。用 TPTP <code>fof</code> 编写经典问题（群论公理：单位元与逆元的唯一性及 $(a \cdot b)^{-1} = b^{-1} \cdot a^{-1}$；偏序集与格）。</li><li><em>调试（2–3 小时）：</em> 检视推导日志（Vampire 中用 <code>--proof tptp</code>；E Prover 中用 <code>--tstp-format</code>），定位其中的 Skolem 化、叠加与解调步骤 [17, 19]。</li></ul></li><li><strong>第 8 周 — AVATAR/ALASCA、TFF 与健全性检查（模块 03、04）：</strong><ul><li><em>理论（4–5 小时）：</em> 学习 <strong>AVATAR</strong> 拆分、面向带量词算术的 <strong>ALASCA</strong>，以及公理化中的常见陷阱（<em>Ex Falso Quodlibet</em> 与域坍缩）[6, 17, 31]。</li><li><em>实践（5–6 小时）：</em> 在 Vampire 中使用 <code>tff</code> 对带类型和算术的问题建模，对比 <code>-av on</code> 与 <code>-av off</code> [6]；编码自定义领域（RBAC / 业务规则）并运行完整的 4 项健全性检查套件 [31]。</li><li><em>调试（2–3 小时）：</em> 使用 <strong>Mace4</strong> 与 <code>vampire --mode casc_sat</code> 构造非平凡有限模型（$|D| \ge 2$），并调试人为注入的公理缺陷 [5, 31]。</li></ul></li></ul>
+<hr />
+<h2>学习交付物检查清单</h2>
+<ul><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>纸上子句化与叠加演算：</strong> 分步转换为带正确 Skolem 化的 CNF，并手工追踪受 KBO/LPO 定向的叠加推导。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>经验证的 TPTP 证明：</strong> 在 Vampire 与 E Prover 上均返回 <code>% SZS status Theorem</code> 的 <code>.p</code> 文件（群论与格论）。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>AVATAR / 策略对比实验：</strong> 记录 Vampire 在 <code>-av on</code> 对比 <code>-av off</code> 以及 <code>discount</code> 对比 <code>otter</code> 模式下的耗时与生成子句数。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>公理健全性检查报告：</strong> 对自定义公理集运行全部 4 项检查（<code>$false</code> 猜想、荒谬断言、Mace4 / <code>casc_sat</code> 构造 $|D| \ge 2$ 模型，以及真实定理证明）。</span></li></ul>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>返回上层：</strong> <a href="../../README.html">课程概览</a> | <a href="../../syllabus.html">完整教学大纲</a></li><li><strong>上一关卡：</strong> <a href="../stage-03/README.html">← 关卡 03：SAT 与 SMT 求解器</a></li><li><strong>开始阅读：</strong> <a href="01-clausification-and-refutation.html">01 — 子句化与反驳饱和证明</a></li><li><strong>下一关卡：</strong> <a href="../stage-05/README.html">关卡 05：演绎式程序验证（<em>Auto-Active</em>） →</a></li></ul>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub (<a href="https://github.com/hohieuai/awesome-formal-verification">Repo</a>)</li><li><strong>[6]</strong> AVATAR Modulo Theories - EasyChair (<a href="https://easychair.org/publications/paper/7/open">Paper</a>)</li><li><strong>[17]</strong> The Vampire Diary - arXiv (<a href="https://arxiv.org/html/2506.03030v3">Paper</a>)</li><li><strong>[18]</strong> Automated Reasoning - Stanford Encyclopedia of Philosophy (<a href="https://plato.stanford.edu/archives/fall2016/entries/reasoning-automated/">Artigo</a>)</li><li><strong>[19]</strong> First-Order Theorem Proving and VAMPIRE (Kovács &amp; Voronkov) (<a href="https://www.fabiomogavero.com/teaching/articles/KV13%20-%20Kovacs,%20Voronkov%20-%20First-Order%20Theorem%20Proving%20and%20Vampire.pdf">PDF</a>)</li><li><strong>[28]</strong> Experiments with Strategy Learning for E Prover (<a href="https://lat.inf.tu-dresden.de/tcs-auth/proceedings/IJCAR12/proceedings/107512.pdf">PDF</a>)</li><li><strong>[31]</strong> Automated Theorem Proving | Hey There Buddo! - Philip Zucker (<a href="https://www.philipzucker.com/notes/Logic/automated-theorem-proving/">Notas</a>)</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04 — Large-Scale Analysis: Meta Infer, CodeContracts &amp; NASA IKOS — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-4/stage-12/04-industrial-analyzers-infer-ikos.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-4/stage-12/04-industrial-analyzers-infer-ikos.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-4/stage-12/04-industrial-analyzers-infer-ikos.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-4/stage-12/04-industrial-analyzers-infer-ikos.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>04 — Large-Scale Analysis: Meta Infer, CodeContracts &amp; NASA IKOS</h1>
+<p><a href="README.html">Stage 12 Index</a> | <a href="03-hybrid-eva-and-wp.html">Previous: 03 — Hybrid Synergy: Eva + WP for Residual Alarms</a> | <a href="../../phase-5/stage-13/README.html">Next Phase: Stage 13 — Combinational Equivalence, Symbolic Simulation &amp; Bridge to Software →</a></p>
+<hr />
+<p>Tools such as <strong>Astrée</strong> and <strong>Frama-C/Eva</strong> were designed for <em>whole-program analysis</em> of critical embedded systems: they start from <code>main</code>, preserve context and path sensitivity, and produce <em>sound</em> guarantees after minutes or hours of computation and tuning [4, 11, 48].</p>
+<p>However, companies such as <strong>Meta (Facebook), Google, Amazon, Microsoft, Spotify, and Uber</strong> maintain repositories with <strong>tens of millions of lines</strong> receiving thousands of commits per day [51]. An engineer opening a pull request cannot wait 4 hours for a global analysis or write manual ACSL <em>stubs</em> for 5,000 functions. To run in seconds in CI/CD, industry adopted <strong>compositional and incremental</strong> analyzers (such as <strong>Meta Infer</strong> and <strong>Microsoft CodeContracts/Clousot</strong>), while <strong>NASA</strong> built <strong>IKOS</strong> to apply modular abstract interpretation over <strong>LLVM IR</strong> for modern aerospace code in C and C++ [41, 51].</p>
+<hr />
+<h2>Core Concepts &amp; Terminology</h2>
+<h3>1. Whole-Program vs. Compositional and Incremental Analysis</h3>
+<ul><li><strong>Whole-Program Analysis:</strong> Requires the full program linked from <code>main</code>. Achieves maximum precision by propagating exact states across calls (as in Frama-C/Eva), yet changing one line in a leaf function may require re-analyzing large portions of the program [11, 48].</li><li><strong>Compositional (<em>Summary-Based / Bottom-Up</em>) Analysis:</strong> Analyzes each function $f$ <strong>in isolation</strong> (bottom-up on the call graph) and records a compact <strong>abstract summary</strong> of the form <code>(Discovered Precondition) -&gt; (Guaranteed Postcondition)</code> [51]. When a caller <code>g()</code> invokes <code>f()</code>, the analyzer <strong>does not re-enter the body of <code>f</code></strong>—it simply applies the precomputed summary!</li><li><strong>Incremental Analysis:</strong> In a pull request modifying only 3 functions in a 30-million-line project, the analyzer recomputes only the summaries of those 3 functions and of their direct dependents whose summaries changed, responding in seconds [51].</li></ul>
+<h3>2. Core Techniques: <em>Bi-Abduction</em>, Clousot, and LLVM IR</h3>
+<ul><li><strong>Separation Logic:</strong> A logic for reasoning about pointers and the <em>heap</em> (<code>malloc</code>/<code>free</code>). It uses two fundamental symbols:<ul><li>$p \mapsto v$ (<em>"points-to"</em>): <em>"Pointer $p$ is valid (non-null) and points to a cell holding $v$."</em></li><li>$A * B$ (<strong>separating conjunction</strong>): <em>"Memory splits into <strong>two completely disjoint regions</strong> (no aliasing): region $A$ and region $B$."</em></li></ul></li><li><strong>Bi-Abduction:</strong> A technique created by Calcagno, Distefano, O'Hearn &amp; Yang (the foundation of <strong>Meta Infer</strong>) that synthesizes memory contracts <strong>automatically, with zero human annotations</strong>, simultaneously solving two questions at every instruction [51]:<ol><li><strong>Abduction (<em>Anti-frame</em>):</strong> <em>"What is missing at function entry so that this pointer instruction is safe?"</em></li><li><strong>Frame Inference:</strong> <em>"Which pieces of incoming memory were untouched and remain intact on exit?"</em></li></ol></li><li><strong>CodeContracts / Clousot (Microsoft):</strong> A modular static verifier for <strong>.NET (C#, MSIL/CIL)</strong> using abstract interpretation over fast numerical domains (Intervals, <strong>Pentagons</strong> $x &lt; y$, Subpolyhedra) and contracts written in the host language (<code>Contract.Requires</code>, <code>Contract.Ensures</code>) [51].</li><li><strong>NASA IKOS (<em>Inference Kernel for Open Static Analyzers</em>):</strong> An open-source C++ platform developed at NASA Ames that analyzes <strong>LLVM IR</strong> (compiled by Clang from <strong>C and C++</strong>) using a modular library of numerical and memory domains (<strong>Intervals</strong>, <strong>Congruences</strong>, <strong>DBMs</strong>, <strong>Gauges</strong>) [41].</li></ul>
+<hr />
+<h2>1. How <em>Bi-Abduction</em> Works Step by Step (Meta Infer)</h2>
+<p>To see how <strong>Meta Infer</strong> discovers contracts without reading <code>main</code> and without <code>/*@ requires ... */</code> comments, follow the isolated analysis of this unannotated C function:</p>
+<pre><code class="language-c">struct Node { int val; };
+
+void zero_two_nodes(struct Node *p, struct Node *q) {
+    p-&gt;val = 0;
+    q-&gt;val = 1;
+}</code></pre>
+<p>Infer applies the <strong>bi-abduction</strong> equation:</p>
+<div class="math-block">$$\text{Current State} \;\;*\;\; \mathbf{?AntiFrame} \;\;\vdash\;\; \text{Instruction Precondition} \;\;*\;\; \mathbf{?Frame}$$</div>
+<ul><li><strong>How to read this in plain English:</strong> <em>"What must I <strong>borrow</strong> from the caller (<code>?AntiFrame</code>) to add to my current state and satisfy this line's precondition—and what remains untouched (<code>?Frame</code>) afterward?"</em></li></ul>
+<p><strong>Step-by-step execution:</strong></p>
+<ol><li><strong>Function entry:</strong> We know nothing about <code>p</code> and <code>q</code> ($\text{State}_0 = \text{emp}$, empty <em>heap</em>).</li><li><strong>Line 1 (<code>p-&gt;val = 0;</code>):</strong> This write requires <code>p</code> to point to a valid cell (<code>p |-&gt; _</code>). Since our state is empty:<ul><li><em>Abduction</em> discovers <strong><code>p |-&gt; _</code></strong> was missing (adds it to the function's required precondition!).</li><li>After writing <code>0</code>, the new post-line-1 state is <strong><code>p |-&gt; 0</code></strong>.</li></ul></li><li><strong>Line 2 (<code>q-&gt;val = 1;</code>):</strong> Requires <strong><code>q |-&gt; _</code></strong>. Looking at our current state (<code>p |-&gt; 0</code>): because <code>p</code> and <code>q</code> may be distinct pointers, <code>q |-&gt; _</code> is missing!<ul><li><em>Abduction</em> borrows <strong><code>q |-&gt; _</code></strong> (adding it to the function's required precondition, separated by <code>*</code>!).</li><li><em>Frame inference</em> sees that <code>p |-&gt; 0</code> is untouched by writing through <code>q</code>, so it survives as the <code>Frame</code>!</li><li>Final state after line 2: <strong><code>(p |-&gt; 0) * (q |-&gt; 1)</code></strong>.</li></ul></li><li><strong>Summary automatically synthesized by Infer:</strong></li></ol>
+<div class="math-block">$$\{ (p \mapsto \_) * (q \mapsto \_) \} \quad \texttt{zero\_two\_nodes}(p, q) \quad \{ (p \mapsto 0) * (q \mapsto 1) \}$$</div>
+<p>Now, if a caller writes <code>zero_two_nodes(NULL, &amp;b);</code>, Infer does not even re-analyze the body of <code>zero_two_nodes</code>: it checks the summary and immediately detects that <code>p = NULL</code> violates <code>p |-&gt; _</code> (<strong>Null Pointer Dereference</strong>)!</p>
+<div class="mermaid">
+flowchart LR
+    PR["Pull Request (C, C++, Java, Obj-C)"] --&gt; SIL["Translate to Infer IR (SIL)"]
+    SIL --&gt; BottomUp["Bottom-Up Per-Function Analysis (Parallel &amp; Incremental)"]
+    BottomUp --&gt; BiAbd["Bi-Abduction + Separation Logic / Pulse Engine"]
+    BiAbd --&gt; Summaries["Summary Store (Inferred Pre/Postconditions)"]
+    Summaries --&gt; Report["Actionable Alerts: Null Dereference, Memory/Resource Leak, Data Race"]
+</div>
+<p><strong>Evolution to the <em>Pulse</em> Engine (Under-Approximation):</strong> In modern versions of Infer, the <strong>Pulse</strong> engine combines <em>bi-abduction</em> with <strong>Incorrectness Logic</strong> (Stage 11, Module 04), retaining only provably reachable error paths to drive false positives close to zero during code review [3, 51].</p>
+<hr />
+<h2>2. Real Practical Examples: <code>infer run</code> and <code>ikos</code></h2>
+<h3>2.1 Running Meta Infer (<code>infer run</code>) with Interprocedural Defects</h3>
+<p>Consider a real C file <code>src/pkt_manager.c</code> deliberately containing <strong>two classic defects across multiple functions</strong>:</p>
+<ol><li>An interprocedural <em>null pointer dereference</em> (<code>alloc_pkt</code> $\to$ <code>send_pkt</code>).</li><li>A <em>memory leak</em> along a conditional error path.</li></ol>
+<pre><code class="language-c">// src/pkt_manager.c
+#include &lt;stdlib.h&gt;
+
+struct Packet {
+    int id;
+    int len;
+};
+
+struct Packet *alloc_pkt(int valid) {
+    if (!valid) return NULL;
+    return (struct Packet *)malloc(sizeof(struct Packet));
+}
+
+void send_pkt(struct Packet *p, int flag) {
+    if (flag &lt; 0) {
+        // BUG 2 (Memory Leak): if p != NULL and flag &lt; 0, returns without calling free(p)!
+        return;
+    }
+    // BUG 1 (Null Dereference): p may be NULL if alloc_pkt(0) was called!
+    p-&gt;id = 42;
+    free(p);
+}
+
+void process_request(int ok, int flag) {
+    struct Packet *pkt = alloc_pkt(ok);
+    send_pkt(pkt, flag);
+}</code></pre>
+<p>Infer intercepts the build command directly (<code>gcc</code>, <code>make</code>, <code>cmake</code>, <code>javac</code>) without modifying a single line of code [51]:</p>
+<pre><code class="language-bash"># Intercepting direct gcc compilation (or `infer run -- make -j4`):
+infer run -- gcc -c src/pkt_manager.c -o /tmp/pkt_manager.o
+
+# Inspect the generated full report:
+cat infer-out/report.txt</code></pre>
+<p><strong>What does Infer report in <code>infer-out/report.txt</code>?</strong></p>
+<ul><li><strong><code>NULLPTR_DEREFERENCE</code> (or <code>NULL_DEREFERENCE</code>)</strong> in <code>send_pkt</code>: displays the exact interprocedural trace: <code>process_request(0, ...)</code> $\to$ <code>alloc_pkt(0)</code> returns <code>NULL</code> $\to$ <code>send_pkt(pkt, flag)</code> with <code>flag &gt;= 0</code> dereferences <code>p-&gt;id</code>!</li><li><strong><code>MEMORY_LEAK</code></strong> in <code>send_pkt</code>: shows that when <code>alloc_pkt(1)</code> allocates memory and <code>flag &lt; 0</code>, <code>send_pkt</code> returns leaving the allocated pointer unreachable without <code>free(p)</code>!</li></ul>
+<p><em>(All discovered <strong>without a single ACSL comment</strong>, using only summaries synthesized via bi-abduction / Pulse!)</em></p>
+<h3>2.2 Running NASA IKOS (<code>ikos</code>) over LLVM IR</h3>
+<p>While Frama-C/Eva accepts only C (via the CIL AST), modern space and robotics systems mix <strong>C and C++</strong>. <strong>NASA IKOS</strong> solves this by analyzing the <strong>LLVM IR</strong> intermediate representation produced by Clang [41].</p>
+<p>Consider a telemetry controller <code>src/telemetry.c</code>:</p>
+<pre><code class="language-c">// src/telemetry.c
+#include &lt;stdint.h&gt;
+
+int compute_gain(int idx, int divisor) {
+    int gains[8] = {10, 20, 30, 40, 50, 60, 70, 80};
+    if (idx &gt;= 0 &amp;&amp; idx &lt; 8 &amp;&amp; divisor &gt; 0) {
+        return gains[idx] / divisor;
+    }
+    return 0;
+}</code></pre>
+<p>Real IKOS commands selecting the analyses (<code>boa</code> = <em>buffer overflow</em>, <code>dbz</code> = <em>division by zero</em>, <code>null</code> = <em>null pointer</em>) and the abstract domain [41]:</p>
+<pre><code class="language-bash"># 1. Baseline analysis with the Interval domain:
+ikos --analyses=boa,dbz,null --domain=interval src/telemetry.c -o output_int.db
+
+# 2. Analysis with composite Gauges + Intervals + Congruences domain:
+ikos --analyses=boa,dbz,null --domain=gauge-interval-congruence src/telemetry.c -o output_gauge.db
+
+# 3. Display line-by-line report and status (safe / warning / error / unreachable):
+ikos-report output_gauge.db</code></pre>
+<p>Notice how IKOS's <code>--domain=</code> flag mirrors Stage 11 directly: switching from <code>interval</code> to <code>dbm</code> or <code>gauge-interval-congruence</code> on counter loops reduces <code>warning</code> alerts (equivalent to Eva's <code>Unknown</code>), promoting more instructions to <code>safe</code> (<code>Valid</code>) [41].</p>
+<h3>2.3 Microsoft CodeContracts / Clousot (.NET)</h3>
+<p>In the <strong>.NET</strong> ecosystem (C#, F#, VB.NET), <strong>CodeContracts</strong> with the <strong>Clousot</strong> engine demonstrated how to bring modular abstract interpretation to enterprise developers without requiring external specification languages [51]:</p>
+<ul><li>Contracts are written in standard C# (<code>Contract.Requires(n &gt; 0);</code>, <code>Contract.Ensures(Contract.Result&lt;int&gt;() &gt;= 0);</code>) and compiled straight into <strong>MSIL/CIL</strong> bytecode metadata.</li><li><strong>Clousot</strong> analyzes each method individually over CIL using fast numerical domains—most notably the <strong>Pentagons</strong> domain (combining Intervals $l \le x \le u$ with strict inequalities $x &lt; y$, capturing <code>i &lt; a.Length</code> accesses at sub-cubic cost!) and <strong>Subpolyhedra</strong>—alongside nullness and object <em>heap</em> domains [51].</li></ul>
+<hr />
+<h2>3. Comparative Matrix of Industrial Analyzers</h2>
+<table><thead><tr><th>Tool</th><th>Origin / Ecosystem</th><th>Target / IR</th><th>Mathematical Engine</th><th>Scope</th><th><em>Soundness</em> vs. Scale Trade-off</th></tr></thead><tbody><tr><td><strong>Astrée</strong> <em>(theoretical ref.)</em> [4]</td><td>ENS / AbsInt (Commercial)</td><td>Critical C (aviation)</td><td>Intervals, Octagons, Filters, Clocks</td><td><em>Whole-program</em></td><td><strong>100% <em>sound</strong></em> (zero RTE on A380; proprietary)</td></tr><tr><td><strong>Frama-C / Eva (+ WP)</strong> [11, 48, 50]</td><td>CEA List (Open-Source)</td><td>C (CIL) + ACSL</td><td><code>cvalue</code>, <code>equality</code>, <code>gauges</code>, <code>octagon</code> + SMT (<code>WP</code>)</td><td><em>Whole-program</em> (Eva) + Modular (WP)</td><td><strong>Sound</strong> under assumptions/<em>stubs</em>; very high precision</td></tr><tr><td><strong>NASA IKOS</strong> [41]</td><td>NASA Ames (Open-Source)</td><td>C / C++ (<strong>LLVM IR</strong>)</td><td>Intervals, Congruences, DBMs, Gauges in C++</td><td><em>Whole-program</em> / Interprocedural</td><td><strong>Sound</strong> within the LLVM memory model</td></tr><tr><td><strong>Meta Infer</strong> [3, 51]</td><td>Meta (Open-Source)</td><td>C, C++, Java, Obj-C (SIL)</td><td>Separation Logic + <strong>Bi-abduction</strong> + <em>Pulse</em></td><td><strong>Compositional and incremental</strong></td><td>Scales to <strong>tens of millions of LOC</strong>; near-zero false positives (may have false negatives)</td></tr><tr><td><strong>CodeContracts / Clousot</strong> [51]</td><td>Microsoft Research</td><td>.NET / C# (MSIL/CIL)</td><td>Intervals, Pentagons, Subpolyhedra, <em>Heap</em></td><td>Modular per method</td><td>Balances C# contracts and .NET scale</td></tr></tbody></table>
+<hr />
+<h2>4. Common Pitfalls &amp; Engineering Mistakes</h2>
+<ul><li><strong>Using Meta Infer Expecting a Proof of Total Bug Absence (<em>Soundness</em>):</strong> Because Infer emphasizes compositional analysis and under-approximating engines (<em>Pulse</em>) to eliminate noise in CI/CD [3, 51], <strong>0 alerts in Infer does not certify absence of RTEs</strong>. For safety-critical certification (DO-178C / space), use <strong>Frama-C/Eva (+ WP)</strong> or <strong>IKOS</strong>.</li><li><strong>Passing Optimized Bitcode (<code>-O2</code>/<code>-O3</code>) to IKOS:</strong> If you compile C/C++ with <code>clang -O2 -emit-llvm</code>, the optimizer may already have <strong>deleted</strong> defensive checks as dead code under <em>Undefined Behavior</em> (e.g., <code>if (x + 1 &lt; x)</code> eliminated because <em>signed overflow</em> is UB!). Always analyze unoptimized code (<code>-O0</code> or passing <code>.c</code>/<code>.cpp</code> directly to <code>ikos</code>).</li><li><strong>False Alarms on Unmodeled External Functions:</strong> In both Infer and IKOS, calls to external libraries without source code (or specific <em>syscalls</em>) rely on built-in tool models; verify whether an external function has a standard model before interpreting an alert.</li></ul>
+<hr />
+<h2>5. Hands-On Lab (Week 24 — Part 2 / Phase 4 Milestone)</h2>
+<ol><li><strong>Frama-C Consolidation (Eva + RTE + WP):</strong> Ensure that the Week 23/24 C module has a consolidated <code>-report</code> with no unjustified <code>Unknown</code>s and document its <em>Trusted Computing Base</em> (ACSL <em>stubs</em>, <code>-machdep</code>, memory model).</li><li><strong>Practice with Meta Infer and/or NASA IKOS:</strong><ul><li>Run <code>infer run -- gcc -c src/pkt_manager.c</code> on the Section 2.1 example (via native package or Infer's official Docker container) and inspect <code>infer-out/report.txt</code>, verifying the interprocedural traces of the <em>null dereference</em> and <em>memory leak</em> detected without any human annotations [51].</li><li>In parallel (or alternatively via the IKOS Docker image), run <code>ikos --analyses=boa,dbz,null --domain=gauge-interval-congruence src/telemetry.c</code> and compare the <code>ikos-report</code> output against Frama-C/Eva [11, 41].</li></ul></li></ol>
+<hr />
+<h2>References</h2>
+<blockquote><p><em> <strong>[3]</strong> Theoretical Advances and Emerging Applications in Abstract Interpretation — Dagstuhl Report 23281 (<a href="https://drops.dagstuhl.de/storage/04dagstuhl-reports/volume13/issue07/23281/DagRep.13.7.66/DagRep.13.7.66.pdf">PDF</a>) </em> <strong>[4]</strong> Formal verification — University of Cambridge / John Harrison (<a href="https://www.cl.cam.ac.uk/~jrh13/papers/mark10.pdf">PDF</a>) <em> <strong>[11]</strong> A gentle introduction to C code verification using the Frama-C platform — Baptiste Pollien (<a href="https://baptiste-pollien.fr/uploads/frama-c_verification_process.pdf">PDF</a>) </em> <strong>[41]</strong> CS615: Formal Specification and Verification of Programs — IIT Bombay (<a href="https://www.cse.iitb.ac.in/~supratik/courses/cs615/">Link</a>) <em> <strong>[48]</strong> Exploring Frama-C Resources by Verifying Space Software — INESC TEC (<a href="https://repositorio.inesctec.pt/bitstreams/3d8ad557-7cf0-4772-8ca9-e72b70a622e8/download">PDF</a>) </em> <strong>[50]</strong> Combined Static and Dynamic Analyses in Frama-C: An Overview — Nikolai Kosmatov (<a href="https://nikolai-kosmatov.eu/publications/tutorial_2018_03_20_costrv2018.pdf">PDF</a>) * <strong>[51]</strong> NYU, CIMS, CSCI-GA.3140-001, Spring 2019, Abstract Interpretation — Patrick Cousot (<a href="https://cs.nyu.edu/~pcousot/courses/spring19/CSCI-GA.3140-001/">Link</a>)</p></blockquote>
+<hr />
+<h2>Navigation</h2>
+<ul><li><strong>Previous:</strong> <a href="03-hybrid-eva-and-wp.html">03 — Hybrid Synergy: Eva + WP for Residual Alarms</a></li><li><strong>Up:</strong> <a href="README.html">Stage 12 Index</a></li><li><strong>Next Phase:</strong> <a href="../../phase-5/stage-13/README.html">Phase 5 — Stage 13: Combinational Equivalence, Symbolic Simulation &amp; Bridge to Software →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01 — CEGAR Loop, Lazy Abstraction &amp; Craig Interpolation (CPAchecker) — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-3/stage-10/01-cegar-and-craig-interpolation.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-10/01-cegar-and-craig-interpolation.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-10/01-cegar-and-craig-interpolation.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-10/01-cegar-and-craig-interpolation.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>01 — CEGAR Loop, Lazy Abstraction &amp; Craig Interpolation (CPAchecker)</h1>
+<p><a href="README.html">Stage 10 Index</a> | <a href="02-timed-automata-and-uppaal.html">Next: 02 — Timed Automata, Zone Matrices (DBMs) &amp; UPPAAL</a></p>
+<hr />
+<p>In Stage 09, <strong>CBMC</strong> verified C code by unrolling loops up to a fixed bound <code>--unwind N</code>. Now imagine a C server or OS driver with a loop <code>while (nondet()) { ... }</code> whose iteration count has <strong>no known upper bound</strong>: it might run 3 times, 1 million times, or infinitely many times! If you run CBMC with <code>--unwind 10</code>, it only proves safety up to 10 iterations; if you pass <code>--unwinding-assertions</code>, CBMC simply fails saying <em>"the loop may exceed 10 iterations!"</em></p>
+<p>How can we verify a C program whose state space is <strong>infinite</strong> completely automatically? The breakthrough solution used by tools such as <strong>SLAM</strong> (Microsoft), <strong>BLAST</strong>, and <strong>CPAchecker</strong> (a perennial SV-COMP champion) is called <strong>CEGAR</strong> (<em>Counterexample-Guided Abstraction Refinement</em>): we start with a <strong>tiny, drastically simplified Boolean version</strong> of the program and, whenever that simplification produces a false alarm, we use mathematical logic (<strong>Craig Interpolation</strong>) to automatically learn <em>only</em> the missing detail [1, 5].</p>
+<hr />
+<h2>Concepts and Terminology</h2>
+<h3>1. Boolean Abstraction and Spurious Counterexamples</h3>
+<ul><li><strong>Predicate Abstraction:</strong> Instead of tracking exact 32-bit integers (4 billion possible values per variable!), we track only a small set of true/false questions called <strong>predicates</strong>, such as $P = \{ \text{lock == 1}, \; \text{x &gt;= 0} \}$ [1]. With $m$ predicates, there are at most $2^m$ abstract states per line of code!</li><li><strong>Sound Over-Approximation:</strong> When a needed predicate is not yet in $P$ (for example, $P = \emptyset$ initially), the abstraction treats <code>if (...)</code> branches as <strong>nondeterministic choices</strong> ("either branch may be taken!"). Consequently, the abstract model contains <strong>all</strong> real behaviors of the program <em>plus some extra impossible paths</em>. The golden payoff: if <code>ERROR</code> is unreachable in the abstract model, it is <strong>100% impossible</strong> in the real C program (<em>soundness</em>) [1]!</li><li><strong>Spurious Counterexample:</strong> A path to <code>ERROR</code> found by the checker in the abstract model that <strong>could never actually execute</strong> in the real C code because it violates value relationships ignored by the abstraction [1].</li></ul>
+<h3>2. Refinement, Craig Interpolation, and <em>Lazy Abstraction</em></h3>
+<ul><li><strong>CEGAR Loop:</strong> Four automated steps in a cycle: <strong>(1) Abstract</strong> using current predicates $\to$ <strong>(2) Model Check</strong> the abstract model $\to$ <strong>(3) Validate</strong> the counterexample path in an SMT solver $\to$ <strong>(4) Refine</strong> predicates if the path is spurious [1].</li><li><strong>Craig Interpolant:</strong> Classical theorem of logic (William Craig, 1957): if two formulas $A$ and $B$ are mutually inconsistent ($A \land B$ is <strong>UNSAT</strong>), there necessarily exists an intermediate formula $I$ (the <strong>interpolant</strong>) mentioning <strong>only variables common to both $A$ and $B$</strong> such that $A \models I$ and $I \land B \models \bot$ [1].<ul><li><em>Plain-English reading:</em> <strong>"$I$ is a concise summary of the past $A$ that is already strong enough to prove the future to the error ($B$) impossible, while forgetting stale temporary variables!"</strong></li></ul></li><li><strong>Lazy Abstraction and ARG:</strong> Rather than rebuilding the entire abstract graph from scratch on every CEGAR iteration, tools like <strong>BLAST</strong> and <strong>CPAchecker</strong> maintain an <strong>Abstract Reachability Graph (ARG)</strong> and attach the new predicates from $I$ <strong>locally</strong>, only along nodes of the spurious path [1, 5].</li></ul>
+<hr />
+<h2>1. The Complete CEGAR Loop Traced Step by Step (10-Line C Program)</h2>
+<p>Let us execute the entire CEGAR loop by hand on a real C program with a potentially unbounded loop:</p>
+<pre><code class="language-c">/* safe_loop.c — 10 lines of code with an unbounded loop */
+int main(void) {
+    int x = 1;
+    int y = 0;
+    while (__VERIFIER_nondet_int()) {
+        y = x + 1;
+        x = y;
+    }
+    if (x &lt;= 0) {
+        reach_error(); /* Line 10: We want to prove this is NEVER reached! */
+    }
+    return 0;
+}</code></pre>
+<p>Notice why fixed <em>unwinding</em> fails here: the <code>while</code> loop can run $0, 1, 2, \dots, 10^{9}$ times! Let us see how <strong>CPAchecker</strong> proves safety in 2 rounds using CEGAR and Craig Interpolation:</p>
+<div class="mermaid">
+flowchart TD
+    P["C Program + Initial Precision P = {}"] --&gt; ABS["1. Abstraction: Build ARG with current predicates"]
+    ABS --&gt; MC["2. Model Check: Is reach_error() reachable in ARG?"]
+    MC --&gt;|"No"| SAFE["TRUE: Program 100% Safe!"]
+    MC --&gt;|"Yes: Path π"| SMT["3. SMT Validation: Is SSA formula of π SAT?"]
+    SMT --&gt;|"SAT"| BUG["FALSE: Real Bug with Concrete Inputs!"]
+    SMT --&gt;|"UNSAT (Spurious!)"| CRAIG["4. Craig Interpolation: Compute I between A and B"]
+    CRAIG --&gt;|"Local Refinement on ARG"| ABS
+</div>
+<h3>Round 1: Initial Abstraction ($P = \emptyset$) $\to$ Spurious Counterexample</h3>
+<ol><li><strong>Abstract:</strong> We start with zero predicates ($P = \emptyset$, initial abstract state is simply <code>true</code>). Knowing nothing about <code>x</code> and <code>y</code>, the checker treats <code>if (x &lt;= 0)</code> as a free choice ("may be true or false!").</li><li><strong>Model Check on ARG:</strong> The checker immediately finds a short path (0 <code>while</code> iterations) straight to the error:</li></ol>
+<div class="math-block">$$\pi_1 : \quad \ell_3\text{ (`x = 1`)} \longrightarrow \ell_4\text{ (`y = 0`)} \longrightarrow \text{exit while} \longrightarrow \ell_9\text{ assume(`x &lt;= 0`)} \longrightarrow \text{reach\_error()}$$</div>
+<ol><li><strong>Validate $\pi_1$ in SMT:</strong> Translate $\pi_1$ into SSA form (just as in Stage 09):</li></ol>
+<div class="math-block">$$\underbrace{(x_0 = 1) \land (y_0 = 0)}_{A \text{ (prefix before if)}} \;\land\; \underbrace{(x_0 \le 0)}_{B \text{ (suffix to error)}}$$</div>
+<ul><li>Is it satisfiable? <strong>UNSAT!</strong> (<code>1 &lt;= 0</code> is false!). Thus $\pi_1$ is a <strong>spurious counterexample</strong>!</li></ul>
+<ol><li><strong>Refine with Craig Interpolant:</strong><ul><li>We have $A \equiv (x_0 = 1 \land y_0 = 0)$ and $B \equiv (x_0 \le 0)$.</li><li>What is the shared variable intersection? $\text{Vars}(A) \cap \text{Vars}(B) = \{x_0\}$ (notice $y_0$ does <strong>not</strong> appear in $B$, so the interpolant cannot mention $y_0$!).</li><li>We compute interpolant $I_1$: <strong><code>x_0 &gt;= 1</code></strong> (or <code>x &gt; 0</code> in the original variable).</li><li>Let us verify Craig's 3 laws [1]:<ol><li>$A \models I_1$: $(x_0 = 1 \land y_0 = 0) \implies x_0 \ge 1$? <strong>Yes!</strong></li><li>$I_1 \land B \models \bot$: $(x_0 \ge 1) \land (x_0 \le 0)$ is UNSAT? <strong>Yes!</strong></li><li>$\text{Vars}(I_1) \subseteq \{x_0\}$? <strong>Yes!</strong></li></ol></li><li><strong>Local ARG Refinement:</strong> CPAchecker adds predicate <strong><code>x &gt;= 1</code></strong> only to nodes along the branch from the start up to $\ell_9$! Now, taking 0 iterations directly from the start, <code>x &gt;= 1</code> blocks <code>x &lt;= 0</code>!</li></ul></li></ol>
+<h3>Round 2: New Path Through the <code>while</code> Loop $\to$ Second Interpolant $\to$ Complete Proof!</h3>
+<ol><li><strong>Model Check on ARG:</strong> With <code>x &gt;= 1</code> before the <code>while</code>, taking 0 iterations can no longer reach the error. But what about entering the <code>while</code> <strong>1 time</strong>? Inside the <code>while</code> body (<code>y = x + 1; x = y;</code>), the inner nodes still had empty precision, so the abstract model loses track of <code>x</code> after <code>x = y</code> and proposes path $\pi_2$ with 1 iteration:</li></ol>
+<div class="math-block">$$\pi_2 : \quad x_0 = 1 \to y_1 = x_0 + 1 \to x_1 = y_1 \to \text{assume}(x_1 \le 0) \to \text{reach\_error()}$$</div>
+<ol><li><strong>Validate $\pi_2$ in SMT:</strong><ul><li>Split after <code>y_1 = x_0 + 1</code>: $A' \equiv (x_0 = 1 \land y_1 = x_0 + 1)$ and $B' \equiv (x_1 = y_1 \land x_1 \le 0)$.</li><li>$A' \land B'$ is <strong>UNSAT</strong>! Common boundary variable: $\text{Vars}(A') \cap \text{Vars}(B') = \{y_1\}$.</li><li><strong>Interpolant at the boundary after <code>y = x + 1</code>:</strong> <strong><code>y_1 &gt;= 1</code></strong> (or <code>y &gt;= 1</code>, since $x_0 = 1 \implies y_1 = 2 \ge 1$, and <code>y_1 &gt;= 1</code> contradicts $x_1 = y_1 \land x_1 \le 0$!).</li><li>At the next step (<code>x = y</code>), the interpolant is once again <strong><code>x &gt;= 1</code></strong>!</li></ul></li><li><strong>Fixed Point in ARG (<em>Covering</em>):</strong><ul><li>On the next check, after <code>x = 1</code>, the node entering the <code>while</code> has abstract state <code>x &gt;= 1</code>.</li><li>Traversing one iteration of the <code>while</code> brings us back to the loop header with abstract state <strong><code>x &gt;= 1</code></strong>!</li><li>Because the new node at the loop back-edge (<code>x &gt;= 1</code>) is <strong>subsumed/covered</strong> by the earlier loop-header node (<code>x &gt;= 1</code>), CPAchecker <strong>closes the loop in the ARG</strong> (<em>covering</em>) and <strong>stops unrolling</strong> forever!</li><li><code>reach_error()</code> becomes completely unreachable $\implies$ <strong><code>Verification result: TRUE</code></strong> for <strong>infinitely many iterations</strong> of <code>while</code>!</li></ul></li></ol>
+<hr />
+<h2>2. Real CPAchecker Example (SV-COMP Convention: <code>lock_protocol.c</code>)</h2>
+<p>In the annual <strong>SV-COMP</strong> competition, C benchmarks use <code>__VERIFIER_nondet_int()</code> for symbolic inputs and <code>reach_error()</code> for failures. Consider the classic locking protocol from <strong>SLAM / BLAST / CPAchecker</strong> [1, 5]:</p>
+<pre><code class="language-c">/* lock_protocol.c — SLAM / BLAST / CPAchecker style locking protocol */
+extern int __VERIFIER_nondet_int(void);
+extern void abort(void);
+void reach_error() { abort(); }
+
+int main(void) {
+    int lock = 0;
+    int new_val = __VERIFIER_nondet_int();
+    int old_val;
+
+    do {
+        if (lock != 0) {
+            reach_error(); /* Bug: double-lock! */
+        }
+        lock = 1;
+        old_val = new_val;
+
+        if (__VERIFIER_nondet_int()) {
+            lock = 0;
+            new_val++;
+        }
+    } while (new_val != old_val);
+
+    /* Postcondition: upon exiting the loop, lock MUST be 1! */
+    if (lock != 1) {
+        reach_error();
+    }
+    return 0;
+}</code></pre>
+<p>Run in the terminal:</p>
+<pre><code class="language-bash">cpachecker --predicateAnalysis lock_protocol.c</code></pre>
+<p>Within a few CEGAR iterations, Craig interpolants automatically synthesize the two key predicates <code>(lock == 1)</code> and <code>(new_val == old_val)</code>—capturing the invariant <em>"I only exit the loop when <code>new_val == old_val</code>, which only happens when <code>lock</code> stayed <code>1</code>"</em>—and return <strong><code>Verification result: TRUE</code></strong>! If we comment out <code>new_val++;</code>, the SMT validator finds a satisfiable path (exiting the loop with <code>lock == 0</code>) and returns <strong><code>Verification result: FALSE</code></strong> along with <code>Counterexample.1.txt</code>.</p>
+<hr />
+<h2>3. Critical Pitfalls</h2>
+<ol><li><strong>Predicate Divergence:</strong> Because verifying general C programs is undecidable (Phase 1), CEGAR is not guaranteed to terminate! On a loop <code>while (x &lt; 1000) x++;</code>, a naive interpolator may discover <code>x != 0</code>, then <code>x != 1</code>, <code>x != 2</code>, ..., unrolling the loop a thousand times until timeout! Remedy: combine predicate analysis with numerical domains like intervals or octagons (Phase 4) [1, 5].</li><li><strong>Forgetting Which Specification Is Active in CPAchecker:</strong> By default (<code>unreach-call.prp</code>), <code>--predicateAnalysis</code> checks <strong>only</strong> whether <code>reach_error()</code> is reachable—it does <strong>not</strong> automatically report signed integer overflows or invalid pointers unless you pass <code>no-overflow.prp</code> or <code>valid-memsafety.prp</code>!</li><li><strong>Oversimplified Pointer <em>Aliasing</em>:</strong> If a program mutates memory through pointers (<code>*p = 0</code>), the path formula requires array theory or precise <em>points-to</em> analysis to avoid unsound or spurious results.</li></ol>
+<hr />
+<h2>4. Lab Guide (Week 19)</h2>
+<p>Based on the Week 19 lab guide [1, 5]:</p>
+<ol><li><strong>Running CPAchecker:</strong><ul><li>Install <strong>CPAchecker</strong> (requires Java 17+) and run <code>cpachecker --predicateAnalysis lock_protocol.c</code> and <code>cpachecker --predicateAnalysis safe_loop.c</code>.</li></ul></li><li><strong>Inspecting the ARG and Interpolants:</strong><ul><li>Open the <code>output/</code> directory and examine the report (<code>Report.html</code> or <code>ARG.dot</code> rendered with Graphviz).</li><li>Record: (a) how many CEGAR refinements occurred; (b) which spurious path appeared in Round 1; (c) which predicates were added at each ARG region [1].</li></ul></li><li><strong>Real Bug Injection:</strong><ul><li>Comment out <code>new_val++;</code> in <code>lock_protocol.c</code>, re-run CPAchecker, and read <code>output/Counterexample.1.txt</code> step by step confirming the real <em>bug</em>.</li></ul></li></ol>
+<hr />
+<h2>References</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI.</li><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub.</li></ul>
+<hr />
+<h2>Navigation</h2>
+<ul><li><strong>Top:</strong> <a href="README.html">Stage 10 Index</a></li><li><strong>Next:</strong> <a href="02-timed-automata-and-uppaal.html">02 — Timed Automata, Zone Matrices (DBMs) &amp; UPPAAL</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

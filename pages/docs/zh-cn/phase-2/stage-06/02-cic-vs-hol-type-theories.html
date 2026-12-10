@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 — 归纳构造演算（Rocq/Lean 4）对比 HOL 与 Agda — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-2/stage-06/02-cic-vs-hol-type-theories.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-2/stage-06/02-cic-vs-hol-type-theories.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-2/stage-06/02-cic-vs-hol-type-theories.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-2/stage-06/02-cic-vs-hol-type-theories.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>02 — 归纳构造演算（Rocq/Lean 4）对比 HOL 与 Agda</h1>
+<p><a href="README.html">关卡目录</a> | <a href="01-trusted-kernel-and-lcf-architecture.html">上一篇：01 — LCF 架构与最小可信证明核</a> | <a href="03-tactics-and-automation-bridges.html">下一篇：03 — 策略语言、内嵌自动化与 ATP/SMT 桥梁</a></p>
+<hr />
+<p>踏入交互式定理证明助手的世界时，你会遇到四大巨头——<strong>Rocq</strong>、<strong>Lean 4</strong>、<strong>Isabelle/HOL</strong> 与 <strong>Agda</strong>——并立刻产生一个疑问：<em>“既然它们都是交互式证明器，为什么 Lean 4 和 Rocq 允许构造依赖于数字的类型（例如精确长度为 <code>n</code> 的向量 <code>Vec α n</code>），而 Isabelle/HOL 却禁止这样做——但 Isabelle/HOL 依然成功验证了整个 <strong>seL4</strong> 操作系统微内核？”</em></p>
+<p>答案在于各自选择的<strong>数学基础</strong>：<strong>归纳构造演算（CIC）</strong>对比<strong>简单高阶逻辑（HOL）</strong> [5, 20, 23]。</p>
+<hr />
+<h2>核心概念与术语</h2>
+<ul><li><strong>归纳构造演算（CIC — <em>Calculus of Inductive Constructions</em>）：</strong> <strong>Rocq</strong> 与 <strong>Lean 4</strong> 所采用的依赖类型理论，借助三大支柱将函数式编程与数理逻辑统一在同一门语言中 [5, 20]：<ol><li><strong>依赖类型（$\Pi$ 与 $\Sigma$）：</strong><ul><li><strong>$\Pi$ 类型（<code>(x : A) → P x</code>）：</strong> 返回类型 <code>P x</code> 可以依赖于参数 <code>x</code> 的<strong>值</strong>（在普通语言的泛型中，返回类型只能依赖于另一个类型 <code>T</code>，绝不能依赖于数值 <code>n</code>！）。</li><li><strong>$\Sigma$ 类型（<code>Σ x : A, P x</code> 或 <code>{ x : A // P x }</code>）：</strong> 依赖序对，将值 <code>x</code> 与一条证明 <code>x</code> 满足 <code>P x</code> 的证明对象<strong>绑定在一起</strong>。</li></ul></li><li><strong>归纳类型（Inductive Types）：</strong> 由其合法构造子定义的类型（<code>Nat</code>、<code>List</code>、<code>Even</code>）。</li><li><strong>累积宇宙层次（<code>Type 0 : Type 1 : Type 2 ...</code>）：</strong> 若允许 <code>Type : Type</code>，就会触发逻辑悖论（Girard 悖论，类似于罗素悖论：所有不包含自身的集合所组成的集合）。因此每个宇宙都必须居住在更高一级宇宙中：</li></ol></li></ul>
+<div class="math-block">$$\text{Nat} : \text{Type}_0, \qquad \text{List } \text{Nat} : \text{Type}_0, \qquad \text{List } \text{Type}_0 : \text{Type}_1, \qquad \text{Type}_u : \text{Type}_{u+1}$$</div>
+<ul><li><strong>通俗读法：</strong> <code>Nat</code> 与 <code>List Nat</code> 位于第 0 层（<code>Type 0</code>）；而以类型为元素的列表（<code>List Type 0</code>）必须位于第 1 层（<code>Type 1</code>）；任意层级 $u$ 的宇宙位于 $u + 1$ 层，从而彻底封死自指循环。</li></ul>
+<ul><li><strong><code>Prop</code> 对比 <code>Type</code>（<code>Set</code>）：</strong> 在 Rocq 与 Lean 4 中，逻辑断言（<code>2 + 2 = 4</code>、<code>Sorted xs</code>）居住在特殊宇宙 <strong><code>Prop</code></strong> 中，而可执行数据（<code>Nat</code>、<code>List Nat</code>）居住在 <strong><code>Type</code></strong>（在 Rocq 中亦为 <code>Set</code>）中 [5, 20]。在编译或代码提取时，<strong><code>Prop</code> 中的一切都会被擦除</strong>（运行时零开销！）。</li><li><strong>证明无关性（<em>Proof Irrelevance</em>）：</strong> 认为你<em>如何</em>证明 <code>P : Prop</code> 并不重要——任意两个证明 <code>h1 h2 : P</code> 都是等价的：</li></ul>
+<div class="math-block">$$\forall (P : \text{Prop})\, (h_1\, h_2 : P).\; h_1 = h_2$$</div>
+<ul><li><strong>通俗读法：</strong> 对 <code>Prop</code> 中的任意命题 $P$，关于 $P$ 的两个不同证明 $h_1$ 与 $h_2$ 被视为相等。</li><li><strong>Lean 4 与 Rocq 的差异：</strong> 在 <strong>Lean 4</strong> 中，<em>proof irrelevance</em> 是证明核原生支持且按定义成立的（<code>rfl</code> 可直接证出 <code>h1 = h2</code>！）。而在 <strong>Rocq</strong> 的经典 <code>Prop</code> 中并非按定义成立（需要可选公理或使用 <code>SProp</code> 宇宙）[5, 20, 23]。</li></ul>
+<ul><li><strong>大消去限制（<em>Large Elimination</em>，<code>Prop</code> $\to$ <code>Type</code>）：</strong> 正因为 <code>Prop</code> 在运行时会被擦除且两个证明彼此不可区分，CIC <strong>禁止</strong>拆开 <code>Prop</code> 中的存在证明 <code>∃ x, P x</code> 来提取出 <code>Type</code> 中的数字 <code>Nat</code>。若需提取数据，必须使用居住在 <code>Type</code> 中的子类型 <code>{ x : Nat // P x }</code>。</li><li><strong>HOL（<em>Higher-Order Logic</em> / Church 简单类型论）：</strong> <strong>Isabelle/HOL</strong> 的经典逻辑基础。它没有依赖类型也没有无穷宇宙层次；提供多态简单类型（<code>&#x27;a list</code>）、经典全函数以及<strong>类型类</strong>（<em>type classes</em>）[5]。</li><li><strong>Isar（<em>Intelligible Semi-Automated Reasoning</em>）：</strong> Isabelle/HOL 的声明式证明语言，旨在让证明脚本读起来像结构化的数学论文（<code>assume ... have ... show ...</code>）[5]。</li><li><strong>Agda：</strong> 基于 Martin-Löf 类型论（MLTT）的构造性证明助手，没有独立的策略语言：用户直接通过<strong>依赖模式匹配（<em>dependent pattern matching</em>）</strong>编写递归函数 [5]。</li></ul>
+<hr />
+<h2>1. 四大 ITP 生态技术对比</h2>
+<table><thead><tr><th>维度</th><th>Rocq Prover（原 Coq）</th><th>Lean 4</th><th>Isabelle / HOL</th><th>Agda</th></tr></thead><tbody><tr><td><strong>逻辑基础</strong></td><td>CIC（默认直觉主义；经典逻辑可选）[5, 24]</td><td>CIC + 原生 <code>Prop</code> 证明无关性 + <code>Classical.choice</code> [20, 23]</td><td><strong>HOL</strong>（经典高阶逻辑 + 简单类型 + <em>locales</em>）[5]</td><td>Martin-Löf 类型论（直觉主义；依赖模式匹配）[5]</td></tr><tr><td><strong>主要证明风格</strong></td><td>命令式策略（<code>Ltac</code>/<code>Ltac2</code>）+ <em>SSReflect</em> [24, 37]</td><td>结构化策略 + 卫生宏/元编程 [20, 23]</td><td>声明式（<strong>Isar</strong>）+ 策略 + <strong>Sledgehammer</strong> [5]</td><td>带交互式空洞（<code>?</code>）的直接证明项，无策略语言 [5]</td></tr><tr><td><strong>代码提取 / 编译</strong></td><td>提取为 OCaml / Haskell / Scheme</td><td>自举编译为原生 C 代码（<em>self-hosted</em>）[23, 36]</td><td>生成 SML、OCaml、Haskell、Scala 代码</td><td>通过 GHC（Haskell）或 JS 编译</td></tr><tr><td><strong>权威参考教材</strong></td><td><em>Software Foundations</em> 第 1–6 卷 [24, 37]</td><td><em>Theorem Proving in Lean 4</em>、<em>Functional Programming in Lean</em> [20, 21, 36]</td><td><em>Concrete Semantics</em>（Nipkow &amp; Klein）</td><td><em>Programming Language Foundations in Agda (PLFA)</em> [5]</td></tr><tr><td><strong>工业级里程碑</strong></td><td><strong>CompCert</strong> 编译器、并发分离逻辑 <strong>Iris</strong>（<em>RustBelt</em>）[5, 24]</td><td><strong><code>mathlib</code></strong>、Google 的 <strong>SymM</strong> 与 <strong>Anneal</strong>（面向 Rust <code>unsafe</code>）、<strong>AlphaProof</strong> [5, 23, 27]</td><td><strong>seL4</strong> 微内核、协议与硬件验证 [5]</td><td>编程语言理论、Cubical Agda [5]</td></tr></tbody></table>
+<hr />
+<h2>2. 并列代码示例：CIC（Rocq / Lean 4）对比 HOL（Isabelle）与 Agda</h2>
+<h3>示例 A：四大系统中 $n + 0 = n$ 的归纳证明</h3>
+<ul><li><strong>Rocq（CIC — <code>Ltac</code> 策略）：</strong></li></ul>
+<pre><code class="language-coq">  Theorem add_n_0 : forall n : nat, n + 0 = n.
+  Proof.
+    intros n. induction n as [| n' IH].
+    - reflexivity.
+    - simpl. rewrite IH. reflexivity.
+  Qed.</code></pre>
+<ul><li><strong>Lean 4（CIC — 策略 + <code>simp</code>）：</strong></li></ul>
+<pre><code class="language-lean">  theorem add_n_0 (n : Nat) : n + 0 = n := by
+    induction n with
+    | zero =&gt; rfl
+    | succ n' ih =&gt; simp [Nat.add_succ, ih]</code></pre>
+<ul><li><strong>Isabelle/HOL（HOL — Isar 声明式风格）：</strong></li></ul>
+<pre><code class="language-isabelle">  lemma add_n_0: "(n::nat) + 0 = n"
+  proof (induction n)
+    case 0
+    then show ?case by simp
+  next
+    case (Suc n)
+    then show ?case by simp
+  qed</code></pre>
+<ul><li><strong>Agda（MLTT — 直接依赖模式匹配）：</strong></li></ul>
+<pre><code class="language-agda">  add-n-0 : ∀ (n : ℕ) → n + 0 ≡ n
+  add-n-0 zero    = refl
+  add-n-0 (suc n) = cong suc (add-n-0 n)</code></pre>
+<h3>示例 B：Lean 4 中的 <em>Proof Irrelevance</em> 与 <code>Prop</code> 对比 <code>Type</code></h3>
+<p>在实践中体会 <code>Prop</code> 与 <code>Type</code>（子类型）的区别：</p>
+<pre><code class="language-lean">-- 1. Proof irrelevance nativa em Prop: quaisquer duas provas sao identicas para o kernel!
+theorem two_proofs_equal (P : Prop) (h1 h2 : P) : h1 = h2 := rfl
+
+-- 2. ERRO (Large Elimination): tentar extrair Nat (Type) de Exists (Prop) falha!
+-- def bad_extract (h : ∃ n : Nat, n &gt; 5) : Nat := match h with | ⟨n, _⟩ =&gt; n
+
+-- 3. CORRETO: usar Subtype { n : Nat // n &gt; 5 } (que mora em Type, carregando o dado + prova!)
+def safe_extract (x : { n : Nat // n &gt; 5 }) : Nat := x.val</code></pre>
+<p>编译为原生 C 代码时，<code>x.val</code> 就是一个普通的 <code>Nat</code>，而证明字段 <code>x.property : n &gt; 5</code> 则被 <strong>100% 擦除</strong>！</p>
+<hr />
+<h2>3. 设计权衡：<code>Vec α n</code>（CIC）对比 <code>&#x27;a list</code> + 前置条件（HOL）</h2>
+<p>在 CIC（Lean 4 / Rocq / Agda）中，我们可以把长度直接编码进类型里：</p>
+<pre><code class="language-lean">inductive Vec (α : Type) : Nat → Type where
+  | nil  : Vec α 0
+  | cons : α → Vec α n → Vec α (n + 1)
+
+def safeHead {α : Type} {n : Nat} : Vec α (n + 1) → α
+  | .cons x _ =&gt; x   -- Nao precisa de caso nil: Vec α 0 e impossivel aqui!</code></pre>
+<p>而在 <strong>Isabelle/HOL</strong> 中不存在依赖类型——我们只需写 <code>hd :: &quot;&#x27;a list ⇒ &#x27;a&quot;</code> 并搭配逻辑前置条件 <code>xs ≠ []</code>（或 <code>length xs &gt; 0</code>）。</p>
+<ul><li><strong>为什么 HOL 选择放弃 <code>Vec α n</code>？</strong> 没有依赖类型，把 HOL 目标翻译为一阶逻辑就变得极其直接干净，这使得 <strong>Sledgehammer</strong> 配合 Vampire、E Prover 与 Z3 时展现出惊人的自动化威力 [5]。</li><li><strong>为什么连 Lean 4 和 Rocq 用户在大型算法中也常回避 <code>Vec α n</code>？</strong> 如 <em>Software Foundations</em> 第 3 卷 [24] 所述，带索引列表（<code>Vec α (n + m)</code> 对比 <code>Vec α (m + n)</code>）会迫使你在类型层面重写等式（<em>heterogeneous equality</em> / <code>HEq</code>）。将 <code>List α</code>（位于 <code>Type</code>）与 <code>xs.length = n</code>（位于 <code>Prop</code>）分离，通常能减少 10 倍以上的工程摩擦！</li></ul>
+<hr />
+<h2>4. 当代大规模工业应用</h2>
+<ul><li><strong>Rocq（CompCert 与 Iris）：</strong> 端到端经验证的优化 C 编译器（<strong>CompCert</strong>）以及对并发 Rust 库的验证（<strong>Iris / RustBelt</strong>）[5, 24]。</li><li><strong>Isabelle/HOL（seL4）：</strong> 从功能规约一路验证至二进制代码的操作系统微内核 [5]。</li><li><strong>Lean 4（<code>mathlib</code>、SymM、Anneal、AlphaProof）：</strong> 形式化数学库 <code>mathlib</code>、Google 用于验证 <strong><code>unsafe</code> Rust 代码</strong>的工业工具（<strong>SymM</strong> 与 <strong>Anneal</strong>），以及 <strong>AlphaProof</strong> 等神经符号系统 [5, 23, 27]。</li></ul>
+<hr />
+<h2>常见陷阱</h2>
+<ol><li><strong>试图拆开 <code>Prop</code> 证明来返回 <code>Type</code> 数据：</strong> 当运行时确实需要用到该值时，请使用子类型 <code>{ x : A // P x }</code>（位于 <code>Type</code> 中的 $\Sigma$ 类型）[20]。</li><li><strong>忽略究竟是哪个参数驱动了递归（<code>0 + n</code> 对比 <code>n + 0</code>）：</strong> 一侧可以直接用 <code>rfl</code> 闭合，另一侧则必须做 <code>induction</code>！</li><li><strong>过早滥用 <code>Vec α n</code>：</strong> 每当长度会动态变化时，请先从 <code>List α</code> + <code>Prop</code> 谓词入手 [24]。</li></ol>
+<hr />
+<h2>实验指导</h2>
+<ol><li>为第 11–12 周选定你的主力生态（<strong>Lean 4</strong> 或 <strong>Rocq</strong>）[36]。</li><li>在 <strong>Lean 4</strong> 中：完成 <em>Theorem Proving in Lean 4</em> [20] 的策略、归纳类型与归纳法章节以及 <em>Mathematics in Lean</em> 的练习 [23, 36]。在 <strong>Rocq</strong> 中：完成 <em>Software Foundations</em> [24, 37] 的 <code>IndProp.v</code>、<code>Maps.v</code> 与 <code>Imp.v</code> / 第 3 卷开头部分。</li><li>分别使用 <code>Vec α n</code> 与 <code>List α</code> + <code>xs.length &gt; 0</code> 实现 <code>safeHead</code> 和 <code>append</code>，亲身对比依赖类型等式（<code>n + m = m + n</code>）带来的额外代价。</li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub (<a href="https://github.com/hohieuai/awesome-formal-verification">Repo</a>)</li><li><strong>[20]</strong> Theorem Proving in Lean 4 (<a href="https://leanprover.github.io/theorem_proving_in_lean4/">Livro</a>)</li><li><strong>[21]</strong> Theorem Proving in Lean 4 (PDF Print) (<a href="http://anggtwu.net/snarf/https/lean-lang.org/theorem_proving_in_lean4/print.pdf">PDF</a>)</li><li><strong>[23]</strong> Lean 4 &amp; Proof Assistants 2026 — mathlib / Rocq (<a href="https://ttlab.hopto.org/blog/culture/2026-05-16-lean-4-proof-assistants-2026-mathlib-rocq-agda-isabelle-fstar-alphaproof-aimo-deep-dive?lang=en">Artigo</a>)</li><li><strong>[24]</strong> Software Foundations (Pierce et al.) (<a href="https://softwarefoundations.cis.upenn.edu/">Série</a>)</li><li><strong>[27]</strong> Theorem Proving in Industry with Lean (<a href="https://lean-lang.org/presentations/20260604_DFMD/">Apresentação</a>)</li><li><strong>[36]</strong> Next Steps - Functional Programming in Lean (<a href="https://lean-lang.org/functional_programming_in_lean/Next-Steps/">Livro</a>)</li><li><strong>[37]</strong> Rocq Books (<a href="https://rocq-prover.org/books">Lista</a>)</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

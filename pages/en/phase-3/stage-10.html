@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stage 10: Software Model Checking (CEGAR), Real-Time, Hybrid &amp; Stochastic Systems — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --done: #15803d;
+    --done-soft: rgba(21, 128, 61, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition: none !important; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  .breadcrumb {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin-bottom: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .breadcrumb a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .breadcrumb a:hover { color: var(--accent); }
+  h1 {
+    font-family: var(--font-serif);
+    font-size: clamp(1.85rem, 3.8vw, 2.4rem);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    margin: 0 0 12px;
+    text-align: left;
+  }
+  h2 {
+    font-family: var(--font-serif);
+    font-size: 1.4rem;
+    font-weight: 500;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    text-align: left;
+  }
+  .lead {
+    font-size: 1.05rem;
+    color: var(--text-secondary);
+    margin: 0 0 24px;
+  }
+  .status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 28px;
+    gap: 12px;
+  }
+  .status-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+  .status-toggle input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--done);
+    cursor: pointer;
+  }
+  .badge {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+  }
+  .badge.done {
+    background: var(--done-soft);
+    color: var(--done);
+    border-color: rgba(21, 128, 61, 0.25);
+  }
+  .deliverable-box {
+    background: var(--surface);
+    border-left: 2px solid var(--accent);
+    padding: 14px 16px;
+    border-radius: 0 6px 6px 0;
+    margin: 20px 0;
+  }
+  .deliverable-box strong {
+    display: block;
+    margin-bottom: 4px;
+  }
+  .topic-list {
+    padding-left: 18px;
+    margin: 12px 0;
+  }
+  .topic-list li {
+    margin-bottom: 10px;
+  }
+  .topic-list a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .topic-list a:hover { text-decoration: underline; }
+  .stage-guide h3 {
+    font-family: var(--font-serif);
+    font-size: 1.18rem;
+    font-weight: 500;
+    margin: 24px 0 8px;
+    text-align: left;
+  }
+  .stage-guide p { margin: 0 0 16px; }
+  .stage-guide a { color: var(--accent); text-decoration: none; }
+  .stage-guide a:hover { text-decoration: underline; }
+  .stage-guide ul, .stage-guide ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  .stage-guide li { margin-bottom: 6px; }
+  .stage-guide ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .stage-guide .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  .stage-guide blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  .stage-guide blockquote p:last-child { margin-bottom: 0; }
+  .stage-guide code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .stage-guide pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  .stage-guide pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .stage-guide .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .stage-guide .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .stage-guide table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  .stage-guide th, .stage-guide td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .stage-guide th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  .stage-guide hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  .pager {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 48px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    gap: 12px;
+  }
+  .pager a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .pager a:hover { text-decoration: underline; }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../index.html?lang=en">Roadmap</a>
+        <a href="./index.html">Phase 3</a>
+        <a href="../../../docs/en/phase-3/stage-10/README.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../pt/phase-3/stage-10.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../en/phase-3/stage-10.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../zh-cn/phase-3/stage-10.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+    <div class="breadcrumb">
+      <a href="../../../index.html?lang=en">Roadmap</a> <span>/</span>
+      <a href="./index.html">Phase 3</a> <span>/</span>
+      <span>Stage 10 · Weeks 19–20</span>
+    </div>
+    <h1>Software Model Checking (CEGAR), Real-Time, Hybrid &amp; Stochastic Systems</h1>
+    <p class="lead">CEGAR loop, Lazy Abstraction, Craig Interpolation (CPAchecker/BLAST), timed automata (UPPAAL), hybrid systems, and probabilistic SMC.</p>
+
+    <div class="status-bar">
+      <label class="status-toggle">
+        <input type="checkbox" id="stage-check" />
+        <span>Mark Stage 10 as completed</span>
+      </label>
+      <span class="badge" id="stage-badge">Pending</span>
+    </div>
+
+    <div class="deliverable-box">
+      <strong>Study Deliverable — CPAchecker (C) &amp; UPPAAL (Real-Time)</strong>
+      Verify C programs in CPAchecker inspecting Craig-interpolation ARG refinements and verify a real-time clock protocol in UPPAAL.
+    </div>
+
+    <h2>Study Modules &amp; Topics</h2>
+    <ul class="topic-list">
+            <li><a href="../../docs/en/phase-3/stage-10/README.html">Stage Overview (README)</a></li>
+      <li><a href="../../docs/en/phase-3/stage-10/01-cegar-and-craig-interpolation.html">01 — CEGAR Loop, Lazy Abstraction &amp; Craig Interpolation (CPAchecker)</a>: Why unbounded <code>while</code> needs abstraction, full step-by-step CEGAR loop on C, explicit Craig interpolant calculation, local ARG refinement, and <code>lock_protocol.c</code></li>
+      <li><a href="../../docs/en/phase-3/stage-10/02-timed-automata-and-uppaal.html">02 — Timed Automata, Zone Matrices (DBMs) &amp; UPPAAL</a>: Clocks $\dot{c}=1$, guards, invariants, step-by-step $3\times 3$ <strong>DBM</strong> matrix, complete <strong>Fischer's Protocol</strong>, and TCTL queries in <strong>UPPAAL</strong></li>
+      <li><a href="../../docs/en/phase-3/stage-10/03-hybrid-automata-and-conservatism.html">03 — Hybrid Automata &amp; Conservative Hybridization</a>: Flows $\dot{x}=f(x)$, <strong>Zeno</strong> phenomenon, undecidability, <strong>conservative hybridization</strong>, polyhedra/zonotopes/polynomial sets, and <strong>SpaceEx documentary gap alert</strong></li>
+      <li><a href="../../docs/en/phase-3/stage-10/04-probabilistic-and-statistical-mc.html">04 — Probabilistic Systems &amp; Statistical Model Checking (SMC)</a>: DTMC, CTMC, MDP, PCTL, step-by-step reachability calculation, Monte Carlo + numerical SPRT, and <strong>UPPAAL SMC documentary gap alert</strong></li>
+    </ul>
+
+    <section class="stage-guide">
+<h2>Why This Stage Matters</h2>
+<p>Up through Stage 09, nearly everything we verified had rigid, discrete boundaries: finite models in TLA+/SPIN, digital circuits in NuSMV/SymbiYosys, or C/Rust code unrolled to a fixed <code>--unwind N</code> bound in CBMC/Kani. Yet the real world breaks through those boundaries in <strong>four directions</strong>:</p>
+<ol><li><strong>Software with unbounded or infinite loops:</strong> a C driver or server runs a <code>while</code> loop whose iteration count depends on external inputs—no fixed <code>--unwind N</code> proves total safety.</li><li><strong>Continuous physical time ($\mathbb{R}_{\ge 0}$):</strong> in a braking controller or industrial network protocol, responding "eventually" is not enough—it must respond <em>in less than 5 milliseconds</em>!</li><li><strong>Continuous physical dynamics ($\dot{x} = f(x)$):</strong> drones, aircraft, and thermostats evolve according to continuous differential equations coupled with software jumps.</li><li><strong>Randomness and stochastic failures:</strong> when packets drop with probability $0.05$, we want to know whether reliability exceeds $99.9\%$, not merely whether a zero-probability failure path exists in the graph.</li></ol>
+<p><strong>Stage 10 (Weeks 19 and 20)</strong> concludes Phase 3 by showing how <em>Model Checking</em> conquers all four domains: <strong>CEGAR with Craig Interpolation</strong> in <strong>CPAchecker</strong>, <strong>Timed Automata and DBMs</strong> in <strong>UPPAAL</strong>, <strong>Hybrid Automata (conservative hybridization)</strong>, and <strong>Markov Chains / Statistical Model Checking (SMC)</strong>—while explicitly honoring the curriculum's documentary gaps regarding <strong>SpaceEx</strong> and <strong>UPPAAL SMC</strong> [1, 4, 9, 12, 13].</p>
+<hr />
+<h2>Prerequisites and Symbol Guide</h2>
+<p>This stage builds on BMC/SSA (Stage 09), SMT (Phase 1), and temporal logics (Stage 07). Refer to the new symbols below:</p>
+<table><thead><tr><th>Symbol / Term</th><th>Name</th><th>Plain-English Reading</th><th>Practical Meaning</th></tr></thead><tbody><tr><td>CEGAR</td><td><em>Counterexample-Guided Abstraction Refinement</em></td><td>"Refining abstractions using counterexamples"</td><td>Automatic loop: abstract $\to$ check $\to$ SMT validate $\to$ refine [1]</td></tr><tr><td>ARG</td><td><em>Abstract Reachability Graph</em></td><td>"Graph of reachable abstract states"</td><td>Abstract state tree/graph constructed by CPAchecker [1, 5]</td></tr><tr><td>$A \models I$, $I \land B \models \bot$</td><td>Craig interpolant $I$</td><td>"$A$ implies $I$, and $I$ contradicts $B$"</td><td>Explains <em>why</em> a spurious path is infeasible using only live shared variables [1]</td></tr><tr><td>$c \in C$, $\dot{c} = 1$</td><td>Continuous real clock</td><td>"Clock advancing at the exact rate of time ($1$ s/s)"</td><td>Non-negative real-valued variable used in Timed Automata [9, 12]</td></tr><tr><td>DBM</td><td><em>Difference Bound Matrix</em></td><td>"Matrix of difference bounds ($c_i - c_j \le b_{ij}$)"</td><td>Compact matrix representing infinitely many instants in UPPAAL [12]</td></tr><tr><td>$\dot{x} = f(x)$</td><td>Ordinary Differential Equation (ODE)</td><td>"Instantaneous rate of change of $x$ over time"</td><td>Models continuous physics (velocity, temperature) in Hybrid Automata [4, 9]</td></tr><tr><td>DTMC / CTMC / MDP</td><td>Markov models</td><td>"Discrete / Continuous Chain / Decision Process"</td><td>Models with probabilities, exponential rates, or concurrent choices [13, 38]</td></tr><tr><td>$\mathbb{P}_{\ge p}[\varphi]$</td><td>PCTL operator</td><td>"The probability that $\varphi$ holds is at least $p$"</td><td>Replaces CTL's <code>A</code> and <code>E</code> with quantitative thresholds [13, 38]</td></tr><tr><td>SPRT</td><td>Wald's Sequential Test</td><td>"Sequential probability ratio test"</td><td>Decides statistical hypotheses by stopping as soon as $(\alpha, \beta)$ confidence is reached [13]</td></tr></tbody></table>
+<hr />
+<h2>Stage Conceptual Flow</h2>
+<div class="mermaid">
+flowchart LR
+    CEGAR["01 — Unbounded Software: CEGAR, Craig &amp; ARG (CPAchecker)"] --&gt;|"Adds Real Clocks (c_dot = 1)"| TIMED["02 — Real-Time: Timed Automata &amp; DBMs (UPPAAL)"]
+    TIMED --&gt;|"Generalizes to Dynamics x_dot = f(x)"| HYB["03 — Hybrid Automata &amp; Conservative Hybridization"]
+    TIMED --&gt;|"Adds Stochastic Transitions"| PROB["04 — Markov Chains, PCTL &amp; SMC (Monte Carlo + SPRT)"]
+</div>
+<hr />
+<h2>Weekly Plan (Weeks 19 and 20)</h2>
+<ul><li><strong>Week 19 — Software Model Checking with CEGAR (CPAchecker):</strong><ul><li>Read module <strong>01</strong> [1, 5].</li><li>Trace the CEGAR loop by hand on the 10-line C program and verify the 3 properties of the computed Craig interpolant.</li><li>Install <strong>CPAchecker</strong> (Java 17+), run <code>--predicateAnalysis</code> on <code>lock_protocol.c</code>, inspect <code>output/ARG.dot</code> / <code>Report.html</code>, and then inject the bug by commenting out <code>new_val++</code>.</li></ul></li><li><strong>Week 20 — Real-Time in UPPAAL + Hybrid &amp; Stochastic Study:</strong><ul><li>Read modules <strong>02</strong>, <strong>03</strong>, and <strong>04</strong> [4, 9, 12, 13, 38].</li><li>Install <strong>UPPAAL</strong>, model <strong>Fischer's Protocol</strong> with $A=2, B=3$ (safe) and then break it with $A=3, B=2$ or $x \ge B$, inspecting the timed trace in the <em>Simulator</em>.</li><li>Solve by hand the linear reachability equations of the 4-state DTMC (Module 04) and write the final comparative note (exact DBMs vs. conservative hybridization vs. SMC).</li></ul></li></ul>
+<hr />
+<h2>Stage Documentary Calibration</h2>
+<table><thead><tr><th>Area</th><th>Practical Status in Curriculum</th><th>Base References</th></tr></thead><tbody><tr><td><strong>CEGAR on C Software</strong></td><td>Full executable lab in <strong>CPAchecker</strong></td><td>[1, 5]</td></tr><tr><td><strong>Real-Time ($\dot{c}=1$)</strong></td><td>Full executable lab in <strong>UPPAAL</strong></td><td>[9, 12]</td></tr><tr><td><strong>Hybrid Systems</strong></td><td>Theoretical/comparative study (documentary gap #1: no <strong>SpaceEx</strong> lab scripts)</td><td>[4, 9, 11]</td></tr><tr><td><strong>Probabilistic / SMC</strong></td><td>Theoretical/quantitative study (documentary gap #2: no <strong>UPPAAL SMC</strong> lab scripts)</td><td>[13, 38]</td></tr></tbody></table>
+<hr />
+<h2>Deliverable Checklist</h2>
+<p>Upon completing this stage, verify that you have completed the items below [1, 9, 12, 13]:</p>
+<ul><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Traced a full CEGAR loop while manually computing the Craig interpolant $I$, and ran <strong>CPAchecker</strong> on SV-COMP-style C code inspecting the ARG.</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Modeled and verified Fischer's protocol in <strong>UPPAAL</strong> (<code>A[] not deadlock</code>, <code>A[] not (P1.CS and P2.CS)</code>), capturing a timed counterexample trace when violating $A &lt; B$.</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Understand why Zeno behavior and differing rates make hybrid automata undecidable and how hybridization preserves <em>soundness</em> (and know the SpaceEx documentary gap).</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Computed reachability probabilities on a small DTMC, traced an SPRT step, and completed the comparative technical note (honoring the UPPAAL SMC documentary gap).</span></li></ul>
+    </section>
+
+    <div class="pager">
+      <a href="./stage-09.html">← Stage 09</a>
+      <a href="../phase-4/stage-11.html">Stage 11 →</a>
+    </div>
+  </main>
+  <script>
+    const STORAGE_KEY = "formal_verification_roadmap_v1";
+    const STAGE_ID = "stage-10";
+    const STATUS_DONE = "Completed";
+    const STATUS_PENDING = "Pending";
+    const checkbox = document.getElementById("stage-check");
+    const badge = document.getElementById("stage-badge");
+
+    function syncUI() {
+      const set = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+      const done = set.has(STAGE_ID);
+      checkbox.checked = done;
+      badge.textContent = done ? STATUS_DONE : STATUS_PENDING;
+      badge.classList.toggle("done", done);
+    }
+
+    checkbox.addEventListener("change", () => {
+      const set = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+      if (checkbox.checked) set.add(STAGE_ID);
+      else set.delete(STAGE_ID);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...set]));
+      syncUI();
+    });
+
+    window.addEventListener("pageshow", syncUI);
+    window.addEventListener("storage", (e) => {
+      if (e.key === STORAGE_KEY) syncUI();
+    });
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+    syncUI();
+  </script>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+</body>
+</html>

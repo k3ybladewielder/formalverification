@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04 — Sistemas Probabilísticos e Statistical Model Checking (SMC) — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-3/stage-10/04-probabilistic-and-statistical-mc.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-10/04-probabilistic-and-statistical-mc.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-10/04-probabilistic-and-statistical-mc.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-10/04-probabilistic-and-statistical-mc.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>04 — Sistemas Probabilísticos e Statistical Model Checking (SMC)</h1>
+<p><a href="README.html">Índice do Estágio 10</a> | <a href="03-hybrid-automata-and-conservatism.html">Anterior: 03 — Autómatos Híbridos e Hibridização Conservativa</a> | <a href="../../phase-4/stage-11/README.html">Próximo: Estágio 11 (Fase 4) →</a></p>
+<hr />
+<p>Imagine um protocolo de retransmissão numa rede Wi-Fi com interferência: cada pacote enviado tem $80\%$ de probabilidade de chegar ao destino e $20\%$ de se perder no ar. Se modelarmos isso em LTL ou CTL clássicas (Estágio 07), a perda vira uma escolha não-determinística — logo o verificador dirá que <strong>é possível</strong> perder pacotes para sempre e falhar <code>AF entregue</code>! Mas na engenharia real, queremos fazer uma pergunta <strong>quantitativa</strong>: <em>"Qual é a probabilidade exata de o pacote ser entregue em até 3 tentativas? Ela é pelo menos $99\%$?"</em></p>
+<p>Para responder a perguntas com números, estendemos os Sistemas de Transição com probabilidades (<strong>DTMCs</strong>, <strong>CTMCs</strong> e <strong>MDPs</strong>) e substituímos os quantificadores booleanos <code>A</code>/<code>E</code> pela lógica probabilística <strong>PCTL</strong> [13, 38]. Quando o modelo fica grande demais para resolver matrizes exatas, o <strong>Statistical Model Checking (SMC)</strong> combina simulações de <strong>Monte Carlo</strong> com testes sequenciais estatísticos (<strong>SPRT de Wald</strong>) para decidir com margem de erro controlada [13].</p>
+<blockquote class="alert alert-note"><p><strong>NOTE</strong> — <strong>Alerta Explícito de Lacuna Documental (UPPAAL SMC):</strong> Conforme estabelecido na introdução do cronograma (<em>Cronograma de Verificação Formal</em>, lacuna documental #2), as fontes base consultadas cobrem a teoria geral de sistemas estocásticos temporizados, autómatos probabilísticos e cadeias de Markov [13, 38], mas <strong>não documentam a interface específica do módulo UPPAAL SMC nem detalham operacionalmente os testes estatísticos de Monte Carlo nessa ferramenta</strong>. Portanto, este módulo conduz o estudo de forma rigorosa e conceptual a partir dos capítulos probabilísticos de Baier &amp; Katoen e da literatura de verificação estatística [13, 38].</p></blockquote>
+<hr />
+<h2>Conceitos e Terminologia</h2>
+<h3>1. Modelos Probabilísticos (Do Zero)</h3>
+<ul><li><strong>Cadeia de Markov em Tempo Discreto (DTMC):</strong> Um sistema de transição sem não-determinismo onde, de cada estado $s$, as transições de saída têm <strong>probabilidades fixas</strong> $\mathbf{P}(s, s') \in [0, 1]$ cuja soma vale exatamente $1$ ($\sum_{s'} \mathbf{P}(s, s') = 1$) [13, 38]. (A escolha depende apenas do estado atual — propriedade de Markov!)</li><li><strong>Cadeia de Markov em Tempo Contínuo (CTMC):</strong> Em vez de passos discretos, as setas têm <strong>taxas exponenciais</strong> $\mathbf{R}(s, s') &gt; 0$ (por exemplo, taxa de falha $\lambda = 0{,}01\text{ falhas/hora}$). O tempo que o sistema fica em $s$ segue uma distribuição exponencial com taxa total de saída $E(s) = \sum_{s'} \mathbf{R}(s, s')$, mantendo a propriedade <em>memoryless</em> ("sem memória") [13, 38].</li><li><strong>Processo de Decisão de Markov (MDP / Autómato Probabilístico):</strong> Combina os dois mundos! Num estado $s$, primeiro há uma <strong>escolha não-determinística</strong> entre ações concorrentes (por exemplo, Processo A age ou Processo B age) e, escolhida a ação $\alpha$, o próximo estado é sorteado por uma distribuição $\mathbf{P}(s, \alpha, s')$ [13, 38].</li><li><strong>Escalonador (<em>Scheduler</em> / <em>Adversary</em>):</strong> Uma estratégia que resolve todas as escolhas não-determinísticas de um MDP, transformando-o numa DTMC e permitindo calcular o <strong>pior caso</strong> ($\mathbb{P}_{\min}$) e o <strong>melhor caso</strong> ($\mathbb{P}_{\max}$) sobre todos os escalonadores possíveis [13, 38].</li></ul>
+<h3>2. Lógica PCTL e Algoritmos</h3>
+<ul><li><strong>PCTL (<em>Probabilistic CTL</em>):</strong> Troca os quantificadores <code>A</code> ("todos") e <code>E</code> ("existe") da CTL pelo operador probabilístico $\mathbb{P}_{\bowtie p}[\varphi]$, onde $\bowtie \in \{&lt;, \le, \ge, &gt;\}$ e $p \in [0, 1]$ [13, 38].<ul><li><em>Como ler $\mathbb{P}_{\ge 0.99}[\Diamond^{\le 3} \text{entregue}]$ em português:</em> <strong>"A probabilidade de o sistema alcançar <code>entregue</code> em no máximo 3 passos é maior ou igual a $0{,}99$ ($99\%$). "</strong></li></ul></li><li><strong>Verificação Numérica Exata:</strong> Calcula as probabilidades resolvendo <strong>sistemas de equações lineares</strong> (em DTMCs/CTMCs) ou iteração de valores / programação linear (em MDPs) [13, 38].</li><li><strong>Statistical Model Checking (SMC):</strong> Em vez de montar matrizes gigantes na memória, gera centenas ou milhares de execuções aleatórias independentes (<strong>simulações de Monte Carlo</strong>) e usa testes de hipóteses estatísticos (como o <strong>SPRT de Wald</strong>) para decidir $\mathbb{P}(\varphi) \ge \theta$ com erros controlados $(\alpha, \beta)$ [13].</li></ul>
+<hr />
+<h2>1. Comparando DTMC, CTMC e MDP — e o Paradoxo de $\mathbb{P}_{=1}[\Diamond p]$ vs. <code>AF p</code></h2>
+<table><thead><tr><th>Formalismo</th><th>Tem Não-Determinismo?</th><th>Como mede o tempo?</th><th>Exemplo típico</th></tr></thead><tbody><tr><td><strong>DTMC</strong></td><td><strong>Não</strong> (puramente probabilístico)</td><td>Passos discretos ($0, 1, 2, \dots$)</td><td>Canal com perda $p=0{,}2$; dado justo</td></tr><tr><td><strong>CTMC</strong></td><td><strong>Não</strong></td><td>Tempo contínuo (exponencial)</td><td>Filas $M/M/1$; taxa física de falha de disco</td></tr><tr><td><strong>MDP</strong></td><td><strong>Sim</strong> (ações concorrentes)</td><td>Discreto (ou temporizado)</td><td>Dois processos jogando moeda + intercalação [13, 38]</td></tr></tbody></table>
+<h3>1.1 Diferença Sutil: "Quase Certamente" ($\mathbb{P}_{=1}[\Diamond p]$) $\neq$ "Sempre" (<code>AF p</code>)</h3>
+<p>Considere jogar uma moeda honesta ($1/2$ cara, $1/2$ coroa) até sair <strong>coroa</strong> (<code>p</code>):</p>
+<ul><li><strong>Na lógica CTL (<code>AF p</code>):</strong> Existe um caminho infinito onde sai <strong>cara para sempre</strong> (<code>cara, cara, cara, ...</code>)! Logo <code>AF p</code> é <strong>FALSO</strong>!</li><li><strong>Na lógica PCTL ($\mathbb{P}_{=1}[\Diamond p]$):</strong> Qual é a probabilidade de tirar cara infinitas vezes? $\lim_{n\to\infty} (1/2)^n = \mathbf{0}$! Portanto, a probabilidade de eventualmente sair coroa é $1 - 0 = \mathbf{1}$! Assim, $\mathbb{P}_{=1}[\Diamond p]$ ("alcança $p$ quase certamente") é <strong>VERDADEIRO</strong> mesmo onde <code>AF p</code> falha [13, 38]!</li></ul>
+<hr />
+<h2>2. Cálculo Passo a Passo de Probabilidade de Alcançabilidade numa DTMC</h2>
+<p>Vamos resolver na mão uma <strong>DTMC de 4 estados</strong> representando um protocolo de envio com <strong>no máximo 2 tentativas</strong> (se falhar as duas, vai para <code>fail</code>), onde cada transmissão tem sucesso com probabilidade <strong>$0{,}8$</strong> e perda com probabilidade <strong>$0{,}2$</strong>:</p>
+<ul><li>Estados: $S = \{ s_0\text{ (tentativa 1)}, \; s_1\text{ (tentativa 2)}, \; s_2\text{ (<code>done</code> / sucesso)}, \; s_3\text{ (<code>fail</code>)} \}$.</li><li>Transições:<ul><li>De $s_0$: vai para $s_2$ (<code>done</code>) com prob. $0{,}8$; vai para $s_1$ com prob. $0{,}2$.</li><li>De $s_1$: vai para $s_2$ (<code>done</code>) com prob. $0{,}8$; vai para $s_3$ (<code>fail</code>) com prob. $0{,}2$.</li><li>De $s_2$ e $s_3$: laços absorventes $s_2 \xrightarrow{1{,}0} s_2$ e $s_3 \xrightarrow{1{,}0} s_3$.</li></ul></li></ul>
+<p>Queremos calcular a probabilidade exata $x_i = \mathbb{P}_{s_i}(\Diamond \, \text{done})$ de alcançar $s_2$ partindo de cada estado $s_i$:</p>
+<ol><li><strong>Estados terminais (condições de contorno):</strong><ul><li>Já estamos em <code>done</code>: $x_2 = 1$.</li><li>Caímos em <code>fail</code> sem saída para <code>done</code>: $x_3 = 0$.</li></ul></li><li><strong>Equações lineares para os estados intermediários</strong> ($x_i = \sum_{s'} \mathbf{P}(s_i, s') \cdot x_{s'}$) [38]:<ul><li>Para $s_1$: $x_1 = 0{,}8 \cdot x_2 + 0{,}2 \cdot x_3 = 0{,}8(1) + 0{,}2(0) = \mathbf{0{,}80}$.</li><li>Para $s_0$: $x_0 = 0{,}8 \cdot x_2 + 0{,}2 \cdot x_1 = 0{,}8(1) + 0{,}2(0{,}80) = 0{,}80 + 0{,}16 = \mathbf{0{,}96}$!</li></ul></li><li><strong>Verificação PCTL:</strong><ul><li>A propriedade $\mathbb{P}_{\ge 0.95}[\Diamond \text{done}]$ em $s_0$ é <strong>VERDADEIRA</strong> ($0{,}96 \ge 0{,}95$)!</li><li>A propriedade $\mathbb{P}_{\ge 0.99}[\Diamond \text{done}]$ em $s_0$ é <strong>FALSA</strong> ($0{,}96 &lt; 0{,}99$ — exigiria 3 tentativas, dando $1 - 0{,}2^3 = 0{,}992$!).</li></ul></li></ol>
+<hr />
+<h2>3. Como o <em>Statistical Model Checking</em> (SMC) Funciona (Monte Carlo + SPRT)</h2>
+<p>Quando um sistema tem $10^{12}$ estados ou usa distribuições não-exponenciais (como <em>uniform</em> ou <em>Weibull</em>, quebrando CTMCs), montar o sistema linear acima explode a memória [13]. O <strong>SMC</strong> resolve isso simulando trajetórias uma por uma (<strong>memória $O(1)$</strong> em $|S|$!) [13]:</p>
+<div class="mermaid">
+flowchart LR
+    MOD["Modelo Puramente Estocástico (DTMC / CTMC)"] --&gt;|"Gera trajetória aleatória independente i"| SIM["Simulador Monte Carlo (z_i ∈ {0, 1})"]
+    SIM --&gt;|"Acumula sucessos d_m em m amostras"| SPRT["Teste Sequencial SPRT de Wald (Razão Λ_m)"]
+    SPRT --&gt;|"Zona de Indecisão"| SIM
+    SPRT --&gt;|"Λ_m &lt;= β/(1-α)"| H0["Aceita H0: P(φ) &gt;= p0"]
+    SPRT --&gt;|"Λ_m &gt;= (1-β)/α"| H1["Aceita H1: P(φ) &lt;= p1"]
+</div>
+<h3>3.1 Exemplo Numérico do Teste Sequencial de Wald (SPRT)</h3>
+<p>Queremos testar se a probabilidade de entrega é pelo menos $\theta = 0{,}90$ com margem de indiferença $\delta = 0{,}05$ (ou seja, $H_0: p_0 = 0{,}95$ vs. $H_1: p_1 = 0{,}85$) e erros máximos $\alpha = 0{,}05$ (falso negativo) e $\beta = 0{,}05$ (falso positivo) [13]:</p>
+<ul><li><strong>Limiares de parada do SPRT:</strong><ul><li>Limiar inferior (aceita $H_0$, sistema bom): $B = \frac{\beta}{1-\alpha} = \frac{0{,}05}{0{,}95} \approx \mathbf{0{,}0526}$.</li><li>Limiar superior (rejeita $H_0$, aceita $H_1$): $A = \frac{1-\beta}{\alpha} = \frac{0{,}95}{0{,}05} = \mathbf{19{,}0}$.</li></ul></li><li><strong>Razão de Verossimilhança após $m$ simulações com $d_m$ sucessos ($z_i = 1$):</strong></li></ul>
+<div class="math-block">$$\Lambda_m = \frac{p_1^{d_m} (1 - p_1)^{m - d_m}}{p_0^{d_m} (1 - p_0)^{m - d_m}} = \left(\frac{0{,}85}{0{,}95}\right)^{d_m} \left(\frac{0{,}15}{0{,}05}\right)^{m - d_m} \approx (0{,}8947)^{d_m} \cdot (3{,}0)^{m - d_m}$$</div>
+<ul><li><strong>Simulando passo a passo:</strong><ul><li>Suponha que as primeiras $m = 27$ simulações deram <strong>todas sucesso</strong> ($d_{27} = 27$, nenhuma falha): $\Lambda_{27} = (0{,}8947)^{27} \approx 0{,}0496 \le 0{,}0526$!</li><li>O SPRT <strong>para imediatamente na 27.ª simulação</strong> e aceita $H_0$ com confiança controlada! Por outro lado, se ocorrerem 3 falhas logo nas 5 primeiras execuções ($m=5, d_5=2$): $\Lambda_5 = (0{,}8947)^2 \cdot (3{,}0)^3 \approx 21{,}6 \ge 19{,}0$ — o algoritmo <strong>para em apenas 5 simulações</strong> e rejeita a propriedade!</li></ul></li></ul>
+<hr />
+<h2>4. Armadilhas Críticas</h2>
+<ol><li><strong>Aplicar SMC a um MDP com Não-Determinismo Aberto:</strong> Se o modelo tiver processos concorrentes sem probabilidade definida para quem o escalonador escolhe, o simulador de Monte Carlo sorteia o escalonador ao acaso (uniformemente), <strong>escondendo o pior caso adversarial</strong>! SMC exige modelos puramente estocásticos (<em>closed</em>) [13, 38].</li><li><strong>Testar Eventos Ultrarraros ($p = 10^{-9}$) com Monte Carlo Simples:</strong> Se uma falha acontece 1 vez em 1 bilhão, precisaria de dezenas de bilhões de simulações para vê-la sequer uma vez. Use verificação numérica exata ou técnicas de <em>importance sampling</em>.</li><li><strong>Usar Propriedade Sem Limite de Tempo no SMC:</strong> Cada simulação de Monte Carlo precisa terminar num tempo finito para devolver $z_i \in \{0, 1\}$. Avalie sempre propriedades limitadas ($\Diamond^{\le T} \text{goal}$) ou com terminação quase certa.</li></ol>
+<hr />
+<h2>5. Roteiro de Estudo Conceptual e Nota Comparativa (Semana 20 — Parte 3)</h2>
+<p>Respeitando explicitamente a <strong>lacuna documental #2</strong> sobre o UPPAAL SMC [13, 38]:</p>
+<ol><li><strong>Exercício Matemático (Baier &amp; Katoen, Cap. 10):</strong><ul><li>Resolva novamente as equações lineares da DTMC da Secção 2 agora permitindo <strong>retransmissões infinitas</strong> ($s_0 \xrightarrow{0{,}8} \text{done}$, $s_0 \xrightarrow{0{,}2} s_0$) e calcule $\mathbb{P}_{s_0}(\Diamond \text{done})$ comparando com <code>AF done</code>.</li></ul></li><li><strong>Nota Comparativa Final do Estágio 10 (Entregável):</strong><ul><li>Consolide num documento técnico de 1 página a comparação entre <strong>UPPAAL exato (DBMs)</strong> [12], <strong>hibridização conservativa em sistemas híbridos</strong> [9] e <strong>verificação estatística (SMC)</strong> [13] quanto a: (a) decidibilidade, (b) tipo de garantia (<em>soundness</em> exata vs. sobreaproximação vs. estatística $(\alpha, \beta)$), (c) não-determinismo e (d) consumo de memória.</li></ul></li></ol>
+<hr />
+<h2>Referências</h2>
+<ul><li><strong>[4]</strong> Formal verification - Department of Computer Science and Technology (University of Cambridge / John Harrison).</li><li><strong>[9]</strong> Reachability Analysis of Nonlinear Systems using Conservative Polynomialization and Non-Convex Sets.</li><li><strong>[12]</strong> UPPAAL Lec 02 1 Timed Automata - YouTube.</li><li><strong>[13]</strong> Principles of model checking - Semantic Scholar (Baier &amp; Katoen).</li><li><strong>[38]</strong> Christel Baier &amp; Joost-Pieter Katoen, <em>Principles of Model Checking</em>, MIT Press (Cap. 10: <em>Probabilistic Systems</em>).</li></ul>
+<hr />
+<h2>Navegação</h2>
+<ul><li><strong>Topo:</strong> <a href="README.html">Índice do Estágio 10</a></li><li><strong>Anterior:</strong> <a href="03-hybrid-automata-and-conservatism.html">03 — Autómatos Híbridos e Hibridização Conservativa</a></li><li><strong>Próxima Fase:</strong> <a href="../../phase-4/stage-11/README.html">Fase 4 — Estágio 11: Teoria das Aproximações Semânticas e Domínios Abstratos →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 — Pure Functional Programming &amp; Curry–Howard Isomorphism — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-1/stage-02/03-functional-programming-and-curry-howard.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-1/stage-02/03-functional-programming-and-curry-howard.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-1/stage-02/03-functional-programming-and-curry-howard.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-1/stage-02/03-functional-programming-and-curry-howard.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>03 — Pure Functional Programming &amp; Curry–Howard Isomorphism</h1>
+<p><a href="README.html">Stage Index</a> | <a href="02-unification-and-mgu.html">Previous: 02 — Unification Algorithm &amp; Most General Unifier (MGU)</a> | <a href="04-lean4-and-rocq-foundations.html">Next: 04 — Practical Foundations in Lean 4 &amp; Rocq</a></p>
+<hr />
+<p>Suppose you wrote a function <code>sort(xs)</code> and want to prove it never drops or duplicates elements. In the traditional workflow, you write <code>sort</code> in C or Python, and then you must manually translate the function into another language inside an external logic tool—risking a mismatch between the logical model and the actual code!</p>
+<p>Yet there is an approach used by tools such as <strong>Lean 4</strong> and <strong>Rocq</strong> where <strong>the very same language</strong> expresses both the executable algorithm and the mathematical proof [20, 24]! How can functions, tuples, and <code>match</code> literally be logical theorems? The key is the <strong>Curry–Howard Isomorphism</strong>: <strong>Propositions are Types</strong>, and <strong>Proofs are pure, total Programs inhabiting those types</strong> [20].</p>
+<hr />
+<h2>Concepts &amp; Terminology</h2>
+<ul><li><strong>Pure Function:</strong> a function with no side effects (mutates no global variables, writes no files, performs no network I/O) that satisfies <strong>referential transparency</strong>: called with the same arguments, it always returns the same value and can be replaced by its result in any expression.</li><li><strong>Total Function:</strong> a pure function that <strong>always terminates</strong> in finitely many steps for <em>every</em> valid input of its type (no <code>while True</code>, no infinite recursion, no exceptions).</li><li><strong>Inductive Type:</strong> a type defined by listing all of its <strong>constructors</strong> (the only legal ways to build a value of that type). Example: <code>Nat</code> has two constructors: <code>zero</code> (zero) and <code>succ (k : Nat)</code> (the successor $k + 1$).</li><li><strong>Structural Recursion:</strong> a recursion discipline where every recursive call operates on a strictly smaller sub-piece extracted from a constructor (e.g., calling <code>f k</code> inside the <code>succ k</code> branch, or <code>f xs</code> inside <code>x :: xs</code>). Because every finite value has finite depth, structural recursion <strong>always terminates</strong>.</li><li><strong>Exhaustive Coverage &amp; Strict Positivity:</strong> every <code>match</code> must cover <strong>all</strong> constructors of the type, and no inductive type may take itself in a negative position (such as <code>inductive Bad | mk : (Bad → False) → Bad</code>), preventing logical paradoxes.</li><li><strong>Dependent Type:</strong> a type parameterized by a concrete <strong>value</strong> (not merely by another type). Example: <code>Vec α n</code> is the type of lists of <em>exact</em> length <code>n : Nat</code>.</li><li><strong>$\Pi$-Type (Dependent Product):</strong> written <code>(x : A) → B x</code> in Lean or <code>forall x : A, B x</code> in Rocq. It is the type of functions whose return type <code>B x</code> depends on the input value <code>x</code>—corresponding to $\forall x : A.\, B(x)$ [20].</li><li><strong>$\Sigma$-Type (Dependent Sum):</strong> written <code>Σ x : A, B x</code> (or <code>{ x : A // B x }</code>). It is a dependent pair <code>⟨w, hw⟩</code> carrying a witness object <code>w : A</code> together with a proof <code>hw : B w</code>—corresponding to $\exists x : A.\, B(x)$ [20].</li></ul>
+<hr />
+<h2>1. Why Are Purity and Totality Mandatory? (The Loop Paradox)</h2>
+<p>Before mapping logic to types, see what happens if we try to use an ordinary language (like Python, Java, or Haskell with unrestricted recursion) as a theorem prover:</p>
+<pre><code class="language-text">-- If a logical language allowed recursion without a termination proof:
+def false_proof () : False :=
+  false_proof ()   -- Never terminates, yet matches the return type "False"!</code></pre>
+<p>If the checker accepted <code>false_proof</code> as a valid value of type <code>False</code> ($\bot$, absurdity), every false claim in the universe (<code>1 == 2</code>, "no overflow exists") would become "provable"! Moreover, if variables could be mutated globally between line 1 and line 2 of a proof, a premise proved on line 1 could stop holding on line 2!</p>
+<p>For this reason, the kernels of Lean 4 and Rocq strictly enforce [20, 24]:</p>
+<ol><li><strong>Immutability and Purity</strong> (values never change);</li><li><strong>Termination Checking</strong> (every recursion decreases structurally or by a well-founded measure);</li><li><strong>Exhaustive Coverage</strong> (no <code>match</code> case may be left uncovered).</li></ol>
+<hr />
+<h2>2. Building Curry–Howard from Scratch (Connective by Connective)</h2>
+<p>Think of it this way: <strong>a proposition $P$ is a contract (a type); proving $P$ means constructing and handing the compiler a valid object whose type is $P$</strong>. If it is impossible to fabricate any object of that type (the type is <em>empty</em>), the proposition is unprovable!</p>
+<h3>1. Implication ($A \rightarrow B$) = Function (<code>A → B</code>)</h3>
+<p>What proves <em>"if $A$, then $B$"?</em> A <strong>function</strong> that accepts any proof <code>ha : A</code> as input and produces a proof of <code>B</code> as output!</p>
+<pre><code class="language-lean">-- Modus Ponens: if you have (A -&gt; B) and you have A, then you have B
+def modus_ponens (A B : Prop) (f : A → B) (ha : A) : B :=
+  f ha
+
+-- Transitivity: if A -&gt; B and B -&gt; C, then A -&gt; C (function composition!)
+def impl_trans (A B C : Prop) (f : A → B) (g : B → C) : A → C :=
+  fun ha =&gt; g (f ha)</code></pre>
+<p><strong>How to read this in plain English:</strong> "To prove $A \rightarrow C$, assume we receive a proof <code>ha</code> of $A$; we apply <code>f</code> to obtain $B$, and apply <code>g</code> to return $C$."</p>
+<h3>2. Conjunction ($A \land B$) = Pair / Product (<code>And A B</code> or <code>Prod A B</code>)</h3>
+<p>To prove "$A$ <strong>and</strong> $B$", you deliver a <strong>pair</strong> <code>⟨ha, hb⟩</code> containing both proofs! And to <em>consume</em> a pair <code>h : A ∧ B</code>, you extract <code>h.left : A</code> or <code>h.right : B</code>:</p>
+<pre><code class="language-lean">-- Logical currying: prove (A ∧ B → C) → (A → B → C)
+def curry_logic (A B C : Prop) (f : A ∧ B → C) : A → B → C :=
+  fun ha hb =&gt; f ⟨ha, hb⟩</code></pre>
+<p><strong>Step-by-step trace of how the <em>type-checker</em> validates <code>curry_logic</code>:</strong></p>
+<ol><li>The target after receiving <code>f : A ∧ B → C</code> asks for a value of type <code>A → (B → C)</code>.</li><li><code>fun ha =&gt; ...</code> introduces <code>ha : A</code>, reducing the target to <code>B → C</code>.</li><li><code>fun hb =&gt; ...</code> introduces <code>hb : B</code>, reducing the target to <code>C</code>.</li><li><code>⟨ha, hb⟩</code> constructs a pair of type <code>A ∧ B</code>; applying <code>f</code>, we obtain <code>C</code>. Type-checked!</li></ol>
+<p>In <strong>Rocq</strong>, the same idea uses <code>fun</code> and <code>conj</code> (<code>conj ha hb</code> instead of <code>⟨ha, hb⟩</code>):</p>
+<pre><code class="language-coq">Definition curry_logic (A B C : Prop) (f : A /\ B -&gt; C) : A -&gt; B -&gt; C :=
+  fun ha hb =&gt; f (conj ha hb).</code></pre>
+<h3>3. Disjunction ($A \lor B$) = Sum Type / <code>Either</code> (<code>Or A B</code>)</h3>
+<p>To prove "$A$ <strong>or</strong> $B$", we choose one side and tag it: <code>Or.inl ha</code> (came from the left) or <code>Or.inr hb</code> (came from the right). To <em>use</em> a hypothesis <code>h : A ∨ B</code>, we <code>match</code> on both branches:</p>
+<pre><code class="language-lean">-- Commutativity of OR: given (A ∨ B), return (B ∨ A)
+def or_swap (A B : Prop) (h : A ∨ B) : B ∨ A :=
+  match h with
+  | Or.inl ha =&gt; Or.inr ha   -- If A came from the left, place it on the right of (B ∨ A)
+  | Or.inr hb =&gt; Or.inl hb   -- If B came from the right, place it on the left of (B ∨ A)</code></pre>
+<h3>4. Truth ($\top$), Falsity ($\bot$), and Negation ($\neg A$)</h3>
+<ul><li><strong>$\top$ (<code>True</code> / <code>Unit</code>):</strong> a type with <strong>1 constructor</strong> (<code>True.intro</code> / <code>()</code>). Always inhabited.</li><li><strong>$\bot$ (<code>False</code> / <code>Empty</code>):</strong> an <code>enum</code> with <strong>0 constructors</strong>! There is no way to build a <code>False</code> value out of thin air. However, if someone hands you an impossible <code>h : False</code>, <code>False.elim h</code> (or <code>match h with</code> with 0 branches!) yields any type <code>C</code> (<em>Ex Falso Quodlibet</em>).</li><li><strong>Negation ($\neg A \triangleq A \rightarrow \text{False}$):</strong> stating "not $A$" means providing a function that turns any supposed proof of $A$ into a contradiction <code>False</code>!</li></ul>
+<pre><code class="language-lean">-- Non-contradiction: P ∧ ¬P → False
+def absurd_pair (P : Prop) (h : P ∧ (P → False)) : False :=
+  h.right h.left   -- Apply the function (P -&gt; False) to the proof of P!</code></pre>
+<h3>5. Quantifiers ($\forall$ and $\exists$) = $\Pi$ and $\Sigma$ Types</h3>
+<ul><li><strong>Universal ($\forall x : A, P(x)$) $\equiv$ $\Pi$-Type (<code>(x : A) → P x</code>):</strong> a function that for <em>any</em> value <code>x : A</code> constructs a specific proof of <code>P x</code>.</li><li><strong>Existential ($\exists x : A, P(x)$) $\equiv$ $\Sigma$-Type (<code>Σ x : A, P x</code> / <code>Exists</code>):</strong> a pair containing the concrete <strong>witness</strong> <code>w</code> and the proof of <code>P w</code>. For example, to prove $\exists x : \mathbb{N}.\; x + 3 = 5$, we deliver the pair <code>⟨2, rfl⟩</code>!</li></ul>
+<pre><code class="language-lean">  -- Concrete example of a Sigma Type (Constructive existential):
+  def exists_solution : ∃ x : Nat, x + 3 = 5 := ⟨2, rfl⟩
+
+  -- And to use an existential proof h : ∃ x, P x, we destructure the witness with match/let:
+  def use_exists {α : Type} {P Q : α → Prop}
+      (h : ∃ x, P x) (f : ∀ x, P x → ∃ y, Q y) : ∃ y, Q y :=
+    let ⟨w, hw⟩ := h
+    f w hw</code></pre>
+<table><thead><tr><th>Mathematical Logic</th><th>Dependent Type Theory</th><th>Proof / Term Example</th></tr></thead><tbody><tr><td>Proposition $P$</td><td>Type $P$ (in <code>Prop</code> or <code>Type</code>)</td><td>Any well-typed term <code>h : P</code></td></tr><tr><td>Truth ($\top$) / Falsity ($\bot$)</td><td><code>True</code> (1 constructor) / <code>False</code> (0 constructors)</td><td><code>True.intro</code> / 0-branch elimination</td></tr><tr><td>$A \rightarrow B$ and $\neg A$</td><td><code>A → B</code> and <code>A → False</code></td><td><code>fun ha =&gt; ...</code></td></tr><tr><td>$A \land B$ and $A \lor B$</td><td><code>And A B</code> (pair) and <code>Or A B</code> (<code>Either</code>)</td><td><code>⟨ha, hb⟩</code> and <code>Or.inl ha</code> / <code>Or.inr hb</code></td></tr><tr><td>$\forall x : A, P(x)$ / $\exists x : A, P(x)$</td><td>$\Pi$-type: <code>(x : A) → P x</code> / $\Sigma$-type: <code>⟨w, hw⟩</code></td><td>Dependent function / Witness + proof pair</td></tr></tbody></table>
+<h3>Constructive De Morgan Laws: What Holds Without Excluded Middle?</h3>
+<p>In classical logic, $\neg\neg A \rightarrow A$ (double negation) and $A \lor \neg A$ (excluded middle) are always accepted. In pure Curry–Howard (<strong>constructive logic</strong>), to inhabit <code>A ∨ (A → False)</code> you must deliver <strong>either</strong> an actual proof of <code>A</code> <strong>or</strong> an actual proof of <code>¬A</code>—nobody gets to "guess" which one holds for an open problem! See what is constructively provable with pure terms:</p>
+<ul><li><strong>$\neg(A \lor B) \rightarrow (\neg A \land \neg B)$ (Valid!):</strong> if assuming <code>A ∨ B</code> leads to <code>False</code>, then assuming just <code>A</code> (wrapping it in <code>Or.inl</code>) also leads to <code>False</code>, and similarly for <code>B</code>:</li></ul>
+<pre><code class="language-lean">  def de_morgan_1 (A B : Prop) (h : (A ∨ B) → False) : (A → False) ∧ (B → False) :=
+    ⟨fun ha =&gt; h (Or.inl ha), fun hb =&gt; h (Or.inr hb)⟩</code></pre>
+<ul><li><strong>$(\neg A \lor \neg B) \rightarrow \neg(A \land B)$ (Valid!):</strong> if you know <code>A</code> is false or <code>B</code> is false, they can never be true together:</li></ul>
+<pre><code class="language-lean">  def de_morgan_2 (A B : Prop) (h : (A → False) ∨ (B → False)) : (A ∧ B) → False :=
+    fun ⟨ha, hb⟩ =&gt; match h with
+      | Or.inl hna =&gt; hna ha
+      | Or.inr hnb =&gt; hnb hb</code></pre>
+<ul><li><strong>Careful:</strong> the converse $\neg(A \land B) \rightarrow (\neg A \lor \neg B)$ and double-negation elimination $\neg\neg A \rightarrow A$ have <strong>no</strong> pure constructive term (in Lean/Rocq, they require importing the classical axiom <code>Classical.em</code>!).</li></ul>
+<div class="mermaid">
+flowchart LR
+    Code["Pure Functional Code + Inductive Types"] --&gt;|"Same Type = Proposition"| Prop["Logical Theorem (Π, Σ, →, ∧, ∨)"]
+    Proof["Total Function / Structural Recursion"] --&gt;|"Type Checker (Kernel)"| Valid["Machine-Verified Mathematical Proof!"]
+</div>
+<hr />
+<h2>3. Dependent Types in Practice &amp; Induction as Recursion</h2>
+<h3>Preventing Buffer Overflow at Compile Time (<code>Vec α n</code>)</h3>
+<p>In C or Python, an array carries only the pointer/data, and its size <code>n</code> floats around in a separate integer variable—one off-by-one bug is enough to read garbage memory or trigger an <code>IndexError</code> in production. In dependent type theory, we can define the type <strong><code>Vec α n</code></strong> of vectors of <strong>exact length <code>n</code></strong>, indexed by a natural number:</p>
+<pre><code class="language-lean">-- Vec α n has only two constructors:
+--   nil  : empty vector, of exact length 0
+--   cons : prepends an element (a : α) onto a (Vec α k), yielding (Vec α (k + 1))
+inductive Vec (α : Type) : Nat → Type where
+  | nil  : Vec α 0
+  | cons : {k : Nat} → α → Vec α k → Vec α (k + 1)
+
+-- safeHead ONLY accepts vectors with length &gt;= 1 (n + 1)!
+def safeHead {α : Type} {n : Nat} : Vec α (n + 1) → α
+  | Vec.cons x _ =&gt; x   -- The Vec.nil case is IMPOSSIBLE here; the compiler doesn't even ask for it!</code></pre>
+<p>If anyone tries to call <code>safeHead Vec.nil</code>, the code is <strong>rejected at compile time</strong> before any executable exists! No runtime <code>if (len == 0) throw ...</code> is needed.</p>
+<h3>Mathematical Induction over Naturals = Dependent Recursion</h3>
+<p>How do we prove properties over <strong>all</strong> infinitely many natural numbers <code>Nat</code>? Under the Curry–Howard isomorphism, <strong>mathematical induction is literally dependent structural recursion</strong> [20, 24]! Compare side by side the recursive function that adds naturals and the inductive proof over <code>Nat</code>:</p>
+<pre><code class="language-lean">-- SIDE A: Ordinary recursive function adding two naturals (returns Nat)
+def myAdd : Nat → Nat → Nat
+  | 0, m =&gt; m
+  | k + 1, m =&gt; (myAdd k m) + 1
+
+-- SIDE B: Proof by induction (myAdd n 0 = n) is a dependent recursive function on n!
+theorem myAdd_zero (n : Nat) : myAdd n 0 = n :=
+  match n with
+  | 0 =&gt; rfl                                -- Base Case: type (myAdd 0 0 = 0)
+  | k + 1 =&gt;                                -- Inductive Step:
+      let ih : myAdd k 0 = k := myAdd_zero k -- Recursive call on k = Inductive Hypothesis!
+      congrArg Nat.succ ih                   -- If (myAdd k 0 = k), then (myAdd k 0 + 1 = k + 1)</code></pre>
+<p>Look at <code>let ih := myAdd_zero k</code>: the "inductive hypothesis" from school mathematics is actually <strong>just the recursive call of the proof on the smaller number <code>k</code></strong>! And because <code>k</code> is smaller than <code>k + 1</code>, the compiler knows the recursion terminates and validates the theorem for all infinitely many natural numbers [20, 24].</p>
+<h3>Induction over Lists (<code>List α</code>) = Structural Recursion on <code>nil</code> and <code>cons</code></h3>
+<p>The exact same principle extends to <strong>any</strong> inductive data structure (lists, binary trees, compiler ASTs)! Inspect a list-length function and the corresponding proof that <code>myLength (myAppend xs ys) = myLength xs + myLength ys</code>:</p>
+<pre><code class="language-lean">def myAppend {α : Type} : List α → List α → List α
+  | [], ys =&gt; ys
+  | x :: xs, ys =&gt; x :: myAppend xs ys
+
+def myLength {α : Type} : List α → Nat
+  | [] =&gt; 0
+  | _ :: xs =&gt; myLength xs + 1
+
+-- Pure functional proof (no tactics): same match [] / x :: xs structure!
+theorem myLength_append {α : Type} (xs ys : List α) :
+    myLength (myAppend xs ys) = myLength xs + myLength ys :=
+  match xs with
+  | [] =&gt;
+      -- myLength (myAppend [] ys) = myLength ys = 0 + myLength ys
+      (Nat.zero_add (myLength ys)).symm
+  | _ :: xs' =&gt;
+      -- Recursive call on tail xs' produces the inductive hypothesis ih!
+      let ih := myLength_append xs' ys
+      -- Add +1 to both sides and adjust arithmetic associativity
+      Eq.trans (congrArg Nat.succ ih) (Nat.succ_add (myLength xs') (myLength ys)).symm</code></pre>
+<p>Writing these pure proof terms by hand shows exactly what happens "under the hood": there is no magic. However, manually fiddling with arithmetic details like <code>Nat.succ_add</code> and <code>.symm</code> gets tedious fast—which is why in <strong>Module 04</strong> we switch to <strong>Tactic Mode</strong> (<code>induction</code>, <code>simp</code>, <code>rw</code>), letting the proof assistant build those $\lambda$-terms for us automatically!</p>
+<hr />
+<h2>Lab Guide</h2>
+<ol><li>Write by hand (without tactics, using only <code>fun</code> functions and <code>⟨..., ...⟩</code> pairs) proof terms for:<ul><li><code>(A → B) → (B → C) → (A → C)</code></li><li><code>(A → B → C) → (A ∧ B → C)</code> <em>(uncurrying)</em></li><li><code>P ∨ Q → (P → R) → (Q → R) → R</code> <em>(disjunction elimination)</em></li></ul></li><li>Explain in one paragraph why <code>def loop : False := loop</code> would destroy the consistency of a proof assistant and how <code>match</code> with structural recursion prevents this issue.</li></ol>
+<hr />
+<h2>References</h2>
+<ul><li><strong>[20]</strong> <em>Theorem Proving in Lean 4</em> (Chapters 2 &amp; 3: <em>Dependent Type Theory</em> and <em>Propositions and Proofs</em>).</li><li><strong>[24]</strong> Benjamin C. Pierce et al. — <em>Software Foundations</em>, Vol. 1: <em>Logical Foundations</em>.</li><li><strong>[36]</strong> David Thrane Christiansen — <em>Functional Programming in Lean</em>.</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

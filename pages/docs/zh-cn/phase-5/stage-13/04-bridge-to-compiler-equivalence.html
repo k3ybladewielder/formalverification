@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04 — 通往软件验证的桥梁：从布尔等式到语义精化 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-5/stage-13/04-bridge-to-compiler-equivalence.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-5/stage-13/04-bridge-to-compiler-equivalence.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-5/stage-13/04-bridge-to-compiler-equivalence.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-5/stage-13/04-bridge-to-compiler-equivalence.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>04 — 通往软件验证的桥梁：从布尔等式到语义精化</h1>
+<p><a href="README.html">返回关卡 13 目录</a> | <a href="03-sequential-equivalence-concepts.html">上一节：03 — 时序等价性（SEC）与工具链边界</a> | <a href="../stage-14/README.html">下一关：关卡 14 — 翻译验证与经验证编译器（Alive2 与 CompCert） →</a></p>
+<hr />
+<p>当从数字硬件电路验证（CEC/SEC）跨越到软件编译器优化验证（例如 GCC、Clang/LLVM 或 <code>rustc</code>）时，人们很容易产生一个直觉上的诱惑：<em>“如果我把程序 $P_{\text{src}}$ 编译为优化后的版本 $P_{\text{tgt}}$，那只需用一个 miter 证明对所有输入都有 $P_{\text{tgt}} \Leftrightarrow P_{\text{src}}$ 不就行了吗？”</em>[4, 15]。</p>
+<p><strong>绝对不行！</strong> 如果验证器对以 <code>-O2</code> 编译的 C 代码或 LLVM IR 强行要求对称的布尔相等（$P_{\text{tgt}} \Leftrightarrow P_{\text{src}}$），现代编译器中几乎所有合法优化都会被误判为漏洞（<em>false positives</em>）[15, 16]！本模块将从零解释这一现象的根本原因——逐步剖析 <code>x * 2</code> 变为 <code>x &lt;&lt; 1</code> 以及 <code>(x + 1) &gt; x</code> 变为 <code>1</code> 的经典案例——并构建适用于软件验证的正确数学概念：<strong>非对称语义精化（<em>asymmetric semantic refinement</em>，$P_{\text{tgt}} \sqsubseteq P_{\text{src}}$）</strong>[15, 16]。</p>
+<hr />
+<h2>核心概念与术语表</h2>
+<h3>1. 编译器优化与可观测行为</h3>
+<ul><li><strong>窥孔优化（<em>Peephole Optimization</em>）：</strong> 编译器检查中间表示（IR）中一小段连续指令窗口，并将其替换为更短或更快序列的局部优化——例如把 <code>x * 2</code> 替换为 <code>x &lt;&lt; 1</code>（强度削减，<em>strength reduction</em>）、把 <code>x - x</code> 化简为 <code>0</code>，或者消除不可达代码[15, 16]。</li><li><strong>中间表示（IR / SSA）：</strong> 位于源代码（C、Rust）与机器汇编之间的编译器内部语言。在 <strong>SSA（<em>Static Single Assignment</em>，静态单赋值）</strong>形式下，每个虚拟变量仅在唯一一处被定义，从而极大简化了代数分析。</li><li><strong>可观测行为（<em>Observable Behavior</em>）：</strong> 与芯片上固定物理引脚不同，两个程序既不需要执行相同条数的指令，也不需要在栈上保存相同的中间值；它们只需在外部可见的维度保持一致：返回值、最终可观测内存状态、外部调用 / I/O、<code>volatile</code> 访问以及终止性与发散（不终止）[15]。</li></ul>
+<h3>2. 未定义行为（UB）、非确定性与精化</h3>
+<ul><li><strong>未定义行为（<em>Undefined Behavior</em> — UB）：</strong> 语言标准（C/C++ 或 LLVM IR）对执行结果<strong>不作任何约束</strong>的情形——例如除以零、越界访问或<strong>有符号整数溢出（<em>signed integer overflow</em>）</strong>[15, 16]。一旦源程序触发 UB，编译器就被完全授权假设这种情况永远不会发生，并生成任意行为[15, 16]。</li><li><strong>非确定性（<em>Nondeterminism</em>）：</strong> 源程序允许<strong>不止一种</strong>合法结果的情形（例如读取标记为 <code>undef</code> 的未初始化变量，或 <code>malloc</code> 返回的指针地址）[15, 16]。</li><li><strong>语义精化（<em>Semantic Refinement</em>，$P_{\text{tgt}} \sqsubseteq P_{\text{src}}$）：</strong> 一种<strong>非对称</strong>关系，要求目标程序 $P_{\text{tgt}}$ 的每一种可能可观测行为都被源程序 $P_{\text{src}}$ 所允许[15, 16]。目标程序可以<strong>缩小</strong>非确定性选择范围，也可以<strong>具体化</strong>源程序中的 UB 情形，但<strong>绝不能</strong>凭空捏造源程序不允许的结果，也<strong>绝不能</strong>引入新的 UB[15, 16]。</li></ul>
+<hr />
+<h2>1. 为何 <code>x * 2</code> $\rightsquigarrow$ <code>x &lt;&lt; 1</code> 不是简单的布尔相等</h2>
+<p>每个程序员都学过：在二进制中把整数乘以 2 等价于将所有比特向左移动 1 位（<code>x &lt;&lt; 1</code>）。那么为什么在 C 语言中验证这一替换，远比搭建一个 32 位布尔 <em>miter</em> 复杂得多？</p>
+<p>考察 ISO C99/C11 标准下使用 32 位有符号 <code>int</code>（<code>INT_MIN = -2147483648</code>，<code>INT_MAX = 2147483647</code>）的两个 C 函数：</p>
+<pre><code class="language-c">int dobra_mul(int x) {
+    return x * 2;
+}
+
+int dobra_shift(int x) {
+    return x &lt;&lt; 1;
+}</code></pre>
+<p>分析输入 <code>x</code> 在<strong>四个</strong>不同区间内的行为：</p>
+<table><thead><tr><th><code>x</code> 的区间（32 位有符号）</th><th>示例</th><th>C 中的 <code>x * 2</code></th><th>C99/C11 中的 <code>x &lt;&lt; 1</code></th><th>布尔等式（<code>BitVec</code>）vs. 真实 C 语义</th></tr></thead><tbody><tr><td><strong>安全正数</strong>（$0 \le x \le 2^{30}-1$）</td><td><code>x = 5</code></td><td><code>10</code>（良定义）</td><td><code>10</code>（良定义）</td><td>比特位与 C 语义完全一致</td></tr><tr><td><strong>正溢出</strong>（$x \ge 2^{30}$）</td><td><code>x = INT_MAX</code></td><td><strong>UB</strong>（有符号溢出）</td><td><strong>UB</strong>（有符号溢出）</td><td>在 <code>BitVec(32)</code> 中两者均得 <code>-2</code>，但在 C 中编译器可假设其永不发生并自由优化！</td></tr><tr><td><strong>安全负数</strong>（$-2^{30} \le x &lt; 0$）</td><td><strong><code>x = -3</code></strong></td><td><strong><code>-6</code>（100% 良定义！）</strong></td><td><strong>C99/C11 中的 UB！</strong>（对负数左移！）</td><td><strong>陷阱！</strong> 在 <code>BitVec(32)</code> 中两者均得 <code>-6</code>，但在 C99/C11 语义下 <code>(-3) &lt;&lt; 1</code> 引入了非法 UB！</td></tr><tr><td><strong>负溢出</strong>（$x &lt; -2^{30}$）</td><td><code>x = INT_MIN</code></td><td><strong>UB</strong></td><td><strong>UB</strong></td><td>在 <code>BitVec(32)</code> 中两者均得 <code>0</code>，但在 C 中均为 UB</td></tr></tbody></table>
+<p>看出这种双重反差了吗？</p>
+<ol><li>在 <strong>C 语言层面方向</strong>，如果不检查符号就将 <code>x * 2</code> 替换为 <code>x &lt;&lt; 1</code>，会在 <code>x = -3</code> 时引入 UB（而 <code>x * 2</code> 在此处本来是完全良定义的）！</li><li>在 <strong>LLVM IR 层面方向</strong>，按补码进行的位级左移是良定义的，编译器使用 <strong><code>nsw</code></strong>（<em>no signed wrap</em>，无有符号回绕）标志位来区分溢出语义。若源程序是 <code>mul nsw i32 %x, 2</code>，目标程序是 <code>shl i32 %x, 1</code>（不带 <code>nsw</code>），则目标程序在溢出情形下更有定义，从而<strong>精化</strong>了源程序；但如果源程序是 <code>mul i32 %x, 2</code>（模算术，无 <code>nsw</code>）而目标程序加上了 <code>shl nsw i32 %x, 1</code>，那么目标程序就在原本无错的地方引入了延迟错误！</li></ol>
+<h3>第二个经典示例：<code>(x + 1) &gt; x</code> $\rightsquigarrow$ <code>1</code></h3>
+<p>再来看另一个 <code>-O2</code> 下的经典优化[15, 16]：</p>
+<pre><code class="language-c">// 源程序 P_src
+int maior_que_si(int x) {
+    return (x + 1) &gt; x;
+}
+
+// Clang/GCC -O2 变换后的程序 P_tgt
+int maior_que_si_opt(int x) {
+    return 1;
+}</code></pre>
+<p>如果我们像硬件 <em>miter</em> 那样检验<strong>严格布尔相等</strong>（$P_{\text{tgt}} \Leftrightarrow P_{\text{src}}$）[4]：</p>
+<ul><li>当 $x = \text{INT\_MAX}$（<code>0x7fffffff</code>）时：在补码模算术下，<code>INT_MAX + 1</code> 回绕为 <code>INT_MIN</code>（<code>0x80000000</code>）。于是 <code>(x + 1) &gt; x</code> 的结果是 <strong><code>0</code>（<code>false</code>）</strong>，而 $P_{\text{tgt}}$ 却返回 <strong><code>1</code>（<code>true</code>）</strong>！</li><li>硬件 <em>miter</em> 会报出反例 $x = \text{INT\_MAX}$，从而拒绝 GCC/Clang 最基础的优化之一！</li></ul>
+<p>为什么 <code>return 1</code> 是正确的？因为在 $x = \text{INT\_MAX}$ 时，<code>int</code> 类型的 <code>x + 1</code> 触发了<strong>有符号溢出（UB）</strong>——而一旦 $P_{\text{src}}$ 触发 UB，编译器就可以返回 <code>1</code>[15, 16]。那么为什么反向变换（<code>return 1</code> $\rightsquigarrow$ <code>return (x + 1) &gt; x</code>）是<strong>非法的</strong>？因为 <code>return 1</code> 在 <code>x = INT_MAX</code> 时本来是良定义的，反向替换引入了新的 UB！</p>
+<p><strong>核心教训：</strong> 硬件中的等价性是<strong>对称的</strong>（$P_n \Leftrightarrow P_0$）；编译器中的等价性是<strong>非对称的</strong>——即一种<strong>精化（<em>refinement</em>）</strong>关系[15, 16]：</p>
+<div class="math-block">$$P_{\text{tgt}} \sqsubseteq P_{\text{src}}$$</div>
+<hr />
+<h2>2. 形式化语义精化（$P_{\text{tgt}} \sqsubseteq P_{\text{src}}$）</h2>
+<p>记 $\llbracket P \rrbracket(\sigma)$ 为程序 $P$ 从初始状态 $\sigma$ 出发所有可能的可观测行为集合，其中包含一个特殊元素 $\text{UB}$，表示<em>“程序触发了未定义行为，因此任何结果均被允许”</em>[15, 16]：</p>
+<div class="math-block">$$P_{\text{tgt}} \sqsubseteq P_{\text{src}} \iff \forall \sigma: \quad \text{UB} \in \llbracket P_{\text{src}} \rrbracket(\sigma) \;\lor\; \Big( \text{UB} \notin \llbracket P_{\text{tgt}} \rrbracket(\sigma) \;\land\; \llbracket P_{\text{tgt}} \rrbracket(\sigma) \subseteq \llbracket P_{\text{src}} \rrbracket(\sigma) \Big)$$</div>
+<blockquote><p><strong>如何用通俗语言阅读：</strong> “优化后的程序 $P_{\text{tgt}}$ 精化源程序 $P_{\text{src}}$，当且仅当对于<strong>每一个</strong>可能输入 $\sigma$：<strong>要么</strong>源程序 $P_{\text{src}}$ 已经触发了 UB（此时编译器可以做任何事情），<strong>要么</strong>目标程序 $P_{\text{tgt}}$ <strong>不</strong>触发 UB，且 $P_{\text{tgt}}$ 的所有可能结果都包含在 $P_{\text{src}}$ 所允许的结果集合之中。” * <strong>具体示例：</strong> 在 <code>(x + 1) &gt; x</code> 中，对 $\sigma = (x = 10)$，$P_{\text{src}}$ 无 UB 且返回 $\{1\}$，因此 $P_{\text{tgt}}$ 必须无 UB 地返回 $\{1\}$。对 $\sigma = (x = \text{INT\_MAX})$，$\text{UB} \in \llbracket P_{\text{src}} \rrbracket(\sigma)$，这使得即使 $P_{\text{tgt}}$ 返回 $\{1\}$，整个公式依然为真。</p></blockquote>
+<table><thead><tr><th>$P_{\text{src}}(\sigma)$ 的状态</th><th>$P_{\text{tgt}}(\sigma)$ 维持 $P_{\text{tgt}} \sqsubseteq P_{\text{src}}$ 的允许动作</th><th>示例</th></tr></thead><tbody><tr><td><strong>1. $P_{\text{src}}$ 触发 UB</strong></td><td><strong>任意行为：</strong> 返回常量、中止或保留 UB</td><td><code>(INT_MAX + 1) &gt; INT_MAX</code> $\rightsquigarrow$ <code>1</code></td></tr><tr><td><strong>2. $P_{\text{src}}$ 良定义且非确定</strong></td><td>无 UB，且返回其<strong>非空子集</strong></td><td><code>add i32 undef, 0</code>（$\mathbb{Z}_{2^{32}}$）$\rightsquigarrow$ <code>0</code></td></tr><tr><td><strong>3. $P_{\text{src}}$ 良定义且确定</strong>（$v, M$）</td><td>无 UB，返回<strong>精确的</strong> $v$ 与相同的内存 $M$</td><td><code>x * 2</code>（当 $x = 5$）$\rightsquigarrow$ <code>10</code></td></tr></tbody></table>
+<div class="mermaid">
+flowchart TD
+    In["输入状态 Sigma"] --&gt; CheckSrc{"P_src(Sigma) 是否触发 UB?"}
+    CheckSrc --&gt;|"是"| ValidUB["精化成立: P_tgt 可取任意值"]
+    CheckSrc --&gt;|"否（良定义）"| CheckTgtUB{"P_tgt(Sigma) 是否引入新的 UB?"}
+    CheckTgtUB --&gt;|"是"| FailUB["错误编译 (MISCOMPILATION): P_tgt 引入了非法 UB!"]
+    CheckTgtUB --&gt;|"否"| CheckVal{"P_tgt 的结果 / 内存是否包含于 P_src?"}
+    CheckVal --&gt;|"是"| ValidEq["精化成立: Ptgt &lt;= Psrc"]
+    CheckVal --&gt;|"否"| FailVal["错误编译 (MISCOMPILATION): 返回值或内存状态出现分歧!"]
+</div>
+<hr />
+<h2>3. Python + Z3 可执行演示：对称相等 vs. 语义精化</h2>
+<p>为了在实践中直观看到为什么硬件对称 <em>miter</em> 会否决真实的编译器优化，下面这段脚本在 Z3 中用<strong>两种</strong>判据比对 <code>(x + 1) &gt; x</code> vs. <code>1</code>（32 位有符号）：</p>
+<ol><li><strong>对称判据（硬件 <em>Miter</em>）：</strong> 要求 <code>src_res == tgt_res</code> 恒成立 $\to$ 在 <code>x = 2147483647</code>（<code>INT_MAX</code>）处失败！</li><li><strong>非对称判据（带 UB 的精化）：</strong> 要求 <code>Implies(Not(src_ub), And(Not(tgt_ub), src_res == tgt_res))</code> $\to$ 证明 <code>UNSAT</code>（合法！），并且还能拒绝反向变换（<code>1</code> $\rightsquigarrow$ <code>(x + 1) &gt; x</code>）！</li></ol>
+<pre><code class="language-python">from z3 import BitVec, BitVecVal, BoolVal, And, Not, Implies, If, Solver, unsat, sat
+
+def check_compiler_equiv():
+    x = BitVec("x", 32)
+    INT_MAX = BitVecVal(0x7FFFFFFF, 32)
+    one = BitVecVal(1, 32)
+
+    # P_src: C 中的 (x + 1) &gt; x（当 x == INT_MAX 时发生有符号溢出 -&gt; UB!）
+    src_ub = (x == INT_MAX)
+    src_res = If(x + one &gt; x, BitVecVal(1, 32), BitVecVal(0, 32))
+
+    # P_tgt: return 1（永不触发 UB）
+    tgt_ub = BoolVal(False)
+    tgt_res = one
+
+    # 1. 对称 Miter（硬件）：在 INT_MAX 处失败！
+    s_sym = Solver()
+    s_sym.add(src_res != tgt_res)
+    res_sym = s_sym.check()
+    print("1. 对称 Miter ((x+1)&gt;x == 1):", res_sym, "| 反例:", s_sym.model() if res_sym == sat else "-")
+
+    # 2. 语义精化 (P_tgt &lt;= P_src)：合法！
+    s_ref = Solver()
+    refinement_ok = Implies(Not(src_ub), And(Not(tgt_ub), src_res == tgt_res))
+    s_ref.add(Not(refinement_ok))
+    print("2. 精化 (1 &lt;= (x+1)&gt;x):", "UNSAT (优化合法!)" if s_ref.check() == unsat else "SAT")
+
+    # 3. 反向变换（在原本 return 1 处引入 (x+1)&gt;x）：非法！
+    s_inv = Solver()
+    inverse_ok = Implies(Not(tgt_ub), And(Not(src_ub), tgt_res == src_res))
+    s_inv.add(Not(inverse_ok))
+    res_inv = s_inv.check()
+    print("3. 反向 ((x+1)&gt;x &lt;= 1):", res_inv, "| 反例:", s_inv.model() if res_inv == sat else "-")
+
+if __name__ == "__main__":
+    check_compiler_equiv()</code></pre>
+<p>运行该脚本并观察精确的非对称性：<code>(x + 1) &gt; x</code> $\rightsquigarrow$ <code>1</code> 方向返回 <code>UNSAT</code>（接受），而相反方向返回 <code>SAT</code> 并给出 <code>x = 2147483647</code>（因引入 UB 而被拒绝！）。</p>
+<blockquote><p><strong>使用 <code>x * 2</code> vs. <code>x &lt;&lt; 1</code> 的拓展实验：</strong> 如果你用同样的脚本，把 <code>src_ub</code> 替换为 <code>x * 2</code> 的溢出条件（<code>Or(x &gt; 0x3fffffff, x &lt; -0x40000000)</code>），把 <code>tgt_ub</code> 替换为 C99 下 <code>x &lt;&lt; 1</code> 的 UB 条件（<code>Or(x &lt; 0, x &gt; 0x3fffffff)</code>），Z3 会立刻返回 <strong><code>SAT</code> 并给出反例 <code>x = -1</code></strong>（<code>tgt_ub = True</code>，<code>src_ub = False</code>）——证明 C99 下的 <code>x &lt;&lt; 1</code> 不能精化负数上的 <code>x * 2</code>！</p><p><strong>那反过来呢（以 <code>x &lt;&lt; 1</code> 为源、以 <code>x * 2</code> 为目标）？</strong> 此时对于 <code>x = -1</code>，<code>src_ub</code> 在 C99 中已然为真，于是目标程序被允许返回 <code>-2</code>。由于对于所有不溢出的非负数两者结果相同，所以 <code>x * 2</code> 精化了 <code>x &lt;&lt; 1</code>，但 <code>x &lt;&lt; 1</code> <strong>并不</strong>精化 <code>x * 2</code>！这一组对比完美诠释了何为“非对称关系”。</p></blockquote>
+<h3>第三个案例：解引用之后消除空指针检查</h3>
+<p>C 中另一个著名的 UB 效应发生在程序员写出如下代码时：</p>
+<pre><code class="language-c">int usa_ponteiro(int *p) {
+    int v = *p;              // 第 1 行：若 p == NULL，此处已触发 UB！
+    if (p == NULL) return 0; // 第 2 行：检查为时已晚！
+    return v;
+}</code></pre>
+<p>现代编译器会直接删掉整条第 2 行（<code>if (p == NULL) return 0;</code>）。为什么？因为一旦 <code>p == NULL</code>，第 1 行就已经触发了 <strong>UB</strong>（$\text{UB} \in \llbracket P_{\text{src}} \rrbracket(\text{NULL})$），于是编译器对 <code>p == NULL</code> 不负任何义务；而当 <code>p != NULL</code> 时，第 2 行本来就永远不会执行！这一行为只能在<strong>非对称语义精化</strong>框架下得到合法化验证[15, 16]。</p>
+<hr />
+<h2>4. 对比总表：硬件 vs. 软件</h2>
+<table><thead><tr><th>维度</th><th>硬件（CEC / STE / SEC）[4]</th><th>编译器（CompCert / Alive2）[15, 16]</th></tr></thead><tbody><tr><td><strong>数学关系</strong></td><td>对称（$P_n \Leftrightarrow P_0$）或互模拟（$R$）</td><td>非对称——<strong>语义精化</strong>（$P_{\text{tgt}} \sqsubseteq P_{\text{src}}$）</td></tr><tr><td><strong>值域</strong></td><td>比特 $\{0, 1\}$ 与三值抽象 $\{0, 1, X\}$</td><td>整数（<code>BitVec</code>）、指针、内存、<code>undef</code>、<code>poison</code>、UB</td></tr><tr><td><strong>不确定性的角色</strong></td><td><code>X</code> 对被忽略的物理信号作过近似（单调）</td><td><code>undef</code> / <code>poison</code> / UB 刻画编译器被允许的优化自由度</td></tr><tr><td><strong>状态与内存</strong></td><td>组合逻辑或有限同步触发器</td><td>栈、动态 <em>heap</em>、指针别名（<em>aliasing</em>）</td></tr><tr><td><strong>周期 / 控制流</strong></td><td>按时钟周期展开</td><td>有界展开（Alive2 中的 <em>bounded</em>）或模拟证明（CompCert）</td></tr><tr><td><strong>自动验证引擎</strong></td><td><em>Miter</em> $\to$ SAT / AIG <em>fraiging</em></td><td>精化公式 $\to$ <code>alive-tv</code> 中的 SMT（Z3）</td></tr></tbody></table>
+<hr />
+<h2>5. 从硬件过渡到软件时的常见陷阱</h2>
+<ol><li><strong>仅将 C 整数建模为无 UB 的 <code>BitVec(32)</code>：</strong> 忽略 UB 会让合法优化（<code>(x + 1) &gt; x</code> $\rightsquigarrow$ <code>1</code>）看起来像 bug，同时却掩盖危险的错误编译（<em>miscompilations</em>），例如编译器将除法或指针解引用外提到 <code>if</code> 分支之外[15, 16]。</li><li><strong>把 <code>undef</code> 和 <code>poison</code> 当作 Kleene 的 <code>X</code>：</strong> 在硬件中，<code>X</code> 始终是保守且单调的。而在 LLVM IR 中，<code>undef</code> 与 <code>poison</code> 具有各自独特的非确定性与延迟传播（直至可观测点才触发 UB）规则——弄清这些区别正是<strong>关卡 14</strong> 的核心[15, 16]。</li><li><strong>忽略内存、别名（<em>Aliasing</em>）与外部调用：</strong> 与芯片上固定的导线不同，C 函数接收的指针 <code>int *p, int *q</code> 可能指向同一地址（<em>aliasing</em>）。重排 <code>*p = 1; return *q;</code> 的优化仅当能证明 <code>p</code> 与 <code>q</code> 永不重叠（或存在 <code>restrict</code> 限定）时才合法——这正是 CompCert 与 Alive2 的内存模型所验证的内容[15]。</li></ol>
+<hr />
+<h2>关卡 13 收官交付物（第 26 周）</h2>
+<p>在进入 CompCert 与 Alive2 之前，完成关卡 13 的收官任务[4, 15]：</p>
+<ol><li>撰写一份<strong>对比技术分析报告</strong>（1–2 页），对照以下三类实例：<ul><li>一个通过对称 <em>miter</em>（$P_n \Leftrightarrow P_0$）验证的组合电路实例，阐明 <code>UNSAT</code> 的作用[4]；</li><li>一个采用三值抽象 <code>{0, 1, X}</code> 的实例，说明单调性与 <em>X-pessimism</em>[4]；</li><li>一个软件实例（<code>x * 2</code> $\rightsquigarrow$ <code>x &lt;&lt; 1</code> 或 <code>(x + 1) &gt; x</code> $\rightsquigarrow$ <code>1</code>），论证为何精化关系 $P_{\text{tgt}} \sqsubseteq P_{\text{src}}$ 必须是非对称的且需显式建模 UB[15, 16]。</li><li>附上一张总结表，归纳公式 $\text{UB} \in \llbracket P_{\text{src}} \rrbracket(\sigma) \lor (\dots)$ 何时接受或拒绝某项优化[15, 16]。</li></ul></li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[4]</strong> John Harrison, <em>Formal Verification</em>（剑桥讲义 —— CEC、符号仿真与时序等价性）。</li><li><strong>[15]</strong> Nuno P. Lopes et al., <em>Alive2: Bounded Translation Validation for LLVM</em>（精化模型 $P_{\text{tgt}} \sqsubseteq P_{\text{src}}$）。</li><li><strong>[16]</strong> Nuno P. Lopes &amp; John Regehr, <em>Alive2 — LLVM Dev Meeting Slides</em>（UB、<code>undef</code>、<code>poison</code> 与错误编译）。</li></ul>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>返回上级：</strong> <a href="README.html">关卡 13 目录</a></li><li><strong>上一节：</strong> <a href="03-sequential-equivalence-concepts.html">03 — 时序等价性（SEC）与工具链边界</a></li><li><strong>下一关：</strong> <a href="../stage-14/README.html">关卡 14：翻译验证与经验证编译器（Alive2 与 CompCert） →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

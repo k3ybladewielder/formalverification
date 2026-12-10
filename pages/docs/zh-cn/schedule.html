@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>32 周执行计划（每周 10–15 小时） — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../docs/zh-cn/schedule.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../pages/docs/pt/schedule.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../pages/docs/en/schedule.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../pages/docs/zh-cn/schedule.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>32 周执行计划（每周 10–15 小时）</h1>
+<p><a href="README.html">返回课程概览</a> | <a href="syllabus.html">完整教学大纲</a></p>
+<p>本执行计划将 <strong>16 个关卡</strong>和 <strong>6 个阶段</strong>分布于 <strong>32 周</strong>（标准节奏为每周 10–15 小时；全职学习可压缩至 16 周，轻松节奏可扩展至 64 周）。</p>
+<h2>推荐每周学习节奏</h2>
+<ul><li><strong>模块 1 — 理论基础（35–40% | ~4–5 小时）：</strong> 精读核心参考文献，推导形式化定义，并在纸上演算小规模案例。</li><li><strong>模块 2 — 实验与规约编写（40–45% | ~4–6 小时）：</strong> 编写公式（SMT-LIB、TPTP）、程序契约（Dafny、ACSL）、定理证明（Lean 4/Rocq）、系统模型（TLA+、Promela、UPPAAL）或经验证代码。</li><li><strong>模块 3 — 调试、健全性检查与文档化（20% | ~2–4 小时）：</strong> 分析反例路径、执行公理一致性检验、调优静态告警并记录可信计算基（TCB）假设边界。</li></ul>
+<hr />
+<h2>实验边界校准（三项明确文献说明）</h2>
+<ol><li><strong>Astrée 与 SpaceEx：</strong> 原始文献未包含这两款商业/专用工具的操作指南；实验环节采用具备相同数学基础的开源等价工具（<strong>Frama-C/Eva</strong> 与 <strong>UPPAAL</strong>）[4, 11]。</li><li><strong>UPPAAL SMC 与蒙特卡洛细节：</strong> 参考文献涵盖随机时间系统与马尔可夫链基础理论，未提供 UPPAAL SMC 模块操作文档与序贯蒙特卡洛采样细节；本专题通过 Baier &amp; Katoen 概率章节进行概念性学习 [13]。</li><li><strong>硬件时序等价性验证（SEC）：</strong> 现有基础资料重点阐述组合等价性与符号仿真 [4]，因此本领域的实验实践聚焦于软件优化编译器中最活跃的等价形式：<strong>翻译验证（Translation Validation / Alive2）</strong>[15]。</li></ol>
+<hr />
+<h2>第一阶段：逻辑基础、可判定性与依赖类型（第 1–4 周）</h2>
+<table><thead><tr><th>周次</th><th>关卡</th><th>理论与实验重点</th><th>交付物与验证标准</th></tr></thead><tbody><tr><td><strong>第 1 周</strong></td><td><strong>关卡 01（上）</strong></td><td>命题逻辑、联结词、重言式、NNF/CNF、Tseitin 变换与命题归结演算 [4, 18]。</td><td>CNF/Tseitin 化简及小型组合问题的手工归结反驳证明。</td></tr><tr><td><strong>第 2 周</strong></td><td><strong>关卡 01（下）</strong></td><td>电路与控制流的布尔编码，有限状态系统（可判定）与无限系统（不可判定）理论边界 [1, 4]。</td><td>组合电路 CNF 编码及形式化验证谱系问题分类矩阵。</td></tr><tr><td><strong>第 3 周</strong></td><td><strong>关卡 02（上）</strong></td><td>带等词的一阶逻辑、已解释/未解释符号、Skolem 化、合一算法（MGU）及 Lean 4 / Rocq 环境配置 [19, 20]。</td><td>含 <em>occurs check</em> 的手工合一追踪及可运行的 Lean 4 或 Rocq 环境。</td></tr><tr><td><strong>第 4 周</strong></td><td><strong>关卡 02（下）</strong></td><td>纯函数式编程、归纳类型、Curry–Howard 同构（$\Pi$/$\Sigma$）及 <em>FP in Lean</em> / <em>SF Vol. 1</em> 入门章节 [20, 24, 36]。</td><td><strong>第一阶段里程碑：</strong> 不含 <code>sorry</code>/<code>Admitted</code> 的逻辑定理及自然数/列表纯函数证明。</td></tr></tbody></table>
+<hr />
+<h2>第二阶段：演绎验证方法与定理证明（第 5–12 周）</h2>
+<table><thead><tr><th>周次</th><th>关卡</th><th>理论与实验重点</th><th>交付物与验证标准</th></tr></thead><tbody><tr><td><strong>第 5 周</strong></td><td><strong>关卡 03（上）</strong></td><td>CDCL 算法（<em>two-watched literals</em>、1-UIP、非按序回跳、VSIDS）及 <strong>MiniSat</strong>、<strong>Kissat</strong>、<strong>CaDiCaL</strong> 求解 [5, 25]。</td><td>将组合问题（图着色/调度）编码为 DIMACS CNF 并在 CaDiCaL/MiniSat 中求解。</td></tr><tr><td><strong>第 6 周</strong></td><td><strong>关卡 03（下）</strong></td><td>DPLL($T$) 架构、SMT 理论、<strong>SMT-LIB</strong>、<strong>Z3</strong> 与 <strong>cvc5</strong> Python API、<strong>Bitwuzla</strong> 及量词脆弱性 [1, 5, 6]。</td><td>算术、32 位位向量与数组 SMT-LIB 脚本，以及 Z3 Python 自动反例提取。</td></tr><tr><td><strong>第 7 周</strong></td><td><strong>关卡 04（上）</strong></td><td>反驳饱和式 ATP、有序归结、叠加演算（KBO/LPO）及 <strong>Vampire</strong> 与 <strong>E Prover</strong> 中的 <em>Given Clause</em> 循环 [5, 17, 19]。</td><td>TPTP 代数定理证明，观察子句化与推理派生过程。</td></tr><tr><td><strong>第 8 周</strong></td><td><strong>关卡 04（下）</strong></td><td>Vampire 中的 AVATAR 与 ALASCA、<strong>Mace4</strong> 有限模型查找及公理健全性检验 [6, 17, 31]。</td><td>公理健全性检查套件（不导出 <code>$false</code> 且存在 $</td></tr><tr><td><strong>第 9 周</strong></td><td><strong>关卡 05（上）</strong></td><td>霍尔逻辑、$wp$/VCGen 演算、<em>auto-active</em> 范式、循环不变式及 <strong>Dafny</strong>（<em>Program Proofs</em>）[5, 32, 33]。</td><td>在 Dafny 中完成经典算法（二分查找、数组分区）的完全正确性验证。</td></tr><tr><td><strong>第 10 周</strong></td><td><strong>关卡 05（下）</strong></td><td>系统级验证（<strong>Frama-C/WP + ACSL</strong>、<strong>Why3</strong>、<strong>KeY</strong>、<strong>Verus/Creusot</strong>）及引理稳定性控制 [5, 26, 35]。</td><td>在 Frama-C/WP 中证明带指针/数组的 C 函数（或在 Verus/Creusot 中验证 Rust）。</td></tr><tr><td><strong>第 11 周</strong></td><td><strong>关卡 06（上）</strong></td><td>可信证明核（LCF/CIC/HOL）、<strong>Rocq</strong>（<em>SF</em> 卷 1–3）或 <strong>Lean 4</strong>（<em>TPiL</em>、<em>Mathematics in Lean</em>）策略、<strong>Isabelle/Sledgehammer</strong> 与 <strong>Agda</strong> [5, 20, 24]。</td><td>无缺口的语言语义或数据结构交互式证明。</td></tr><tr><td><strong>第 12 周</strong></td><td><strong>关卡 06（下）</strong></td><td>高级结构归纳与大规模软件验证基础设施（如 SymM、Anneal）[5, 24, 27]。</td><td><strong>第二阶段里程碑：</strong> 在 Rocq/Lean 4 中完成排序算法（<code>Sorted</code> + <code>Permutation</code>）或 BST 完整证明。</td></tr></tbody></table>
+<hr />
+<h2>第三阶段：模型检测（第 13–20 周）</h2>
+<table><thead><tr><th>周次</th><th>关卡</th><th>理论与实验重点</th><th>交付物与验证标准</th></tr></thead><tbody><tr><td><strong>第 13 周</strong></td><td><strong>关卡 07（上）</strong></td><td>迁移系统、交错并发、<em>safety</em> 与 <em>liveness</em>（Alpern–Schneider）以及弱/强公平性 [14, 38]。</td><td>互斥协议 $TS$ 建模与 10 项时序需求的形式化分类。</td></tr><tr><td><strong>第 14 周</strong></td><td><strong>关卡 07（下）</strong></td><td><strong>LTL</strong>（$X, U, \Box/G, \Diamond/F$）与 <strong>CTL</strong> 时序逻辑、Büchi 自动机及接受环搜索（<em>Nested DFS</em>）[8, 38]。</td><td>手工构造 NBA $\mathcal{A}_{\neg\varphi}$ 与乘积 $TS \otimes \mathcal{A}_{\neg\varphi}$ 并找出反例。</td></tr><tr><td><strong>第 15 周</strong></td><td><strong>关卡 08（上）</strong></td><td>显式搜索、偏序约简（POR）、<strong>TLA+</strong>、<strong>TLC</strong> 模型检测器及 <strong>AWS</strong> 工业级实践案例 [5, 13, 38]。</td><td>用 TLA+ 建模分布式/并发协议并在 TLC 公平性约束下完成验证。</td></tr><tr><td><strong>第 16 周</strong></td><td><strong>关卡 08（下）</strong></td><td><strong>Promela</strong> 协议建模与 <strong>SPIN</strong> LTL/死锁检测及反例分析 [1]。</td><td>在 SPIN 中定位刻意注入的并发故障并通过反例轨迹修复模型。</td></tr><tr><td><strong>第 17 周</strong></td><td><strong>关卡 09（上）</strong></td><td>规范 ROBDD、变量排序及 <strong>NuSMV / nuXmv</strong> 中的符号化 CTL/LTL/IC3 验证 [1, 38]。</td><td>在 NuSMV/nuXmv 中验证参数化可扩展模型并对比 BDD 内存开销。</td></tr><tr><td><strong>第 18 周</strong></td><td><strong>关卡 09（下）</strong></td><td><strong>有界模型检测（BMC）</strong>（Biere 等，1999）、<em>k</em>-归纳法、<strong>CBMC</strong>、<strong>JBMC</strong>、<strong>Kani</strong>、<strong>Apalache</strong> 与 <strong>SymbiYosys</strong> [5, 38]。</td><td>使用 CBMC（开启 <code>--unwinding-assertions</code>）与 Kani 直接验证 C 和 Rust 源码。</td></tr><tr><td><strong>第 19 周</strong></td><td><strong>关卡 10（上）</strong></td><td>谓词抽象、<strong>CEGAR</strong> 循环、惰性抽象、<strong>Craig 插值</strong>、<strong>BLAST</strong> 与 <strong>CPAchecker</strong> [1]。</td><td>在 CPAchecker 中验证 SV-COMP 风格 C 程序并观察 ARG 精化过程。</td></tr><tr><td><strong>第 20 周</strong></td><td><strong>关卡 10（下）</strong></td><td><strong>实时模型检测</strong>（<strong>UPPAAL</strong> / DBM）、<strong>混成 MC</strong>（保守混成化）与 <strong>SMC</strong>（马尔可夫链）[4, 9, 12, 13]。</td><td>在 UPPAAL 中验证实时协议（如 Fischer 互斥）+ 混成/SMC 对比笔记。</td></tr></tbody></table>
+<hr />
+<h2>第四阶段：抽象解释与可扩展静态分析（第 21–24 周）</h2>
+<table><thead><tr><th>周次</th><th>关卡</th><th>理论与实验重点</th><th>交付物与验证标准</th></tr></thead><tbody><tr><td><strong>第 21 周</strong></td><td><strong>关卡 11（上）</strong></td><td>Cousot &amp; Cousot (1977)、完备格、不动点定理（Knaster–Tarski/Kleene）、伽罗瓦连接与 <em>soundness</em> [3, 43]。</td><td>基于区间抽象域的 Python 教学静态分析器实现。</td></tr><tr><td><strong>第 22 周</strong></td><td><strong>关卡 11（下）</strong></td><td>非关系型与关系型域（区域、八角形、多面体）、<em>widening</em>、<em>narrowing</em>、状态划分与下近似 [1, 3, 43]。</td><td><em>Widening</em> 保证终止及 <em>narrowing</em> 恢复循环精度的实证演示。</td></tr><tr><td><strong>第 23 周</strong></td><td><strong>关卡 12（上）</strong></td><td>航空/Airbus 背景与 <strong>Frama-C/Eva</strong> CLI 流程：<code>-cpp-extra-args</code>、ACSL 桩、<code>-save</code>、<strong>RTE</strong> 与精度调优 [4, 11, 48, 49]。</td><td>使用 Eva + GUI 检查降低关键 C 模块 RTE 告警数的实验报告。</td></tr><tr><td><strong>第 24 周</strong></td><td><strong>关卡 12（下）</strong></td><td><strong>Eva + WP</strong> 协同消除残留告警及工业级分析器（<strong>Meta Infer</strong>、<strong>CodeContracts</strong>、<strong>NASA IKOS</strong>）[11, 41, 50, 51]。</td><td><strong>第四阶段里程碑：</strong> Eva+WP 证明 C 代码无 RTE，并完成 Infer/IKOS 实操分析。</td></tr></tbody></table>
+<hr />
+<h2>第五阶段：等价性验证（第 25–28 周）</h2>
+<table><thead><tr><th>周次</th><th>关卡</th><th>理论与实验重点</th><th>交付物与验证标准</th></tr></thead><tbody><tr><td><strong>第 25 周</strong></td><td><strong>关卡 13（上）</strong></td><td>组合等价性验证（CEC）、$P_n \Leftrightarrow P_0$ 重言式证明与 <em>miter</em> 电路构造 [4]。</td><td>基于 Python + SAT/SMT 的优化组合电路 miter 等价性验证器。</td></tr><tr><td><strong>第 26 周</strong></td><td><strong>关卡 13（下）</strong></td><td>带三值抽象（<code>0, 1, X</code>）的符号仿真、SEC 概念及向编译器等价性的过渡 [4, 15]。</td><td>简易三值符号仿真器及连接 CEC/STE 与编译器的技术总结。</td></tr><tr><td><strong>第 27 周</strong></td><td><strong>关卡 14（上）</strong></td><td>经验证编译器（<strong>CompCert</strong>、<strong>CertiCoq</strong>）对比翻译验证；LLVM IR 语义（UB、<code>undef</code>、<code>poison</code>）与 <strong>Alive2</strong> [15, 16, 52]。</td><td>使用 <code>alive-tv</code>、<code>opt -tv</code> 与 <code>clang -tv</code> 验证 LLVM IR 变换。</td></tr><tr><td><strong>第 28 周</strong></td><td><strong>关卡 14（下）</strong></td><td>LLVM 真实错误编译（<em>miscompilation</em>）案例剖析、CompCert 架构及 GPU 内核/LLM 转译等价性 [15, 16]。</td><td><strong>第五阶段里程碑：</strong> 复现并剖析 Alive2 捕获的真实 LLVM 错误编译漏洞。</td></tr></tbody></table>
+<hr />
+<h2>第六阶段：形式化综合与最终综合项目（第 29–32 周）</h2>
+<table><thead><tr><th>周次</th><th>关卡</th><th>理论与实验重点</th><th>交付物与验证标准</th></tr></thead><tbody><tr><td><strong>第 29 周</strong></td><td><strong>关卡 15（上）</strong></td><td>作为双方无穷博弈的反应式综合、可实现性及 <strong>Spectra</strong> 中的 <strong>GR(1)</strong> 片段（$\mu$-演算 $O(mn</td><td>S</td></tr><tr><td><strong>第 30 周</strong></td><td><strong>关卡 15（下）</strong></td><td>通用 LTL 综合（2EXPTIME 完全）、<strong>Strix (Owl)</strong> 并行奇偶博弈求解及数据感知综合（<strong>TSL</strong>）[5, 57, 58, 63]。</td><td>使用 Strix 从 GR(1) 之外的 LTL 模式综合控制器。</td></tr><tr><td><strong>第 31 周</strong></td><td><strong>关卡 16（上）</strong></td><td><strong>SyGuS</strong>（$\exists f \forall \vec{x}. P[f, \vec{x}]$ + CFG）、<strong>CEGIS</strong> 循环、<strong>cvc5</strong> <em>solution fitting</em> 与 <strong>Rosette</strong> 草图综合（<code>#10578</code>）[7, 25, 59, 61, 62]。</td><td>对比 <code>SyGuS-IF</code>（cvc5）与 Rosette 不同建模方式下的求解耗时。</td></tr><tr><td><strong>第 32 周</strong></td><td><strong>关卡 16（下）</strong></td><td><strong>最终综合项目（Capstone）：</strong> 在真实关键软件组件上进行多范式联合验证与保证案例撰写 [41]。</td><td><strong>最终里程碑：</strong> TLA+ + Frama-C/CBMC（或 Kani/Verus）+ Alive2/SyGuS + 完整 Assurance Case 文档。</td></tr></tbody></table>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

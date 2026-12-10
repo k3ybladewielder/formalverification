@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 — 电路与控制流的命题逻辑建模 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-1/stage-01/02-circuits-and-control-modeling.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-1/stage-01/02-circuits-and-control-modeling.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-1/stage-01/02-circuits-and-control-modeling.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-1/stage-01/02-circuits-and-control-modeling.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>02 — 电路与控制流的命题逻辑建模</h1>
+<p><a href="README.html">关卡目录</a> | <a href="01-propositional-syntax-semantics-and-cnf.html">上一篇：01 — 命题语法、语义与合取范式 CNF</a> | <a href="03-propositional-resolution.html">下一篇：03 — 命题归结演算</a></p>
+<hr />
+<p>1994 年，Intel 曝光了著名的<strong>奔腾 FDIV 浮点除法漏洞</strong>：对于极少数极为罕见的双精度浮点数输入组合，处理器的除法器电路会在小数点后第五位返回错误结果。数百万次随机除法测试全部通过，却恰好未能撞上这些精确的输入对——而此次召回令 Intel 损失了 4.75 亿美元。</p>
+<p>如何保证电路或关键函数在<strong>数十亿种</strong>可能输入下<strong>无一</strong>产生错误输出？秘诀在于认识到一个事实：不含存储器的数字电路——或者不含无限循环的代码片段——本质上就是一条<strong>伪装起来的逻辑公式</strong> [4]。只要能将其翻译为命题逻辑，我们就能让验证器<em>反向求解</em>该电路，自动搜寻任何足以触发缺陷的输入组合 [4]。</p>
+<hr />
+<h2>核心概念与术语</h2>
+<ul><li><strong>组合逻辑电路（Combinational Circuit）：</strong> 不含内部存储器（无触发器 <em>flip-flops</em>、寄存器或反馈回路）的数字电路。任意时刻的输出<strong>仅</strong>取决于该时刻输入端呈现的值。</li><li><strong>导线（<em>Wire</em>）$\leftrightarrow$ 原子命题：</strong> 电路图中的每一根 1 位导线都映射为一个布尔变量（如 $a, b, s_1, c_{\text{out}}$），其取值为 <code>1</code>（$\top$，高电平）或 <code>0</code>（$\bot$，低电平）[4]。</li><li><strong>逻辑门 $\leftrightarrow$ 关系约束：</strong> 在命令式编程中，<code>z = x &amp;&amp; y</code> 具有固定方向（由 <code>x</code> 和 <code>y</code> 计算 <code>z</code>）。在逻辑中，我们写出对称关系 $z \leftrightarrow (x \land y)$（“$z$ 为真当且仅当 $x$ 与 $y$ 均为真”）。这使得我们既能<strong>正向</strong>推理（模拟输入），也能<strong>反向</strong>推理（固定错误输出并反推导致该错误的输入！）。</li><li><strong>记号 $\triangleq$（“定义为”）：</strong> 用于引入新缩写或新定义。例如，$\text{mux}(s, a, b) \triangleq (s \land a) \lor (\neg s \land b)$ 表示“名称 $\text{mux}(s,a,b)$ 由右侧公式定义”。</li><li><strong>多路复用器（<code>MUX</code> / <code>ite</code>）：</strong> 一种电子元件（或逻辑算子），相当于条件开关：给定选择位 $s$ 与两路输入 $a, b$，若 $s = 1$ 则输出 $a$；若 $s = 0$ 则输出 $b$。在软件验证中称为 <code>ite</code>（<em>if-then-else</em>）。</li><li><strong>有向无环图（DAG）：</strong> 由有向边连接且没有任何闭环回到自身节点的网络——这正是组合电路或不含 <code>while</code> 循环代码的数据流拓扑结构。</li><li><strong>静态单赋值形式（SSA，<em>Static Single Assignment</em>）：</strong> 编译器经典技术，要求<strong>每个变量仅被赋值一次</strong>。若代码对 <code>y</code> 改写了两次，便创建版本 <code>y_1</code> 与 <code>y_2</code>，从而消除状态突变，使 C/Rust 代码能够直接翻译为逻辑等式。</li><li><strong>位爆破（<em>Bit-blasting</em>）：</strong> 将 $k$ 位整数（如 <code>uint8</code> 或 <code>int32</code>）上的算术操作拆解为由单个逻辑门互连的 $k$ 根布尔导线 [4, 25]。</li><li><strong>帧条件（<em>Framing</em>，状态保持）：</strong> 要求在未修改 <code>x</code> 的 <code>if/else</code> 分支中显式写出复制约束 <code>x_new = x_old</code>。</li></ul>
+<hr />
+<h2>1. 分步详解：从半加器到全加器</h2>
+<p>要在硬件中实现两位比特相加，我们从<strong>半加器（<em>Half-Adder</em>）</strong>入手：它对两个比特 $a$ 和 $b$ 求和，输出两根导线——和比特 $s$ 与进位比特（<em>carry</em>）$c$。</p>
+<h3>半加器的真值表与逻辑门</h3>
+<table><thead><tr><th>$a$</th><th>$b$</th><th>二进制和（$a + b$）</th><th>进位比特（$c = a \land b$）</th><th>和比特（$s = a \oplus b$）</th></tr></thead><tbody><tr><td><code>0</code></td><td><code>0</code></td><td><code>00</code> (0)</td><td><code>0</code></td><td><code>0</code></td></tr><tr><td><code>0</code></td><td><code>1</code></td><td><code>01</code> (1)</td><td><code>0</code></td><td><code>1</code></td></tr><tr><td><code>1</code></td><td><code>0</code></td><td><code>01</code> (1)</td><td><code>0</code></td><td><code>1</code></td></tr><tr><td><code>1</code></td><td><code>1</code></td><td><code>10</code> (2)</td><td><code>1</code></td><td><code>0</code></td></tr></tbody></table>
+<p>留意二进制加法如何转化为纯布尔逻辑：</p>
+<ul><li>$s \leftrightarrow (a \oplus b)$ —— <strong>如何用通俗语言阅读：</strong> “和比特 $s$ 为 1，当且仅当 $a$ 与 $b$ 取值不同（一个为 <code>1</code>、一个为 <code>0</code>）。”</li><li>$c \leftrightarrow (a \land b)$ —— <strong>如何用通俗语言阅读：</strong> “进位比特 $c$ 为 1，当且仅当 $a$ 与 $b$ 同时为 1。”</li></ul>
+<h3>级联全加器（逐门连接与完整真值表）</h3>
+<p>对多位数字（如 2 位或 64 位加法器）求和时，每一列都需要将 $a$、$b$ <strong>以及</strong>来自前一列的进位（$c_{\text{in}}$）相加。我们将<strong>两个半加器</strong>与一个 <code>OR</code> 门连接起来：</p>
+<div class="mermaid">
+flowchart LR
+    A["输入 a"] --&gt; XOR1["XOR 1"]
+    B["输入 b"] --&gt; XOR1
+    XOR1 --&gt;|"导线 s1 = a ⊕ b"| XOR2["XOR 2"]
+    Cin["输入 c_in"] --&gt; XOR2
+    XOR2 --&gt; Sum["输出 sum"]
+    A --&gt; AND1["AND 1"]
+    B --&gt; AND1
+    Cin --&gt; AND2["AND 2"]
+    XOR1 --&gt; AND2
+    AND1 --&gt;|"导线 g1 = a ∧ b"| OR1["OR 1"]
+    AND2 --&gt;|"导线 g2 = s1 ∧ c_in"| OR1
+    OR1 --&gt; Cout["输出 c_out"]
+</div>
+<p>在全加器真值表中查看全部 8 种可能组合，同时追踪内部导线（$s_1, g_1, g_2$）：</p>
+<table><thead><tr><th>$a$</th><th>$b$</th><th>$c_{\text{in}}$</th><th>$s_1 = a \oplus b$</th><th>$g_1 = a \land b$</th><th>$g_2 = s_1 \land c_{\text{in}}$</th><th>$\text{sum} = s_1 \oplus c_{\text{in}}$</th><th>$c_{\text{out}} = g_1 \lor g_2$</th><th>和 $a+b+c_{\text{in}}$</th></tr></thead><tbody><tr><td><code>0</code></td><td><code>0</code></td><td><code>0</code></td><td><code>0</code></td><td><code>0</code></td><td><code>0</code></td><td><strong><code>0</code></strong></td><td><strong><code>0</code></strong></td><td><code>00</code> (0)</td></tr><tr><td><code>0</code></td><td><code>0</code></td><td><code>1</code></td><td><code>0</code></td><td><code>0</code></td><td><code>0</code></td><td><strong><code>1</code></strong></td><td><strong><code>0</code></strong></td><td><code>01</code> (1)</td></tr><tr><td><code>0</code></td><td><code>1</code></td><td><code>0</code></td><td><code>1</code></td><td><code>0</code></td><td><code>0</code></td><td><strong><code>1</code></strong></td><td><strong><code>0</code></strong></td><td><code>01</code> (1)</td></tr><tr><td><code>0</code></td><td><code>1</code></td><td><code>1</code></td><td><code>1</code></td><td><code>0</code></td><td><code>1</code></td><td><strong><code>0</code></strong></td><td><strong><code>1</code></strong></td><td><code>10</code> (2)</td></tr><tr><td><code>1</code></td><td><code>0</code></td><td><code>0</code></td><td><code>1</code></td><td><code>0</code></td><td><code>0</code></td><td><strong><code>1</code></strong></td><td><strong><code>0</code></strong></td><td><code>01</code> (1)</td></tr><tr><td><code>1</code></td><td><code>0</code></td><td><code>1</code></td><td><code>1</code></td><td><code>0</code></td><td><code>1</code></td><td><strong><code>0</code></strong></td><td><strong><code>1</code></strong></td><td><code>10</code> (2)</td></tr><tr><td><code>1</code></td><td><code>1</code></td><td><code>0</code></td><td><code>0</code></td><td><code>1</code></td><td><code>0</code></td><td><strong><code>0</code></strong></td><td><strong><code>1</code></strong></td><td><code>10</code> (2)</td></tr><tr><td><code>1</code></td><td><code>1</code></td><td><code>1</code></td><td><code>0</code></td><td><code>1</code></td><td><code>0</code></td><td><strong><code>1</code></strong></td><td><strong><code>1</code></strong></td><td><code>11</code> (3)</td></tr></tbody></table>
+<p>电路的全部 5 条关系方程共同构成单一逻辑合取 $\Phi_{\text{FA}}$：</p>
+<div class="math-block">$$\Phi_{\text{FA}} \triangleq \big(s_1 \leftrightarrow (a \oplus b)\big) \land \big(\text{sum} \leftrightarrow (s_1 \oplus c_{\text{in}})\big) \land \big(g_1 \leftrightarrow (a \land b)\big) \land \big(g_2 \leftrightarrow (s_1 \land c_{\text{in}})\big) \land \big(c_{\text{out}} \leftrightarrow (g_1 \lor g_2)\big)$$</div>
+<p><strong>如何用通俗语言阅读：</strong> “导线 $(a, b, c_{\text{in}}, s_1, g_1, g_2, \text{sum}, c_{\text{out}})$ 上的一组取值在该电路中物理上可行，当且仅当它同时满足上述 5 条逻辑门约束。”</p>
+<h3>反向求解电路（性质 vs. 反例）</h3>
+<p>我们无需手工反向推演，可以直接向逻辑引擎发出查询：</p>
+<div class="math-block">$$\Phi_{\text{FA}} \land (a = 1) \land (\text{sum} = 0) \land (c_{\text{out}} = 0)$$</div>
+<p>这条查询问的是：<em>“是否存在某个满足 $a = 1$ 的输入，使得总和结果为 <code>00</code>（零）？”</em></p>
+<ul><li>由 <code>OR 1</code> 门的约束 $c_{\text{out}} = 0$，必有 $g_1 = 0$ 且 $g_2 = 0$。</li><li>因为 $a = 1$ 且 $g_1 = (a \land b) = 0$，我们被迫令 $b = 0$。</li><li>于是 $s_1 = (1 \oplus 0) = 1$。</li><li>然而 $g_2 = (s_1 \land c_{\text{in}}) = 0$ 在 $s_1 = 1$ 时又迫使 $c_{\text{in}} = 0$。</li><li>最终 $\text{sum} = (s_1 \oplus c_{\text{in}}) = (1 \oplus 0) = 1$，这与 $\text{sum} = 0$ <strong>直接矛盾</strong>！ 因此该公式是 <strong>UNSAT</strong>——从数学上证明了 1 与非负比特相加不可能得到 0 [4]。</li></ul>
+<h3>补充示例：2 位相等比较器（分步推导）</h3>
+<p>如何在硬件中检验两个 2 位数 $A = (a_1, a_0)$ 与 $B = (b_1, b_0)$ 是否完全相等？</p>
+<ul><li>两个比特 $x$ 与 $y$ 相等，当且仅当 $\neg(x \oplus y)$（即 <strong>XNOR</strong> 同或门，也就是 $(x \leftrightarrow y)$）。</li><li>因此对于 2 位宽度，我们构造如下辅助导线：</li></ul>
+<div class="math-block">$$e_0 \leftrightarrow \neg(a_0 \oplus b_0), \qquad e_1 \leftrightarrow \neg(a_1 \oplus b_1), \qquad \text{eq} \leftrightarrow (e_0 \land e_1)$$</div>
+<ul><li><strong>测试 1（$A = 10_2, B = 10_2$）：</strong> $a_1=1, a_0=0, b_1=1, b_0=0 \implies e_0 = \neg(0 \oplus 0) = 1$，$e_1 = \neg(1 \oplus 1) = 1$，$\text{eq} = 1 \land 1 = \mathbf{1}$。</li><li><strong>测试 2（$A = 10_2, B = 11_2$）：</strong> $a_0=0, b_0=1 \implies e_0 = \neg(0 \oplus 1) = 0$，$\text{eq} = 0 \land 1 = \mathbf{0}$。</li><li>同样的模式可直接扩展到真实 CPU 中的 64 位比较器，仅需恰好 $3 \times 64$ 个基本逻辑门！</li><li><strong>Tseitin 子句计数：</strong> 按模块 01 的翻译表展开，每个 <code>XOR</code> 门产生 4 条子句，每个 <code>NOT</code> 门产生 2 条子句，最后的 <code>AND</code> 门产生 3 条子句——因此整个 2 位比较器仅需 $2 \times (4 + 2) + 3 = \mathbf{15\text{ 条子句}}$，完全没有指数爆炸！</li></ul>
+<h3>为什么“反向求解电路”在真实电路上行得通？</h3>
+<p>注意命题逻辑的一个反直觉特性：当我们写出 $\Phi_{\text{FA}}$ 并固定 $c_{\text{out}} = 1, \text{sum} = 0$ 时，公式中并不存在从左到右的“执行方向”。所有子句都是同时生效的约束。这意味着同一份 DIMACS CNF 文件只需更改根部的单位子句，就能完成<strong>三种截然不同的任务</strong>：</p>
+<ol><li><strong>仿真：</strong> 固定输入 $(a, b, c_{\text{in}})$ $\to$ 引擎推导出 $(c_{\text{out}}, \text{sum})$。</li><li><strong>故障搜寻（反向求逆）：</strong> 固定禁止出现的输出 $\to$ 引擎找出是否存在能触发它的输入。</li><li><strong>等价性验证：</strong> 将两个不同电路接到相同的输入 $A, B$ 上，并添加 $\text{输出}_1 \neq \text{输出}_2$ $\to$ 若为 <strong>UNSAT</strong>，则两个电路 100% 等价！</li></ol>
+<hr />
+<h2>2. 软件中的控制流条件（基于 <code>ite</code> 的 SSA 编码）</h2>
+<p>同样的推理适用于不含无限循环的命令式程序 [4]。考虑下面这段针对布尔变量（<code>0</code> 或 <code>1</code>）的 C 代码：</p>
+<pre><code class="language-c">// 版本 1（含有一个隐蔽缺陷！）
+bool y;
+if (cond) {
+    y = a &amp;&amp; b;
+} else {
+    y = a || b;
+}
+assert(y || !a);</code></pre>
+<p>在 C 语言中，变量 <code>y</code> 在两个不同分支里发生了状态改写。为了将其转化为值不可变的逻辑公式，我们转为 <strong>SSA（<em>Static Single Assignment</em>）</strong> 形式：为每次写入赋予新变量名，并用多路复用器 <code>ite(cond, r1, r2)</code> 汇合两条路径：</p>
+<div class="mermaid">
+flowchart TD
+    In["输入: cond, a, b"] --&gt; Branch{"cond == true?"}
+    Branch --&gt;|"是 (then)"| Y1["y1 ↔ (a ∧ b)"]
+    Branch --&gt;|"否 (else)"| Y2["y2 ↔ (a ∨ b)"]
+    Y1 --&gt; Merge["y_final ↔ ite(cond, y1, y2)"]
+    Y2 --&gt; Merge
+    Merge --&gt; Assert["assert(y_final ∨ ¬a)"]
+</div>
+<div class="math-block">$$\text{ite}(s, x, y) \triangleq (s \land x) \lor (\neg s \land y)$$</div>
+<p><strong>如何用通俗语言阅读：</strong> “如果选择位 $s$ 为真，则 <code>ite</code> 的值为 $x$；否则（$s$ 为假），其值为 $y$。”</p>
+<p>将其应用到上述 C 代码，我们得到程序方程 $S_{\text{prog}}$：</p>
+<ol><li>$y_1 \leftrightarrow (a \land b)$ <em>（<code>then</code> 分支中 <code>y</code> 的值）</em></li><li>$y_2 \leftrightarrow (a \lor b)$ <em>（<code>else</code> 分支中 <code>y</code> 的值）</em></li><li>$y_{\text{final}} \leftrightarrow \text{ite}(\text{cond}, y_1, y_2)$ <em>（<code>if/else</code> 之后的最终值）</em></li></ol>
+<p>而 <code>assert</code> 所要求的性质为 $P \triangleq (y_{\text{final}} \lor \neg a)$，其否定形式为 $\neg P \equiv (\neg y_{\text{final}} \land a)$。</p>
+<h3>SAT 情形（分步找出反例）</h3>
+<p>我们想知道是否存在某组输入 $(\text{cond}, a, b)$ 使得 $S_{\text{prog}} \land \neg P$ 为真：</p>
+<ol><li>为满足 $\neg P = (\neg y_{\text{final}} \land a)$，验证器必须选择 <strong>$a = 1$</strong> 且 <strong>$y_{\text{final}} = 0$</strong>。</li><li>当 $a = 1$ 时，计算 <code>else</code> 分支：$y_2 = (1 \lor b) = \mathbf{1}$。</li><li>因为 $y_{\text{final}}$ 必须为 <code>0</code>，选择位 <code>cond</code> <strong>不能</strong>选到值为 <code>1</code> 的 $y_2$。因此 <code>cond</code> 必须为 <strong><code>1</code></strong>，从而选择 $y_1$！</li><li>为使 $y_{\text{final}} = y_1 = 0$（且已知 $a = 1$），方程 $y_1 \leftrightarrow (1 \land b)$ 迫使 <strong>$b = 0$</strong>。</li></ol>
+<p>于是，公式 $S_{\text{prog}} \land \neg P$ 为 <strong>SAT</strong>，且返回唯一模型 <strong>$(\text{cond}=1, a=1, b=0)$</strong>：这正是生产环境中会触发 <code>assert</code> 崩溃的精确测试用例！</p>
+<h3>UNSAT 情形（修复缺陷后证明正确性）</h3>
+<p>假设开发者将 <code>y = a &amp;&amp; b</code> 修改为 <code>y = a</code> 以修复缺陷。现在检验 $S_{\text{corrigido}} \land \neg P$：</p>
+<ol><li>此时有 $y_1 \leftrightarrow a$ 与 $y_2 \leftrightarrow (a \lor b)$。</li><li>为满足 $\neg P = (\neg y_{\text{final}} \land a)$，同样必须令 <strong>$a = 1$</strong> 且 <strong>$y_{\text{final}} = 0$</strong>。</li><li>然而在 $a = 1$ 下，有 <strong>$y_1 = 1$</strong> 且 <strong>$y_2 = (1 \lor b) = 1$</strong>！</li><li>无论 <code>cond</code> 为 <code>0</code> 还是 <code>1</code>，$\text{ite}(\text{cond}, 1, 1)$ 的值恒为 <strong><code>1</code></strong>，这与 $y_{\text{final}} = 0$ 矛盾！</li></ol>
+<p>在全部 8 种可能输入组合中，<strong>没有一种</strong>能够满足 $S_{\text{corrigido}} \land \neg P$。判定结果为 <strong>UNSAT</strong>，从数学上证明了该 <code>assert</code> 永远不会失败 [1, 4]。</p>
+<hr />
+<h2>3. Python 验证实践：2 位加法器与缺陷注入</h2>
+<p>为了具体展示多位加法器如何被建模为组合逻辑电路，请看下方基于 Python 的穷尽验证器：它构建了一个 2 位加法器（第 0 位用半加器 + 第 1 位用全加器），针对全部 16 组输入证明了加法交换律 $\text{add}(A, B) = \text{add}(B, A)$，并在将其中一个逻辑门替换为错误门时暴露出反例：</p>
+<pre><code class="language-python">def full_adder(a: int, b: int, cin: int, buggy_xor: bool = False) -&gt; tuple[int, int]:
+    s1 = (a | b) if buggy_xor else (a ^ b)   # 缺陷：误将 XOR 写成 OR！
+    sum_bit = s1 ^ cin
+    cout = (a &amp; b) | (s1 &amp; cin)
+    return sum_bit, cout
+
+def add_2bit(a: tuple[int, int], b: tuple[int, int], buggy: bool = False) -&gt; tuple[int, int, int]:
+    # a = (a1, a0), b = (b1, b0) -&gt; 返回 (cout, s1, s0)
+    s0, c0 = a[0] ^ b[0], a[0] &amp; b[0]               # 最低位使用半加器
+    s1, cout = full_adder(a[1], b[1], c0, buggy)    # 第 1 位使用全加器
+    return cout, s1, s0
+
+def check_commutativity(buggy: bool) -&gt; None:
+    for bits in range(16):
+        a = ((bits &gt;&gt; 3) &amp; 1, (bits &gt;&gt; 2) &amp; 1)
+        b = ((bits &gt;&gt; 1) &amp; 1, bits &amp; 1)
+        if add_2bit(a, b, buggy=False) != add_2bit(b, a, buggy=buggy):
+            print(f"SAT (bug={buggy}) -&gt; 反例: A={a}, B={b}!")
+            return
+    print(f"UNSAT (bug={buggy}) -&gt; 针对全部 16 组输入证明交换律成立!")
+
+if __name__ == "__main__":
+    check_commutativity(buggy=False)
+    check_commutativity(buggy=True)</code></pre>
+<hr />
+<h2>4. 布尔建模中的经典陷阱</h2>
+<ol><li><strong>在 <code>else</code> 分支遗漏 <em>framing</em>（帧条件）：</strong> 考虑如下代码：</li></ol>
+<pre><code class="language-c">   if (cond) { x = true; }
+   assert(x || !cond);</code></pre>
+<p>这里没有 <code>else</code> 语句块。我们来对比<strong>错误</strong>的翻译（无 <em>framing</em>）与<strong>正确</strong>的翻译：</p>
+<ul><li><strong>错误（缺少 <code>x_else ↔ x_0</code>）：</strong> 我们只生成 $x_1 \leftrightarrow \top$ 和 $x_{\text{final}} \leftrightarrow \text{ite}(\text{cond}, x_1, x_2)$ 并检验 $S \land \neg(x_{\text{final}} \lor \neg \text{cond})$。求解器试图满足 $\neg x_{\text{final}} \land \text{cond}$：当 <code>cond = 1</code> 时，<code>ite</code> 选择 $x_1 = 1$，这段代码侥幸仍为 UNSAT——<strong>但如果</strong>断言是 <code>assert(x || !x_inicial)</code>（要求 <code>x</code> 仅在 <code>if</code> 中改变），验证器便会自由选取 <code>cond = 0, x_0 = 1, x_2 = 0</code>，制造出<strong>根本不可能发生的误报</strong>，因为 <code>x_2</code> 未受约束！</li><li><strong>正确（包含 <em>framing</em>）：</strong> 必须显式添加复制约束 $x_2 \leftrightarrow x_0$（“在 <code>else</code> 分支中，<code>x</code> 的值保持与初始输入 $x_0$ 相同”）。这样 <code>x_2</code> 就绝不可能偏离 $x_0$。</li></ul>
+<ol><li><strong>乘法运算的 <em>bit-blasting</em> 爆炸：</strong> 在纯命题逻辑中建模 2 至 32 位的加法器和比较器效果很好，但两个 64 位整数的乘法会生成数千个高度交织的 <code>AND</code>/<code>XOR</code> 门（SAT 求解器在此类结构上会遭遇指数级困难）。因此，在<strong>第二阶段</strong>，我们将通过 <strong>SMT</strong> 把 SAT 与定长位向量及整数代数理论结合起来 [1, 25]。</li><li><strong>无界循环（<code>while</code> 循环）：</strong> 组合逻辑门与 SSA 只能处理 DAG（无环图）。要建模循环或带记忆的时序电路，必须将代码展开 $k$ 步（<em>有界模型检测，Bounded Model Checking</em>），或者借助归纳不变式加以证明 [1, 4]。</li></ol>
+<h3>速查汇总表：硬件 / C 代码 $\leftrightarrow$ 命题逻辑</h3>
+<table><thead><tr><th>硬件或代码构造</th><th>命题逻辑等价表示</th></tr></thead><tbody><tr><td>1 位导线 / SSA 布尔变量 <code>v_k</code></td><td>原子命题 $v_k \in \mathcal{P}$</td></tr><tr><td><code>AND</code> / <code>OR</code> / <code>NOT</code> / <code>XOR</code> 逻辑门</td><td>关系约束 $z \leftrightarrow (x \land y)$ 等</td></tr><tr><td><code>if (c) { y = A; } else { y = B; }</code></td><td>$y_1 \leftrightarrow A,\; y_2 \leftrightarrow B,\; y_{\text{f}} \leftrightarrow (c \land y_1) \lor (\neg c \land y_2)$</td></tr><tr><td><code>if (c) { x = A; }</code> <em>（无 <code>else</code>）</em></td><td>$x_1 \leftrightarrow A,\; x_2 \leftrightarrow x_0,\; x_{\text{f}} \leftrightarrow \text{ite}(c, x_1, x_2)$</td></tr><tr><td>语句块末尾的 <code>assert(P)</code></td><td>检验 $(\text{系统} \land \neg P)$ 是否为 <strong>UNSAT</strong></td></tr></tbody></table>
+<hr />
+<h2>实验指导</h2>
+<ol><li><strong>2 位相等比较器：</strong> 建模两个 2 位数 $A = (a_1, a_0)$ 与 $B = (b_1, b_0)$。输出 <code>eq</code> 为 <code>1</code> 当且仅当 $\neg(a_1 \oplus b_1) \land \neg(a_0 \oplus b_0)$。使用模块 01 的 <code>TseitinEncoder</code> 将其编码为 Tseitin CNF。</li><li><strong>Tseitin 编码下的 2 位加法器：</strong> 将上述 <code>add_2bit</code> 函数转换为模块 01 的命题 AST，生成 <code>.cnf</code> 文件并验证 <code>add(A, B) == add(B, A)</code> 的否定式为 <strong>UNSAT</strong> [4]。</li><li><strong>SSA 练习：</strong> 手工将代码片段 <code>if (p) { x = !q; } else { y = p; } assert(x || y);</code> 翻译为基于 <code>ite</code> 的 SSA 方程，显式处理好 <code>x</code>（在 <code>else</code> 分支）和 <code>y</code>（在 <code>if</code> 分支）的 <em>framing</em>，并手工判断 <code>assert</code> 是否可能失败。</li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods — Introduction (IS MUNI).</li><li><strong>[4]</strong> John Harrison — <em>Formal verification</em> (University of Cambridge).</li><li><strong>[25]</strong> <em>Appendix: Essential Tools &amp; Resources — Program Synthesis</em>.</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

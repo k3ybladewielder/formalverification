@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>关卡 13：组合等价性、符号仿真与向软件验证的过渡 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-5/stage-13/README.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-5/stage-13/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-5/stage-13/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-5/stage-13/README.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>关卡 13：组合等价性、符号仿真与向软件验证的过渡</h1>
+<p><a href="../../README.html">返回课程概览</a> | <a href="../../syllabus.html">完整教学大纲</a> | <a href="../../schedule.html">32 周执行计划</a></p>
+<hr />
+<h2>为什么这一关卡至关重要</h2>
+<p>在本课程的第 1 至第 4 阶段，形式化验证的核心问题始终是<strong>纵向的（vertical）</strong>：<em>“这个电路或程序是否满足一份单独编写的逻辑规约（霍尔逻辑契约、LTL/CTL 公式或抽象不变式）？”</em> [4]。然而，在硬件与编译器工程的日常实践中，从零开始为每个模块编写一份完整的数学规约，其工作量与出错概率往往与编写代码本身不相上下 [4]。</p>
+<p><strong>等价性验证（Equivalence Checking）</strong>回答的则是一个<strong>横向的（horizontal）</strong>问题：<em>“在把系统 $P_0$ 优化、综合或改写为新版本 $P_n$ 之后，这两个版本做的事情是否还完全一致？”</em> [4]。它不需要从零构造完备的抽象规约，而是直接把原始版本（更简单、可读性更高、更值得信赖）作为活的参考标准。本关卡从组合数字电路中的这一核心思想出发，借助符号仿真与三值抽象（<code>{0, 1, X}</code>）扩展验证规模，界定时间与状态在时序状态机中的作用，并阐明为何在跨越边界进入软件编译器领域时，严格的布尔相等必须演进为<strong>非对称的语义精化（semantic refinement）</strong>[4, 15]。</p>
+<hr />
+<h2>前置基础与符号速查指南</h2>
+<p>本关卡仅要求具备基础命题逻辑知识（关卡 1）以及 Python 中 Z3 的入门使用经验（关卡 3）。无需预先具备硬件综合或编译器设计经验——每个术语都将从零构建。</p>
+<table><thead><tr><th>符号 / 记号</th><th>名称</th><th>如何用通俗语言理解</th></tr></thead><tbody><tr><td>$P_0(\vec{x}),\; P_n(\vec{x})$</td><td>参考版本与优化后版本</td><td>“对于输入 $\vec{x}$，原始电路 $P_0$ 与变换后电路 $P_n$ 的输出”</td></tr><tr><td>$P_n \Leftrightarrow P_0$</td><td>双蕴含 / 逻辑等价</td><td>“对于所有输入，当且仅当 $P_0$ 返回 <code>1</code> 时，$P_n$ 也返回 <code>1</code>”</td></tr><tr><td>$a \oplus b$</td><td><code>XOR</code> 门（异或）</td><td>“当 $a$ 与 $b$ 不同时输出 <code>1</code>；相同时输出 <code>0</code>”</td></tr><tr><td>$M(\vec{x})$</td><td><em>Miter</em> 电路</td><td>“差异检测器：只要存在至少一个输出位不一致，其值就为 <code>1</code>”</td></tr><tr><td>$\mathcal{T} = \{0, 1, X\}$</td><td>Kleene 三值域</td><td>“比特 <code>0</code>、比特 <code>1</code>，或未知/不确定值 <code>X</code>”</td></tr><tr><td>$\sqsubseteq_i$</td><td>信息偏序关系</td><td>“$X \sqsubseteq_i 0$ 且 $X \sqsubseteq_i 1$：<code>X</code> 所包含的信息少于 <code>0</code> 或 <code>1</code>”</td></tr><tr><td>$M_0 \times M_n$</td><td>乘积机（Product Machine）</td><td>“将 $M_0$ 与 $M_n$ 并行运行，在每个时钟周期接收相同输入并同步演化的复合系统”</td></tr><tr><td>$\Box \varphi$</td><td>时序算子 <em>Always</em>（LTL）</td><td>“在未来所有的时钟周期中，性质 $\varphi$ 始终为真”</td></tr><tr><td>$P_{\text{tgt}} \sqsubseteq P_{\text{src}}$</td><td>语义精化</td><td>“目标程序 $P_{\text{tgt}}$ 的每一种可观测行为都被源程序 $P_{\text{src}}$ 所允许”</td></tr></tbody></table>
+<hr />
+<h2>关卡总览与学习流向</h2>
+<div class="mermaid">
+flowchart LR
+    P0["原始版本 P0（参考设计 / RTL）"] --&gt; Miter["Miter 电路: M(x) = P0(x) XOR Pn(x)"]
+    Pn["优化后版本 Pn（门级网表 / AIG）"] --&gt; Miter
+    Miter --&gt;|"Tseitin 编码 + SAT / Fraiging"| Check{"M(x) = 1 是否 UNSAT?"}
+    Check --&gt;|"是 (UNSAT)"| Eq["组合等价性得证: Pn &lt;=&gt; P0"]
+    Check --&gt;|"否 (SAT)"| CEX["具体反例 x*"]
+    P0 --&gt;|"符号输入 + X"| STE["三值符号仿真 {0, 1, X}"]
+    STE --&gt;|"输出不含 X"| Sound["对 X 取任意具体比特均成立的可靠证明"]
+    Eq --&gt;|"引入触发器与时间"| SEC["时序等价性: 乘积机 + 互模拟"]
+    SEC --&gt;|"通往编译器与 UB 的桥梁"| Bridge["软件中的非对称精化 (Ptgt &lt;= Psrc)"]
+</div>
+<hr />
+<h2>模块索引</h2>
+<table><thead><tr><th>#</th><th>文档</th><th>核心重点</th><th>实践意义与交付物</th></tr></thead><tbody><tr><td><strong>01</strong></td><td><a href="01-combinational-equivalence-and-miters.html">组合等价性验证（CEC）与 Miter 构造</a></td><td>布尔函数、重言式 $P_n \Leftrightarrow P_0$ 证明、<em>miter</em> 构造 $M(\vec{x})$ 逐步推导、UNSAT 归约、Tseitin 编码、AIG 与 <em>fraiging</em></td><td>基于 Python + Z3 的 <em>miter</em> 验证器，比对加法器（<em>ripple-carry</em> vs. <em>carry-lookahead</em>）并提取反例 [4]</td></tr><tr><td><strong>02</strong></td><td><a href="02-symbolic-simulation-ternary-abstraction.html">符号仿真与三值抽象 <code>{0, 1, X}</code></a></td><td>$2^k$ 测试爆炸、符号仿真、Kleene 完整真值表（<code>NOT</code>、<code>AND</code>、<code>OR</code>、<code>XOR</code>、<code>MUX</code>）、单调性、<em>X-pessimism</em> 与 STE</td><td>基于 Python + Z3 的<em>双轨（dual-rail）</em>三值符号仿真器，在存在抽象 <code>X</code> 输入的情况下证明寄存器组读取正确 [4]</td></tr><tr><td><strong>03</strong></td><td><a href="03-sequential-equivalence-concepts.html">时序等价性（SEC）与工具链边界</a></td><td>含触发器（$q_t$）电路、重定时（<em>retiming</em>）、乘积机 $M_0 \times M_n$、互模拟关系以及 RTL 工具文档边界的明确界定</td><td>清晰区分 CEC、SEC 与模型检测，严格保持与参考文献一致的文档校准边界 [4]</td></tr><tr><td><strong>04</strong></td><td><a href="04-bridge-to-compiler-equivalence.html">通往软件验证的桥梁：从布尔等式到语义精化</a></td><td>为何 <code>x * 2</code> $\rightsquigarrow$ <code>x &lt;&lt; 1</code> 与 <code>(x + 1) &gt; x</code> $\rightsquigarrow$ <code>1</code> 在布尔等式下会因有符号溢出（UB）而失效，以及 $P_{\text{tgt}} \sqsubseteq P_{\text{src}}$ 的形式化</td><td>对比性技术综述，为第 14 关的翻译验证（Alive2）与经验证编译（CompCert）铺路 [4, 15, 16]</td></tr></tbody></table>
+<hr />
+<h2>本关卡文献边界校准</h2>
+<blockquote class="alert alert-note"><p><strong>NOTE</strong> — <strong>显式文献边界说明（硬件时序等价性验证 SEC）：</strong> 本课程基础文献对组合等价性验证（CEC）与三值符号仿真进行了严谨详尽的阐述 [4]，但未收录面向 RTL 的工业级专用 SEC 工具操作手册。因此，模块 <code>03</code> 以数学严谨性巩固触发器、重定时、乘积机与互模拟理论；而本支柱的工程实践则在夯实组合/符号等价性（第 25–26 周）后，将工业级验证重心转向软件领域中最活跃的等价性形态——即关卡 14 中的<strong>编译器翻译验证（<em>Translation Validation</em>）</strong>[4, 15]。</p></blockquote>
+<hr />
+<h2>双周学习计划（第 25–26 周）</h2>
+<ul><li><strong>第 25 周 — 组合等价性验证（CEC）与 <em>Miter</em> 电路：</strong><ul><li><strong>第 1–2 天：</strong> 从零阅读模块 <code>01</code>；手工构造等价表达式（De Morgan 定律）以及带微妙缺陷版本的 <em>miter</em> 真值表，观察 <code>XOR</code> 与 <code>OR</code> 如何精准隔离出现分歧的比特位。</li><li><strong>第 3–4 天：</strong> 使用 Python + Z3 实现并运行<em>波纹进位加法器（ripple-carry）</em>与<em>超前进位加法器（carry-lookahead）</em>（8、16 与 32 位）之间的 <em>miter</em> 比对器，向电路注入缺陷并检查 Z3 返回的反例向量 [4]。</li><li><strong>第 5 天：</strong> 在 Z3 中对比逐位建模（<code>Bool</code> / Tseitin）与位向量建模（<code>BitVec</code>）的差异，记录耗时与内存占用 [4, 25]。</li></ul></li><li><strong>第 26 周 — 三值符号仿真、SEC 与向软件过渡：</strong><ul><li><strong>第 1–2 天：</strong> 阅读模块 <code>02</code>；手工推演 Kleene 真值表输出（<code>0 AND X</code>、<code>X XOR X</code>、<code>MUX(X, 1, 1)</code>），并运行 Python + Z3 <em>双轨（dual-rail）</em>仿真器，在非选中输入置为 <code>X</code> 的条件下证明寄存器堆读取正确性 [4]。</li><li><strong>第 3–4 天：</strong> 阅读模块 <code>03</code> 与 <code>04</code>；手工跟踪乘积机上重定时电路的逐周期状态演进表（并在 Python + Z3 中验证互模拟不变式），理解为何 C 语言中的 <code>x * 2</code> vs. <code>x &lt;&lt; 1</code> 在存在未定义行为（UB）时必须采用非对称精化 [4, 15, 16]。</li><li><strong>第 5 天：</strong> 撰写对比技术分析报告，完成本关卡交付物。</li></ul></li></ul>
+<hr />
+<h2>如何衔接本关卡与下一关卡</h2>
+<ol><li><strong>如果你从未接触过数字电路：</strong> 请从模块 <code>01</code> 读起，不要跳过<em>核心概念与术语表</em>；其中逻辑门与加法器的示例完全自给自足。</li><li><strong>如何连接硬件与编译器验证：</strong> 读完模块 <code>03</code> 后，请重点对照模块 <code>04</code> 中的对比表格——它清晰揭示了 Kleene 的 <code>X</code> 如何在第 14 关中演变为 <code>undef</code> / <code>poison</code> / UB [4, 15, 16]。</li></ol>
+<hr />
+<h2>交付物清单</h2>
+<ul><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Python + Z3 <em>miter</em> 验证器：对<em>波纹进位加法器</em> vs. <em>超前进位加法器</em>证明 <code>UNSAT</code>，并对注入缺陷的变体生成 <code>SAT</code> 反例 [4]。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Python + Z3 <em>双轨</em>三值符号仿真器：支持 <code>NOT</code>、<code>AND</code>、<code>OR</code>、<code>XOR</code> 与 <code>MUX</code>，演示 <code>X</code> 的安全吸收以及 <em>X-pessimism</em> 的消解 [4]。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>书面分析报告（1–2 页）：对比硬件对称等价（$P_n \Leftrightarrow P_0$）、基于乘积机互模拟的时序等价，以及编译器中的非对称语义精化（$P_{\text{tgt}} \sqsubseteq P_{\text{src}}$）[4, 15, 16]。</span></li></ul>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>上一关：</strong> <a href="../../phase-4/stage-12/README.html">关卡 12：工业级静态分析工具（Frama-C/Eva、Infer 与 IKOS） ←</a></li><li><strong>返回上级：</strong> <a href="../../README.html">课程概览</a> | <a href="../../syllabus.html">完整教学大纲</a></li><li><strong>开始阅读：</strong> <a href="01-combinational-equivalence-and-miters.html">01 — 组合等价性验证（CEC）与 Miter 构造</a></li><li><strong>下一关：</strong> <a href="../stage-14/README.html">关卡 14：翻译验证与经验证编译器（Alive2 与 CompCert） →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>
