@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 — Espectro de Domínios Abstratos: Não-Relacionais e Relacionais — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-4/stage-11/03-abstract-domains-spectrum.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-4/stage-11/03-abstract-domains-spectrum.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-4/stage-11/03-abstract-domains-spectrum.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-4/stage-11/03-abstract-domains-spectrum.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>03 — Espectro de Domínios Abstratos: Não-Relacionais e Relacionais</h1>
+<p><a href="README.html">Índice do Estágio 11</a> | <a href="02-galois-connections-and-soundness.html">Anterior: 02 — Conexões de Galois e Teorema de Soundness</a> | <a href="04-widening-narrowing-and-underapproximation.html">Próximo: 04 — Widening, Narrowing, Particionamento e Subaproximação</a></p>
+<hr />
+<p>No módulo anterior, vimos que qualquer domínio abstrato conectado via $(\alpha, \gamma)$ (ou apenas $\gamma$) com transformadores localmente <em>sound</em> garante ausência de falsos negativos. Mas surge uma pergunta prática imediata: <strong>qual resumo abstrato devemos escolher?</strong></p>
+<p>Se escolhermos um resumo muito simples (como Sinais), a análise roda em milissegundos, mas dispara centenas de <strong>falsos alarmes</strong>. Se escolhermos um resumo superdetalhado (como Poliedros Convexos), eliminamos quase todos os falsos alarmes, mas a análise pode consumir gigabytes e travar em funções com dezenas de variáveis [3, 43]. Este módulo percorre o espectro completo de domínios numéricos — começando do zero pela <strong>aritmética intervalar</strong> —, mostra exatamente onde os domínios não-relacionais falham e explica geometricamente no plano $(x, y)$ como <strong>Zonas</strong>, <strong>Octógonos</strong>, <strong>Poliedros</strong> e o <strong>Produto Reduzido</strong> resolvem essas falhas [3, 43].</p>
+<hr />
+<h2>Conceitos Fundamentais e Terminologia</h2>
+<h3>1. Domínios Não-Relacionais (Cada Variável em Sua Caixa)</h3>
+<ul><li><strong>Abstração Não-Relacional ($E : \text{Var} \to A_{\text{val}}$):</strong> Armazena um valor abstrato <strong>separado e independente</strong> para cada variável do programa (como uma tabela <code>{&quot;x&quot;: [0, 10], &quot;y&quot;: [0, 10]}</code>) [3, 43]. Nunca guarda fórmulas ligando <code>x</code> a <code>y</code>. Como cada variável é atualizada isoladamente, as operações custam $O(n)$ (crescem linearmente com o número $n$ de variáveis).</li><li><strong>Domínio de Sinais:</strong> Reticulado finito de 8 elementos $\{\bot, &lt;0, =0, &gt;0, \le 0, \ge 0, \neq 0, \top\}$ [43].</li><li><strong>Domínio de Intervalos (Cousot &amp; Cousot, 1977):</strong> Associa a cada variável um intervalo fechado $[l, u]$ com $l \in \mathbb{Z} \cup \{-\infty\}$ e $u \in \mathbb{Z} \cup \{+\infty\}$ ($l \le u$) [3, 43]. É a espinha dorsal de ferramentas industriais como o Frama-C/Eva para detetar acessos fora de limites e divisão por zero.</li><li><strong>Domínio de Congruências (Granger):</strong> Representa conjuntos de inteiros espaçados regularmente: $x \equiv a \pmod m$, com resto $a \in \mathbb{Z}$ e passo $m \in \mathbb{N}$ [43].<ul><li><strong>Como ler em português:</strong> $x \equiv a \pmod m$ lê-se <em>"$x$ é congruente a $a$ módulo $m$"</em>, ou seja, todos os valores possíveis são da forma $a + k \cdot m$ ($k \in \mathbb{Z}$).</li><li><strong>Exemplo numérico imediato:</strong> $x \equiv 0 \pmod 4$ representa os múltiplos de 4: $\{\dots, -4, 0, 4, 8, 12, \dots\}$ (vital para provar que um ponteiro <code>int*</code> está alinhado em 4 bytes!). Caso especial: $m = 0$ significa constante exata ($x \equiv 5 \pmod 0 \iff x = 5$).</li></ul></li></ul>
+<h3>2. Domínios Relacionais (Guardando Vínculos Entre Variáveis)</h3>
+<ul><li><strong>Abstração Relacional:</strong> Em vez de manter uma caixa isolada por variável, armazena <strong>desigualdades conjuntas</strong> relacionando duas ou mais variáveis ao mesmo tempo [3, 43].</li><li><strong>Zonas / Matrizes de Diferenças (<em>Difference Bound Matrices</em> — DBMs):</strong> Armazenam restrições da forma $x - y \le c$ (e também limites individuais $x \le c$, $-x \le c$ usando uma variável artificial $v_0 = 0$) [43]. Custo: $O(n^3)$ via algoritmo de caminhos mínimos (Floyd–Warshall).</li><li><strong>Octógonos (Miné):</strong> Estendem as Zonas para todas as combinações de sinais $\pm x \pm y \le c$ [3, 43]. No plano $(x, y)$, formam polígonos de até 8 lados (com inclinações $0^\circ, 90^\circ, +45^\circ, -45^\circ$). Custo: $O(n^3)$ (codificado como uma DBM de tamanho $2n \times 2n$).</li><li><strong>Poliedros Convexos (Cousot &amp; Halbwachs, 1978):</strong> Armazenam conjunções de desigualdades lineares com <strong>quaisquer coeficientes</strong> inteiros/racionais: $\sum_{i=1}^n a_i x_i \le c$ (ex.: $2x + 3y - z \le 12$) [3, 43]. Capturam qualquer relação linear exata, porém custam tempo/memória exponencial no pior caso.</li></ul>
+<h3>3. Composição Cooperativa</h3>
+<ul><li><strong>Produto Reduzido (<em>Reduced Product</em>, $A_1 \times_\rho A_2$):</strong> Une dois domínios complementares (por exemplo, Intervalos e Congruências) com um <strong>operador de redução $\rho$</strong> que faz os dois domínios "conversarem" e apertarem os limites um do outro [43].</li></ul>
+<hr />
+<h2>1. Domínio de Intervalos e Tabela Completa de Aritmética Intervalar</h2>
+<p>No reticulado de intervalos $\mathcal{I} = \{\bot\} \cup \{ [l, u] \mid l \in \mathbb{Z} \cup \{-\infty\},\; u \in \mathbb{Z} \cup \{+\infty\},\; l \le u \}$:</p>
+<ul><li><strong>Ordem parcial:</strong> $[l_1, u_1] \sqsubseteq^\sharp [l_2, u_2] \iff l_2 \le l_1 \land u_1 \le u_2$ (<em>"o intervalo $[l_1, u_1]$ cabe dentro de $[l_2, u_2]$"</em>). Ex.: $[2, 4] \sqsubseteq^\sharp [0, 10]$.</li><li><strong>Supremo (<em>Join</em>, $\sqcup^\sharp$):</strong> $[l_1, u_1] \sqcup^\sharp [l_2, u_2] = [\min(l_1, l_2),\; \max(u_1, u_2)]$.<ul><li><em>Como ler em português:</em> <em>"Pegue o menor dos pisos e o maior dos tetos."</em> Ex.: $[1, 3] \sqcup^\sharp [7, 9] = [1, 9]$.</li></ul></li><li><strong>Ínfimo (<em>Meet</em>, $\sqcap^\sharp$):</strong> $[l_1, u_1] \sqcap^\sharp [l_2, u_2] = [\max(l_1, l_2),\; \min(u_1, u_2)]$ (retorna $\bot$ se $\max(l_1, l_2) &gt; \min(u_1, u_2)$).<ul><li><em>Como ler em português:</em> <em>"Pegue a faixa onde os dois intervalos se sobrepõem."</em> Ex.: $[0, 10] \sqcap^\sharp [4, 20] = [4, 10]$.</li></ul></li></ul>
+<h3>Tabela Completa de Aritmética Intervalar (Incluindo Divisão com Zero!)</h3>
+<p>Sejam $X = [a, b]$ e $Y = [c, d]$ intervalos inteiros não-vazios. Cada regra abaixo é projetada para satisfazer a condição de <em>soundness</em> ($F(\gamma(X), \gamma(Y)) \subseteq \gamma(X \text{ op}^\sharp Y)$):</p>
+<table><thead><tr><th>Operação</th><th>Fórmula Abstrata</th><th>Como ler em português</th><th>Exemplo Numérico</th></tr></thead><tbody><tr><td><strong>Soma ($+^\sharp$)</strong></td><td>$[a + c,\; b + d]$</td><td>Some mínimo com mínimo e máximo com máximo</td><td>$[1, 4] +^\sharp [-2, 5] = [-1, 9]$</td></tr><tr><td><strong>Subtração ($-^\sharp$)</strong></td><td>$[a - d,\; b - c]$</td><td>Menor diferença ocorre com $a$ mínimo e $d$ máximo; maior com $b$ máximo e $c$ mínimo!</td><td>$[1, 4] -^\sharp [2, 10] = [1-10,\; 4-2] = [-9, 2]$</td></tr><tr><td><strong>Multiplicação ($\times^\sharp$)</strong></td><td>$[\min(P),\; \max(P)]$, onde $P = \{ac, ad, bc, bd\}$</td><td>Multiplique os 4 pares de extremos (pois sinais negativos invertem a ordem!) e pegue o menor e o maior</td><td>$[-2, 3] \times^\sharp [-4, 5] = [\min(8, -10, -12, 15),\; \max(\dots)] = [-12, 15]$</td></tr><tr><td><strong>Divisão ($/^\sharp$) com $0 \notin [c, d]$</strong></td><td>$[\min(Q),\; \max(Q)]$, onde $Q = \{\text{trunc}(a/c), \text{trunc}(a/d), \text{trunc}(b/c), \text{trunc}(b/d)\}$</td><td>Como $0$ não está no divisor, divida os 4 pares de extremos (truncamento de C em direção a zero)</td><td>$[10, 20] /^\sharp [2, 5] = [10/5,\; 20/2] = [2, 10]$</td></tr><tr><td><strong>Divisão ($/^\sharp$) com $[c, d] = [0, 0]$</strong></td><td><strong>Alarme garantido</strong> (<code>Invalid</code>); fluxo normal seguinte = $\bot$</td><td>Divisor é certamente zero: divisão por zero ocorre em toda execução!</td><td>$[10, 20] /^\sharp [0, 0] \implies \text{Alarme!} \to \bot$</td></tr><tr><td><strong>Divisão ($/^\sharp$) com $0 \in [c, d]$ e $[c, d] \neq [0, 0]$</strong></td><td><strong>Emite alarme</strong> de possível divisão por zero; no fluxo normal que sobrevive, divide separando $Y \setminus \{0\}$ em $[c, -1]$ e $[1, d]$ e faz $\sqcup^\sharp$!</td><td>O divisor <em>pode</em> ser zero (gera alarme), mas nas execuções que <em>não</em> abortam o divisor é $\le -1$ ou $\ge 1$</td><td>Veja cálculo passo a passo abaixo!</td></tr></tbody></table>
+<p><strong>Cálculo passo a passo da divisão com zero dentro do divisor:</strong> Suponha $[10, 20] /^\sharp [-2, 5]$ (em C com divisão inteira truncada):</p>
+<ol><li>Como $0 \in [-2, 5]$, o analisador <strong>emite um alarme</strong> (<code>Unknown: possible division by zero</code>).</li><li>Para continuar analisando o código <em>após</em> a divisão (assumindo que o programa não abortou), removemos o <code>0</code> do divisor: $[-2, 5] \setminus \{0\} = [-2, -1] \cup [1, 5]$.</li><li>Calculamos os dois subcasos isoladamente:<ul><li>$[10, 20] /^\sharp [-2, -1] = [20 / (-1),\; 10 / (-2)] = [-20, -5]$</li><li>$[10, 20] /^\sharp [1, 5] = [10 / 5,\; 20 / 1] = [2, 20]$</li></ul></li><li>Unimos os resultados sobreviventes com $\sqcup^\sharp$:</li></ol>
+<div class="math-block">$$[-20, -5] \sqcup^\sharp [2, 20] = [-20, 20]$$</div>
+<p><em>(Atenção ao erro clássico: se você não removesse <code>0</code> e tentasse dividir só pelos extremos $-2$ e $5$, obteria $[-10, 4]$ — deixando de fora $20 / 1 = 20$ e $20 / (-1) = -20$, o que seria <strong>unsound</strong>!)</em> Se o divisor tiver zero numa ponta, como $[0, 5]$, o subconjunto positivo é $[1, 5]$, dando $[2, 20]$; se for $[-2, 0]$, o subconjunto negativo é $[-2, -1]$, dando $[-20, -5]$.</p>
+<hr />
+<h2>2. O Ponto Cego dos Intervalos: Dois Exemplos Passo a Passo</h2>
+<p>Por guardarem cada variável numa caixa isolada, domínios não-relacionais perdem toda relação entre variáveis distintas [3, 43].</p>
+<h3>Exemplo 1: Variáveis Iguais que Se Cancelam (<code>y = x; z = x - y;</code>)</h3>
+<pre><code class="language-c">void f(int x) {
+    // Assuma que sabemos apenas x in [0, 10]
+    int y = x;
+    int z = x - y;
+    int r = 100 / (z + 1); // Concretamente, z == 0 e z + 1 == 1 (100% seguro!)
+}</code></pre>
+<p>Executando linha a linha no <strong>domínio de Intervalos</strong>:</p>
+<ol><li>Entrada: $x \mapsto [0, 10]$.</li><li><code>int y = x;</code>: O analisador copia o intervalo de <code>x</code> para <code>y</code>: $x \mapsto [0, 10],\; y \mapsto [0, 10]$. <strong>Mas ele esquece que <code>y == x</code>!</strong></li><li><code>int z = x - y;</code>: Aplicando subtração intervalar:</li></ol>
+<div class="math-block">$$z \mapsto [0, 10] -^\sharp [0, 10] = [0 - 10,\; 10 - 0] = [-10, 10]$$</div>
+<ol><li><code>z + 1</code>: $[-10, 10] +^\sharp [1, 1] = [-9, 11]$.</li><li><code>100 / (z + 1)</code>: Como <strong><code>0</code> está dentro de <code>[-9, 11]</code></strong>, o analisador dispara um <strong>FALSO ALARME</strong> de divisão por zero — embora matematicamente $z = x - x = 0$ sempre!</li></ol>
+<h3>Exemplo 2: Acesso a Array com Limite Simbólico (<code>if (i &lt; n) a[i]</code>)</h3>
+<pre><code class="language-c">void acessa(int *a, int n, int i) {
+    // Sabemos apenas: a aponta para array de tamanho n,
+    // n in [1, 100] e i in [0, 100].
+    if (i &lt; n) {
+        a[i] = 42; // Seguro na realidade? Sim (0 &lt;= i &lt; n)!
+    }
+}</code></pre>
+<p>Executando dentro do ramo <code>if (i &lt; n)</code> no <strong>domínio de Intervalos</strong>:</p>
+<ol><li>Antes do <code>if</code>: $n \mapsto [1, 100],\; i \mapsto [0, 100]$.</li><li>Ao filtrar pela guarda <code>i &lt; n</code> (ou seja, $i \le n - 1$):<ul><li>Qual o maior valor possível de <code>i</code> sabendo que $n \le 100$? $i \le 99 \implies i \mapsto [0, 99]$.</li><li>Qual o menor valor possível de <code>n</code> sabendo que $i \ge 0$? $n \ge 1 \implies n \mapsto [1, 100]$.</li></ul></li><li>Logo, o estado intervalar dentro do <code>if</code> é:</li></ol>
+<div class="math-block">$$i \mapsto [0, 99], \qquad n \mapsto [1, 100]$$</div>
+<ol><li>Agora o analisador verifica a condição de segurança do acesso <code>a[i]</code>: precisa provar que $i &lt; n$ para <strong>todos</strong> os pares $(i, n)$ na caixa $[0, 99] \times [1, 100]$. Mas o par $(i = 99, n = 1)$ está dentro dessa caixa retangular — e nele $99 &lt; 1$ é <strong>FALSO</strong>! Portanto, o domínio de intervalos emite um <strong>FALSO ALARME</strong> de <em>out-of-bounds</em>!</li></ol>
+<hr />
+<h2>3. Visão Geométrica no Plano $(x, y)$: Caixas, Zonas, Octógonos e Poliedros</h2>
+<p>Por que exatamente os Intervalos falharam nos dois exemplos acima? Desenhando as variáveis $(x, y)$ (ou $(i, n)$) no plano cartesiano 2D, a resposta fica visualmente imediata [3, 43]:</p>
+<pre><code class="language-text">Plano (i, n) para: 0 &lt;= i &lt; n &lt;= 10  (triangulo real de estados validos)
+
+  n ^
+ 10 | * * * * * * * * * *      Intervalos (Caixa [0,9] x [1,10]):
+    | . * * * * * * * * *      Cobre TODO o retangulo (inclui o canto
+    | . . * * * * * * * *      impossivel i=9, n=1 em baixo a direita!)
+    | . . . * * * * * * *
+    | . . . . * * * * * *      Zonas / Octogonos (i - n &lt;= -1):
+  1 | . . . . . . . . . *      Cortam o plano na diagonal 45 graus
+    +---------------------&gt; i  excluindo todos os pontos com i &gt;= n!
+      0 1 2 3 4 5 6 7 8 9
+      (* = pontos reais onde i &lt; n;  . = canto invalido incluido pela Caixa)</code></pre>
+<p>Cada família de domínios numéricos corresponde a um tipo de forma geométrica permitida para cercar os pontos reais [3, 43]:</p>
+<div class="mermaid">
+flowchart TD
+    Signs["Sinais: O(n) — Apenas eixos positivo/negativo"] --&gt;|"Refina para faixas por eixo"| Intervals["Intervalos [l, u]: O(n) — Retangulos alinhados aos eixos (Caixas)"]
+    Intervals --&gt;|"Adiciona cortes +45 graus: x - y &lt;= c"| Zones["Zonas / DBMs: O(n^3) — Poligonos com lados 0, 90 e +45 graus"]
+    Zones --&gt;|"Adiciona cortes -45 graus: x + y &lt;= c e -x - y &lt;= c"| Octagons["Octogonos: O(n^3) — Poligonos de ate 8 lados"]
+    Octagons --&gt;|"Adiciona inclinacoes arbitrarias sum(a_i * x_i) &lt;= c"| Polyhedra["Poliedros Convexos: Exponencial — Qualquer poligono convexo"]
+    Cong["Congruencias: x = a mod m"] --&gt;|"Produto Reduzido"| Intervals
+</div>
+<h3>Comparativo Técnico e Como Zonas/Octógonos/Poliedros Resolvem os Exemplos</h3>
+<table><thead><tr><th>Domínio</th><th>Forma das Restrições</th><th>Complexidade</th><th>Como resolve <code>y = x</code> e <code>if (i &lt; n)</code></th><th>O que NÃO consegue expressar</th></tr></thead><tbody><tr><td><strong>Intervalos</strong></td><td>$l \le x \le u$</td><td>$O(n)$</td><td>Falha em ambos (gera caixas retangulares)</td><td>Qualquer correlação entre duas variáveis</td></tr><tr><td><strong>Congruências</strong></td><td>$x \equiv a \pmod m$</td><td>$O(n)$</td><td>Não captura ordem ($&lt;$); captura paridade/alinhamento</td><td>Desigualdades ou limites superior/inferior</td></tr><tr><td><strong>Zonas (DBMs)</strong></td><td>$x - y \le c$, $\pm x \le c$</td><td>$O(n^3)$</td><td><strong>Resolve ambos!</strong> <code>y = x</code> vira $x - y \le 0 \land y - x \le 0$; <code>i &lt; n</code> vira $i - n \le -1$</td><td>Somas <code>x + y &lt;= 10</code> (inclinação $-45^\circ$)</td></tr><tr><td><strong>Octógonos</strong></td><td>$\pm x \pm y \le c$</td><td>$O(n^3)$</td><td><strong>Resolve ambos</strong> e ainda captura <code>i + j == n</code> ($i + j \le n$ não se <code>n</code> for 3.ª variável, mas para <code>i + j &lt;= 10</code> sim!)</td><td>Coeficientes diferentes de $\pm 1$, como <code>y == 2 * x</code></td></tr><tr><td><strong>Poliedros Convexos</strong></td><td>$\sum_i a_i x_i \le c$</td><td>Exponencial</td><td>Resolve ambos <strong>e</strong> <code>y == 2 * x</code>, <code>2i + j &lt;= 3n</code>, etc.</td><td>Restrições não-lineares como $x^2 + y^2 \le 1$ ou $x \cdot y \le 10$</td></tr></tbody></table>
+<p><strong>Como o Octógono (ou Zona) resolve <code>y = x; z = x - y</code> passo a passo [3, 43]:</strong></p>
+<ol><li>Antes: $0 \le x \le 10$.</li><li><code>y = x</code>: O domínio grava $x - y \le 0$ e $y - x \le 0$.</li><li><code>z = x - y</code>: Por substituição e fecho transitivo no grafo de diferenças ($z - x + y = 0$ combinando as desigualdades), deduz imediatamente $0 \le z \le 0$, ou seja, <strong>$z = 0$ exato</strong>! O falso alarme em <code>100 / (z + 1)</code> desaparece por completo!</li></ol>
+<p><strong>Como escalar Octógonos de $O(n^3)$ para milhares de variáveis?</strong> Analisadores industriais (como Astrée e Frama-C/Eva) não criam uma única matriz gigante com todas as 5.000 variáveis do programa ($5000^3$ seria inviável). Eles usam <strong>agrupamento em pacotes (<em>variable packing</em>)</strong>: identificam pequenos grupos de variáveis que aparecem juntas nos mesmos laços/expressões (e.g., pacotes de 4 a 15 variáveis) e rodam o octógono isoladamente em cada pacote [11, 48].</p>
+<hr />
+<h2>4. Produto Reduzido (<em>Reduced Product</em>): Intervalos + Congruências</h2>
+<p>Considere um <em>buffer</em> de memória acessado apenas em índices ímpares dentro de <code>[0, 10]</code>:</p>
+<ul><li>O domínio de <strong>Intervalos</strong> diz: $x \in [0, 10]$.</li><li>O domínio de <strong>Congruências</strong> diz: $x \equiv 1 \pmod 2$ (isto é, $x$ é ímpar: $\{\dots, -1, 1, 3, 5, 7, 9, 11, \dots\}$).</li></ul>
+<p>Se os dois domínios ficarem isolados (sem redução mútua), imagine que o código testa <code>if (x &lt;= 0)</code>:</p>
+<ul><li>Intervalos faz $[0, 10] \sqcap^\sharp (-\infty, 0] = [0, 0]$.</li><li>Congruências continua sabendo que $x$ é ímpar.</li><li>Sem comunicação, nenhum dos dois descobre que o ramo é <strong>impossível</strong> (não existe número igual a <code>0</code> que seja ímpar!).</li></ul>
+<p>O <strong>Produto Reduzido</strong> $\mathcal{I} \times_\rho \mathcal{C}$ aplica o operador de redução $\rho$ [43]:</p>
+<div class="math-block">$$\rho\big([l, u],\; a \bmod m\big) = \big([l', u'],\; a \bmod m\big)$$</div>
+<p>onde $l' = \min \{ k \ge l \mid k \equiv a \pmod m \}$ e $u' = \max \{ k \le u \mid k \equiv a \pmod m \}$ (se $l' &gt; u'$, retorna $\bot$).</p>
+<ul><li><strong>Como ler em português:</strong> <em>"Encolha a ponta esquerda $l$ para cima até o primeiro número que respeita a congruência $a \bmod m$, e encolha a ponta direita $u$ para baixo até o último número que respeita $a \bmod m$. Se as pontas se cruzarem ($l' &gt; u'$), o estado é vazio ($\bot$)."</em></li><li><strong>Exemplo numérico imediato:</strong><ul><li>$\rho([0, 10],\; 1 \bmod 2) = ([1, 9],\; 1 \bmod 2)$ (0 e 10 são pares, logo foram cortados fora!).</li><li>Após <code>if (x &lt;= 0)</code>: $\rho([0, 0],\; 1 \bmod 2)$ calcula $l' = 1$ (primeiro ímpar $\ge 0$) e $u' = -1$ (último ímpar $\le 0$). Como $1 &gt; -1$, retorna <strong>$\bot$</strong> — provando que o ramo <code>if (x &lt;= 0)</code> é código morto!</li></ul></li></ul>
+<p>No <strong>Frama-C/Eva</strong>, o domínio base (<code>cvalue</code>) implementa nativamente exatamente essa cooperação entre intervalos e congruências (no tipo interno <code>ival</code>) para rastrear alinhamentos de ponteiros e deslocamentos em <em>structs</em> [11, 48].</p>
+<hr />
+<h2>5. Armadilhas Comuns e Erros de Engenharia</h2>
+<ul><li><strong>Implementar Divisão Intervalar Sem Cindir em Torno do Zero:</strong> Tentar usar $[a/d, b/c]$ quando $0 \in [c, d]$ ou ignorar o caso $c = -1, d = 1$ gera intervalos menores do que os valores reais — um bug silencioso de <em>unsoundness</em>. Sempre verifique se $0 \in [c, d]$ e trate $[-c', -1]$ e $[1, d']$ separadamente antes de unir.</li><li><strong>Ligar Poliedros Globalmente Sem <em>Packing</em>:</strong> Ativar Poliedros Convexos num módulo C com 100 variáveis pode criar milhões de vértices/restrições e esgotar a RAM [3, 43]. Prefira <code>gauges</code> ou <code>octagon</code> com <em>packing</em>, reservando Poliedros para funções pequenas altamente críticas.</li><li><strong>Esperar que Octógonos Resolvam <code>y == 2 * x</code>:</strong> Octógonos só capturam coeficientes $\pm 1$ ($\pm x \pm y \le c$). Relações com escala (<code>y == 2 * x</code>) exigem <strong>Poliedros</strong>, o domínio <strong>Gauges</strong> (no Eva/IKOS para contadores de laço) ou verificação dedutiva <strong>WP</strong> [11, 41, 43].</li></ul>
+<hr />
+<h2>6. Laboratório Prático (Semana 22 — Parte 1)</h2>
+<ol><li><strong>Comparação Técnica Intervalos vs. Octógonos [43]:</strong> Analise o trecho C abaixo e documente passo a passo por que Intervalos disparam falso alarme em <code>a[i]</code> (assumindo <code>n in [1, 1000]</code> simbólico) e como o Octógono sobre $\{i, n\}$ mantém $0 \le i$ e $i - n \le -1$ dentro do laço:</li></ol>
+<pre><code class="language-c">   int busca_segura(int *a, int n, int target) {
+       int i = 0;
+       while (i &lt; n) {
+           if (a[i] == target) return i;
+           i++;
+       }
+       return -1;
+   }</code></pre>
+<ol><li><strong>Operador de Redução em Python:</strong> Implemente <code>reduce_interval_congruence(l, u, a, m)</code> tratando $m = 0$ (constante $x = a$), $l = -\infty$, $u = +\infty$ e retorno <code>None</code> ($\bot$) quando $l' &gt; u'$. Teste com <code>([0, 10], 1, 2)</code> $\to$ <code>([1, 9], 1, 2)</code> e <code>([0, 0], 1, 2)</code> $\to$ <code>None</code>.</li></ol>
+<hr />
+<h2>Referências</h2>
+<blockquote><p><em> <strong>[3]</strong> Theoretical Advances and Emerging Applications in Abstract Interpretation — Dagstuhl Report 23281 (<a href="https://drops.dagstuhl.de/storage/04dagstuhl-reports/volume13/issue07/23281/DagRep.13.7.66/DagRep.13.7.66.pdf">PDF</a>) </em> <strong>[11]</strong> A gentle introduction to C code verification using the Frama-C platform — Baptiste Pollien (<a href="https://baptiste-pollien.fr/uploads/frama-c_verification_process.pdf">PDF</a>) <em> <strong>[43]</strong> The Compiler Science Behind Abstract Interpretation — e textos base </em>Static Program Analysis<em> (Møller &amp; Schwartzbach) e </em>Principles of Abstract Interpretation<em> (P. Cousot) (<a href="https://systemscoder.substack.com/p/the-compiler-science-behind-abstract">Link</a>) </em> <strong>[48]</strong> Exploring Frama-C Resources by Verifying Space Software — INESC TEC (<a href="https://repositorio.inesctec.pt/bitstreams/3d8ad557-7cf0-4772-8ca9-e72b70a622e8/download">PDF</a>)</p></blockquote>
+<hr />
+<h2>Navegação</h2>
+<ul><li><strong>Anterior:</strong> <a href="02-galois-connections-and-soundness.html">02 — Conexões de Galois e Teorema de Soundness</a></li><li><strong>Acima:</strong> <a href="README.html">Índice do Estágio 11</a></li><li><strong>Próximo:</strong> <a href="04-widening-narrowing-and-underapproximation.html">04 — Widening, Narrowing, Particionamento e Subaproximação</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

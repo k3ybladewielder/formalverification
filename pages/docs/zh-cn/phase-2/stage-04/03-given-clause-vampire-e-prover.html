@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 — Given Clause 算法、Vampire（AVATAR/ALASCA）与 E Prover — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-2/stage-04/03-given-clause-vampire-e-prover.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-2/stage-04/03-given-clause-vampire-e-prover.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-2/stage-04/03-given-clause-vampire-e-prover.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-2/stage-04/03-given-clause-vampire-e-prover.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>03 — Given Clause 算法、Vampire（AVATAR/ALASCA）与 E Prover</h1>
+<p><a href="README.html">关卡目录</a> | <a href="02-ordered-resolution-and-superposition.html">上一篇：02 — 有序归结与叠加演算（Superposition）</a> | <a href="04-tptp-and-axiom-sanity-checks.html">下一篇：04 — TPTP 格式与公理一致性健全性检查</a></p>
+<hr />
+<p>仅仅拥有叠加演算规则（模块 02）还不足以告诉计算机<strong>如何管理搜索过程</strong>：运行 10 秒后，证明器可能已经生成了 <strong>50,000 条子句</strong>。如果它随机组合这些子句，就会丧失完备性；如果它永远只挑最短的子句而无限期忽略一条对证明至关重要的长度为 12 的子句，就会永远卡死；而如果它收到包含互不连通“或”分量的子句（如 $P(x) \lor Q(y) \lor R(z)$）或算术不等式（$\forall x.\, x &gt; 0 \rightarrow f(x) &gt; f(x-1)$），纯叠加演算就会遭受组合爆炸。</p>
+<p>所有主流现代 ATP——<strong>Vampire</strong>、<strong>E Prover</strong> 与 <strong>Prover9</strong>——都围绕 <strong><em>Given Clause</em> 算法</strong>组织搜索核心，利用项索引结构在微秒级查找合一目标；而在 Vampire 中，还进一步借助 <strong>AVATAR</strong> 与 <strong>ALASCA</strong> 极大增强了搜索能力 [5, 6, 17, 19]。</p>
+<hr />
+<h2>核心概念与术语</h2>
+<ul><li><strong><em>Given Clause</em> 算法：</strong> 将子句划分为两个不相交集合的核心饱和循环 [17, 19]：<ul><li><strong><em>Passive</em>（未处理集合）：</strong> 初始子句或新生成、正等待被选中的子句。</li><li><strong><em>Active</em>（已处理集合）：</strong> 已经被选为 <em>given clause</em>、且彼此之间已完成所有可能推理的子句。</li></ul></li><li><strong>公平性（<em>Fairness</em>）— 权重与年龄比率：</strong> 如果算法<em>总是</em>挑符号最少的子句（句法权重最小），那么反驳证明所需的一条稍大子句可能会被永远饿死（<em>starvation</em>）。为保证完备性，ATP 按 <strong>weight/age 比率</strong>交替挑选（例如：每选 5 条权重最小的子句，就强制从 FIFO 队列中选 1 条最老的子句！）[17, 19]。</li><li><strong>项索引（<em>Term Indexing</em>）：</strong> 基于树的专用数据结构（如 <em>Discrimination Trees</em> 与 <em>Substitution Trees</em>），允许在无需逐条扫描 100,000 条子句的情况下，迅速定位 <em>Active</em> 中所有能与给定项合一的子句！</li><li><strong>Otter 循环对比 Discount 循环：</strong> <em>Given Clause</em> 算法的两种主要工程变体 [17, 19]：<ul><li><strong>Otter 循环：</strong> <em>Active</em> 与 <em>Passive</em> 都会进入索引以化简新子句（前向/后向解调与 <em>subsumption</em>）。它能更早清理冗余，但会耗费大量内存和 CPU 去索引数百万条可能永远不会被选中的 <em>Passive</em> 子句。</li><li><strong>Discount 循环：</strong> <strong>仅将 <em>Active</strong></em> 放入化简索引！<em>Passive</em> 中的子句待在紧凑队列中不做索引，直到被选中为止。它在大型问题上快得多且更省资源（Vampire 与 E Prover 的默认模式）。</li></ul></li><li><strong>Vampire：</strong> 由 Andrei Voronkov 与 Laura Kovács 开发、连续 15 年领跑 <strong>CASC</strong> 竞赛的自动定理证明器 [5, 17, 19]。</li><li><strong>AVATAR（<em>Advanced Vampire Architecture for Theories and Resolution</em>）：</strong> 将 <strong>SAT/SMT</strong> 求解器集成到叠加循环中，对不共享变量的各个子句分量执行拆分（<em>split</em>）——使叠加引擎只面对极小的子句，并将布尔分支选择与 <em>ground</em> 理论交由 SAT/SMT 处理 [6, 17]。</li><li><strong>ALASCA 与结构归纳：</strong> Vampire 近期集成的演算模块，将叠加演算直接与<strong>量化线性算术</strong>及面向列表/自然数的自动<strong>结构归纳</strong>规则结合起来 [6, 17]。</li><li><strong>E Prover：</strong> 由 Stephan Schulz 开发的开源等词证明器，以高度模块化及利用机器学习自动选择搜索策略（<em>strategy learning</em>）而闻名 [5, 28]。</li><li><strong>Prover9 / Mace4：</strong> 经典组合工具，其中 <strong>Prover9</strong> 搜索一阶证明，而 <strong>Mace4</strong> 并行搜索<strong>有限反例</strong>（大小为 $1, 2, 3, \dots$ 的模型）[5]。</li></ul>
+<hr />
+<h2>1. <em>Active</em> 与 <em>Passive</em> 的演化：Otter 循环对比 Discount 循环</h2>
+<div class="mermaid">
+flowchart TD
+    INIT["Passive = 初始子句；Active = {}"] --&gt; EMPTY{"Passive 为空？"}
+    EMPTY --&gt;|"是"| SAT(["已饱和：公理可满足！"])
+    EMPTY --&gt;|"否"| PICK["从 Passive 挑选 Given Clause G（权重 / 年龄）"]
+    PICK --&gt; SIMP_G["使用 Active 对 G 执行前向化简"]
+    SIMP_G --&gt;|"冗余 / 重言式"| EMPTY
+    SIMP_G --&gt;|"存活"| BACK["使用 G 对 Active 执行后向化简"]
+    BACK --&gt; MOVE["将 G 移入 Active（索引 G！）"]
+    MOVE --&gt; GEN["在 G 与 Active 之间生成推理（叠加 / 归结）"]
+    GEN --&gt; BOT{"是否生成空子句 □？"}
+    BOT --&gt;|"是"| UNSAT(["反驳完成：Theorem！"])
+    BOT --&gt;|"否"| PUSH["化简新子句并插入 Passive"]
+    PUSH --&gt; EMPTY
+</div>
+<h3>分步追踪实战中的 <em>Active</em> 对比 <em>Passive</em></h3>
+<p>考虑 <code>Passive</code> 中的 5 条初始子句：</p>
+<ul><li><code>1</code>: $P(a)$（权重 2） | <code>2</code>: $\neg P(x) \lor Q(x)$（权重 4） | <code>3</code>: $f(a) = b$（权重 3）</li><li><code>4</code>: $\neg Q(a) \lor R(f(a))$（权重 5） | <code>5</code>: $\neg R(b)$（权重 2）</li></ul>
+<p>追踪其演化过程（按最小权重选取；对比 <strong>Discount</strong> 与 <strong>Otter</strong>）：</p>
+<table><thead><tr><th>迭代</th><th><em>Given</em> $G$</th><th><strong>Discount</strong> 中的动作</th><th><strong>Otter</strong> 中的差异</th><th>步后 <code>Active</code></th><th>步后 <code>Passive</code></th></tr></thead><tbody><tr><td><strong>0（初始）</strong></td><td>—</td><td>全部未建索引</td><td>一开始全部建索引</td><td><code>{}</code></td><td><code>{1, 5, 3, 2, 4}</code></td></tr><tr><td><strong>1</strong></td><td><code>1: P(a)</code></td><td>将 <code>1</code> 移入 <code>Active</code></td><td>相同</td><td><code>{1}</code></td><td><code>{5, 3, 2, 4}</code></td></tr><tr><td><strong>2</strong></td><td><code>5: ¬R(b)</code></td><td>与 <code>1</code> 无冲突</td><td>相同</td><td><code>{1, 5}</code></td><td><code>{3, 2, 4}</code></td></tr><tr><td><strong>3</strong></td><td><code>3: f(a) = b</code></td><td>将 <code>3</code> 移入 <code>Active</code>；<strong><code>Passive</code> 中的 <code>4</code> 保持原封不动！</strong></td><td><strong>Otter</strong> 用 <code>3</code> 直接重写 <em><code>Passive</code> 中的</em> <code>4</code> 为 <code>¬Q(a)∨R(b)</code>（权重从 5 降至 4！）</td><td><code>{1, 5, 3}</code></td><td><code>{2, 4}</code>（Otter 中为权重 4 的 <code>4&#x27;</code>）</td></tr><tr><td><strong>4</strong></td><td><code>2: ¬P(x)∨Q(x)</code></td><td>将 <code>2</code> 与 <code>Active</code> 中的 <code>1</code> 归结 $\implies$ 生成 <strong><code>6: Q(a)</code></strong>（权重 2）</td><td>相同</td><td><code>{1, 5, 3, 2}</code></td><td><code>{6: Q(a), 4}</code></td></tr><tr><td><strong>5</strong></td><td><code>6: Q(a)</code></td><td>将 <code>6</code> 移入 <code>Active</code></td><td>相同</td><td><code>{1, 5, 3, 2, 6}</code></td><td><code>{4}</code></td></tr><tr><td><strong>6</strong></td><td><code>4: ¬Q(a)∨R(f(a))</code></td><td>对照 <code>Active</code> 中的 <code>3</code> 执行<strong>前向解调</strong>，将入口处的 <code>4</code> 重写为 <code>¬Q(a)∨R(b)</code>，与 <code>6</code> 归结得 <code>R(b)</code>，再与 <code>5</code> 归结 $\to$ <strong>$\square$</strong>！</td><td><code>4&#x27;</code> 早已化简完毕；直接归结 $\to$ <strong>$\square$</strong>！</td><td>—</td><td><strong>反驳成功！</strong></td></tr></tbody></table>
+<p>由此可见为何 <strong>Discount</strong> 在大规模问题上胜出：当 <code>Passive</code> 中堆有 500,000 条子句时，Otter 会把 90% 的内存与时间花在索引和重写那些永远不会被选中的子句上；而 Discount 将化简推迟到子句被正式提升的那一刻 [17, 19]！</p>
+<hr />
+<h2>2. AVATAR 与 ALASCA 在 Vampire 中的精确工作原理</h2>
+<h3>A. <strong>AVATAR</strong>（SAT/SMT <em>Splitting</em>）完整推演</h3>
+<p>考虑包含两个或多个不共享变量的分量的子句：</p>
+<div class="math-block">$$\forall x, y.\; \bigl(P(x) \lor Q(y) \lor R(a)\bigr) \;\Longleftrightarrow\; \bigl(\forall x.\, P(x)\bigr) \;\lor\; \bigl(\forall y.\, Q(y)\bigr) \;\lor\; R(a)$$</div>
+<ul><li><strong>通俗读法：</strong> “对任意 $x$ 与任意 $y$，$P(x)$ 或 $Q(y)$ 或 $R(a)$ 成立”在逻辑上完全等价于“要么 $P(x)$ 对所有 $x$ 成立，要么 $Q(y)$ 对所有 $y$ 成立，要么 $R(a)$ 为真”——因为 $x$ 与 $y$ 并未混合出现在同一文字中！</li><li><strong>带 AVATAR 的分步证明轨迹：</strong> 假设我们同时拥有子句：$\neg P(c)$、$\neg Q(d) \lor S(d)$、$\neg S(d)$ 与 $\neg R(a)$。<ol><li><strong>Splitting：</strong> AVATAR 在内部 SAT 引擎中创建 3 个布尔变量：$b_1 \leftrightarrow \forall x.\, P(x)$、$b_2 \leftrightarrow \forall y.\, Q(y)$、$b_3 \leftrightarrow R(a)$，并将布尔子句 $(b_1 \lor b_2 \lor b_3)$ 交给 SAT。</li><li><strong>SAT 分支 1（$b_1 = \top$）：</strong> SAT 选择 $b_1 = \top$。叠加核心<strong>仅收到单位子句 $P(x) \text{ [b1]}$</strong>！</li><li><strong>分支 1 矛盾：</strong> 叠加引擎将 $P(x) \text{ [b1]}$ 与 $\neg P(c)$ 归结并推导出 $\square \text{ [b1]}$。AVATAR 将学习子句 <strong><code>¬b1</code></strong> 发送回 SAT 引擎！</li><li><strong>SAT 分支 2（$b_1 = \bot, b_2 = \top$）：</strong> SAT 执行 <em>backjumping</em>，强制 $\neg b_1$ 并选择 $b_2 = \top$。叠加引擎收到 $Q(y) \text{ [b2]}$，与 $\neg Q(d) \lor S(d)$ 及 $\neg S(d)$ 归结 $\implies$ $\square \text{ [b2]}$。AVATAR 学习 <strong><code>¬b2</code></strong>！</li><li><strong>SAT 分支 3（$b_3 = \top$）：</strong> SAT 传播 $b_3 = \top$（$b_1 \lor b_2 \lor b_3$ 中唯一剩下的文字）；叠加引擎收到 $R(a) \text{ [b3]}$，与 $\neg R(a)$ 冲突 $\implies$ 学习 <strong><code>¬b3</code></strong>！</li><li><strong>收尾：</strong> SAT 引擎现在拥有 $(b_1 \lor b_2 \lor b_3) \land \neg b_1 \land \neg b_2 \land \neg b_3 \implies$ <strong><code>UNSAT</code> -&gt; 定理得证！</strong> [6, 17]</li></ol></li></ul>
+<p><em>（如果结合 Z3 启用 <strong>AVATAR Modulo Theories</strong>，像 <code>x + 1 &lt; y</code> 这样的 </em>ground<em> 文字会直接留在 Z3 中，而量化部分则在 Vampire 中运行 [6]！）</em></p>
+<h3>B. <strong>ALASCA</strong> + 结构归纳在 Vampire 中的作用</h3>
+<p>在将量词与线性算术结合的 <code>tff</code> 问题中（例如已知 $f(0) = 0$ 与 $\forall x.\, f(x + 1) = f(x) + 2$，证明 $\forall x : \text{Int}.\; (x \ge 0 \rightarrow f(x) \ge x)$），传统叠加演算无法理解 <code>+</code> 与 <code>&gt;=</code>，而 E-matching 也会卡住。Vampire 的 <strong>ALASCA</strong>（<em>Abstraction-based Linear Arithmetic Superposition Calculus</em>）模块将<strong>线性算术消元规则直接集成进叠加演算</strong>，并在整数和代数类型（列表、树）上自动触发<strong>结构归纳模式</strong> [6, 17]！</p>
+<hr />
+<h2>3. 可运行实战示例：Vampire 与 E Prover</h2>
+<p>以 TPTP <code>fof</code> 语法保存文件 <code>group_inv.p</code>：</p>
+<pre><code class="language-prolog">% group_inv.p — Inverso do produto em teoria de grupos
+fof(assoc, axiom,    ![X, Y, Z]: mult(mult(X, Y), Z) = mult(X, mult(Y, Z))).
+fof(left_id, axiom,  ![X]: mult(e, X) = X).
+fof(left_inv, axiom, ![X]: mult(inv(X), X) = e).
+
+fof(inv_prod, conjecture, inv(mult(a, b)) = mult(inv(b), inv(a))).</code></pre>
+<p>在两个引擎上运行：</p>
+<pre><code class="language-bash"># Vampire com prova TPTP e comparativo Discount + AVATAR
+vampire --proof tptp -sa discount -av on  -t 10 group_inv.p
+vampire --proof tptp -sa discount -av off -t 10 group_inv.p
+
+# E Prover com estrategia automatica e formato TSTP
+eprover --auto --tstp-format --cpu-limit=10 group_inv.p</code></pre>
+<p><strong>Vampire</strong> 与 <strong>E Prover</strong> 的带注释预期输出：</p>
+<pre><code class="language-text"># Vampire:
+% SZS status Theorem for group_inv
+% SZS output start Proof for group_inv
+...
+cnf(c42,plain,( $false ),inference(forward_demodulation,[],[c39,c41])).
+% SZS output end Proof for group_inv
+% Active clauses: 18 | Generated clauses: 64 | Success in time 0.004 s
+
+# E Prover:
+# Proof found!
+% SZS status Theorem for group_inv
+# Initial clauses    : 4
+# Processed clauses  : 22
+# Generated clauses  : 71</code></pre>
+<hr />
+<h2>常见陷阱</h2>
+<ol><li><strong>仅用单一固定策略测试 ATP：</strong> 在实际问题中，请使用组合策略模式（<strong><code>vampire --mode casc</code></strong> 或 <strong><code>eprover --auto-schedule</code></strong>），它们会在短时间片内自动轮换数十种 KBO/LPO、Otter/Discount 与 AVATAR 组合 [17, 28]。</li><li><strong>不设超时（<code>-t</code> / <code>--cpu-limit</code>）直接运行：</strong> 若猜想为假，FOL 可能陷入无限搜索。务必设置时间上限，并并行运行 <strong>Mace4</strong> 或 <code>vampire --mode casc_sat</code> [5, 31]。</li><li><strong>混淆 <code>SZS status Satisfiable</code> 与 <code>Theorem</code>：</strong> 当文件中存在 <code>conjecture</code> 时，证明成功的标志是 <strong><code>Theorem</code></strong>（而在纯 <code>cnf</code> 文件中为 <strong><code>Unsatisfiable</code></strong>）。</li></ol>
+<hr />
+<h2>实验指导（第 7 周与第 8 周第 1 部分）</h2>
+<ol><li>安装 <strong>Vampire</strong>、<strong>E Prover</strong> 与 <strong>Prover9 / Mace4</strong> [5]。</li><li>用 <code>fof</code> 编码并求解：单位元唯一性、逆元唯一性、$(a \cdot b)^{-1} = b^{-1} \cdot a^{-1}$ 以及格公理。</li><li>在 Vampire 中对比 <code>-sa otter</code> 与 <code>-sa discount</code> 的 <code>Processed/Active clauses</code> 与 <code>Generated clauses</code>，并在 E Prover 中测试 <code>--auto-schedule</code> [17, 19, 28]。</li><li>在一个包含多分量析取或算术 <code>tff</code> 的问题上，对比 <code>-av on</code> 与 <code>-av off</code> 的性能表现 [6, 17]。</li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub (<a href="https://github.com/hohieuai/awesome-formal-verification">Repo</a>)</li><li><strong>[6]</strong> AVATAR Modulo Theories - EasyChair (<a href="https://easychair.org/publications/paper/7/open">Paper</a>)</li><li><strong>[17]</strong> The Vampire Diary - arXiv (<a href="https://arxiv.org/html/2506.03030v3">Paper</a>)</li><li><strong>[19]</strong> First-Order Theorem Proving and VAMPIRE (Kovács &amp; Voronkov) (<a href="https://www.fabiomogavero.com/teaching/articles/KV13%20-%20Kovacs,%20Voronkov%20-%20First-Order%20Theorem%20Proving%20and%20Vampire.pdf">PDF</a>)</li><li><strong>[28]</strong> Experiments with Strategy Learning for E Prover (<a href="https://lat.inf.tu-dresden.de/tcs-auth/proceedings/IJCAR12/proceedings/107512.pdf">PDF</a>)</li><li><strong>[30]</strong> The Vampire Diary - ResearchGate (<a href="https://www.researchgate.net/publication/393948274_The_Vampire_Diary">Link</a>)</li><li><strong>[31]</strong> Automated Theorem Proving | Hey There Buddo! - Philip Zucker (<a href="https://www.philipzucker.com/notes/Logic/automated-theorem-proving/">Notas</a>)</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

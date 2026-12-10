@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04 — Apalache (TLA+ Simbólico) e Fronteira RTL com SymbiYosys — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-3/stage-09/04-apalache-and-symbiyosys.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-09/04-apalache-and-symbiyosys.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-09/04-apalache-and-symbiyosys.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-09/04-apalache-and-symbiyosys.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>04 — Apalache (TLA+ Simbólico) e Fronteira RTL com SymbiYosys</h1>
+<p><a href="README.html">Índice do Estágio 09</a> | <a href="03-cbmc-jbmc-and-kani.html">Anterior: 03 — BMC Direto em Código: CBMC, JBMC e Kani</a> | <a href="../stage-10/README.html">Próximo Estágio: Estágio 10 →</a></p>
+<hr />
+<p>Vimos nos módulos anteriores como o <strong>Bounded Model Checking (BMC)</strong> e a <strong>Indução-$k$</strong> verificam código C, Java e Rust. Mas esse mesmo motor SAT/SMT também resolve duas fronteiras cruciais que estão acima e abaixo do código de aplicação:</p>
+<ol><li><strong>Acima do código (Protocolos e Arquitetura em TLA+):</strong> No Estágio 08, o verificador <strong>TLC</strong> enumerava cada estado individualmente. Mas e se a sua especificação TLA+ escolher um tamanho de lote ou época inicial <code>pending \in 0..1000000</code>? O TLC trava enumerando um milhão de estados iniciais antes mesmo do primeiro passo! O <strong>Apalache</strong> resolve isso traduzindo TLA+ para fórmulas <strong>SMT no Z3</strong> [5].</li><li><strong>Abaixo do código (Hardware Digital RTL):</strong> Circuitos síncronos em <strong>Verilog / SystemVerilog</strong> são exatamente Sistemas de Transição finitos guiados por um relógio (<code>posedge clk</code>). O <strong>SymbiYosys (<code>sby</code>)</strong> aplica BMC e indução-$k$ diretamente ao RTL usando motores abertos como Z3 e ABC [5].</li></ol>
+<hr />
+<h2>Conceitos e Terminologia</h2>
+<h3>1. Apalache: TLA+ Simbólico via SMT</h3>
+<ul><li><strong>Apalache:</strong> Verificador simbólico de modelos para TLA+ (criado na TU Wien e mantido pela Informal Systems) que converte especificações TLA+ em restrições <strong>SMT</strong> para o solucionador <strong>Z3</strong>, executando <strong>BMC</strong> e <strong>checagem indutiva</strong> [5].</li><li><strong>Verificador de Tipos <em>Snowcat</em> (<code>\* @type:</code>):</strong> Lembra que o TLA+ clássico não tem tipos estáticos (tudo são conjuntos ZFC)? O Z3, ao contrário, é <em>many-sorted</em> (precisa saber se uma variável é <code>Int</code>, <code>Bool</code>, <code>Set(Int)</code> ou função). Por isso, o Apalache exige comentários estruturados <code>\* @type: ...;</code> validados estaticamente pelo <em>typechecker</em> <strong>Snowcat</strong>.</li><li><strong>Partição Simbólica de Ações:</strong> O Apalache não expande cada valor concreto de <code>x \in 0..1000000</code>; ele traduz a escolha para uma única variável simbólica inteira $x$ com a restrição $0 \le x \le 1000000$ no Z3 — mantendo o custo quase independente do tamanho do intervalo!</li></ul>
+<h3>2. SymbiYosys: Verificação Formal de Hardware RTL</h3>
+<ul><li><strong>RTL (<em>Register-Transfer Level</em>):</strong> Descrição de circuitos digitais síncronos em <strong>Verilog</strong> ou <strong>SystemVerilog</strong> mostrando registradores (<code>always_ff @(posedge clk)</code>) e lógica combinacional entre ciclos de relógio.</li><li><strong>SymbiYosys (<code>sby</code>):</strong> Orquestrador aberto sobre a suíte Yosys que traduz circuitos RTL e asserções <strong>SVA</strong> (<em>SystemVerilog Assertions</em>) para motores formais como <code>smtbmc</code> (Z3, Yices, Bitwuzla) e <code>abc</code> (PDR/IC3) [5].</li><li><strong>Cláusulas SVA (<code>assert</code>, <code>assume</code>, <code>cover</code>):</strong><ul><li><code>assume(cond)</code>: restringe os sinais de entrada válidos do ambiente (ex.: o sinal de <em>reset</em> começa ligado no ciclo 0).</li><li><code>assert(cond)</code>: propriedade de segurança que nunca pode falhar.</li><li><code>cover(cond)</code>: verifica se um estado interessante (ex.: fila 100% cheia) é realmente alcançável — evitando provas por vacuidade!</li></ul></li></ul>
+<hr />
+<h2>1. TLC Explícito vs. Apalache Simbólico em TLA+</h2>
+<div class="mermaid">
+flowchart LR
+    TLA["Especificação TLA+ (+ anotações @type:)"] --&gt;|"Verificação Explícita"| TLC["TLC: Enumeração BFS/DFS em RAM"]
+    TLA --&gt;|"Snowcat Typechecker"| APA["Apalache: Tradução Simbólica para SMT (Z3)"]
+    APA --&gt;|"--length=k"| BMC["BMC Simbólico (Inteiros e Conjuntos Grandes)"]
+    APA --&gt;|"--length=0 --init=Inv --inv=Inv"| IND["Prova Indutiva Ilimitada"]
+</div>
+<table><thead><tr><th>Dimensão</th><th>TLC (Estágio 08)</th><th>Apalache (Estágio 09)</th></tr></thead><tbody><tr><td><strong>Motor</strong></td><td>Tabela <em>hash</em> explícita em memória [5]</td><td>Solucionador SMT <strong>Z3</strong> (BMC + invariantes indutivos) [5]</td></tr><tr><td><strong>Domínios Grandes (<code>0..10^6</code>)</strong></td><td>Explode enumerando $10^6$ estados</td><td>Resolve em $O(1)$ variáveis simbólicas inteiras</td></tr><tr><td><strong>Profundidade</strong></td><td>Explora o grafo completo do modelo finito</td><td>Limitada por <code>--length=k</code> no BMC, ou <strong>infinita</strong> no modo indutivo!</td></tr><tr><td><strong>LTL com Justiça (<code>WF</code>/<code>SF</code>)</strong></td><td>Suporte nativo completo</td><td>Focado em invariantes de <em>safety</em> (liveness via reduções limitadas)</td></tr><tr><td><strong>Tipos</strong></td><td>Sem tipos (dinâmico via <code>TypeOK</code>)</td><td>Exige anotações <code>@type:</code> verificadas pelo <strong>Snowcat</strong></td></tr></tbody></table>
+<h3>1.1 Exemplo Completo no Apalache (<code>BatchCounter.tla</code>)</h3>
+<p>Considere um gerenciador de lotes onde <code>pending</code> começa com qualquer inteiro entre <code>0</code> e <code>1.000.000</code>, e a cada passo um lote de tamanho <code>1..1000</code> é processado até não sobrar saldo:</p>
+<pre><code class="language-tla">---------------------------- MODULE BatchCounter ----------------------------
+EXTENDS Integers
+
+VARIABLES
+    \* @type: Int;
+    pending,
+    \* @type: Int;
+    committed
+
+Init ==
+    /\ pending \in 0..1000000
+    /\ committed = 0
+
+CommitSome ==
+    \E k \in 1..1000 :
+        /\ k &lt;= pending
+        /\ pending' = pending - k
+        /\ committed' = committed + k
+
+Next == CommitSome \/ UNCHANGED &lt;&lt;pending, committed&gt;&gt;
+
+\* Invariante de segurança (também é um invariante indutivo!)
+NonNegative == pending &gt;= 0 /\ committed &gt;= 0
+=============================================================================</code></pre>
+<p><strong>Por que o TLC falha aqui e o Apalache voa?</strong></p>
+<ul><li>No <strong>TLC</strong>, apenas avaliar <code>Init</code> exigiria criar <strong>1.000.001 estados iniciais</strong> e, para cada um, ramificar 1.000 escolhas de <code>k</code>!</li><li>No <strong>Apalache</strong>, validamos os tipos e executamos tanto o BMC quanto a <strong>prova indutiva completa para infinitos passos</strong>:</li></ul>
+<pre><code class="language-bash"># 1. Validar tipos estaticamente com o Snowcat
+apalache-mc typecheck BatchCounter.tla
+
+# 2. BMC simbólico até 10 passos (instantâneo mesmo com pending até 1.000.000!)
+apalache-mc check --length=10 --inv=NonNegative BatchCounter.tla
+
+# 3. Prova Indutiva Ilimitada (checa Init =&gt; NonNegative e NonNegative /\ Next =&gt; NonNegative')
+apalache-mc check --length=0 --init=NonNegative --inv=NonNegative BatchCounter.tla</code></pre>
+<p>No comando 3 (<code>--length=0 --init=NonNegative --inv=NonNegative</code>), o Apalache prova via Z3 que, a partir de <strong>qualquer</strong> estado que satisfaça <code>NonNegative</code>, dar 1 passo em <code>Next</code> mantém <code>NonNegative&#x27;</code> verdadeiro — provando segurança para <strong>infinitos passos</strong> e para todos os valores até <code>1.000.000</code> em segundos!</p>
+<h3>1.2 Por Dentro do Apalache: Como <code>BatchCounter</code> Vira Restrições SMT</h3>
+<p>Para entender por que o Apalache não explode com <code>pending \in 0..1000000</code>, veja as restrições exatas que ele envia ao Z3 no passo 0 e passo 1:</p>
+<ul><li><strong>Passo 0 (<code>Init</code>):</strong> cria variáveis inteiras <code>pending_0</code> e <code>committed_0</code> no Z3 e afirma:</li></ul>
+<div class="math-block">$$(0 \le \text{pending}_0 \le 1\,000\,000) \;\land\; (\text{committed}_0 = 0)$$</div>
+<ul><li><strong>Passo 1 (<code>Next</code> com partição de ações):</strong> cria <code>pending_1</code>, <code>committed_1</code> e um inteiro simbólico <code>k_0</code> (para <code>\E k \in 1..1000</code>), afirmando:</li></ul>
+<div class="math-block">$$\big((1 \le k_0 \le 1000) \land (k_0 \le \text{pending}_0) \land (\text{pending}_1 = \text{pending}_0 - k_0) \land (\text{committed}_1 = \text{committed}_0 + k_0)\big) \;\lor\; (\text{pending}_1 = \text{pending}_0 \land \text{committed}_1 = \text{committed}_0)$$</div>
+<ul><li><strong>Checagem de Invariante:</strong> pergunta ao Z3 se <code>¬NonNegative(pending_1, committed_1)</code> é satisfatível. Como <code>pending_0 - k_0 &gt;= 0</code> e <code>committed_0 + k_0 &gt;= 0</code>, o Z3 prova <code>UNSAT</code> instantaneamente por aritmética linear inteira (LIA) sem nunca testar os 1 milhão de valores um por um!</li></ul>
+<hr />
+<h2>2. Fronteira Hardware: SymbiYosys em Verilog / SystemVerilog</h2>
+<p>A verificação formal nasceu na indústria de chips (um erro numa CPU fabricada em silício custa milhões de dólares em <em>recall</em>). Com o <strong>SymbiYosys (<code>sby</code>)</strong>, você prova propriedades formais de módulos RTL abertos combinando BMC e Indução-$k$ [5].</p>
+<pre><code class="language-systemverilog">// counter_fifo.sv — Contador/FIFO síncrono com asserções SVA formais
+module counter_fifo #(parameter MAX = 8) (
+    input  logic       clk,
+    input  logic       rst,
+    input  logic       push,
+    input  logic       pop,
+    output logic [3:0] count
+);
+    always_ff @(posedge clk) begin
+        if (rst)
+            count &lt;= 4'd0;
+        else if (push &amp;&amp; !pop &amp;&amp; count &lt; MAX)
+            count &lt;= count + 4'd1;
+        else if (pop &amp;&amp; !push &amp;&amp; count &gt; 0)
+            count &lt;= count - 4'd1;
+    end
+
+`ifdef FORMAL
+    // Garante que o circuito inicia em reset no ciclo 0
+    initial assume(rst);
+
+    always @(posedge clk) begin
+        // Safety: a fila nunca ultrapassa MAX (mesmo se push=1 quando cheia!)
+        assert(count &lt;= MAX);
+
+        // Cobertura: é realmente possível encher a fila até MAX?
+        cover(count == MAX);
+    end
+`endif
+endmodule</code></pre>
+<p>Para executar o <code>sby</code>, criamos o arquivo de receita <code>counter_fifo.sby</code>:</p>
+<pre><code class="language-ini">[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 20
+cover: mode cover
+cover: depth 20
+
+[engines]
+smtbmc z3
+
+[script]
+read -formal counter_fifo.sv
+prep -top counter_fifo
+
+[files]
+counter_fifo.sv</code></pre>
+<p>Ao rodar <code>sby -f counter_fifo.sby</code>:</p>
+<ol><li><strong>Tarefa <code>prove</code>:</strong> Executa primeiro BMC até profundidade 20 (caso base) e depois <strong>indução-$k$</strong> (passo indutivo), provando matematicamente que <code>count &lt;= MAX</code> vale em <strong>todos os ciclos de relógio para sempre</strong>, para qualquer sequência arbitrária de sinais <code>push</code>, <code>pop</code> e <code>rst</code>! Se injetarmos um bug (por exemplo, remover <code>&amp;&amp; count &lt; MAX</code>), o <code>sby</code> falha e gera um arquivo de ondas <code>.vcd</code> que pode ser aberto no <strong>GTKWave</strong> para ver exatamente em qual ciclo de clock <code>count</code> virou <code>9</code>!</li><li><strong>Tarefa <code>cover</code>:</strong> Pede ao Z3 para encontrar uma sequência de entradas que atinja <code>count == MAX</code> (chegando lá em 9 ciclos com <code>rst=1</code> seguido de 8 <code>push=1</code>), provando que a asserção não passou por vacuidade!</li></ol>
+<hr />
+<h2>3. Armadilhas Críticas</h2>
+<ol><li><strong>Anotações <code>@type:</code> Incorretas no Apalache:</strong> Confundir função (<code>Int -&gt; Str</code>) com registo (<code>{ a: Int, b: Str }</code>) ou sequência (<code>Seq(Int)</code>) com conjunto (<code>Set(Int)</code>) faz o Snowcat rejeitar o arquivo. Rode sempre <code>apalache-mc typecheck</code> antes de verificar.</li><li><strong>Usar <code>assume</code> para Esconder Bugs no SymbiYosys:</strong> Se você escrever <code>assume(!(push &amp;&amp; count == MAX));</code>, estará proibindo o mundo externo de enviar <code>push</code> quando o buffer está cheio em vez de verificar se o hardware protege contra <em>overflow</em>! Use <code>assume</code> apenas para regras válidas de protocolo de barramento ou <em>reset</em> inicial.</li><li><strong>Esquecer <code>cover</code> no RTL:</strong> Um <code>assume(0)</code> acidental ou uma máquina de estados travada em <em>reset</em> faz todo <code>assert(...)</code> passar em <code>mode prove</code>! Sempre acompanhe <code>prove</code> com <code>cover</code> de estados-chave.</li></ol>
+<hr />
+<h2>4. Roteiro de Laboratório (Semana 18 — Parte 3)</h2>
+<p>Feche o Estágio 09 conectando especificações distribuídas e RTL [5]:</p>
+<ol><li><strong>TLA+ Explícito (TLC) vs. Simbólico (Apalache):</strong><ul><li>Crie <code>BatchCounter.tla</code>, execute <code>apalache-mc typecheck BatchCounter.tla</code>, rode o BMC (<code>--length=10</code>) e depois a prova indutiva (<code>--length=0 --init=NonNegative --inv=NonNegative</code>).</li><li>Anote também <code>TwoPhase.tla</code> do Estágio 08 com comentários <code>@type:</code> e teste <code>apalache-mc check --length=8 --inv=Consistent TwoPhase.tla</code> [5].</li></ul></li><li><strong>Exploração em Hardware RTL (SymbiYosys):</strong><ul><li>Se tiver o pacote aberto OSS CAD Suite (<code>sby</code> + <code>yosys</code> + <code>z3</code>), execute <code>sby -f counter_fifo.sby</code>, observe a aprovação de <code>prove</code> e <code>cover</code>, depois remova <code>&amp;&amp; count &lt; MAX</code> em <code>counter_fifo.sv</code> e inspecione o traço <code>.vcd</code> de contraexemplo.</li></ul></li></ol>
+<hr />
+<h2>Referências</h2>
+<ul><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub (ferramentas Apalache e SymbiYosys).</li></ul>
+<hr />
+<h2>Navegação</h2>
+<ul><li><strong>Topo:</strong> <a href="README.html">Índice do Estágio 09</a></li><li><strong>Anterior:</strong> <a href="03-cbmc-jbmc-and-kani.html">03 — BMC Direto em Código: CBMC, JBMC e Kani</a></li><li><strong>Próximo Estágio:</strong> <a href="../stage-10/README.html">Estágio 10: Model Checking de Software (CEGAR), Tempo Real, Híbrido e Estocástico →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

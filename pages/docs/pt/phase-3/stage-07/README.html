@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Estágio 07: Sistemas de Transição e Lógicas Temporais (LTL e CTL) — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-3/stage-07/README.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-07/README.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-07/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-07/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>Estágio 07: Sistemas de Transição e Lógicas Temporais (LTL e CTL)</h1>
+<p><a href="../../README.html">Voltar para Visão Geral</a> | <a href="../../syllabus.html">Syllabus Completo</a></p>
+<hr />
+<h2>Por que este estágio importa</h2>
+<p>Testes unitários e de integração executam <strong>apenas um punhado de cenários escolhidos pelo programador</strong>. Em código sequencial isso já deixa lacunas; em sistemas concorrentes — <em>threads</em> partilhando memória, protocolos de rede ou serviços distribuídos — o escalonador pode alternar instruções de maneiras praticamente infinitas. Uma condição de corrida (<em>race condition</em>) que só ocorre quando a <em>Thread B</em> interrompe a <em>Thread A</em> exatamente entre a leitura e a escrita de um contador pode falhar uma vez em dez milhões de execuções em produção e passar em 100% dos testes de CI.</p>
+<p>Diferentemente dos métodos dedutivos da Fase 2 (que exigem que o humano escreva invariantes de laço ou provas em assistentes como Rocq/Lean 4), o <strong>Model Checking</strong> é uma técnica <strong>totalmente automática</strong> [1, 14, 38]: você descreve o sistema como um modelo operacional rigoroso — um <strong>Sistema de Transição ($TS$)</strong> — e escreve os requisitos ao longo do tempo numa <strong>Lógica Temporal</strong> (<strong>LTL</strong> ou <strong>CTL</strong>). O verificador explora sistematicamente <em>todas</em> as intercalações possíveis e, se algo falhar, entrega um <strong>contraexemplo concreto</strong> mostrando passo a passo como reproduzir o erro [1, 38].</p>
+<p>O <strong>Estágio 07 (Semanas 13 e 14)</strong> constrói do zero absoluto a base matemática de todo <em>model checking</em>: como transformar processos concorrentes em Sistemas de Transição, como distinguir propriedades de segurança (<em>safety</em>), progresso (<em>liveness</em>) e justiça (<em>fairness</em>), como ler e escrever fórmulas em LTL e CTL sem armadilhas, e como autómatos sobre palavras infinitas (<strong>Autómatos de Büchi</strong>) automatizam a verificação de propriedades temporais [8, 14, 38].</p>
+<hr />
+<h2>Pré-requisitos e Guia de Símbolos</h2>
+<p>Não é necessário conhecimento prévio de lógicas modais ou autómatos infinitos; basta familiaridade básica com conjuntos e lógica booleana (Fase 1). Use esta tabela como referência rápida ao longo do estágio:</p>
+<table><thead><tr><th>Símbolo / Termo</th><th>Nome</th><th>Como ler em português</th><th>Significado intuitivo</th></tr></thead><tbody><tr><td>$TS$</td><td>Sistema de Transição</td><td>"Modelo de estados e transições"</td><td>Grafo formal $(S, Act, \to, I, AP, L)$ que descreve tudo o que o sistema pode fazer [38]</td></tr><tr><td>$s \xrightarrow{\alpha} s'$</td><td>Transição rotulada</td><td>"Do estado $s$, pela ação $\alpha$, vai para $s'$"</td><td>Um passo atómico de computação [38]</td></tr><tr><td>$AP$ e $L(s)$</td><td>Proposições atómicas e rótulo</td><td>"Factos verdadeiros no estado $s$"</td><td>Propriedades observáveis (ex.: <code>crit_0</code>, <code>lock == 1</code>) [38]</td></tr><tr><td>$\Sigma^\omega$ / $(2^{AP})^\omega$</td><td>Palavras infinitas ($\omega$-palavras)</td><td>"Sequências que nunca terminam"</td><td>Execuções contínuas de sistemas reativos ou protocolos [38]</td></tr><tr><td>$TS_1 \parallel TS_2$</td><td>Intercalação (<em>Interleaving</em>)</td><td>"$TS_1$ em paralelo assíncrono com $TS_2$"</td><td>Um passo de cada processo por vez, em ordem arbitrária [38]</td></tr><tr><td>$\Box \varphi$ / <code>G p</code></td><td><em>Always</em> / <em>Globally</em></td><td>"<strong>Sempre</strong> vale $\varphi$ (em todo o futuro)"</td><td>Invariante ao longo de toda a execução [8, 38]</td></tr><tr><td>$\Diamond \varphi$ / <code>F p</code></td><td><em>Eventually</em> / <em>Finally</em></td><td>"<strong>Eventualmente</strong> valerá $\varphi$ (algum dia)"</td><td>Promessa de que algo acabará por acontecer [8, 38]</td></tr><tr><td>$\bigcirc \varphi$ / <code>X p</code></td><td><em>Next</em></td><td>"No <strong>próximo</strong> estado vale $\varphi$"</td><td>Refere-se exatamente ao estado imediatamente seguinte [38]</td></tr><tr><td>$\varphi \, U \, \psi$</td><td><em>Until</em> (forte)</td><td>"$\varphi$ vale <strong>até que</strong> $\psi$ ocorra (e $\psi$ ocorre)"</td><td>Garante continuidade de $\varphi$ e ocorrência obrigatória de $\psi$ [38]</td></tr><tr><td>$\varphi \, W \, \psi$</td><td><em>Weak Until</em></td><td>"$\varphi$ vale <strong>até que</strong> $\psi$ ocorra (ou para sempre)"</td><td>Como <code>U</code>, mas $\psi$ não é obrigado a acontecer [38]</td></tr><tr><td>$\varphi \, R \, \psi$</td><td><em>Release</em></td><td>"$\varphi$ <strong>liberta</strong> $\psi$"</td><td>$\psi$ vale até (e inclusive) ao momento em que $\varphi$ ocorre [38]</td></tr><tr><td>$A$ / $E$</td><td>Quantificadores de caminho</td><td>"<strong>Para todo</strong> caminho" / "<strong>Existe</strong> um caminho"</td><td>Usados em CTL para falar da árvore de futuros possíveis [38]</td></tr></tbody></table>
+<hr />
+<h2>Fluxo Conceitual do Estágio</h2>
+<div class="mermaid">
+flowchart LR
+    TS["01 — Sistemas de Transição e Intercalação (TS = (S, Act, -&gt;, I, AP, L))"] --&gt;|"Gera Caminhos e Traços Infinitos"| SLF["02 — Safety, Liveness e Fairness (Bad Prefix, Lasso, WF / SF)"]
+    SLF --&gt;|"Formaliza Requisitos Sem Ambiguidade"| TEMP["03 — Lógicas Temporais (LTL, CTL e CTL*)"]
+    TEMP --&gt;|"Nega a Fórmula LTL (¬φ)"| NBA["04 — Autómatos de Büchi e Produto (TS x A_¬φ + NDFS)"]
+    NBA -.-&gt;|"Devolve Contraexemplo (Lasso)"| TS
+</div>
+<hr />
+<h2>Índice de Tópicos</h2>
+<table><thead><tr><th>#</th><th>Documento</th><th>Foco Teórico e Algorítmico</th><th>Impacto em Verificação de Modelos</th></tr></thead><tbody><tr><td><strong>01</strong></td><td><a href="01-transition-systems-and-concurrency.html">Sistemas de Transição e Modelos de Concorrência</a></td><td>Tupla $TS = (S, Act, \to, I, AP, L)$, passo atómico, <em>lost update</em> em contador compartilhado, intercalação ($TS_1 \parallel TS_2$) e <em>handshaking</em></td><td>Base operacional para traduzir código concorrente e protocolos em grafos verificáveis [38]</td></tr><tr><td><strong>02</strong></td><td><a href="02-safety-liveness-and-fairness.html">Propriedades de Safety, Liveness e Justiça (Fairness)</a></td><td><em>Deadlock</em> vs. <em>livelock</em> vs. <em>starvation</em>, prefixos maus (<em>safety</em>), <em>lassos</em> (<em>liveness</em>), Teorema de Alpern–Schneider e <em>Weak</em> vs. <em>Strong Fairness</em></td><td>Evita contraexemplos falsos de inanição causados por escalonadores irreais [38]</td></tr><tr><td><strong>03</strong></td><td><a href="03-ltl-and-ctl-temporal-logics.html">Lógicas Temporais LTL, CTL e CTL*</a></td><td>Operadores $X, U, W, R, \Box/G, \Diamond/F$, quantificadores $A, E$, tradução português $\leftrightarrow$ fórmula e prova de incomparabilidade ($\Diamond\Box p$ vs. <code>AG EF p</code>)</td><td>Permite escrever especificações precisas e escolher entre motores LTL ou CTL [8, 38]</td></tr><tr><td><strong>04</strong></td><td><a href="04-buchi-automata-and-ltl-checking.html">Autómatos de Büchi e Verificação LTL Baseada em Autómatos</a></td><td>$\omega$-palavras, NBA, tradução manual $\neg\varphi \mapsto \mathcal{A}_{\neg\varphi}$, produto síncrono $TS \otimes \mathcal{A}_{\neg\varphi}$ e busca <em>Nested DFS</em> (NDFS)</td><td>Explica passo a passo como ferramentas como SPIN e NuSMV encontram <em>lassos</em> [8, 38]</td></tr></tbody></table>
+<hr />
+<h2>Plano Semanal (Semanas 13 e 14)</h2>
+<ul><li><strong>Semana 13 — Fundamentos Operacionais e Classificação de Propriedades:</strong><ul><li>Leia os módulos <strong>01</strong> e <strong>02</strong> junto aos Capítulos 2 e 3 de Baier &amp; Katoen [14, 38].</li><li>Construa no papel o $TS$ de um contador concorrente com <em>lost update</em> e depois o $TS$ completo do algoritmo de <strong>Peterson</strong> ou de dois processos com <strong>semáforo binário</strong>.</li><li>Resolva o exercício de classificação de 10 requisitos naturais entre <em>safety</em>, <em>liveness</em>, <em>weak fairness</em> e <em>strong fairness</em>, identificando prefixos maus e <em>lassos</em>.</li></ul></li><li><strong>Semana 14 — Lógicas Temporais e Autómatos de Büchi:</strong><ul><li>Leia os módulos <strong>03</strong> e <strong>04</strong> junto aos Capítulos 4, 5 e 6 de Baier &amp; Katoen [8, 38].</li><li>Traduza os 10 requisitos da Semana 13 para LTL e CTL, justificando os casos que só existem numa das duas lógicas ($\Diamond\Box p$ e <code>AG EF p</code>).</li><li>Construa manualmente o Autómato de Büchi para $\neg(\Box\Diamond p) \equiv \Diamond\Box\neg p$, faça o produto com o $TS$ de 3 estados e execute o algoritmo NDFS passo a passo até encontrar o <em>lasso</em> contraexemplo.</li></ul></li></ul>
+<hr />
+<h2>Erros Comuns de Iniciantes Neste Estágio</h2>
+<ol><li><strong>Confundir não-determinismo com probabilidade:</strong> Em $TS$ clássicos, duas saídas de um estado significam <em>"o verificador precisa testar as duas"</em>, não <em>"50% cada"</em>.</li><li><strong>Tentar "consertar" um erro de <em>safety</em> com <em>fairness</em>:</strong> Justiça (WF/SF) só filtra ciclos infinitos de <em>liveness</em>; nunca elimina um prefixo mau finito [38].</li><li><strong>Traduzir $\Diamond\Box p$ como <code>AF AG p</code>:</strong> Em CTL, <code>AF AG p</code> é estritamente mais forte e falha em sistemas com laços que podem atrasar a estabilização [38].</li></ol>
+<hr />
+<h2>Checklist do Entregável</h2>
+<p>Ao concluir este estágio, verifique se domina e entregou todos os itens abaixo [8, 14, 38]:</p>
+<ul><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Construí a tupla $TS = (S, Act, \to, I, AP, L)$ completa (incluindo $L(s)$ para cada estado) de Peterson ou semáforo binário e mapeei o grafo alcançável.</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Consigo explicar com um exemplo concreto a diferença entre <em>deadlock</em>, <em>livelock</em> e <em>starvation</em>, e por que <em>Weak Fairness</em> não evita <em>starvation</em> num semáforo disputado.</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Traduzi 10 requisitos em português para LTL e CTL, provando por contraexemplo por que $\Diamond\Box p$ não tem equivalente em CTL e <code>AG EF p</code> não tem equivalente em LTL.</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Construí o NBA $\mathcal{A}_{\Diamond\Box\neg p}$, calculei o produto $TS \otimes \mathcal{A}_{\Diamond\Box\neg p}$ e tracei o NDFS exibindo o <em>lasso</em> aceito.</span></li></ul>
+<hr />
+<h2>Navegação</h2>
+<ul><li><strong>Topo:</strong> <a href="../../README.html">Visão Geral</a> | <a href="../../syllabus.html">Syllabus Completo</a></li><li><strong>Estágio Anterior:</strong> <a href="../../phase-2/stage-06/README.html">← Estágio 06: Provadores Interativos de Teoremas (ITP)</a></li><li><strong>Começar Leitura:</strong> <a href="01-transition-systems-and-concurrency.html">01 — Sistemas de Transição e Modelos de Concorrência</a></li><li><strong>Próximo Estágio:</strong> <a href="../stage-08/README.html">Estágio 08: Explicit-State Model Checking (TLA+ e SPIN) →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

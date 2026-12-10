@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 — 时间自动机、差分约束矩阵（DBM）与 UPPAAL — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-3/stage-10/02-timed-automata-and-uppaal.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-10/02-timed-automata-and-uppaal.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-10/02-timed-automata-and-uppaal.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-10/02-timed-automata-and-uppaal.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>02 — 时间自动机、差分约束矩阵（DBM）与 UPPAAL</h1>
+<p><a href="README.html">返回关卡 10 目录</a> | <a href="01-cegar-and-craig-interpolation.html">上一节：01 — CEGAR 循环、惰性抽象与 Craig 插值</a> | <a href="03-hybrid-automata-and-conservatism.html">下一节：03 — 混成自动机与保守混成化近似</a></p>
+<hr />
+<p>在关卡 08 中我们看到，Promela 的 <code>timeout</code> <strong>并不测量真实的物理时间</strong>：它仅当再没有任何进程能迈出一步时才会触发。但在真实的嵌入式系统中——例如汽车安全气囊、铁路道口栏杆或无线网络协议——系统安全性直接取决于<strong>精确的连续时间期限</strong>（<em>“列车经过传感器后，栏杆必须在至多 10.0 秒内落下；若 5.0 毫秒内未收到 ACK，则立即重传”</em>）。</p>
+<p>由于物理时间是连续的（$\mathbb{R}_{\ge 0}$，在 <code>1.0</code> 和 <code>1.1</code> 之间就存在着 <code>1.0001</code>、<code>1.00001</code>……等不可数无穷多个实数），带时钟的协议具有<strong>不可数无穷多个状态</strong>！即便如此，Rajeev Alur 与 David Dill 在 1994 年证明了一项非凡的结论：<strong>时间自动机（Timed Automata）</strong>的可达性依然是 <strong>100% 可判定的</strong>——这直接催生了工业级实时验证器 <strong>UPPAAL</strong> [9, 12]。</p>
+<hr />
+<h2>核心概念与术语</h2>
+<h3>1. 时间自动机（Alur &amp; Dill, 1994）</h3>
+<ul><li><strong>连续实数时钟（$c \in C$）：</strong> 取值为非负实数（$\mathbb{R}_{\ge 0}$）的特殊秒表。当系统停留在某个位置等待时，<strong>所有时钟以完全相同的单位速率同步向前流逝（$\dot{c} = 1$，即每秒钟走 1 秒）</strong> [9, 12]。</li><li><strong>位置（<em>Location</em>, $\ell$）：</strong> 自动机的离散控制状态（如 <code>Idle</code>、<code>Req</code>、<code>Wait</code>、<code>CS</code>）。系统的完整状态是序偶 $(\ell, v)$，其中 $v$ 给出每个时钟当前的实数值 [12]。</li><li><strong>迁移守卫（<em>Guard</em>）：</strong> 标注在迁移边上的时钟条件，形如 $c \bowtie k$ 或 $c_1 - c_2 \bowtie k$（其中 $k \in \mathbb{N}$ 且 $\bowtie \in \{&lt;, \le, =, \ge, &gt;\}$）。<strong>作用：</strong> <em>使能</em>迁移——唯有当守卫为真时，才能穿过该边 [12]。</li><li><strong>位置不变式（<em>Location Invariant</em>）：</strong> 写在位置<strong>内部</strong>的时钟约束（通常是上界，如 <code>x &lt;= 5</code>）。<strong>作用：</strong> <em>强制</em>系统在时钟超出该上界之前离开该位置！没有位置不变式的话，系统可以在一个位置上干等一千万年而不触发任何迁移 [12]。</li><li><strong>时钟复位（Reset, $c := 0$）：</strong> 在穿过某条迁移边时瞬时执行的动作，将一个或多个秒表清零以重新开始计时 [9, 12]。</li><li><strong><code>urgent</code> 与 <code>committed</code>（UPPAAL）：</strong> 时间<strong>不允许流逝</strong>（$\Delta t = 0$）的特殊位置：<code>urgent</code> 强制在同一时间点立刻离开；<code>committed</code> 更进一步，要求整个系统的下一步迁移必须从某一个已提交（committed）位置出发（常用于模拟原子消息广播）。</li></ul>
+<h3>2. 时钟区域与差分约束矩阵（DBM）</h3>
+<ul><li><strong>等价区域（<em>Clock Regions</em>）：</strong> 将 $\mathbb{R}_{\ge 0}^{|C|}$ 划分为有限个区域的理论划分方式，把满足相同守卫且小数部分相对大小顺序一致的连续时钟取值归为同一等价类——正是它从理论上证明了可判定性 [9, 12]。</li><li><strong>凸区域与 DBM（<em>Difference Bound Matrix</em>）：</strong> <strong>UPPAAL</strong> 并不把空间切碎成数百万个微小区域，而是将整块连续时间集合聚合成一个由成对时钟差值（$c_i - c_j \le b_{ij}$）描述的<strong>凸区域（zone）</strong>，并保存在一个紧凑的 $(|C|+1) \times (|C|+1)$ 方阵中，这就是 <strong>DBM</strong> [9, 12]。</li></ul>
+<hr />
+<h2>1. DBM 如何用有限矩阵存储无穷多个实数时刻</h2>
+<p>我们引入一个虚拟的零号基准时钟 $c_0 \equiv 0$（代表“零”），以便将绝对时间界限也统一写成差值形式：</p>
+<ul><li>$x \le 4$ 改写为 $x - c_0 \le 4$；</li><li>$x \ge 1$（即 $-x \le -1$）改写为 $c_0 - x \le -1$。</li></ul>
+<p>矩阵中的每个元素 $D_{ij} = (m_{ij}, \prec_{ij})$ 存储不等式 $c_i - c_j \prec_{ij} m_{ij}$（其中 $\prec_{ij}$ 为 $\le$ 或 $&lt;$，而 $\infty$ 表示无约束上界）[12]。</p>
+<h3>1.1 具体实例：2 个时钟 $x, y$ + $c_0$ 的 $3 \times 3$ DBM</h3>
+<p>假设系统刚进入某位置，已知 $1 \le x \le 4$、$0 \le y \le 3$ 且 $x - y &lt; 2$。基于 $(c_0, x, y)$ 的 DBM 矩阵如下：</p>
+<table><thead><tr><th>$c_i \setminus c_j$</th><th><strong>$c_0$ ($0$)</strong></th><th><strong>$x$</strong></th><th><strong>$y$</strong></th><th>该行不等式含义</th></tr></thead><tbody><tr><td><strong>$c_0$</strong></td><td>$(0, \le)$</td><td>$(-1, \le)$</td><td>$(0, \le)$</td><td>$c_0 - x \le -1 \iff x \ge 1$；$y \ge 0$</td></tr><tr><td><strong>$x$</strong></td><td>$(4, \le)$</td><td>$(0, \le)$</td><td>$(2, &lt;)$</td><td>$x \le 4$；$x - y &lt; 2$</td></tr><tr><td><strong>$y$</strong></td><td>$(3, \le)$</td><td>$(\infty, &lt;)$</td><td>$(0, \le)$</td><td>$y \le 3$</td></tr></tbody></table>
+<p>看看 UPPAAL 如何在微秒级时间内对该矩阵执行两项基本操作：</p>
+<ol><li><strong>连续时间流逝（<code>up</code>）：</strong> 当允许时间自由前进时，$x$ 与 $y$ 同步增加相同的 $\Delta t$，因此<strong>差值 $x - y$ 保持绝对不变</strong>！只需把第 0 列（上界 $x \le 4, y \le 3$）替换为 $(\infty, &lt;)$，再与当前位置的不变式求交即可！</li><li><strong>闭包的规范形式（$O(|C|^3)$ 的 Floyd–Warshall 算法）：</strong> 在上表中，由于 $x \le 4$ 且 $c_0 - x \le -1$，我们可以结合 $y - c_0 \le 3$ 与 $c_0 - x \le -1$ 推导出更紧的隐含界限 $y - x \le 2$！最短路径算法 <strong>Floyd–Warshall</strong> 能一次性收紧矩阵中的所有元素。如果主对角线上出现负数（$D_{ii} &lt; 0$，例如 $x - x &lt; 0$），则说明该区域变<strong>空</strong>（即在当前时限约束下该迁移不可能发生）！</li></ol>
+<hr />
+<h2>2. UPPAAL 完整实战：Fischer 互斥协议</h2>
+<p><strong>Fischer 协议</strong>仅借助一个共享整数变量 <code>id</code>（初始为 <code>0</code> 表示空闲）以及每个进程各自的局部时钟 <code>x</code>（配合时间常数 $A$ 与 $B$），即可保证两个或多个进程永远不会同时进入临界区（<code>CS</code>）[12]：</p>
+<div class="mermaid">
+stateDiagram-v2
+    [*] --&gt; Idle
+    Idle --&gt; Req : "id == 0 / x := 0"
+    Req --&gt; Wait : "x &lt;= A / id := pid, x := 0"
+    Wait --&gt; Idle : "x &gt; B &amp;&amp; id != pid"
+    Wait --&gt; CS : "x &gt; B &amp;&amp; id == pid"
+    CS --&gt; Idle : "id := 0"
+</div>
+<p><strong>位置不变式与迁移规则：</strong></p>
+<ul><li><strong><code>Idle</code>：</strong> 无不变式（进程可以任意休息）。一旦看到 <code>id == 0</code>，就将时钟清零（<code>x := 0</code>）并进入 <code>Req</code>。</li><li><strong><code>Req</code>（位置不变式 <code>x &lt;= A</code>！）：</strong> 进程承诺<strong>至多在 $A$ 个时间单位内</strong>写入自己的标识 <code>id := pid</code>，并在进入 <code>Wait</code> 时再次清零 <code>x := 0</code>。</li><li><strong><code>Wait</code>：</strong> 进程等待<strong>严格超过 $B$</strong> 个时间单位（<code>x &gt; B</code>）。若此时看到的仍是 <code>id == pid</code>，便进入 <code>CS</code>；若已被其他进程覆盖了 <code>id</code>，则退回 <code>Idle</code>。</li></ul>
+<h3>2.1 为何不等式 $A &lt; B$ 决定一切？</h3>
+<ol><li><strong>安全情形（$A = 2, B = 3$，即 $A &lt; B$）：</strong><ul><li>假设 $P_1$ 在 $t = 0$ 时读到 <code>id == 0</code> 并进入 <code>Req</code>。就在它写入之前，$P_2$ 在 $t = 0.5$ 时也读到了 <code>id == 0</code> 并进入 <code>Req</code>。</li><li>$P_1$ 最迟在 $t = 2$ 时写入 <code>id := 1</code> 并进入 <code>Wait</code>（清零 $x_1$）。要进入 <code>CS</code>，$P_1$ 必须等到至少 $t_{\text{CS}} &gt; 2 + 3 = 5$（一般地，若它在 $t_1 \le 2$ 写入，则要到 $t_1 + 3$ 之后才检查 <code>x_1 &gt; 3</code>）。</li><li>由于 $P_2$ 是在 $P_1$ 写入 <code>id := 1</code> 之前进入 <code>Req</code> 的，$P_2$ 进入 <code>Req</code> 的时刻早于 $t_1$；受限于不变式 <code>x_2 &lt;= 2</code>，$P_2$ <strong>必然</strong>在至多 $t_1 + 2 &lt; t_1 + 3$ 的时刻就写入 <code>id := 2</code>——也就是说，<strong>一定发生在 $P_1$ 离开 <code>Wait</code> 之前</strong>！当 <code>x_1 &gt; 3</code> 结束等待时，$P_1$ 必然看到 <code>id == 2 != 1</code> 并退回 <code>Idle</code>，成功避免冲突！</li></ul></li><li><strong>超时缺陷情形（$A = 3, B = 2$，即 $A \ge B$）：</strong><ul><li>$t = 0.0$：$P_1$ 读到 <code>id == 0</code> $\to$ <code>Req</code>（$x_1 = 0$）。</li><li>$t = 0.1$：$P_2$ 读到 <code>id == 0</code> $\to$ <code>Req</code>（$x_2 = 0$）。</li><li>$t = 0.2$：$P_1$ 写入 <code>id := 1</code> $\to$ <code>Wait</code>（$x_1 = 0$）。</li><li>$t = 2.3$：$x_1 = 2.1 &gt; B(2)$！$P_1$ 看到 <code>id == 1</code> 于是<strong>进入 <code>CS</code></strong>！</li><li>$t = 2.5$：$P_2$（它在 <code>Req</code> 的不变式是 $x_2 \le 3$，时间还充裕！）写入 <code>id := 2</code> $\to$ <code>Wait</code>（$x_2 = 0$）。</li><li>$t = 4.6$：$x_2 = 2.1 &gt; B(2)$！$P_2$ 看到 <code>id == 2</code> 于是<strong>也进入 <code>CS</code></strong>——互斥性被破坏！</li></ul></li></ol>
+<h3>2.2 验证查询（UPPAAL 的 TCTL 子集）</h3>
+<table><thead><tr><th>UPPAAL 查询语句</th><th>中文读法</th><th>结果（$A=2, B=3$）</th><th>结果（$A=3, B=2$）</th></tr></thead><tbody><tr><td><code>A[] not (P1.CS and P2.CS)</code></td><td><em>“在所有路径的任意时刻，P1 与 P2 永不同时处于 CS”</em></td><td><strong>Satisfied</strong></td><td><strong>NOT satisfied</strong>（展示上述错误轨迹！）</td></tr><tr><td><code>A[] not deadlock</code></td><td><em>“永不发生死锁（或时间死锁 timelock）”</em></td><td><strong>Satisfied</strong></td><td><strong>Satisfied</strong></td></tr><tr><td><code>E&lt;&gt; P1.CS</code></td><td><em>“存在某条路径使 P1 能够到达 CS”</em>（健全性检查！）</td><td><strong>Satisfied</strong></td><td><strong>Satisfied</strong></td></tr><tr><td><code>P1.Req --&gt; P1.CS</code></td><td><em>“每当 P1 进入 Req，最终必然进入 CS”</em></td><td><strong>NOT satisfied</strong>（无公平性时 P2 可一直抢占）</td><td><strong>NOT satisfied</strong></td></tr></tbody></table>
+<hr />
+<h2>3. 关键陷阱</h2>
+<ol><li><strong>忘记在 <code>Req</code> 位置添加不变式 <code>x &lt;= A</code>：</strong> 若 <code>Req</code> 内没有不变式，$P_2$ 就能在 <code>Req</code> 赖着等 100 秒后再写入 <code>id := 2</code>，从而对任意 $B$ 都破坏互斥性！[12]</li><li><strong>时间死锁（<em>Timelock</em>）与 Zeno 行为：</strong> 若某位置带有不变式 <code>x &lt;= 5</code>，而唯一出边的守卫却要求 <code>x &gt;= 6</code>，系统将在 $t = 5$ 处冻结且时间无法继续推进——这会被 <code>A[] not deadlock</code> 捕获。而 <strong>Zeno 行为</strong>发生在迁移环在 0 秒内触发无穷多次（<code>x == 0 / x := 0</code>），导致物理时间停滞不前！[12]</li><li><strong>在边界点混用 <code>&gt;</code> 与 <code>&gt;=</code>（$A = 2, B = 2$ 且守卫为 <code>x &gt;= 2</code>）：</strong> 当 <code>Req</code> 中是 <code>x &lt;= 2</code> 而 <code>Wait -&gt; CS</code> 上是 <code>x &gt;= 2</code> 时，两者都可能在<strong>恰好</strong> $t = 2.0$ 的瞬间触发并同时闯入 <code>CS</code>！UPPAAL 的 DBM 精确区分 <code>&lt;</code> 与 <code>&lt;=</code>，正是为了捕获此类边界缺陷 [12]。</li></ol>
+<hr />
+<h2>4. 实验指导（第 20 周 — 第一部分）</h2>
+<p>基于第 20 周实验安排 [12]：</p>
+<ol><li><strong>手工构建 DBM：</strong><ul><li>写出满足 $x \in [2, 5]$、$y \in [1, 4]$ 与 $x - y \le 2$ 的 $3 \times 3$ DBM 矩阵，应用 Floyd–Warshall 求出 $y - x$ 的隐含最紧上界，然后模拟 <code>up</code>（时间流逝）算子。</li></ul></li><li><strong>UPPAAL 中的 Fischer 协议：</strong><ul><li>安装 <strong>UPPAAL</strong>，使用模板 <code>Process(const int[1,N] pid)</code> 在 <code>A = 2, B = 3</code> 下完成建模。</li><li>运行第 2.2 节中的 4 条查询语句。随后将参数改为 <code>A = 3, B = 2</code>（并测试 <code>A = 2, B = 2</code> 配合 <code>x &gt;= B</code>），在 <strong>Simulator</strong> 中复现附带具体 <code>x</code> 时钟数值的实时反例轨迹 [12]。</li></ul></li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[9]</strong> Reachability Analysis of Nonlinear Systems using Conservative Polynomialization and Non-Convex Sets.</li><li><strong>[12]</strong> UPPAAL Lec 02 1 Timed Automata - YouTube.</li></ul>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>顶部：</strong> <a href="README.html">返回关卡 10 目录</a></li><li><strong>上一节：</strong> <a href="01-cegar-and-craig-interpolation.html">01 — CEGAR 循环、惰性抽象与 Craig 插值（CPAchecker）</a></li><li><strong>下一节：</strong> <a href="03-hybrid-automata-and-conservatism.html">03 — 混成自动机与保守混成化近似</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01 — Equivalência Combinacional (CEC) e Construção Miter — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-5/stage-13/01-combinational-equivalence-and-miters.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-5/stage-13/01-combinational-equivalence-and-miters.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-5/stage-13/01-combinational-equivalence-and-miters.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-5/stage-13/01-combinational-equivalence-and-miters.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>01 — Equivalência Combinacional (CEC) e Construção <em>Miter</em></h1>
+<p><a href="README.html">Índice do Estágio 13</a> | <a href="02-symbolic-simulation-ternary-abstraction.html">Próximo: 02 — Simulação Simbólica e Abstração Ternária <code>{0, 1, X}</code></a></p>
+<hr />
+<p>Imagine que você projetou o circuito aritmético de um processador em uma descrição clara e fácil de auditar (vamos chamá-la de $P_0$). Antes de fabricar o chip em silício, uma ferramenta de <strong>síntese lógica</strong> reescreve automaticamente esse circuito em uma rede de portas eletrônicas muito diferente ($P_n$): ela agrupa termos, aplica leis algébricas, compartilha subexpressões e troca portas lentas por portas rápidas para reduzir área, atraso e consumo de energia [4].</p>
+<p>Uma pergunta crítica surge imediatamente: <strong>como ter certeza absoluta de que $P_n$ ainda calcula exatamente a mesma função que $P_0$?</strong> Testar todos os casos na força bruta é impossível para circuitos reais: um multiplicador de 64 bits recebe dois números de 64 bits, ou seja, $k = 128$ fios de entrada, totalizando $2^{128} \approx 3{,}4 \times 10^{38}$ combinações possíveis — mesmo testando um trilhão de vetores por segundo, o universo acabaria antes do teste [4].</p>
+<p>A <strong>Equivalência Combinacional (<em>Combinational Equivalence Checking</em> — CEC)</strong> resolve esse problema sem precisar escrever uma especificação funcional gigante do zero: basta comparar $P_n$ diretamente contra a versão original $P_0$ usando um truque estrutural elegante chamado <strong>circuito <em>miter</strong></em> e um solucionador SAT/SMT [4]. O mesmo princípio reaparecerá, adaptado, quando validarmos otimizações de compiladores de software no Estágio 14 [15].</p>
+<hr />
+<h2>Conceitos e Terminologia</h2>
+<h3>1. Por que Comparar Duas Versões Dispensa Especificação Completa</h3>
+<ul><li><strong>Verificação Vertical (Implementação vs. Especificação):</strong> Exige que um humano escreva em lógica formal <em>o que</em> o sistema inteiro deveria fazer (por exemplo, "a saída é o produto exato em complemento a 2 de todas as entradas, respeitando arredondamento e flags"). Escrever essa especificação para um chip ou compilador inteiro é caro e sujeito a erros.</li><li><strong>Verificação Horizontal (Equivalência $P_0$ vs. $P_n$):</strong> Em vez de formalizar o objetivo final do zero, tomamos uma versão legível de referência $P_0$ e provamos que a versão otimizada $P_n$ tem exatamente o mesmo comportamento de entrada/saída [4]. Se $P_0$ está correta e $P_n \Leftrightarrow P_0$, então $P_n$ herda toda a correção de $P_0$ automaticamente.</li></ul>
+<h3>2. Circuitos Combinacionais e Funções Booleanas</h3>
+<ul><li><strong>Circuito Combinacional:</strong> Circuito digital <strong>sem memória</strong> (sem <em>flip-flops</em> nem registradores guardando valores de ciclos passados). O valor nos fios de saída depende <em>exclusivamente</em> dos valores presentes nos fios de entrada $\vec{x} = (x_1, \dots, x_k) \in \{0, 1\}^k$ naquele instante [4].</li><li><strong>Função Booleana Vetorial ($P_0$ e $P_n$):</strong> Um circuito com $k$ fios de entrada e $m$ fios de saída calcula uma função $P_i : \{0, 1\}^k \to \{0, 1\}^m$, onde cada bit de saída $j \in \{1, \dots, m\}$ é uma função booleana escalar $f_j(\vec{x})$ (em $P_0$) ou $g_j(\vec{x})$ (em $P_n$) [4].</li><li><strong>Tautologia de Equivalência ($P_n \Leftrightarrow P_0$):</strong> Condição matemática que exige que, para <em>todo</em> vetor de bits $\vec{x} \in \{0, 1\}^k$ e <em>todo</em> fio de saída $j$, $f_j(\vec{x}) = g_j(\vec{x})$ [4].</li></ul>
+<h3>3. Circuito <em>Miter</em>, UNSAT e Contraexemplo</h3>
+<ul><li><strong>Circuito <em>Miter</em> ($M(\vec{x})$):</strong> Um circuito auxiliar construído ligando as <strong>mesmas entradas</strong> $\vec{x}$ em paralelo aos dois circuitos $P_0$ e $P_n$. Cada par correspondente de fios de saída $(f_j, g_j)$ passa por uma porta <strong><code>XOR</code></strong> ($\oplus$, que vale <code>1</code> se e só se os dois bits forem diferentes), e todas as saídas dessas portas <code>XOR</code> são reunidas numa única porta <strong><code>OR</code></strong> global [4].</li><li><strong>Insatisfatibilidade (UNSAT) como Prova:</strong> O <em>miter</em> produz saída <code>1</code> se e somente se existir pelo menos uma combinação de entrada $\vec{x}^*$ que faça $P_0$ e $P_n$ discordarem em pelo menos um bit de saída. Portanto, provar que os dois circuitos são equivalentes é <strong>exatamente igual</strong> a provar que a equação $M(\vec{x}) = 1$ não tem solução alguma (<strong>UNSAT</strong>) [4].</li><li><strong>Contraexemplo Concreto:</strong> Se um solucionador SAT/SMT responder <strong>SAT</strong> para $M(\vec{x}) = 1$, ele devolve os valores de <code>0</code> e <code>1</code> atribuídos a $\vec{x}^*$ que causam a divergência — um caso de teste concreto e reproduzível que expõe o bug imediatamente [4].</li></ul>
+<h3>4. Estruturas de Aceleração para Circuitos Industriais</h3>
+<ul><li><strong>Codificação de Tseitin:</strong> Algoritmo de tempo linear que converte qualquer circuito em Forma Normal Conjuntiva (CNF) sem explosão exponencial de cláusulas, criando uma variável booleana auxiliar para cada fio interno do circuito (vista no Estágio 1) [4, 25].</li><li><strong>AIG (<em>And-Inverter Graph</em>):</strong> Representação compacta de circuitos em forma de grafo acíclico dirigido onde <strong>todos os nós são apenas portas <code>AND</code> de 2 entradas</strong> e as arestas podem carregar uma bolinha de inversão (<code>NOT</code>). Como qualquer função booleana pode ser escrita só com <code>AND</code> e <code>NOT</code> (pela lei de De Morgan, $a \lor b = \neg(\neg a \land \neg b)$), o AIG normaliza o circuito inteiro para um único tipo de porta, facilitando compartilhamento estrutural e otimização.</li><li><strong><em>Fraiging</em> (<em>Functionally Reduced AIG</em>):</strong> Técnica híbrida que acelera o <em>miter</em> em circuitos gigantes. Ela alterna: (1) simulação rápida de milhares de vetores aleatórios usando operações bit a bit de 64 bits da CPU para descobrir pares de fios internos $(u \in P_0,\; v \in P_n)$ que parecem ter o mesmo comportamento; e (2) mini-consultas SAT locais ($u \oplus v$) para provar que $u$ e $v$ são mesmo equivalentes, fundindo-os num único nó (<em>cutpoint</em>). Assim, o <em>miter</em> inteiro encolhe antes mesmo da consulta SAT final.</li></ul>
+<hr />
+<h2>1. Formulação Matemática da Equivalência Combinacional</h2>
+<p>Sejam $P_0(\vec{x}) = (f_1(\vec{x}), \dots, f_m(\vec{x}))$ e $P_n(\vec{x}) = (g_1(\vec{x}), \dots, g_m(\vec{x}))$ dois circuitos combinacionais com $k$ entradas $\vec{x} \in \{0, 1\}^k$ e $m$ saídas. Queremos provar:</p>
+<div class="math-block">$$\forall \vec{x} \in \{0, 1\}^k, \quad \bigwedge_{j=1}^{m} \Big( f_j(\vec{x}) \Leftrightarrow g_j(\vec{x}) \Big)$$</div>
+<blockquote><p><strong>Como ler em português:</strong> "Para <strong>toda</strong> combinação possível $\vec{x}$ de <code>0</code>s e <code>1</code>s nas entradas, o 1.º bit de saída de $P_0$ é igual ao 1.º bit de saída de $P_n$, <strong>E</strong> o 2.º bit de $P_0$ é igual ao 2.º bit de $P_n$, <strong>E</strong> assim por diante até o $m$-ésimo bit." <em> <strong>Exemplo concreto:</strong> Num somador de 4 bits ($m = 5$ saídas: 4 bits de soma + 1 bit de </em>carry-out*), nenhum dos 5 fios de saída pode discordar para nenhuma das combinações de entrada.</p></blockquote>
+<p>Como um solucionador SAT procura <strong>uma</strong> atribuição que torne uma fórmula verdadeira (e não verifica diretamente "para todo $\vec{x}$"), invertemos a pergunta usando lógica clássica: uma afirmação vale para <strong>todos</strong> os casos se e somente se não existir <strong>nenhum</strong> contraexemplo que a torne falsa [4]. Negando a fórmula acima pelas leis de De Morgan — e lembrando que a negação de "iguais" ($\neg(a \Leftrightarrow b)$) é justamente a porta "diferentes" ($a \oplus b$, o <code>XOR</code>) — obtemos a fórmula do circuito <em>miter</em> $M(\vec{x})$:</p>
+<div class="math-block">$$M(\vec{x}) \triangleq \neg \left( \bigwedge_{j=1}^{m} \big(f_j(\vec{x}) \Leftrightarrow g_j(\vec{x})\big) \right) \equiv \bigvee_{j=1}^{m} \big(f_j(\vec{x}) \oplus g_j(\vec{x})\big)$$</div>
+<blockquote><p><strong>Como ler em português:</strong> "O <em>miter</em> $M(\vec{x})$ vale <code>1</code> se a saída 1 de $P_0$ for diferente da saída 1 de $P_n$, <strong>OU</strong> a saída 2 for diferente, <strong>OU</strong> ..., <strong>OU</strong> a saída $m$ for diferente. Se o solucionador provar que $M(\vec{x}) = 1$ é <strong>UNSAT</strong> (impossível), então $P_0$ e $P_n$ são 100% equivalentes." * <strong>Exemplo concreto:</strong> Se o bit 3 de $P_0$ der <code>1</code> e o bit 3 de $P_n$ der <code>0</code>, então $f_3 \oplus g_3 = 1 \oplus 0 = 1$, logo o <code>OR</code> global devolve $M(\vec{x}) = 1$ (SAT).</p></blockquote>
+<div class="mermaid">
+flowchart LR
+    X["Entradas Primarias x = (x1, ..., xk)"] --&gt; P0["Circuito de Referencia P0"]
+    X --&gt; Pn["Circuito Otimizado Pn"]
+    P0 --&gt;|"f1(x)"| XOR1["XOR 1"]
+    Pn --&gt;|"g1(x)"| XOR1
+    P0 --&gt;|"fm(x)"| XORm["XOR m"]
+    Pn --&gt;|"gm(x)"| XORm
+    XOR1 --&gt; OR["OR Global"]
+    XORm --&gt; OR
+    OR --&gt;|"M(x)"| SAT["Solucionador SAT / SMT"]
+    SAT --&gt;|"UNSAT"| OK["Prova: Pn &lt;=&gt; P0 para todo x"]
+    SAT --&gt;|"SAT (modelo x*)"| Bug["Contraexemplo x* onde P0(x*) != Pn(x*)"]
+</div>
+<hr />
+<h2>2. Exemplo Trabalhado Passo a Passo: Equivalência vs. Bug Sutil</h2>
+<p>Antes de ir para um somador de 8 bits, vamos construir um <em>miter</em> inteiramente à mão para duas entradas booleanas $(a, b) \in \{0, 1\}^2$ e uma saída ($m = 1$).</p>
+<h3>Caso A: Duas Expressões Equivalentes (Lei de De Morgan)</h3>
+<p>Suponha que o circuito original é uma porta <code>NAND</code>:</p>
+<div class="math-block">$$P_0(a, b) = \neg (a \land b)$$</div>
+<p>E o sintetizador a substituiu por portas inversoras na entrada seguidas de um <code>OR</code>:</p>
+<div class="math-block">$$P_n(a, b) = (\neg a) \lor (\neg b)$$</div>
+<p>Construímos o <em>miter</em>:</p>
+<div class="math-block">$$M(a, b) = P_0(a, b) \oplus P_n(a, b) = \big(\neg(a \land b)\big) \oplus \big(\neg a \lor \neg b\big)$$</div>
+<p>Avaliando cada linha possível da tabela-verdade:</p>
+<table><thead><tr><th>$a$</th><th>$b$</th><th>$P_0 = \neg(a \land b)$</th><th>$P_n = \neg a \lor \neg b$</th><th>$M(a, b) = P_0 \oplus P_n$</th></tr></thead><tbody><tr><td><code>0</code></td><td><code>0</code></td><td><code>1</code></td><td><code>1</code></td><td><strong><code>0</code></strong></td></tr><tr><td><code>0</code></td><td><code>1</code></td><td><code>1</code></td><td><code>1</code></td><td><strong><code>0</code></strong></td></tr><tr><td><code>1</code></td><td><code>0</code></td><td><code>1</code></td><td><code>1</code></td><td><strong><code>0</code></strong></td></tr><tr><td><code>1</code></td><td><code>1</code></td><td><code>0</code></td><td><code>0</code></td><td><strong><code>0</code></strong></td></tr></tbody></table>
+<p>Como a última coluna é sempre <code>0</code>, a restrição $M(a, b) = 1$ nunca pode ser satisfeita (<strong>UNSAT</strong>). Logo, $P_n \Leftrightarrow P_0$ está provada para todas as entradas.</p>
+<h3>Caso B: Um Bug Sutil (Troca de <code>OR</code> por <code>AND</code>)</h3>
+<p>Agora suponha que um engenheiro (ou passe defeituoso) esqueceu de inverter o conectivo ao aplicar De Morgan e escreveu:</p>
+<div class="math-block">$$P_{\text{bug}}(a, b) = (\neg a) \land (\neg b)$$</div>
+<p>Construímos o novo <em>miter</em> $M_{\text{bug}}(a, b) = P_0(a, b) \oplus P_{\text{bug}}(a, b)$:</p>
+<table><thead><tr><th>$a$</th><th>$b$</th><th>$P_0 = \neg(a \land b)$</th><th>$P_{\text{bug}} = \neg a \land \neg b$</th><th>$M_{\text{bug}}(a, b) = P_0 \oplus P_{\text{bug}}$</th></tr></thead><tbody><tr><td><code>0</code></td><td><code>0</code></td><td><code>1</code></td><td><code>1</code></td><td><code>0</code></td></tr><tr><td><strong><code>0</code></strong></td><td><strong><code>1</code></strong></td><td><strong><code>1</code></strong></td><td><strong><code>0</code></strong></td><td><strong><code>1</code> (SAT!)</strong></td></tr><tr><td><strong><code>1</code></strong></td><td><strong><code>0</code></strong></td><td><strong><code>1</code></strong></td><td><strong><code>0</code></strong></td><td><strong><code>1</code> (SAT!)</strong></td></tr><tr><td><code>1</code></td><td><code>1</code></td><td><code>0</code></td><td><code>0</code></td><td><code>0</code></td></tr></tbody></table>
+<p>Note que em $50\%$ dos testes aleatórios — justamente nos extremos <code>(0, 0)</code> e <code>(1, 1)</code> — o circuito bugado passa! Porém, ao pedir ao solucionador SAT que satisfaça $M_{\text{bug}}(a, b) = 1$, ele devolve imediatamente o <strong>vetor contraexemplo</strong> $(a = 0,\; b = 1)$, onde $P_0(0, 1) = 1$ mas $P_{\text{bug}}(0, 1) = 0$.</p>
+<hr />
+<h2>3. Como Escalar: Tseitin, AIG e <em>Fraiging</em></h2>
+<p>Na indústria, um circuito tem dezenas de milhares de portas. Se convertêssemos $M(\vec{x})$ para CNF aplicando distributividade algébrica ($A \lor (B \land C) = (A \lor B) \land (A \lor C)$), a fórmula cresceria exponencialmente. Como vimos no Estágio 1, a <strong>transformação de Tseitin</strong> resolve isso em tamanho linear introduzindo uma variável fresca $w$ para cada fio interno [4, 25]:</p>
+<ul><li>Para uma porta $w = \text{AND}(a, b)$, geram-se apenas 3 cláusulas curtas:</li></ul>
+<div class="math-block">$$(\neg w \lor a) \land (\neg w \lor b) \land (w \lor \neg a \lor \neg b)$$</div>
+<ul><li>Para cada comparador $d_j = f_j \oplus g_j$ do <em>miter</em>, geram-se 4 cláusulas:</li></ul>
+<div class="math-block">$$(\neg d_j \lor \neg f_j \lor \neg g_j) \land (\neg d_j \lor f_j \lor g_j) \land (d_j \lor \neg f_j \lor g_j) \land (d_j \lor f_j \lor \neg g_j)$$</div>
+<ul><li>E adiciona-se a cláusula unitária de diferença $(d_1 \lor d_2 \lor \dots \lor d_m)$.</li></ul>
+<h3>Por que AIG e <em>Fraiging</em> Aceleram a Prova</h3>
+<p>Mesmo com Tseitin linear, comparar dois circuitos muito grandes apenas nas saídas finais pode deixar o solucionador SAT perdido em caminhos longos. O algoritmo de <strong><em>fraiging</strong></em> (<em>Functionally Reduced AIG</em>) divide para conquistar:</p>
+<ol><li>Converte $P_0$ e $P_n$ para um grafo unificado <strong>AIG</strong> (só portas <code>AND</code> e arestas invertidas).</li><li>Executa milhares de simulações rápidas em palavras de 64 bits da CPU para descobrir nós internos $(u \in P_0,\; v \in P_n)$ cujas assinaturas de 64 bits coincidem sempre.</li><li>Roda mini-consultas SAT incrementais para $u \oplus v$. Quando dá <code>UNSAT</code>, $u$ e $v$ são fundidos num mesmo nó interno (<em>cutpoint</em>), simplificando radicalmente o restante do <em>miter</em> acima deles.</li></ol>
+<hr />
+<h2>4. Exemplo Prático em Python + Z3: Somador <em>Ripple-Carry</em> vs. <em>Carry-Lookahead</em></h2>
+<p>Abaixo está um programa Python completo e executável com <code>z3-solver</code> comparando duas arquiteturas clássicas de somador de $n$ bits:</p>
+<ul><li><strong>$P_0$ (<em>Ripple-Carry Adder</em>):</strong> Calcula cada bit de soma $s_i = a_i \oplus b_i \oplus c_i$ e passa o <em>carry</em> sequencialmente para o bit seguinte — simples e compacto, mas lento em hardware porque o bit 7 precisa esperar o <em>carry</em> atravessar os bits $0 \to 1 \to \dots \to 6$.</li><li><strong>$P_n$ (<em>Carry-Lookahead Adder</em>):</strong> Calcula todos os <em>carries</em> em paralelo usando sinais locais <em>Generate</em> ($G_i = a_i \land b_i$, "este bit gera um <em>carry</em> sozinho") e <em>Propagate</em> ($P_i = a_i \oplus b_i$, "este bit repassa um <em>carry</em> anterior") — muito mais rápido em silício, porém com lógica booleana bem mais emaranhada.</li></ul>
+<pre><code class="language-python">from z3 import Bool, Bools, And, Or, Xor, Solver, unsat, sat
+
+
+def ripple_carry_adder(a_bits, b_bits, cin):
+    """P0: Somador Ripple-Carry de N bits (referencia sequencial simples)."""
+    n = len(a_bits)
+    s_bits = []
+    c = cin
+    for i in range(n):
+        p_i = Xor(a_bits[i], b_bits[i])
+        g_i = And(a_bits[i], b_bits[i])
+        s_i = Xor(p_i, c)
+        c_next = Or(g_i, And(c, p_i))
+        s_bits.append(s_i)
+        c = c_next
+    return s_bits, c
+
+
+def carry_lookahead_adder(a_bits, b_bits, cin, inject_bug=False):
+    """Pn: Somador Carry-Lookahead de N bits (calculo paralelo de carries)."""
+    n = len(a_bits)
+    g = [And(a_bits[i], b_bits[i]) for i in range(n)]
+    p = [Xor(a_bits[i], b_bits[i]) for i in range(n)]
+
+    carries = [cin]
+    for i in range(n):
+        # c_{i+1} = g_i OR (p_i AND g_{i-1}) OR ... OR (p_i AND ... AND p_0 AND cin)
+        terms = [g[i]]
+        prefix_p = p[i]
+        for j in range(i - 1, -1, -1):
+            terms.append(And(prefix_p, g[j]))
+            prefix_p = And(prefix_p, p[j])
+        terms.append(And(prefix_p, cin))
+        c_next = Or(*terms)
+        if inject_bug and i == 4:
+            # Defeito sutil: troca a combinacao correta por And no carry do bit 4
+            c_next = And(g[i], prefix_p)
+        carries.append(c_next)
+
+    s_bits = [Xor(p[i], carries[i]) for i in range(n)]
+    return s_bits, carries[n]
+
+
+def build_miter_and_check(n=8, inject_bug=False):
+    a = Bools(" ".join(f"a{i}" for i in range(n)))
+    b = Bools(" ".join(f"b{i}" for i in range(n)))
+    cin = Bool("cin")
+
+    s0, cout0 = ripple_carry_adder(a, b, cin)
+    sn, coutn = carry_lookahead_adder(a, b, cin, inject_bug=inject_bug)
+
+    # Miter M(x) = OR_{i=0..n-1} (s0[i] XOR sn[i]) OR (cout0 XOR coutn)
+    diffs = [Xor(s0[i], sn[i]) for i in range(n)] + [Xor(cout0, coutn)]
+    miter = Or(*diffs)
+
+    solver = Solver()
+    solver.add(miter)
+
+    res = solver.check()
+    if res == unsat:
+        print(f"[UNSAT] Equivalencia provada ({n} bits): Pn &lt;=&gt; P0 para todas as 2^{2*n+1} entradas.")
+    elif res == sat:
+        m = solver.model()
+        a_val = sum((1 &lt;&lt; i) for i in range(n) if bool(m.evaluate(a[i], model_completion=True)))
+        b_val = sum((1 &lt;&lt; i) for i in range(n) if bool(m.evaluate(b[i], model_completion=True)))
+        cin_val = 1 if bool(m.evaluate(cin, model_completion=True)) else 0
+        soma_p0 = a_val + b_val + cin_val
+        sn_val = sum((1 &lt;&lt; i) for i in range(n) if bool(m.evaluate(sn[i], model_completion=True)))
+        coutn_val = 1 if bool(m.evaluate(coutn, model_completion=True)) else 0
+        soma_pn = sn_val + (coutn_val &lt;&lt; n)
+        print(
+            f"[SAT] Divergencia detectada! Contraexemplo: a={a_val}, b={b_val}, cin={cin_val} "
+            f"| P0={soma_p0} vs Pn={soma_pn}"
+        )
+
+
+if __name__ == "__main__":
+    build_miter_and_check(n=8, inject_bug=False)
+    build_miter_and_check(n=8, inject_bug=True)</code></pre>
+<p>Ao executar <code>python3 miter_adders.py</code>:</p>
+<ul><li>Sem defeito (<code>inject_bug=False</code>), o Z3 verifica em poucos milissegundos que o <em>miter</em> é <code>unsat</code>, provando $P_n \Leftrightarrow P_0$ para todas as $2^{17} = 131.072$ combinações possíveis (e escala tranquilamente para 16 ou 32 bits).</li><li>Com o defeito no bit 4 (<code>inject_bug=True</code>), o Z3 devolve <code>sat</code> e imprime imediatamente um triplo concreto <code>(a, b, cin)</code> junto com os dois resultados divergentes <code>P0</code> vs. <code>Pn</code>.</li></ul>
+<hr />
+<h2>5. Armadilhas Comuns em CEC</h2>
+<ol><li><strong>Mapeamento Incorreto de Pinos (<em>Pin Mapping</em>):</strong> Se os nomes, ordens de bits (LSB vs. MSB) ou polaridades (ativo-alto vs. ativo-baixo) das entradas ou saídas diferirem entre $P_0$ e $P_n$, o <em>miter</em> acusará falsos contraexemplos ou — pior ainda — uma inversão dupla nos argumentos pode esconder um erro real.</li><li><strong>Entradas <em>Don't Care</em> Externas Não Restringidas:</strong> Otimizações de síntese frequentemente assumem restrições do ambiente (por exemplo, um seletor <code>one-hot</code> em que apenas um bit entre quatro vale <code>1</code> por vez). Sem adicionar explicitamente essa premissa ao <em>miter</em> (<code>solver.add(env_assumption)</code>), o solucionador SAT encontrará um contraexemplo matematicamente válido para o <em>miter</em>, mas fisicamente impossível no sistema real.</li><li><strong>Multiplicadores Grandes Sem <em>Cutpoints</em>:</strong> Somadores e lógica de controle são resolvidos em milissegundos por SAT + Tseitin. Já multiplicadores de 64 bits inteiros com arquiteturas distintas (ex.: Wallace Tree vs. Booth) sem <em>fraiging</em> ou decomposição hierárquica causam explosão no CDCL puro — exigindo métodos algébricos de polinômios sobre $\mathbb{Z}_{2^n}$ (bases de Gröbner) ou verificação módulo a módulo.</li></ol>
+<hr />
+<h2>Laboratório (Semana 25)</h2>
+<p>Seguindo o roteiro da Semana 25 do cronograma [4]:</p>
+<ol><li><strong>Construtor de <em>Miter</em>:</strong> Executar e estender o script Python + <code>z3-solver</code> acima para aceitar expressões booleanas arbitrárias ou exportar o <em>miter</em> em formato DIMACS CNF (via Tseitin) para o solucionador <strong>CaDiCaL</strong> [4, 25].</li><li><strong>Prova e Contraexemplo:</strong> Confirmar a prova <code>UNSAT</code> para o somador <em>carry-lookahead</em> correto ($P_n \Leftrightarrow P_0$) e introduzir um defeito sutil diferente (por exemplo, trocar um <code>Xor</code> por <code>Or</code> na geração de $p_i$, ou omitir <code>cin</code> no último termo), registrando o contraexemplo encontrado pelo SAT [4].</li><li><strong>Experimento de Escala:</strong> Medir o tempo de execução para $n = 8, 16, 32, 64$ bits comparando a modelagem bit a bit (<code>Bool</code>) com a teoria de vetores de bits (<code>BitVec(n)</code>) no Z3.</li></ol>
+<hr />
+<h2>Referências</h2>
+<ul><li><strong>[4]</strong> John Harrison, <em>Formal Verification</em> (Notas de Cambridge — Equivalência Combinacional, Construção <em>Miter</em> e Simulação Simbólica).</li><li><strong>[25]</strong> <em>Appendix: Essential Tools &amp; Resources — Program Synthesis</em> (Transformação de Tseitin e Solucionadores SAT/SMT).</li></ul>
+<hr />
+<h2>Navegação</h2>
+<ul><li><strong>Acima:</strong> <a href="README.html">Índice do Estágio 13</a></li><li><strong>Próximo:</strong> <a href="02-symbolic-simulation-ternary-abstraction.html">02 — Simulação Simbólica e Abstração Ternária <code>{0, 1, X}</code></a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

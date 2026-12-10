@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01 — First-Order Logic, Equality &amp; Interpretations — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-1/stage-02/01-first-order-logic-and-interpretations.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-1/stage-02/01-first-order-logic-and-interpretations.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-1/stage-02/01-first-order-logic-and-interpretations.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-1/stage-02/01-first-order-logic-and-interpretations.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>01 — First-Order Logic, Equality &amp; Interpretations</h1>
+<p><a href="README.html">Stage Index</a> | <a href="02-unification-and-mgu.html">Next: 02 — Unification Algorithm &amp; Most General Unifier (MGU)</a></p>
+<hr />
+<p>Suppose you want to specify a simple contract for a binary search or sorting function on an array <code>arr</code> of size <code>n</code>:</p>
+<blockquote><p><em>"For <strong>every</strong> index <code>i</code> between <code>0</code> and <code>n - 2</code>, <code>arr[i] &lt;= arr[i + 1]</code> holds."</em></p></blockquote>
+<p>Try writing that sentence using only Stage 01's Propositional Logic! You cannot—unless you know the fixed value of <code>n</code> in advance (e.g., <code>n = 4</code>) and create separate variables <code>arr0_le_arr1</code>, <code>arr1_le_arr2</code>, <code>arr2_le_arr3</code>. If tomorrow <code>n</code> changes to <code>1,000</code> or is an unknown compile-time parameter, propositional logic breaks down completely because it has no notion of <strong>individual objects</strong>, <strong>functions</strong> (<code>arr[i]</code>, <code>i + 1</code>), or <strong>quantifiers</strong> ("for all <code>i</code>", "there exists an <code>x</code>").</p>
+<p><strong>First-Order Logic (FOL) with Equality</strong> solves precisely this limitation [1, 19]. Nearly every industrial specification and automated proving language—such as SMT-LIB (Z3/cvc5), Dafny, ACSL (Frama-C), and TPTP (Vampire)—is built on FOL or direct extensions of it [1, 19].</p>
+<hr />
+<h2>Concepts &amp; Terminology</h2>
+<ul><li><strong>Signature $\Sigma = (\mathcal{F}, \mathcal{P}, \text{ar})$:</strong> the typed "vocabulary" of the problem. $\mathcal{F}$ is the set of <strong>function</strong> symbols (such as <code>add</code>, <code>parent_of</code>, or constants like <code>0</code> and <code>pi</code>, which are 0-arity functions); $\mathcal{P}$ is the set of <strong>predicate/relation</strong> symbols (such as <code>Greater</code>, <code>Even</code>, <code>Sorted</code>); and $\text{ar}$ specifies how many arguments each symbol takes (its <strong>arity</strong>).</li><li><strong>Term ($t$) vs. Formula ($\varphi$):</strong> a fundamental grammatical distinction!<ul><li>A <strong>Term</strong> ($t ::= x \mid f(t_1, \dots, t_n)$) denotes a <strong>domain object/datum</strong> (like <code>x + 1</code> or <code>parent(john)</code>). Terms are <strong>neither</strong> true nor false.</li><li>A <strong>Formula</strong> represents a <strong>Boolean assertion</strong> (<code>True</code> or <code>False</code>), built from atomic formulas $P(t_1, \dots, t_n)$ or $t_1 = t_2$ combined with $\neg, \land, \lor, \rightarrow, \forall, \exists$.</li><li><em>Golden rule:</em> you can never write <code>add(x, P(y))</code> (mixing a formula inside a function) or <code>∀ x. x + 1</code> (the body of $\forall$ must be a Boolean assertion, not a number!).</li></ul></li><li><strong>Quantifiers ($\forall$ and $\exists$):</strong><ul><li>$\forall x.\, \varphi$ ("for all $x$, $\varphi$ holds"): asserts that $\varphi$ is true for <strong>every</strong> object in the universe.</li><li>$\exists x.\, \varphi$ ("there exists $x$ such that $\varphi$"): asserts there is <strong>at least one</strong> object in the universe making $\varphi$ true.</li></ul></li><li><strong>Free vs. Bound Variables:</strong> an occurrence of $x$ within the scope of $\forall x$ or $\exists x$ is <strong>bound</strong> (just a local parameter name, like <code>i</code> in <code>for i in ...</code>). If it is not under any quantifier for $x$, it is <strong>free</strong> (like a global variable).</li><li><strong>Subset ($A \subseteq B$) and Cartesian Power ($D^n$) Notation:</strong> $A \subseteq B$ reads "$A$ is a subset of $B$" (every element of $A$ is also in $B$). $D^n$ is the set of all $n$-tuples drawn from $D$ (for example, if $D = \{1, 2\}$, then $D^2 = \{(1,1), (1,2), (2,1), (2,2)\}$).</li><li><strong>$\Sigma$-Structure or Tarski Interpretation ($\mathcal{M} = (D, \mathcal{I})$):</strong> the "concrete world" that gives meaning to syntactic symbols. $D$ is a non-empty set of objects (<strong>domain</strong>), and $\mathcal{I}$ maps each function symbol $f$ to an actual function $\mathcal{I}(f) : D^n \to D$ and each predicate $P$ to a set of true tuples $\mathcal{I}(P) \subseteq D^n$.</li><li><strong>Uninterpreted Symbol:</strong> a function or predicate whose meaning is <strong>not</strong> fixed beforehand (like <code>f</code> or <code>hash</code>), obeying only the requirement of being a deterministic mathematical function [1, 19].</li><li><strong>Interpreted Symbol:</strong> a function or predicate with fixed rules imposed by a theory (such as <code>+</code>, <code>*</code>, <code>&lt;</code> in integer arithmetic) [1].</li><li><strong>$\alpha$-conversion:</strong> safe renaming of a bound variable (e.g., changing $\forall y.\, P(y)$ to $\forall z.\, P(z)$), just like renaming a local function parameter without changing the program.</li></ul>
+<hr />
+<h2>1. Tarski Semantics in Practice (Concrete Domain $D = \{1, 2, 3\}$)</h2>
+<p>Before evaluating formulas, visualize the difference between the abstract syntax tree (AST) of a <strong>Term</strong> and that of a <strong>Formula</strong>:</p>
+<div class="mermaid">
+flowchart TD
+    F["Formula: ∀x. (Greater(add(x, 1), x))"] --&gt; Q["Quantifier ∀x"]
+    Q --&gt; Pred["Predicate Greater(_, _) — returns True/False"]
+    Pred --&gt; T1["Term: add(x, 1) — returns Object in D"]
+    Pred --&gt; T2["Term: x — returns Object in D"]
+    T1 --&gt; X1["Variable x"]
+    T1 --&gt; C1["Constant 1 (arity 0)"]
+</div>
+<p>In Propositional Logic, a valuation assigned only <code>True</code> or <code>False</code> to each letter. In FOL, a formula like $\forall x \, \exists y.\, R(x, y)$ is neither true nor false on its own: it depends on the chosen <strong>world</strong> $\mathcal{M} = (D, \mathcal{I})$!</p>
+<p>Given a structure $\mathcal{M} = (D, \mathcal{I})$ and a free-variable assignment $\sigma : \mathcal{V} \to D$ (where $\sigma[x \mapsto d]$ means "keep the rest of $\sigma$, but update $x$'s value to $d$"):</p>
+<div class="math-block">$$\mathcal{M}, \sigma \models \forall x.\, \varphi \quad \Longleftrightarrow \quad \text{for all } d \in D,\; \mathcal{M}, \sigma[x \mapsto d] \models \varphi$$</div>
+<div class="math-block">$$\mathcal{M}, \sigma \models \exists x.\, \varphi \quad \Longleftrightarrow \quad \text{there exists at least one } d \in D \text{ such that } \mathcal{M}, \sigma[x \mapsto d] \models \varphi$$</div>
+<p><strong>How to read this in plain English:</strong> "Under world $\mathcal{M}$ and environment $\sigma$, 'for all $x$, $\varphi$' is true if, testing every element $d$ of domain $D$ in place of $x$, $\varphi$ evaluates to true in every test. Meanwhile, 'there exists $x$, $\varphi$' succeeds if at least one $d$ in $D$ passes the test."</p>
+<h3>Step-by-Step Example with $D = \{1, 2, 3\}$</h3>
+<p>Define a signature with one unary function $s(x)$ and one binary predicate $R(x, y)$. We construct the concrete world $\mathcal{M} = (D, \mathcal{I})$:</p>
+<ul><li><strong>Domain:</strong> $D = \{1, 2, 3\}$</li><li><strong>Function $\mathcal{I}(s)$:</strong> $1 \mapsto 2,\; 2 \mapsto 3,\; 3 \mapsto 3$ <em>(think of $s(x)$ as "next step capped at 3")</em>.</li><li><strong>Predicate $\mathcal{I}(R)$:</strong> $\{(1, 2),\; (2, 3),\; (3, 3)\}$ <em>(think of $R(x, y)$ as "there is an arrow $x \to y$")</em>.</li><li><strong>Initial environment:</strong> $\sigma = \{z \mapsto 2\}$ <em>(only for free variables)</em>.</li></ul>
+<p>Let us evaluate <strong>four</strong> distinct formulas step by step in this exact world:</p>
+<table><thead><tr><th>Formula</th><th>Step-by-Step Evaluation on $D = \{1, 2, 3\}$</th><th>Result ($\mathcal{M}, \sigma \models \varphi$?)</th></tr></thead><tbody><tr><td><strong>1. $\forall x \, \exists y.\, R(x, y)$</strong></td><td>For $x=1$, $y=2 \in \mathcal{I}(R)$ works. For $x=2$, $y=3$ works. For $x=3$, $y=3$ works. All passed!</td><td><strong>True</strong> ($\top$)</td></tr><tr><td><strong>2. $\exists y \, \forall x.\, R(x, y)$</strong></td><td>$y=1$ fails at $(1,1)$; $y=2$ fails at $(2,2)$; $y=3$ fails at $(1,3) \notin \mathcal{I}(R)$. No single $y$ works for all!</td><td><strong>False</strong> ($\bot$)</td></tr><tr><td><strong>3. $\forall x.\, R(x, s(x))$</strong></td><td>$x=1 \Rightarrow R(1, 2)$ ($\top$); $x=2 \Rightarrow R(2, 3)$ ($\top$); $x=3 \Rightarrow R(3, 3)$ ($\top$).</td><td><strong>True</strong> ($\top$)</td></tr><tr><td><strong>4. $\exists x.\, R(z, x) \land (x = z)$</strong></td><td>Since $z$ is <strong>free</strong>, we read $\sigma(z) = 2$. We need $x$ with $(2, x) \in \mathcal{I}(R)$ and $x = 2$, but $(2, 2) \notin \mathcal{I}(R)$!</td><td><strong>False</strong> ($\bot$)</td></tr></tbody></table>
+<p>Compare rows 1 and 2: swapping $\forall x \, \exists y$ to $\exists y \, \forall x$ turns a true statement into a false one! In plain English: <em>"everyone has a mother"</em> ($\forall x \, \exists y$) is true; <em>"there exists a single person who is everyone's mother"</em> ($\exists y \, \forall x$) is false.</p>
+<h3>Variable Capture (Explained Visually)</h3>
+<p>When substituting a free variable $x$ with a term $t$ inside a formula (written $\varphi[x \mapsto t]$), watch out for <strong>variable capture</strong>! Consider:</p>
+<div class="math-block">$$\varphi = \exists y.\; (x \neq y) \qquad \text{("for the current } x\text{, there exists some element } y \text{ distinct from it")}$$</div>
+<p>If we try to substitute the free variable $x$ with the term $y$ (another outer variable):</p>
+<pre><code class="language-text">WRONG (naive substitution):
+  (∃ y. x != y)[x |-&gt; y]  ===&gt;  ∃ y. (y != y)   &lt;-- The free 'y' was CAPTURED by ∃y!
+                                                    Changed the meaning to FALSE!
+
+CORRECT (alpha-conversion first):
+  1. Rename bound y to z:       ∃ z. (x != z)
+  2. Now substitute [x |-&gt; y]:  ∃ z. (y != z)   &lt;-- Meaning preserved intact!</code></pre>
+<h3>Translating Plain English Requirements to FOL (4 Patterns &amp; Pitfalls)</h3>
+<p>One of the most frequent mistakes when starting to write FOL specifications is mixing up $\rightarrow$ and $\land$ inside quantifiers:</p>
+<ol><li><strong>"Every student takes calculus" ($\forall$ uses $\rightarrow$, NEVER $\land$):</strong><ul><li><strong>Correct:</strong> $\forall x.\; (\text{Student}(x) \rightarrow \text{TakesCalc}(x))$ <em>"for every $x$, <strong>if</strong> $x$ is a student, then $x$ takes calculus"</em>.</li><li><strong>Fatal error:</strong> $\forall x.\; (\text{Student}(x) \land \text{TakesCalc}(x))$ would assert that <strong>every object in the universe</strong> (including rocks and numbers!) is a student!</li></ul></li><li><strong>"Some student takes calculus" ($\exists$ uses $\land$, NEVER $\rightarrow$):</strong><ul><li><strong>Correct:</strong> $\exists x.\; (\text{Student}(x) \land \text{TakesCalc}(x))$ <em>"there exists at least one $x$ who is a student <strong>and</strong> takes calculus"</em>.</li><li><strong>Fatal error:</strong> $\exists x.\; (\text{Student}(x) \rightarrow \text{TakesCalc}(x))$ would become trivially true simply because there is a dog that is <em>not</em> a student (a false premise makes $\rightarrow$ true)!</li></ul></li><li><strong>"Every distinct element has a distinct image" (Injective Function):</strong></li></ol>
+<div class="math-block">$$\forall x, y.\; (x \neq y) \rightarrow \big(f(x) \neq f(y)\big) \quad \equiv \quad \forall x, y.\; \big(f(x) = f(y)\big) \rightarrow (x = y)$$</div>
+<ol><li><strong>"There exists exactly one element with property $P$" ($\exists! x.\, P(x)$):</strong></li></ol>
+<div class="math-block">$$\exists x.\; \Big(P(x) \;\land\; \forall y.\; \big(P(y) \rightarrow y = x\big)\Big)$$</div>
+<p><em>(There exists an $x$ satisfying $P$, and any other $y$ that also satisfies $P$ equals $x$.)</em></p>
+<h3>Testing the $\forall x.\, (P(x) \rightarrow Q(x))$ vs. $\forall x.\, (P(x) \land Q(x))$ Mistake on $D = \{1, 2, 3\}$</h3>
+<p>To never make this mistake again, evaluate on $D = \{1, 2, 3\}$ with $\mathcal{I}(P) = \{2\}$ (<em>"only 2 is an even prime"</em>) and $\mathcal{I}(Q) = \{2, 3\}$:</p>
+<ul><li><strong>With $\rightarrow$: $\forall x.\, (P(x) \rightarrow Q(x))$</strong><ul><li>$x = 1$: $1 \notin \mathcal{I}(P)$ (false $\rightarrow$ anything is <strong>vacuously true</strong>!).</li><li>$x = 2$: $2 \in \mathcal{I}(P)$ and $2 \in \mathcal{I}(Q)$ (<strong>true</strong>!).</li><li>$x = 3$: $3 \notin \mathcal{I}(P)$ (<strong>vacuously true</strong>!).</li><li><strong>Result:</strong> <strong>$\top$</strong> (<em>"every $P$ is also $Q$"</em>).</li></ul></li><li><strong>With $\land$: $\forall x.\, (P(x) \land Q(x))$</strong><ul><li>Fails immediately at $x = 1$ because $1 \notin \mathcal{I}(P)$! <strong>Result:</strong> <strong>$\bot$</strong>.</li></ul></li></ul>
+<hr />
+<h2>2. Equality, Uninterpreted Symbols (EUF) vs. Interpreted Symbols (LIA)</h2>
+<p>Built-in equality ($=$) plays a special role in FOL: every world $\mathcal{M}$ must treat it as genuine equality (reflexive, symmetric, transitive) and obey the <strong>congruence axioms</strong> [1, 19]:</p>
+<div class="math-block">$$\forall x, y.\; (x = y) \rightarrow \big(f(\dots, x, \dots) = f(\dots, y, \dots)\big)$$</div>
+<div class="math-block">$$\forall x, y.\; (x = y) \rightarrow \big(P(\dots, x, \dots) \leftrightarrow P(\dots, y, \dots)\big)$$</div>
+<p><strong>How to read this in plain English:</strong> "If $x$ and $y$ are the same object, then applying any function $f$ (or testing any predicate $P$) on $x$ produces the exact same result as on $y$—pure mathematical functions are deterministic."</p>
+<h3>Practical Difference: EUF vs. LIA in Verification Engineering</h3>
+<p>Suppose you need to prove two properties of real code [1]:</p>
+<ol><li><strong>EUF Case (Equality with Uninterpreted Functions):</strong> <code>if (a == b) { assert(sha256(a) == sha256(b)); }</code> Do we need to model the thousands of bitwise rounds of <code>sha256</code>? <strong>No!</strong> The property holds simply because <code>sha256</code> is deterministic: equal inputs yield equal outputs. Treating <code>sha256</code> as an <strong>uninterpreted symbol</strong> $f$, checking $(a = b) \rightarrow (f(a) = f(b))$ is decided in microseconds by pure congruence!</li><li><strong>LIA Case (Linear Integer Arithmetic):</strong> <code>if (x &gt; 0) { assert(x + 1 &gt; 1); }</code> If we treated <code>+</code> and <code>&gt;</code> as uninterpreted symbols, the verifier could invent a crazy world where $1 = 1$, $x = 2$, $\mathcal{I}(+)(2, 1) = 0$, and $\mathcal{I}(&gt;)(0, 1) = \bot$—returning a spurious counterexample! Because the proof relies on the actual mathematical laws of integer addition and order, we need <strong>interpreted symbols</strong> in the LIA theory [1].</li></ol>
+<h3>Step-by-Step Congruence Proof (EUF)</h3>
+<p>Suppose a compiler optimized two expressions and we want to prove that the following conjunction of premises with the negated bug is <strong>UNSAT</strong> without knowing anything about the code of <code>f</code> and <code>g</code>:</p>
+<div class="math-block">$$a = b \quad \land \quad f(a) = c \quad \land \quad g(c) \neq g(f(b))$$</div>
+<ol><li>Since $a = b$, by the congruence axiom for $f$, we deduce <strong>$f(a) = f(b)$</strong>.</li><li>Since $f(a) = c$ and equality is symmetric/transitive, we deduce <strong>$c = f(b)$</strong>.</li><li>Applying congruence now to $g$, from $c = f(b)$ we deduce <strong>$g(c) = g(f(b))$</strong>.</li><li>This directly contradicts the premise $g(c) \neq g(f(b))$! Therefore it is <strong>UNSAT</strong>—validating the optimization regardless of what <code>f</code> and <code>g</code> compute [1, 19].</li></ol>
+<hr />
+<h2>3. Prenex Normal Form (PNF) and Step-by-Step Skolemization</h2>
+<p>First-order automated theorem provers (such as Vampire and E Prover) [19] operate by <strong>refutation over clauses</strong>, just as we saw in Stage 01—but first they must eliminate all $\forall$ and $\exists$ without losing equisatisfiability.</p>
+<div class="mermaid">
+flowchart LR
+    F["Arbitrary FOL Formula"] --&gt;|"1. Eliminate → and ↔; push ¬ inward (NNF)"| NNF["1st-Order NNF"]
+    NNF --&gt;|"2. Rename bound vars (α) and pull Qs left"| PNF["Prenex Normal Form (PNF)"]
+    PNF --&gt;|"3. Replace ∃y with sk(x1..xr)"| Sk["Skolem Form (∀ only)"]
+    Sk --&gt;|"4. Drop implicit ∀ and distribute CNF"| Cl["Clauses for Unification / Resolution"]
+</div>
+<h3>Step-by-Step Example 1 (Skolem Constant)</h3>
+<p>Convert $\Phi = \neg\big(\forall x.\, (P(x) \rightarrow \exists y.\, Q(x, y))\big)$:</p>
+<ol><li><strong>First-Order NNF</strong> using $\neg(\forall x.\, A) \equiv \exists x.\, \neg A$ and $\neg(\exists x.\, A) \equiv \forall x.\, \neg A$:<ul><li>Eliminate $\rightarrow$: $\neg\big(\forall x.\, (\neg P(x) \lor \exists y.\, Q(x, y))\big)$</li><li>Push $\neg$ through $\forall x$: $\exists x.\, \neg\big(\neg P(x) \lor \exists y.\, Q(x, y)\big)$</li><li>De Morgan and push $\neg$ through $\exists y$: $\exists x.\, \big(P(x) \land \forall y.\, \neg Q(x, y)\big)$</li></ul></li><li><strong>PNF:</strong> pull $\forall y$ to the front while preserving relative order:</li></ol>
+<div class="math-block">$$\Phi_{\text{PNF}} = \exists x \, \forall y.\; \big(P(x) \land \neg Q(x, y)\big)$$</div>
+<ol><li><strong>Skolemization:</strong> since $\exists x$ has no $\forall$ to its left ($r = 0$), we replace $x$ with a fresh <strong>Skolem constant</strong> $c_0$:</li></ol>
+<div class="math-block">$$\Phi_{\text{Skolem}} = \forall y.\; \big(P(c_0) \land \neg Q(c_0, y)\big)$$</div>
+<ol><li><strong>Clauses (with $\forall y$ implicit):</strong> $\{ P(c_0),\quad \neg Q(c_0, y) \}$.</li></ol>
+<h3>Step-by-Step Example 2 (Multiple Nested Skolem Functions)</h3>
+<p>See how the arity of a Skolem function depends on how many $\forall$ quantifiers appear to the left of each $\exists$:</p>
+<div class="math-block">$$\Psi = \forall x.\; \Big( \big(\exists y.\, R(x, y)\big) \;\land\; \forall z \, \exists w.\, S(x, z, w) \Big)$$</div>
+<ol><li><strong>PNF</strong> (all variables already have distinct names, so we pull quantifiers out preserving order):</li></ol>
+<div class="math-block">$$\Psi_{\text{PNF}} = \forall x \, \exists y \, \forall z \, \exists w.\; \big(R(x, y) \land S(x, z, w)\big)$$</div>
+<ol><li><strong>Left-to-right Skolemization:</strong><ul><li>Quantifier $\exists y$ is preceded only by $\forall x$. Thus $y$ may depend on $x$: we replace $y$ with the <strong>1-argument Skolem function</strong> $f(x)$!</li><li>Quantifier $\exists w$ is preceded by both $\forall x$ and $\forall z$. Thus $w$ may depend on both: we replace $w$ with the <strong>2-argument Skolem function</strong> $g(x, z)$!</li></ul></li></ol>
+<div class="math-block">$$\Psi_{\text{Skolem}} = \forall x \, \forall z.\; \big(R(x, f(x)) \land S(x, z, g(x, z))\big)$$</div>
+<ol><li><strong>Final clauses:</strong> $\{ R(x, f(x)),\quad S(x, z, g(x, z)) \}$ [19].</li></ol>
+<h3>Step-by-Step Example 3 (The Critical Role of Parentheses in Implication)</h3>
+<p>Compare two nearly identical formulas:</p>
+<ul><li><strong>Version A:</strong> $\big(\forall x.\, P(x)\big) \rightarrow Q$ <em>(the $\forall x$ scopes only over the left side of $\rightarrow$!)</em><ol><li>Eliminate $\rightarrow$: $\neg(\forall x.\, P(x)) \lor Q$.</li><li>Push $\neg$ through $\forall x$: $(\exists x.\, \neg P(x)) \lor Q$.</li><li>Pull the quantifier to the front: <strong>$\exists x.\; (\neg P(x) \lor Q)$</strong>! <em>(It turned into <strong>$\exists x$</strong>! In plain English: "if everyone being mortal implies Q, it suffices for one immortal to exist to satisfy the negation".)</em></li></ol></li><li><strong>Version B:</strong> $\forall x.\; \big(P(x) \rightarrow Q\big)$ <em>(the $\forall x$ wraps the entire implication!)</em> Here the quantifier is already in front: $\forall x.\; (\neg P(x) \lor Q)$, which requires <strong>$\forall x$</strong> rather than $\exists x$! Always check the exact scope of parentheses before moving any quantifier to PNF.</li></ul>
+<h3>Summary Table: The 4 Negation and PNF Rules</h3>
+<table><thead><tr><th>Original Formula</th><th>Equivalent PNF Form</th><th>Memory Aid</th></tr></thead><tbody><tr><td>$\neg(\forall x.\, \varphi(x))$</td><td>$\exists x.\, \neg \varphi(x)$</td><td>"Not everyone passes" = "Someone fails"</td></tr><tr><td>$\neg(\exists x.\, \varphi(x))$</td><td>$\forall x.\, \neg \varphi(x)$</td><td>"Nobody passes" = "Everyone fails"</td></tr><tr><td>$(\forall x.\, \varphi(x)) \rightarrow \psi$ <em>(with $x$ not free in $\psi$)</em></td><td>$\exists x.\, (\varphi(x) \rightarrow \psi)$</td><td>Implicit negation in the antecedent flips $\forall$ to $\exists$!</td></tr><tr><td>$\psi \rightarrow (\forall x.\, \varphi(x))$ <em>(with $x$ not free in $\psi$)</em></td><td>$\forall x.\, (\psi \rightarrow \varphi(x))$</td><td>In the (positive) consequent, $\forall$ keeps its $\forall$ type</td></tr></tbody></table>
+<h3>Why Does Skolemization Preserve Only Equisatisfiability?</h3>
+<p>Compare $\varphi = \forall x \, \exists y.\, R(x, y)$ with its Skolemized form $\varphi_{\text{Sk}} = \forall x.\, R(x, f(x))$:</p>
+<ul><li>$\varphi$ mentions only predicate $R$ (the original signature lacks symbol $f$). Any model $\mathcal{M}$ satisfying $\varphi$ can be extended by picking for $f(x)$ one of the $y$ values guaranteed to exist for each $x$, thereby satisfying $\varphi_{\text{Sk}}$.</li><li>Conversely, if $\varphi_{\text{Sk}}$ is satisfiable, forgetting the function $f$ leaves $\varphi$ satisfied on the same domain!</li><li>Hence $\varphi$ is SAT <strong>if and only if</strong> $\varphi_{\text{Sk}}$ is SAT ($\varphi \equiv_{\text{sat}} \varphi_{\text{Sk}}$)—precisely what a refutation prover needs [19].</li></ul>
+<hr />
+<h2>Lab Guide</h2>
+<ol><li>Over $D = \{1, 2, 3\}$, invent an interpretation $\mathcal{I}(R)$ different from the one in Section 1 where both $\forall x \, \exists y.\, R(x, y)$ and $\exists y \, \forall x.\, R(x, y)$ are <strong>true</strong>.</li><li>Translate into FOL with equality the three axioms of an equivalence relation (reflexive, symmetric, and transitive).</li><li>Manually apply NNF, PNF, Skolemization, and clausification to $\neg\big(\exists x \, \forall y.\, R(x, y) \rightarrow \forall y \, \exists x.\, R(x, y)\big)$ and compare the generated Skolem constants/functions.</li><li>Analyze <code>if (x == y &amp;&amp; a &gt; 0) { assert(f(x) + a &gt; f(y)); }</code> and classify which symbols belong to EUF (<code>f</code>) and which require LIA (<code>+</code>, <code>&gt;</code>, <code>0</code>) [1].</li></ol>
+<hr />
+<h2>References</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods — Introduction (IS MUNI).</li><li><strong>[19]</strong> Laura Kovács &amp; Andrei Voronkov — <em>First-Order Theorem Proving and VAMPIRE</em>.</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>关卡 15：反应式综合（LTL、GR(1) 与 Strix） — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-6/stage-15/README.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-6/stage-15/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-6/stage-15/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-6/stage-15/README.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>关卡 15：反应式综合（LTL、GR(1) 与 Strix）</h1>
+<p><a href="../../README.html">返回课程概览</a> | <a href="../../syllabus.html">完整教学大纲</a> | <a href="../../schedule.html">32 周执行计划</a></p>
+<hr />
+<h2>为何本关卡至关重要</h2>
+<p>截至关卡 14，我们所有的工作都遵循形式化验证的经典流程：工程师先编写好程序或状态模型，然后再调用验证器来回答<em>“我写好的这段代码是否满足规约？”</em> [1, 4]。而在<strong>形式化综合（Formal Synthesis）</strong>（第 29–32 周）中，我们将这一问题彻底反转 [7, 40]：我们只需提供期望行为的<strong>数学规约</strong>，让综合器<strong>自动生成按构造保证正确（<em>correct-by-construction</em>）</strong>的控制器或电路。</p>
+<p><strong>关卡 15（第 29–30 周）</strong>专注于<strong>开放反应式系统（Open Reactive Systems）</strong>的综合——即与外部不可控世界持续交互的系统（如总线仲裁器、通信协议、嵌入式控制器与机器人）[40]。与测试或模型检测已有代码不同，我们将问题建模为对抗性的<strong>环境（Environment）</strong>与<strong>系统（System）</strong>之间的<strong>双方无穷博弈（Two-Player Infinite Game）</strong> [40]。为绕开通用 LTL 综合的理论复杂度壁垒（<strong>2EXPTIME 完全</strong> [40, 57]），我们掌握现代工程中的两条互补路径：在 <strong>Spectra</strong> 中以 $O(mn|S|^2)$ 求解可处理片段 <strong>GR(1)</strong> [40, 55, 56]，以及在 <strong>Strix（Owl）</strong> 中使用即时（<em>on-the-fly</em>）求解器进行通用 LTL 综合，并进一步延伸至支持无穷数据域的模理论综合 <strong>TSL</strong> [5, 57, 58, 63]。</p>
+<table><thead><tr><th>范式</th><th>核心问题</th><th>主要输入</th><th>主要输出</th></tr></thead><tbody><tr><td><strong>验证（关卡 1–14）</strong></td><td><em>“我写的这个程序满足规约吗？”</em></td><td>代码/模型 $M$ + 规约 $\varphi$</td><td>证明（<code>OK</code>）或缺陷反例</td></tr><tr><td><strong>反应式综合（关卡 15）</strong></td><td><em>“请生成一个按构造满足规约的控制器！”</em> [40]</td><td>仅规约 $\varphi$（$\mathcal{X} \uplus \mathcal{Y}$）</td><td>Mealy/Moore 状态机或反策略 [40]</td></tr></tbody></table>
+<hr />
+<h2>先修知识与符号速查表</h2>
+<p>在开始以下模块前，请确保回顾线性时序逻辑（<strong>LTL</strong>，关卡 7：算子 $\Box$、$\Diamond$、$X$、$U$）以及有限状态机的基本概念。下表总结了整个关卡 15 中将逐步使用的核心符号：</p>
+<table><thead><tr><th>符号 / 术语</th><th>通俗读法</th><th>在反应式综合中的作用</th></tr></thead><tbody><tr><td>$\mathcal{X} \uplus \mathcal{Y}$</td><td>不相交的输入（$\mathcal{X}$）与输出（$\mathcal{Y}$）</td><td>$\mathcal{X}$ 由环境控制；$\mathcal{Y}$ 由系统控制 [40]</td></tr><tr><td>$\Box p$ / <code>G p</code></td><td>“总是 $p$”（<em>Globally</em>）</td><td>在所有时间步 $t \ge 0$ 均成立的安全性不变式</td></tr><tr><td>$\Diamond p$ / <code>F p</code></td><td>“在未来某一步，$p$”（<em>Eventually</em>）</td><td>活性进展或必须在未来至少发生一次的目标</td></tr><tr><td>$X\, p$ / <code>next(p)</code></td><td>“在下一周期，$p$”（<em>NeXt</em>）</td><td>关联当前状态 $t$ 与紧邻的下一状态 $t+1$</td></tr><tr><td>$\Box\Diamond p$ / <code>G(F p)</code></td><td>“无穷多次 $p$”</td><td>公平性 / 循环活性（<em>liveness</em>）条件：$p$ 永不停止发生</td></tr><tr><td>$\Diamond\Box p$ / <code>F(G p)</code></td><td>“从某一点开始，永远 $p$”</td><td>最终稳定（超出纯 GR(1) 片段）[57]</td></tr><tr><td>$\varphi^E \rightarrow \varphi^S$</td><td>“若环境满足 $\varphi^E$，则系统保证 $\varphi^S$”</td><td>GR(1) 片段中的 <em>assume-guarantee</em>（假设-保证）契约 [40, 55]</td></tr><tr><td>$\mu Z.\, F(Z)$ / $\nu Z.\, F(Z)$</td><td>最小（$\mu$）与最大（$\nu$）不动点</td><td>$\mu$ 计算有限步可达性；$\nu$ 计算无穷不变性 [40]</td></tr><tr><td>$\text{Attr}_i(T)$</td><td>玩家 $i$ 朝向目标 $T$ 的吸引子集合</td><td>玩家 $i$ 能对抗对手并强行到达 $T$ 的状态集合 [57]</td></tr></tbody></table>
+<div class="mermaid">
+flowchart LR
+    Spec["反应式规约（LTL 或 GR(1)）"] --&gt; Split{"逻辑片段"}
+    Split --&gt;|"GR(1): phi_E -&gt; phi_S"| Spectra["Spectra（mu-演算不动点计算）"]
+    Split --&gt;|"通用 LTL（TLSF / LTL）"| Owl["Strix + Owl（公式分解 + DPA）"]
+    Spectra --&gt;|"O(mn|S|^2) 符号求解"| Check1{"是否可实现？"}
+    Owl --&gt;|"即时（On-the-Fly）奇偶博弈"| Check2{"是否可实现？"}
+    Check1 --&gt;|"是"| Mealy["按构造保证正确的 Mealy / Moore 控制器"]
+    Check2 --&gt;|"是"| Mealy
+    Check1 --&gt;|"否"| Counter["环境反策略 / 不可实现核心"]
+    Check2 --&gt;|"否"| Counter
+    TSL["TSL（模理论综合）"] -.-&gt;|"时序控制 + 无穷数据域"| Owl
+</div>
+<hr />
+<h2>主题索引</h2>
+<table><thead><tr><th>#</th><th>文档</th><th>理论与算法重点</th><th>工程实践与工具链影响</th></tr></thead><tbody><tr><td><strong>01</strong></td><td><a href="01-reactive-games-and-realizability.html">双方无穷博弈与可实现性</a></td><td>验证与综合对比、开放与封闭系统、博弈竞技场、吸引子、<strong>可实现性</strong>与可满足性、Mealy/Moore</td><td>在编写任何代码之前，通过环境反策略检测需求中的逻辑矛盾 [40]</td></tr><tr><td><strong>02</strong></td><td><a href="02-ltl-synthesis-complexity-and-parity-games.html">通用 LTL 综合复杂度（2EXPTIME）与奇偶博弈</a></td><td>NBA 为何在博弈中失效、DBA 与 DPA、Safra/Piterman 确定化、<strong>2EXPTIME 完全</strong>、奇偶性与 Zielonka</td><td>理解催生多项式片段（GR(1)）与即时（<em>on-the-fly</em>）求解引擎的算法壁垒 [8, 40, 57]</td></tr><tr><td><strong>03</strong></td><td><a href="03-gr1-synthesis-and-spectra.html">GR(1) 片段、$\mu$-演算与 Spectra 规约实战</a></td><td><em>Assume-guarantee</em> 结构（$\varphi^E \rightarrow \varphi^S$）、$O(mn</td><td>S</td></tr><tr><td><strong>04</strong></td><td><a href="04-strix-owl-and-tsl.html">现代通用 LTL 综合：Strix（Owl）与 TSL</a></td><td>LTL 分解、经由 <strong>Owl</strong> 的翻译、并发与即时奇偶博弈、TLSF/AIGER 格式及 <strong>TSL</strong></td><td>使用 <strong>Strix</strong>（SYNTCOMP 冠军）求解超出 GR(1) 的通用 LTL 综合及带数据综合 [5, 57, 58, 63]</td></tr></tbody></table>
+<hr />
+<h2>双周学习计划（第 29 与第 30 周）</h2>
+<ul><li><strong>第 29 周 —— 博弈基础与 Spectra 中的 GR(1) 综合：</strong><ul><li>深入阅读模块 <strong>01</strong> 与 <strong>03</strong>，手工练习在双方博弈竞技场中计算吸引子，并严格区分可满足性与可实现性 [40]。</li><li>学习 <code>spectra-tutorial</code> 仓库中的示例 [56]，编写一份完整的 <code>.spectra</code> 规约（如 2–3 客户端仲裁器或交通灯/电梯控制器），并故意制造冲突以检查 <em>unrealizable core</em>（不可实现核心）[56]。</li></ul></li><li><strong>第 30 周 —— LTL 复杂度、奇偶博弈与 Strix/TSL：</strong><ul><li>阅读模块 <strong>02</strong> 与 <strong>04</strong>，手工推演一个小型奇偶博弈，并理解 $\text{LTL} \to \text{NBA} \to \text{DPA}$ 的转换过程 [57]。</li><li>在包含稳定性质（<code>F(G(...))</code>）的公式及 <code>.tlsf</code> 文件上运行 <strong>Strix</strong>，导出并检查生成的 <code>--dot</code> 与 AIGER（<code>.aag</code>）变换器 [57, 58]。</li></ul></li></ul>
+<hr />
+<h2>交付检查清单</h2>
+<ul><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>书面区分<strong>可满足性（Satisfiability）</strong>与<strong>可实现性（Realizability）</strong>，并给出因果性反例（如 $\Box(\text{ack} \leftrightarrow X\,\text{req})$）。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>通过计算吸引子 $\text{Attr}_1(T)$ 手工求解一个小型奇偶博弈或安全性博弈。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>综合出一个可工作的 <code>.spectra</code> 控制器（如带 <code>asm</code> 与 <code>gar</code> 的公平仲裁器），并记录通过不可实现核心诊断修复<strong>不可实现</strong>用例的过程 [56]。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>使用 <strong>Strix</strong>（<code>--tlsf</code> 或 <code>-f</code>）综合一条超出 GR(1) 范围的 LTL 规约（包含 <code>F(G(...))</code> 或自由嵌套），生成并以可视化方式验证 <code>.dot</code>/<code>.aag</code> 中的 Mealy 变换器 [57, 58]。</span></li></ul>
+<hr />
+<h2>稳步攻克本关卡的建议</h2>
+<ol><li><strong>切勿混淆可满足性与可实现性：</strong> 始终自问：<em>“系统现在响应时是否需要预知环境未来的输入？”</em> 若需要，则即使存在某条合作的轨迹，该规约也是不可实现的 [40]。</li><li><strong>在 Spectra 中审慎编写假设（<code>asm</code>）：</strong> 过强的假设会让系统通过迫使环境违背自身规则而“空虚地获胜（<em>vacuously</em>）” [40, 56]。</li><li><strong>务必检查提取出的状态机：</strong> 在 Strix 中生成 <code>.dot</code> 或 <code>.aag</code> 文件后，手工模拟 3–4 个输入/输出周期，确认 Mealy 语义符合你的工程意图 [57, 58]。</li><li><strong>为问题选择合适的求解引擎：</strong> 当规约能纳入 $\varphi^E \rightarrow \varphi^S$ 时优先用 <strong>Spectra</strong>（在 BDD 上有巨大规模优势且支持 <em>unrealizable core</em> 诊断）；需要 $\Diamond\Box$ 或自由 LTL 嵌套时则使用 <strong>Strix</strong> [40, 57]。</li></ol>
+<h3>与下一关卡的衔接</h3>
+<p>完成关卡 15 后，你已掌握基于布尔状态综合无穷控制器的方法。在<a href="../stage-16/README.html">关卡 16</a>中，我们将综合技术应用于生成整数与位向量上的<strong>函数代码与循环不变式</strong>（<strong>SyGuS</strong>、<strong>cvc5</strong> 与 <strong>Rosette</strong>），并在 <strong>Capstone 最终综合项目</strong>中汇集全课程五大领域。</p>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>上级：</strong> <a href="../../README.html">课程概览</a> | <a href="../../syllabus.html">完整教学大纲</a> | <a href="../../schedule.html">32 周执行计划</a></li><li><strong>开始阅读：</strong> <a href="01-reactive-games-and-realizability.html">01 — 双方无穷博弈与可实现性</a></li><li><strong>上一关卡：</strong> <a href="../../phase-5/stage-14/README.html">← 关卡 14：翻译验证与经验证编译器</a></li><li><strong>下一关卡：</strong> <a href="../stage-16/README.html">关卡 16：程序综合（SyGuS）与最终综合项目 →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

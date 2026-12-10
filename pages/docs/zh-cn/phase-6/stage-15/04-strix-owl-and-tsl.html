@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04 — 现代通用 LTL 综合：Strix（Owl）与 TSL — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-6/stage-15/04-strix-owl-and-tsl.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-6/stage-15/04-strix-owl-and-tsl.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-6/stage-15/04-strix-owl-and-tsl.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-6/stage-15/04-strix-owl-and-tsl.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>04 — 现代通用 LTL 综合：Strix（Owl）与 TSL</h1>
+<p><a href="README.html">关卡 15 索引</a> | <a href="03-gr1-synthesis-and-spectra.html">上一篇：03 — GR(1) 片段、$\mu$-演算与 Spectra 规约实战</a> | <a href="../stage-16/README.html">下一关卡：关卡 16 →</a></p>
+<hr />
+<p>GR(1) 片段（模块 03）出色地以 $O(mn|S|^2)$ 求解了 $\varphi^E \rightarrow \varphi^S$ 类型的规约 [40, 55]。然而，许多自然的时序需求超出了纯 GR(1) 的直接语法：例如<strong>稳定（stabilization）</strong>性质（$\Diamond\Box p$，<em>“从某一点开始，$p$ 永不再失败”</em>）、多条假设与保证之间的任意布尔组合，或自由嵌套的时序算子 [57, 58]。几十年来，人们一直认为 <strong>2EXPTIME 完全</strong>复杂度使通用 LTL 综合毫无实用价值 [40, 57]。本模块从零剖析现代工具——尤其是基于 <strong>Owl</strong> 库构建并多次蝉联 <strong>SYNTCOMP</strong> 冠军的 <strong>Strix</strong>——如何拆分 LTL 公式并<strong>即时（<em>on-the-fly</em>）并发</strong>求解奇偶博弈，并介绍面向无穷数据域的扩展 <strong>TSL</strong> [5, 57, 58, 63]。</p>
+<h2>核心概念与基础术语</h2>
+<h3>1. Strix 架构与 Owl 库</h3>
+<ul><li><strong>Strix：</strong> 面向通用 LTL 的反应式综合工具（由慕尼黑工业大学 TU Munich 开发），多次赢得国际反应式综合竞赛 <strong>SYNTCOMP</strong>（<em>Reactive Synthesis Competition</em>）冠军 [5, 57, 58]。</li><li><strong>Owl：</strong> 将 LTL 公式翻译为确定性 $\omega$-自动机（如 DPA）的 Java 库。<strong>Owl</strong> 不再盲目先生成庞大的 NBA 再套用 Safra 构造，而是利用非对称语义构造直接从公式结构生成紧凑得多的 DPA [57, 58]。</li><li><strong>LTL 公式分解：</strong> Strix 将大公式 $\varphi = \varphi_1 \land \varphi_2 \land \dots$ 拆分为多个独立子公式（分离纯 <em>safety</em>、<em>co-safety</em> 或简单 <em>liveness</em> 片段），从而生成若干小型确定性自动机，而非单一庞大的单体自动机 [57]。</li><li><strong>即时（<em>On-the-Fly</em>）与并发求解：</strong> Strix 不在求解前于内存中预先构建整张博弈图（<em>eager</em> 方式），而是按需扩展可达顶点，同时让<strong>多个线程并发竞争</strong>：一条线程试图证明系统获胜（<strong>可实现</strong>），另一条则试图证明环境获胜（<strong>不可实现</strong>）[57]。</li></ul>
+<h3>2. 工业标准格式与无穷数据综合</h3>
+<ul><li><strong>TLSF（<em>Temporal Logic Synthesis Format</em>，时序逻辑综合格式）：</strong> SYNTCOMP 竞赛的标准化格式，采用可读的分块（<code>INFO</code>、<code>MAIN</code>、<code>INPUTS</code>、<code>OUTPUTS</code>、<code>ASSUMPTIONS</code>、<code>GUARANTEES</code>）描述反应式综合问题 [58]。</li><li><strong>AIGER（<code>.aag</code> / <code>.aig</code>）：</strong> 时序电路的标准格式（由 <code>AND</code> 门、反相器与 1 比特寄存器/<em>latches</em> 构成的与非图 <em>And-Inverter Graphs</em>），硬件综合器可导出该格式用于仿真或编译至 Verilog [57, 58]。</li><li><strong>TSL（<em>Temporal Stream Logic</em>，时序流逻辑）：</strong> 模理论反应式综合扩展，将 LTL 的时序控制与<strong>无穷数据域变量</strong>（数学整数、向量、未解释外部函数）相结合，把<em>何时</em>行动（LTL）与对数据执行<em>何种计算</em>（SMT 理论）清晰分离 [5, 63]。</li></ul>
+<hr />
+<h2>1. Strix 与 Owl 如何在实践中攻克 2EXPTIME 壁垒</h2>
+<p>朴素实现 $\text{LTL} \to \text{NBA} \to \text{DPA} \to \text{奇偶博弈}$ 链条，哪怕面对仅有 4、5 条需求的规约也会彻底崩溃，因为它在迈出第一步之前就把所有子句乘成了一张巨大的 DPA。<strong>Strix</strong> 用一套智能的四阶段流水线取代了这一单体瓶颈 [57, 58]：</p>
+<div class="mermaid">
+flowchart LR
+    In["LTL 公式或 TLSF 文件"] --&gt; Decomp["1. 子公式化简与分解"]
+    Decomp --&gt; Owl["2. Owl 库：非对称翻译为紧凑 DPA"]
+    Owl --&gt; Game["3. 按需即时扩展（On-the-Fly）的复合竞技场"]
+    Game --&gt;|"线程 A：系统吸引子"| Solve["4. 并发奇偶博弈求解"]
+    Game --&gt;|"线程 B：环境吸引子"| Solve
+    Solve --&gt;|"REALIZABLE"| Extract["提取 + 最小化（BDD/SAT）Mealy 变换器"]
+    Extract --&gt; Out["输出：AIGER (.aag/.aig) 或图形 (.dot)"]
+    Solve --&gt;|"UNREALIZABLE"| Fail["不可实现性证明"]
+</div>
+<ol><li><strong>子公式分解（<em>Safety</em> vs. <em>Liveness</em>）：</strong> 若一条规约包含五条安全性规则（$\Box \psi_1 \land \dots \land \Box \psi_5$）和两条活性规则（$\Diamond \Box \alpha$），将它们全部塞进 Safra 构造毫无意义！Strix 先拆分各子公式，并在符号组合前用代价最低的自动机类型分别翻译每一块（简单安全性自动机仅有 1 种颜色！）[57]。</li><li><strong>经由 Owl 直接翻译：</strong> <strong>Owl</strong> 库能识别 LTL 语法树中的非对称模式，只要公式存在结构捷径，就直接构造 DPA，避开盲目 Safra 的最坏情况 [57]。</li><li><strong>吸引子引导的即时（<em>On-the-Fly</em>）扩展：</strong> 无需物化整张奇偶博弈图。算法从初始状态出发按需探索邻居。通常系统存在致胜策略（或环境存在快速陷阱），仅用到理论状态总数不到 1% 的状态——一旦吸引子在初始状态确认胜负，Strix <strong>立即停机</strong> [57]。</li><li><strong>并发执行与最小化：</strong> 由于事先不知规约是否可实现，同时并发搜索系统策略与环境反策略可保证较容易判定的一侧迅速结束进程；随后在生成 AIGER 或 DOT 前对 Mealy 变换器进行状态最小化 [57, 58]。</li></ol>
+<hr />
+<h2>2. LTL、TLSF 与 Strix CLI 实战案例</h2>
+<h3>示例 1：超出纯 GR(1) 的通用 LTL 稳定性质</h3>
+<p>考虑一个关键传感器的初始化模块，输入为 <code>req, err</code>（$\mathcal{X}$），输出为 <code>ack, boot_ok</code>（$\mathcal{Y}$）：</p>
+<div class="math-block">$$\varphi_{\text{boot}} \equiv \Box(\text{req} \rightarrow \Diamond \text{ack}) \;\land\; \bigl(\Diamond\Box \neg \text{err} \rightarrow \Diamond\Box \text{boot\_ok}\bigr)$$</div>
+<p><strong>如何用通俗语言阅读：</strong> <em>“每当出现请求 <code>req</code> 时，系统必须在未来某个时刻以 <code>ack</code> 响应；此外，<strong>如果</strong>从某个时刻起错误永久停止（$\Diamond\Box \neg\text{err}$），<strong>那么</strong>从某个时刻起信号 <code>boot_ok</code> 必须永久稳定为真（$\Diamond\Box \text{boot\_ok}$）。”</em></p>
+<p><strong>具体轨迹示例：</strong> 如果 <code>err</code> 在周期 $t=0, 1, 2$ 出现、从 $t=3$ 起不再发生，控制器可在初期错误期间保持 <code>boot_ok = false</code>，随后自 $t=3$ 起永久拉高（<code>true, true, true, ...</code>），从而满足 $\Diamond\Box \text{boot\_ok}$！由于假设和保证中均出现了 $\Diamond\Box$（<code>F(G(...))</code>），该公式<strong>不属于</strong>纯 GR(1) 语法——但 Strix 可通过命令行直接综合：</p>
+<pre><code class="language-bash"># 在 Strix 中直接综合 LTL 公式并生成 DOT 格式变换器图
+strix -f "G(req -&gt; F(ack)) &amp;&amp; (F(G(!err)) -&gt; F(G(boot_ok)))" \
+      --ins="req,err" \
+      --outs="ack,boot_ok" \
+      --dot</code></pre>
+<p>若输出为 <code>REALIZABLE</code>，Strix 会以 Graphviz <code>.dot</code> 格式打印 Mealy 机，其中每个节点代表一个记忆状态，每条边标注 <code>输入条件 / 输出取值</code>（例如 <code>req &amp; !err / ack, boot_ok</code>）[57, 58]。</p>
+<h3>示例 2：TLSF 格式的带强假设仲裁器（<code>arbiter.tlsf</code>）</h3>
+<p><strong>TLSF</strong> 格式为工程项目与 SYNTCOMP 竞赛清晰地组织大型规约：</p>
+<pre><code class="language-text">INFO {
+  TITLE:       "带公平释放的 2 客户端仲裁器"
+  DESCRIPTION: "用于 Strix 综合的 TLSF 规约"
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    r0;
+    r1;
+  }
+
+  OUTPUTS {
+    g0;
+    g1;
+  }
+
+  ASSUMPTIONS {
+    // 只要 r0 发起请求且尚未获批，就持续保持请求有效（强 Until）
+    G (r0 -&gt; (r0 U g0));
+  }
+
+  GUARANTEES {
+    // 安全性：严格互斥（绝不同时开启 g0 与 g1）
+    G !(g0 &amp;&amp; g1);
+    // 安全性：仅向当前周期正在请求的客户端授权
+    G (g0 -&gt; r0);
+    G (g1 -&gt; r1);
+    // 进展（Liveness）：r0 与 r1 的每次请求最终都会得到响应
+    G (r0 -&gt; F g0);
+    G (r1 -&gt; F g1);
+  }
+}</code></pre>
+<p><strong>如何用通俗语言阅读假设 <code>G (r0 -&gt; (r0 U g0))</code>：</strong> <em>“每当 <code>r0</code> 处于请求状态时，<code>r0</code> 会逐周期保持为真，<strong>直到</strong>系统授予 <code>g0</code>（且保证 <code>g0</code> 必定发生）。”</em></p>
+<p><strong>综合 AIGER 电路与可视化 DOT 图的命令：</strong></p>
+<pre><code class="language-bash"># 1. 综合 AIGER（.aag ASCII）标准时序逻辑电路
+strix --tlsf arbiter.tlsf -o arbiter.aag
+
+# 2. 导出最小化后的 DOT 格式 Mealy 变换器并渲染为 PNG（Graphviz）
+strix --tlsf arbiter.tlsf --dot &gt; arbiter_mealy.dot
+dot -Tpng arbiter_mealy.dot -o arbiter_mealy.png</code></pre>
+<p><strong>如何阅读生成的 <code>arbiter.aag</code>（AIGER）文件：</strong> 首行包含头部 <code>aag M I L O A</code>（$M$ = 最大变量索引，$I$ = 输入数 $\mathcal{X}$，$L$ = 状态寄存器/<em>latches</em> 数，$O$ = 输出数 $\mathcal{Y}$，$A$ = <code>AND</code> 门数）。一个 2 客户端仲裁器通常仅需 $L = 1$ 个寄存器（1 比特记忆在客户端 0 与客户端 1 之间轮换优先级！）。</p>
+<h3>解读综合出的 Mealy 变换器（<code>--dot</code>）</h3>
+<p>对于 <code>arbiter.tlsf</code>，<strong>Strix</strong> 生成的 Mealy 变换器通常包含 2 个状态（$q_0$：“轮到客户端 0” 与 $q_1$：“轮到客户端 1”），以确保双方同时请求时能够公平交替：</p>
+<div class="mermaid">
+stateDiagram-v2
+    direction LR
+    [*] --&gt; q0
+    q0 --&gt; q1: "r0=1, r1=* / g0=1, g1=0（服务 0 并将轮次交给 1）"
+    q0 --&gt; q0: "r0=0, r1=1 / g0=0, g1=1（0 未请求；服务 1）"
+    q0 --&gt; q0: "r0=0, r1=0 / g0=0, g1=0"
+    q1 --&gt; q0: "r0=*, r1=1 / g0=0, g1=1（服务 1 并将轮次交给 0）"
+    q1 --&gt; q1: "r0=1, r1=0 / g0=1, g1=0（1 未请求；服务 0）"
+    q1 --&gt; q1: "r0=0, r1=0 / g0=0, g1=0"
+</div>
+<p>最大竞争场景（所有周期均为 <code>r0=1, r1=1</code>）下的逐步推演轨迹：</p>
+<ul><li><strong>$t=0$（$q_0$）：</strong> 读入 <code>(1, 1)</code> $\implies$ 输出 <code>(g0=1, g1=0)</code> 并转移至 $q_1$。</li><li><strong>$t=1$（$q_1$）：</strong> 读入 <code>(1, 1)</code> $\implies$ 输出 <code>(g0=0, g1=1)</code> 并返回 $q_0$。</li><li><strong>$t=2$（$q_0$）：</strong> 读入 <code>(1, 1)</code> $\implies$ 输出 <code>(g0=1, g1=0)</code> 并转移至 $q_1$。互斥性与公平性按构造直接成立！</li></ul>
+<hr />
+<h2>3. 当代前沿：无穷数据综合与 TSL（<em>Temporal Stream Logic</em>）</h2>
+<p>Spectra（GR(1)）与 Strix（LTL）都仅在<strong>有限布尔变量</strong>（<code>true</code>/<code>false</code>）上工作。然而，真实程序处理的是<strong>无穷数据流</strong>：64 位计数器、连续温度值、网络数据包或 API 函数调用。我们不可能在 Strix 中创建 $2^{64}$ 个布尔变量！</p>
+<p>为解决此问题，<strong>TSL（<em>Temporal Stream Logic</em>）</strong>——即模理论反应式综合——应运而生 [5, 63]：</p>
+<ul><li><strong>时序控制 $\times$ 数据流分离：</strong> 在 TSL 中，LTL 公式基于对数据的<strong>布尔谓词</strong>（<code>gt(in, threshold)</code>）决定<strong>何时</strong>更新输出变量（<code>[out &lt;- add(in, 1)]</code> 或 <code>[out &lt;- in]</code>），而 LTL 综合器无需在内部理解整个整数域！</li></ul>
+<div class="math-block">$$\varphi_{\text{TSL}} \equiv \Box\Bigl(\text{gt}(x, \text{lim}) \rightarrow [y \leftarrow \text{clamp}(x, \text{lim})]\Bigr) \;\land\; \Box\Bigl(\neg\text{gt}(x, \text{lim}) \rightarrow [y \leftarrow x]\Bigr)$$</div>
+<p><strong>如何用通俗语言阅读：</strong> <em>“在所有周期中，如果输入数值 $x$ 超过阈值 <code>lim</code>，则通过应用函数 <code>clamp(x, lim)</code> 更新输出 $y$；否则，将 $x$ 直接透传给 $y$。”</em></p>
+<p><strong>TSL 是如何综合的（Strix + SMT 桥梁）：</strong></p>
+<ol><li>综合器将每个谓词 <code>gt(x, lim)</code> 与每次更新 <code>[y &lt;- ...]</code> 抽象为纯布尔变量，生成纯 LTL 规约并发送给诸如 <strong>Strix</strong> 的博弈引擎 [5, 63]。</li><li>若 Strix 找到控制器，<strong>SMT 预言机</strong>会验证关于这些谓词的假设在数据理论中是否自洽（例如 <code>gt(x, 10)</code> 与 <code>gt(x, 20)</code> 并非相互独立——若 <code>gt(x, 20)</code> 为真，则 <code>gt(x, 10)</code> 也必为真！）。倘若 Strix 中的布尔环境利用了在实数/整数中不可能出现的组合，TSL 规约就会注入一条 SMT 引理进行精化并重新综合（<em>Counterexample-Guided TSL Synthesis</em>，反例制导 TSL 综合）[63]。</li></ol>
+<p><strong>TSL 中的 SMT 精化示例：</strong> 假设一条 TSL 规约使用了谓词 $p_1 \equiv \text{gt}(x, 20)$ 和 $p_2 \equiv \text{gt}(x, 10)$：</p>
+<ul><li>在第 1 轮布尔博弈中，Strix 将 $p_1$ 和 $p_2$ 视为互相独立的布尔变量，使得环境能选择 $(p_1 = \top, p_2 = \bot)$ 来击败系统！</li><li>SMT 预言机检验 $x &gt; 20 \land \neg(x &gt; 10)$，得到 <strong><code>UNSAT</code></strong>（在 $\mathbb{Z}$ 中不可能成立！），于是自动向发往 Strix 的 LTL 规约中注入假设 $\Box(p_1 \rightarrow p_2)$，从而消除了环境的虚假攻击 [63]。</li></ul>
+<div class="mermaid">
+flowchart LR
+    TSL["TSL 规约（LTL + 谓词 + 数据更新）"] --&gt; Abs["谓词与项的布尔抽象"]
+    Abs --&gt; Strix["LTL 引擎（Strix）"]
+    Strix --&gt;|"策略或反策略"| CheckSMT["SMT 预言机（谓词理论一致性）"]
+    CheckSMT --&gt;|"环境使用了不可能的组合"| Refine["注入 SMT 引理（如 p1 -&gt; p2）"]
+    Refine --&gt; Strix
+    CheckSMT --&gt;|"在理论中一致"| Code["带数据的反应式程序（C / Haskell / FPGA）"]
+</div>
+<h3>关卡 15 终极对比总表</h3>
+<table><thead><tr><th>对比维度</th><th>GR(1)（<code>Spectra</code>）</th><th>通用 LTL（<code>Strix</code> + <code>Owl</code>）</th><th>模理论综合（<code>TSL</code>）</th></tr></thead><tbody><tr><td><strong>表达能力</strong></td><td>$\varphi^E \rightarrow \varphi^S$（$\theta, \Box\rho, \Box\Diamond$）+ 监视器 [40, 53]</td><td>完整 LTL（$\Diamond\Box$、自由嵌套）[57, 58]</td><td>LTL + 无穷数据与符号函数 [5, 63]</td></tr><tr><td><strong>算法引擎</strong></td><td>基于 BDD 的符号 $\mu$-演算 [40, 55]</td><td>分解 + DPA（Owl）+ 即时（<em>on-the-fly</em>）博弈 [57]</td><td>时序归约（Strix）+ SMT 预言机 [63]</td></tr><tr><td><strong>复杂度</strong></td><td>$O(mn</td><td>S</td><td>^2)$ 符号步 [40, 55]</td></tr><tr><td><strong>典型输出</strong></td><td>BDD / C / Java 控制器 [56]</td><td>AIGER 电路（<code>.aag</code>） / Mealy <code>.dot</code> [57, 58]</td><td>C / Haskell / FPGA 代码中的控制流 + 赋值 [63]</td></tr></tbody></table>
+<hr />
+<h2>4. 实践路线图（第 30 周）</h2>
+<ol><li>在本地运行 <strong>Strix</strong>（二进制程序、Docker 或官方网页界面）[57, 58]。</li><li>综合 <code>arbiter.tlsf</code> 示例以及含稳定性质的公式 <code>F(G(!err)) -&gt; F(G(boot_ok))</code>，分别导出 <code>--dot</code> 与 <code>-o arbiter.aag</code>。</li><li>检查 <code>.dot</code> 文件并手工追踪 4 个输入/输出周期，确认生成的 Mealy 机无需单独验证器即可满足所有规则 [57, 58]。</li><li>对比同一个 2 客户端仲裁器在 <strong>Spectra</strong>（模块 03）与 <strong>Strix</strong>（模块 04）中的表现，记录不可实现时的表达能力及诊断信息差异。</li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[5]</strong> <code>hohieuai/awesome-formal-verification</code> — <a href="https://github.com/hohieuai/awesome-formal-verification">GitHub</a></li><li><strong>[40]</strong> <em>Synthesis of Reactive(1) Designs</em> (Piterman, Pnueli &amp; Sa'ar) — <a href="https://leicester.figshare.com/articles/journal_contribution/Synthesis_of_Reactive_1_designs/10105898/files/18217004.pdf">Leicester Figshare</a></li><li><strong>[53]</strong> <em>GR(1) synthesis for LTL specification patterns</em> — <a href="https://www.researchgate.net/publication/299909728_GR1_synthesis_for_LTL_specification_patterns">ResearchGate</a></li><li><strong>[56]</strong> <code>jringert/spectra-tutorial</code> — <a href="https://github.com/jringert/spectra-tutorial">GitHub</a></li><li><strong>[57]</strong> <em>Practical Synthesis of Reactive Systems from LTL Specifications via Parity Games</em> — <a href="https://arxiv.org/abs/1903.12576">arXiv:1903.12576</a></li><li><strong>[58]</strong> <em>Strix | Tool for reactive LTL synthesis</em> — <a href="https://strix.model.in.tum.de/">strix.model.in.tum.de</a></li><li><strong>[63]</strong> <em>Reactive Synthesis Modulo Theories</em> — <a href="https://arxiv.org/html/2108.00090v1">arXiv:2108.00090</a></li></ul>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>上级：</strong> <a href="README.html">关卡 15：反应式综合</a></li><li><strong>上一篇：</strong> <a href="03-gr1-synthesis-and-spectra.html">03 — GR(1) 片段、$\mu$-演算与 Spectra 规约实战</a></li><li><strong>下一关卡：</strong> <a href="../stage-16/README.html">关卡 16：程序综合（SyGuS）与最终综合项目 →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

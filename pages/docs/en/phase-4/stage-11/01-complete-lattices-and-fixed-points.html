@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01 — Complete Lattices, Fixed Points &amp; Collecting Semantics — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-4/stage-11/01-complete-lattices-and-fixed-points.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-4/stage-11/01-complete-lattices-and-fixed-points.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-4/stage-11/01-complete-lattices-and-fixed-points.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-4/stage-11/01-complete-lattices-and-fixed-points.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>01 — Complete Lattices, Fixed Points &amp; Collecting Semantics</h1>
+<p><a href="README.html">Stage 11 Index</a> | <a href="02-galois-connections-and-soundness.html">Next: 02 — Galois Connections &amp; Soundness Theorem</a></p>
+<hr />
+<p>Suppose you are handed a C function with just two inputs <code>int a, b</code> and must guarantee that it <strong>never</strong> divides by zero or accesses an array out of bounds. Why cannot a compiler or static analyzer simply "run the program on every input" and observe what happens?</p>
+<p>There are three direct reasons:</p>
+<ol><li><strong>Combinatorial explosion:</strong> Even two 32-bit <code>int</code> variables admit $2^{32} \times 2^{32} = 2^{64} \approx 1.84 \times 10^{19}$ input pairs. At 1 billion tests per second, testing a single trivial function would take <strong>more than 584 years</strong>!</li><li><strong>Potentially infinite inputs and loops:</strong> If the program reads a network stream, a continuous sensor, or runs a <code>while (cond())</code>, the number of possible execution paths is infinite.</li><li><strong>A single run sees only one path at a time:</strong> Running the program with <code>a = 5, b = 2</code> tests a single point; it says nothing about <code>a = -1, b = 0</code>.</li></ol>
+<p>The core idea of <strong>Abstract Interpretation</strong> [3, 43] is to replace the question <em>"what happens in this concrete execution?"</em> with <em>"what happens when we execute the program over <strong>abstract sets of values</strong>?"</em>. Instead of computing <code>x = 2 + 3 = 5</code>, the analyzer computes something like <code>x ∈ (&gt;0) + (&gt;0) = (&gt;0)</code> or <code>x ∈ [1, 5] + [2, 10] = [3, 15]</code>, summarizing <strong>infinitely many concrete values in a single finite representation</strong>. For this set-level reasoning to work without contradictions and always yield a well-defined answer across branches (<code>if/else</code>) and loops (<code>while</code>), we need a precise mathematical structure: the <strong>complete lattice</strong> and <strong>fixed-point theorems</strong> [1, 3, 43].</p>
+<hr />
+<h2>Core Concepts &amp; Terminology</h2>
+<h3>1. Order Relations, Hasse Diagrams, and Lattices</h3>
+<ul><li><strong>Partial Order ($\sqsubseteq$) and Partially Ordered Set (<em>Poset</em>, $(L, \sqsubseteq)$):</strong> A binary relation $\sqsubseteq$ over a set $L$ that lets us compare elements by "precision" or "inclusion" [3, 43].<ul><li><strong>How to read this in plain English:</strong> $x \sqsubseteq y$ reads as <em>"$x$ is contained in $y$"</em> or <em>"$x$ is at least as precise (restrictive) as $y$"</em> (or <em>"$y$ over-approximates $x$"</em>).</li><li>To be a partial order, $\sqsubseteq$ must satisfy three axioms:<ol><li><strong>Reflexivity:</strong> $\forall x \in L.\; x \sqsubseteq x$ (<em>"every element is contained in itself"</em>; e.g., $[2, 5] \sqsubseteq [2, 5]$).</li><li><strong>Antisymmetry:</strong> $\forall x, y \in L.\; (x \sqsubseteq y \land y \sqsubseteq x) \implies x = y$ (<em>"if $x$ is contained in $y$ and $y$ in $x$, they are equal"</em>).</li><li><strong>Transitivity:</strong> $\forall x, y, z \in L.\; (x \sqsubseteq y \land y \sqsubseteq z) \implies x \sqsubseteq z$ (<em>"if $[2,3] \sqsubseteq [1,4]$ and $[1,4] \sqsubseteq [0,10]$, then $[2,3] \sqsubseteq [0,10]$"</em>).</li></ol></li><li>It is called <em>partial</em> because not every pair is comparable: for example, $[1, 3]$ and $[2, 5]$ have no $\sqsubseteq$ relation between them (neither contains the other).</li></ul></li><li><strong>Hasse Diagram:</strong> A graph drawing of a finite <em>poset</em> that places smaller elements below and larger elements above, drawing edges only between immediate neighbors (omitting reflexive and transitive edges to keep the diagram clean).</li><li><strong>Upper Bound and Supremum (<em>Join</em>, $\sqcup$):</strong> Given a subset $S \subseteq L$, an element $u \in L$ is an <strong>upper bound</strong> of $S$ if $\forall s \in S.\; s \sqsubseteq u$ (<em>"it covers every element of $S$"</em>). The <strong>supremum</strong> (least upper bound, written $\bigsqcup S$, or $x \sqcup y$ for two elements) is the <strong>smallest</strong> (most precise) upper bound possible.<ul><li><strong>How to read this in plain English:</strong> $x \sqcup y$ reads as <em>"$x$ join $y$"</em>—it is the <strong>most precise merge</strong> covering both $x$ and $y$ (used when two paths from an <code>if/else</code> rejoin).</li><li><strong>Immediate numerical example:</strong> Over integer intervals, $[1, 3] \sqcup [5, 7] = [1, 7]$ (note that $[0, 10]$ also covers both, but $[1, 7]$ is the <em>least</em> upper bound).</li></ul></li><li><strong>Lower Bound and Infimum (<em>Meet</em>, $\sqcap$):</strong> Given $S \subseteq L$, an element $l \in L$ is a <strong>lower bound</strong> if $\forall s \in S.\; l \sqsubseteq s$. The <strong>infimum</strong> (greatest lower bound, written $\bigsqcap S$, or $x \sqcap y$ for two elements) is the <strong>largest</strong> lower bound possible.<ul><li><strong>How to read this in plain English:</strong> $x \sqcap y$ reads as <em>"$x$ meet $y$"</em>—it is the <strong>intersection / combination of constraints</strong> of $x$ and $y$ (used when filtering a state by a Boolean guard such as <code>if (x &lt; 5)</code>).</li><li><strong>Immediate numerical example:</strong> $[0, 10] \sqcap [4, 20] = [4, 10]$; whereas $[0, 3] \sqcap [5, 10] = \bot$ (they share no numbers in common).</li></ul></li><li><strong>Bottom ($\bot$) and Top ($\top$):</strong><ul><li><strong>$\bot$ (<em>Bottom</em> / least element):</strong> Represents the empty set of concrete states ($\emptyset$)—that is, <strong>unreachable code</strong> or a logical contradiction (e.g., after <code>if (x &gt; 5 &amp;&amp; x &lt; 2)</code>). $\bot \sqsubseteq x$ holds for all $x \in L$.</li><li><strong>$\top$ (<em>Top</em> / greatest element):</strong> Represents the full set ($\Sigma$)—that is, <strong>total absence of information</strong> ("the variable can take <em>any possible value</em>"). $x \sqsubseteq \top$ holds for all $x \in L$.</li></ul></li><li><strong>Complete Lattice $(L, \sqsubseteq, \sqcup, \sqcap, \bot, \top)$:</strong> A <em>poset</em> in which <strong>every</strong> subset $S \subseteq L$ (finite or infinite, including $S = \emptyset$ and $S = L$) has both a supremum $\bigsqcup S$ and an infimum $\bigsqcap S$ in $L$ [3, 43]. In particular, every complete lattice automatically has $\bot = \bigsqcup \emptyset = \bigsqcap L$ and $\top = \bigsqcap \emptyset = \bigsqcup L$.</li><li><strong>Ascending Chain Condition (ACC):</strong> A lattice satisfies ACC if every ascending chain $x_0 \sqsubseteq x_1 \sqsubseteq x_2 \sqsubseteq \dots$ stabilizes after finitely many steps ($\exists k.\; x_k = x_{k+1} = \dots$). Finite lattices always satisfy ACC; the lattice of integer Intervals over $\mathbb{Z}$ does <strong>not</strong> satisfy ACC ($[0,0] \sqsubset [0,1] \sqsubset [0,2] \sqsubset \dots$ grows forever).</li></ul>
+<h3>2. Collecting Semantics, Monotonicity, and Fixed Points</h3>
+<ul><li><strong>Concrete State ($\sigma \in \Sigma$) and Control-Flow Graph (CFG):</strong> A <strong>concrete state</strong> $\sigma : \text{Var} \to \mathbb{V}$ is an instantaneous snapshot of memory (e.g., $\sigma = \{ x \mapsto 2, y \mapsto -5 \}$). A <strong>CFG</strong> represents the program as nodes $p_0, p_1, \dots, p_k$ (program points, or <em>locations</em> $\text{Loc}$) connected by edges labeled with instructions (<code>x := x + 1</code>) or guards (<code>assume(x &lt; 3)</code>).</li><li><strong>Concrete Collecting Semantics ($\mathcal{C} = \mathcal{P}(\Sigma)$):</strong> Instead of following a single execution, we associate with each CFG point $p$ the <strong>set of all concrete states reachable at $p$</strong> from some valid initial input [3, 43]. The symbol $\mathcal{P}(\Sigma)$ denotes the set of all subsets of $\Sigma$ (ordered by $\subseteq$, with $\sqcup = \cup$, $\sqcap = \cap$, $\bot = \emptyset$, and $\top = \Sigma$).</li><li><strong>Monotone Function ($F : L \to L$):</strong> A function that preserves the partial order:</li></ul>
+<div class="math-block">$$\forall x, y \in L.\quad x \sqsubseteq y \implies F(x) \sqsubseteq F(y)$$</div>
+<ul><li><strong>How to read this in plain English:</strong> <em>"If I give a larger (or less precise) set of inputs to statement $F$, the output of $F$ will also be larger (or less precise)—never smaller!"</em></li><li><strong>Immediate numerical example:</strong> For $F_{\text{+1}}(S) = \{ v + 1 \mid v \in S \}$, if $S_1 = \{1, 2\} \subseteq S_2 = \{1, 2, 5\}$, then $F_{\text{+1}}(S_1) = \{2, 3\} \subseteq \{2, 3, 6\} = F_{\text{+1}}(S_2)$.</li></ul>
+<ul><li><strong>Scott Continuity:</strong> $F$ is Scott-continuous if it preserves suprema of ascending chains: $F\big(\bigsqcup_{n \ge 0} x_n\big) = \bigsqcup_{n \ge 0} F(x_n)$. For standard instructions in deterministic or finitely nondeterministic programs over $\mathcal{P}(\Sigma)$, this always holds.</li><li><strong>Pre-Fixpoint, Fixpoint, and Post-Fixpoint:</strong><ul><li><strong>Fixpoint:</strong> $F(x) = x$ (<em>"running one more iteration of the program discovers no new states"</em>).</li><li><strong>Pre-fixpoint:</strong> $x \sqsubseteq F(x)$ (<em>"the next iteration still covers or expands $x$"</em>).</li><li><strong>Post-fixpoint:</strong> $F(x) \sqsubseteq x$ (<em>"applying one iteration to $x$ lands inside $x$ itself"</em>—that is, <strong>$x$ is a closed inductive invariant!</strong>) [3, 43].</li></ul></li></ul>
+<hr />
+<h2>1. Building a Lattice from Scratch: The Signs Domain</h2>
+<p>To move beyond abstract theory and see a lattice directly, let us construct the <strong>Signs Lattice</strong> $S$ for an integer variable $x \in \mathbb{Z}$. We want to answer simple questions such as <em>"can this variable be zero?"</em> or <em>"is this variable guaranteed to be non-negative?"</em>.</p>
+<p>We start from the three disjoint basic signs:</p>
+<ul><li><strong><code>&lt;0</code></strong> (strictly negative: $\{\dots, -3, -2, -1\}$)</li><li><strong><code>=0</code></strong> (exactly zero: $\{0\}$)</li><li><strong><code>&gt;0</code></strong> (strictly positive: $\{1, 2, 3, \dots\}$)</li></ul>
+<p>The issue is: what happens when we join two branches of an <code>if/else</code>, where on one branch $x$ is <code>&lt;0</code> and on the other $x$ is <code>=0</code>? If we only had those three labels, we would be forced to jump straight to $\top$ ("any integer"), losing the fact that $x$ is never positive! To represent exact combinations of these three blocks, we add their partial unions and the empty element, forming <strong>8 elements</strong>:</p>
+<div class="math-block">$$S = \{\bot,\; &lt;0,\; =0,\; &gt;0,\; \le 0,\; \ge 0,\; \neq 0,\; \top\}$$</div>
+<p>Where each element represents the following concrete set of integers:</p>
+<ul><li>$\bot \leftrightarrow \emptyset$ (no values / unreachable)</li><li><code>&lt;0</code> $\leftrightarrow \{z \in \mathbb{Z} \mid z &lt; 0\}$</li><li><code>=0</code> $\leftrightarrow \{0\}$</li><li><code>&gt;0</code> $\leftrightarrow \{z \in \mathbb{Z} \mid z &gt; 0\}$</li><li><code>&lt;=0</code> $\leftrightarrow \{z \in \mathbb{Z} \mid z \le 0\} = (&lt;0) \cup (=0)$</li><li><code>&gt;=0</code> $\leftrightarrow \{z \in \mathbb{Z} \mid z \ge 0\} = (&gt;0) \cup (=0)$</li><li><code>!=0</code> $\leftrightarrow \{z \in \mathbb{Z} \mid z \neq 0\} = (&lt;0) \cup (&gt;0)$</li><li>$\top \leftrightarrow \mathbb{Z}$ (all integers)</li></ul>
+<h3>Hasse Diagram of the Signs Lattice</h3>
+<p>The partial order $a \sqsubseteq b$ simply means that the set represented by $a$ is contained in the set represented by $b$. Drawing from bottom ($\bot$) to top ($\top$), we obtain a three-dimensional cube (because there are $2^3 = 8$ subsets formed from the 3 atoms <code>{&lt;0, =0, &gt;0}</code>):</p>
+<div class="mermaid">
+flowchart BT
+    Bot["bot (empty)"] --&gt; Neg["&amp;lt;0"]
+    Bot --&gt; Zero["=0"]
+    Bot --&gt; Pos["&amp;gt;0"]
+    Neg --&gt; Le0["&amp;lt;=0"]
+    Zero --&gt; Le0
+    Zero --&gt; Ge0["&amp;gt;=0"]
+    Neg --&gt; Ne0["!=0"]
+    Pos --&gt; Ne0
+    Pos --&gt; Ge0
+    Le0 --&gt; Top["top (any Z)"]
+    Ne0 --&gt; Top
+    Ge0 --&gt; Top
+</div>
+<h3>Computing $\sqcup$ (<em>Join</em>) and $\sqcap$ (<em>Meet</em>) on the Hasse Diagram</h3>
+<p>On a Hasse diagram, finding $x \sqcup y$ means moving upward from $x$ and $y$ to their <strong>lowest common ancestor</strong> above both; finding $x \sqcap y$ means moving downward to their <strong>highest common descendant</strong> below both:</p>
+<ul><li><strong>$(&lt;0) \sqcup (=0)$:</strong> Moving up from <code>&lt;0</code> and <code>=0</code>, the first common ancestor is <strong><code>&lt;=0</code></strong>.</li><li><strong>$(&lt;0) \sqcup (&gt;0)$:</strong> The first common ancestor above <code>&lt;0</code> and <code>&gt;0</code> is <strong><code>!=0</code></strong>.</li><li><strong>$(&lt;=0) \sqcup (&gt;0)$:</strong> Since <code>&lt;=0</code> already includes <code>&lt;0</code> and <code>=0</code>, joining it with <code>&gt;0</code> covers all integers, rising to <strong>$\top$</strong>.</li><li><strong>$(&lt;=0) \sqcap (&gt;=0)$:</strong> Moving down from <code>&lt;=0</code> and <code>&gt;=0</code>, the greatest element below both is <strong><code>=0</code></strong> (the only number simultaneously $\le 0$ and $\ge 0$ is $0$).</li><li><strong>$(&lt;0) \sqcap (&gt;0)$:</strong> Moving down from <code>&lt;0</code> and <code>&gt;0</code>, there is nothing in common other than <strong>$\bot$</strong> (contradiction: no number is both negative and positive).</li></ul>
+<p>Because the set $S$ has only 8 elements and possesses $\sqcup$ and $\sqcap$ for every pair (and hence for every subset), $(S, \sqsubseteq, \sqcup, \sqcap, \bot, \top)$ is a <strong>complete lattice</strong> and trivially satisfies <strong>ACC</strong> (any strictly ascending chain has at most 4 steps: $\bot \sqsubset (&lt;0) \sqsubset (\le 0) \sqsubset \top$) [43].</p>
+<hr />
+<h2>2. From a CFG Program to a Fixed-Point Equation</h2>
+<p>Consider an imperative program represented by its Control-Flow Graph (CFG), with nodes $V = \{p_0, p_1, \dots, p_k\}$ ($p_0$ is the entry) and edges labeled by elementary commands or guards (<code>x := x + 1</code>, <code>assume(x &lt; 3)</code>).</p>
+<p>At a single program point $p$, the <strong>concrete collecting semantics</strong> lives in the Boolean complete lattice:</p>
+<div class="math-block">$$(\mathcal{P}(\Sigma), \subseteq, \cup, \cap, \emptyset, \Sigma)$$</div>
+<p>For the entire program with $k+1$ points, the concrete domain is the <strong>pointwise Cartesian product</strong> $C = (\text{Loc} \to \mathcal{P}(\Sigma)) \cong \mathcal{P}(\Sigma)^{k+1}$, where we compare two state maps pointwise: $X \sqsubseteq Y \iff \forall p \in \text{Loc}.\; X(p) \subseteq Y(p)$ [43].</p>
+<p>Each edge $e = (q \xrightarrow{op} p)$ defines a concrete transformer $\llbracket op \rrbracket : \mathcal{P}(\Sigma) \to \mathcal{P}(\Sigma)$:</p>
+<ul><li><strong>Assignment:</strong> $\llbracket x := E \rrbracket(S) = \{ \sigma[x \mapsto \llbracket E \rrbracket\sigma] \mid \sigma \in S \}$.<ul><li><strong>How to read this in plain English:</strong> <em>"For every possible state $\sigma$ in $S$, evaluate expression $E$ and produce a new state identical to $\sigma$, except with the value of $x$ updated."</em></li><li><strong>Immediate numerical example:</strong> If $S = \{\{x \mapsto 0\}, \{x \mapsto 1\}\}$, then $\llbracket x := x + 1 \rrbracket(S) = \{\{x \mapsto 1\}, \{x \mapsto 2\}\}$.</li></ul></li><li><strong>Conditional guard:</strong> $\llbracket \text{assume}(B) \rrbracket(S) = \{ \sigma \in S \mid \llbracket B \rrbracket\sigma = \text{true} \}$.<ul><li><strong>How to read this in plain English:</strong> <em>"Keep only the states in $S$ in which Boolean condition $B$ is true; discard the rest."</em></li><li><strong>Immediate numerical example:</strong> If $S = \{\{x \mapsto 2\}, \{x \mapsto 3\}\}$, then $\llbracket \text{assume}(x &lt; 3) \rrbracket(S) = \{\{x \mapsto 2\}\}$.</li></ul></li></ul>
+<p>Collecting all incoming edges at each point $p$, the exact vector of reachable states $X \in C$ must satisfy the system of simultaneous equations:</p>
+<div class="math-block">$$X(p_0) = \Sigma_{\text{init}} \cup \bigcup_{(q \xrightarrow{op} p_0) \in E} \llbracket op \rrbracket(X(q)) \qquad\text{and}\qquad X(p_j) = \bigcup_{(q \xrightarrow{op} p_j) \in E} \llbracket op \rrbracket(X(q)) \quad (j \neq 0)$$</div>
+<ul><li><strong>How to read this in plain English:</strong> <em>"The reachable states at point $p_j$ are the union of all states arriving along edges incoming to $p_j$, after transforming each set by the instruction on its respective edge."</em></li></ul>
+<p>Grouping all CFG equations into a single global operator $F : C \to C$, the exact set of states reachable from $\Sigma_{\text{init}}$ in $0, 1, 2, \dots$ steps is precisely the least solution of $X = F(X)$—the <strong>least fixed point</strong> $\text{lfp } F$ [3, 43].</p>
+<hr />
+<h2>3. Knaster–Tarski and Kleene Theorems</h2>
+<p>How can we be sure that $\text{lfp } F$ always exists and how can we compute it? Two classical theorems answer these questions [3, 43].</p>
+<h3>3.1 Knaster–Tarski Fixed-Point Theorem (1928 / 1955)</h3>
+<p>Let $(L, \sqsubseteq, \sqcup, \sqcap, \bot, \top)$ be a <strong>complete lattice</strong> and $F : L \to L$ a <strong>monotone</strong> function. Then:</p>
+<ol><li>The set of fixed points of $F$, $\text{Fix}(F) = \{ x \in L \mid F(x) = x \}$, is non-empty.</li><li>The <strong>least fixed point</strong> exists and equals the infimum of all <strong>post-fixpoints</strong>:</li></ol>
+<div class="math-block">$$\text{lfp } F = \bigsqcap \{ x \in L \mid F(x) \sqsubseteq x \}$$</div>
+<ul><li><strong>How to read this in plain English:</strong> <em>"If you gather all candidates $x$ that are closed under one program step ($F(x) \sqsubseteq x$, meaning applying the program to $x$ produces nothing outside $x$), the intersection (infimum) of all of them is precisely the least solution $\text{lfp } F$."</em></li><li><strong>Immediate numerical example:</strong> In the lattice $(L = \{0, 1, 2, 3, 4\}, \le)$, let $F(x) = \max(1, x)$ when $x &lt; 3$ and $F(x) = x$ when $x \ge 3$ (a monotone function!). The post-fixpoints ($F(x) \le x$) are $\{1, 2, 3, 4\}$, because $F(0)=1 \not\le 0$, whereas $F(1)=1 \le 1$, $F(2)=2 \le 2$, etc. The infimum (minimum) of $\{1, 2, 3, 4\}$ is $1$, so $\text{lfp } F = 1$.</li></ul>
+<blockquote class="alert alert-note"><p><strong>NOTE</strong> — <strong>Why Knaster–Tarski is the pillar of verification:</strong> Because $\text{lfp } F$ is the <em>infimum</em> (least) of all post-fixpoints, <strong>any</strong> post-fixpoint $x$ ($F(x) \sqsubseteq x$) automatically satisfies $\text{lfp } F \sqsubseteq x$! In practice, if a static analyzer finds <em>some</em> post-fixpoint $x$ that contains no division by zero, then the real set $\text{lfp } F$ also contains no division by zero—even without finding the exact least fixed point [3, 43].</p></blockquote>
+<h3>3.2 Kleene Iteration Theorem</h3>
+<p>Knaster–Tarski proves that $\text{lfp } F$ exists, but does not tell us how to compute it step by step. If $F : L \to L$ is additionally <strong>Scott-continuous</strong>, Kleene's Theorem provides the constructive iterative recipe starting from the empty element $\bot$ [3, 43]:</p>
+<div class="math-block">$$\bot \sqsubseteq F(\bot) \sqsubseteq F^2(\bot) \sqsubseteq \dots \sqsubseteq F^n(\bot) \sqsubseteq \dots \qquad \text{and} \qquad \text{lfp } F = \bigsqcup_{n \ge 0} F^n(\bot)$$</div>
+<ul><li><strong>How to read this in plain English:</strong> <em>"Start with everything empty ($\bot$). Apply the program operator $F$ repeatedly: $F^1(\bot), F^2(\bot), F^3(\bot), \dots$. This sequence never shrinks (it is ascending) and the union of all steps converges to the least fixed point $\text{lfp } F$."</em></li></ul>
+<hr />
+<h2>4. Step-by-Step Worked Example: Manual Kleene Iteration on a CFG</h2>
+<p>Consider the following C program and its Control-Flow Graph with 4 points ($p_0, p_1, p_2, p_3$):</p>
+<pre><code class="language-c">// p0: entry (assume initial states Sigma_init = { x |-&gt; v : v in Z })
+int x = 0;
+// p1: loop header
+while (x &lt; 3) {
+    // p2: loop body
+    x = x + 1;
+}
+// p3: loop exit</code></pre>
+<div class="mermaid">
+flowchart TD
+    P0["p0 (Entry)"] --&gt;|"x := 0"| P1["p1 (Loop Header)"]
+    P1 --&gt;|"assume(x &amp;lt; 3)"| P2["p2 (Body)"]
+    P2 --&gt;|"x := x + 1"| P1
+    P1 --&gt;|"assume(x &amp;gt;= 3)"| P3["p3 (Exit)"]
+</div>
+<p>We write the global operator $F(X)$ over the sets of values of <code>x</code> at $(p_0, p_1, p_2, p_3)$:</p>
+<ul><li>$X_{\text{new}}(p_0) = \mathbb{Z}$ (arbitrary possible states at function entry)</li><li>$X_{\text{new}}(p_1) = \{0 \mid X(p_0) \neq \emptyset\} \cup \{v + 1 \mid v \in X(p_2)\}$</li><li>$X_{\text{new}}(p_2) = \{v \in X(p_1) \mid v &lt; 3\}$</li><li>$X_{\text{new}}(p_3) = \{v \in X(p_1) \mid v \ge 3\}$</li></ul>
+<p>Now we execute Kleene iteration <strong>manually</strong> starting from $X_0 = \bot = (\emptyset, \emptyset, \emptyset, \emptyset)$ and $X_{n+1} = F(X_n)$ step by step:</p>
+<table><thead><tr><th>Iteration $n$</th><th>$p_0$ (Entry)</th><th>$p_1$ (Header)</th><th>$p_2$ (Body <code>x &lt; 3</code>)</th><th>$p_3$ (Exit <code>x &gt;= 3</code>)</th><th>What happened in this step?</th></tr></thead><tbody><tr><td>$n = 0$ ($F^0(\bot)$)</td><td>$\emptyset$</td><td>$\emptyset$</td><td>$\emptyset$</td><td>$\emptyset$</td><td>Empty initial state at every point</td></tr><tr><td>$n = 1$ ($F^1(\bot)$)</td><td>$\mathbb{Z}$</td><td>$\emptyset$</td><td>$\emptyset$</td><td>$\emptyset$</td><td>$\Sigma_{\text{init}}$ enters $p_0$</td></tr><tr><td>$n = 2$ ($F^2(\bot)$)</td><td>$\mathbb{Z}$</td><td>$\{0\}$</td><td>$\emptyset$</td><td>$\emptyset$</td><td>Edge <code>x := 0</code> propagates $p_0 \to p_1$</td></tr><tr><td>$n = 3$ ($F^3(\bot)$)</td><td>$\mathbb{Z}$</td><td>$\{0\}$</td><td>$\{0\}$</td><td>$\emptyset$</td><td>At $p_1$, <code>0 &lt; 3</code> is true $\to$ enters $p_2$; <code>0 &gt;= 3</code> is false</td></tr><tr><td>$n = 4$ ($F^4(\bot)$)</td><td>$\mathbb{Z}$</td><td>$\{0, 1\}$</td><td>$\{0\}$</td><td>$\emptyset$</td><td>Body <code>x := x + 1</code> sends $\{1\}$ back to $p_1$ ($\{0\} \cup \{1\}$)</td></tr><tr><td>$n = 5$ ($F^5(\bot)$)</td><td>$\mathbb{Z}$</td><td>$\{0, 1\}$</td><td>$\{0, 1\}$</td><td>$\emptyset$</td><td><code>1 &lt; 3</code> is true $\to$ enters $p_2$</td></tr><tr><td>$n = 6$ ($F^6(\bot)$)</td><td>$\mathbb{Z}$</td><td>$\{0, 1, 2\}$</td><td>$\{0, 1\}$</td><td>$\emptyset$</td><td><code>x := x + 1</code> sends $\{2\}$ back to $p_1$</td></tr><tr><td>$n = 7$ ($F^7(\bot)$)</td><td>$\mathbb{Z}$</td><td>$\{0, 1, 2\}$</td><td>$\{0, 1, 2\}$</td><td>$\emptyset$</td><td><code>2 &lt; 3</code> is true $\to$ enters $p_2$</td></tr><tr><td>$n = 8$ ($F^8(\bot)$)</td><td>$\mathbb{Z}$</td><td>$\{0, 1, 2, 3\}$</td><td>$\{0, 1, 2\}$</td><td>$\emptyset$</td><td><code>x := x + 1</code> sends $\{3\}$ back to $p_1$</td></tr><tr><td>$n = 9$ ($F^9(\bot)$)</td><td>$\mathbb{Z}$</td><td>$\{0, 1, 2, 3\}$</td><td>$\{0, 1, 2\}$</td><td>$\{3\}$</td><td>At $p_1$, <code>3 &lt; 3</code> is false (does not enter $p_2$), while <code>3 &gt;= 3</code> reaches $p_3$!</td></tr><tr><td>$n = 10$ ($F^{10}(\bot)$)</td><td>$\mathbb{Z}$</td><td>$\{0, 1, 2, 3\}$</td><td>$\{0, 1, 2\}$</td><td>$\{3\}$</td><td><strong>$F^{10}(\bot) = F^9(\bot)$: stabilized! We found $\text{lfp } F$!</strong></td></tr></tbody></table>
+<p>Notice how iteration rigorously discovered that at exit $p_3$ we have $x \in \{3\}$, inside body $p_2$ we have $x \in \{0, 1, 2\}$, and at header $p_1$ we have $x \in \{0, 1, 2, 3\}$.</p>
+<hr />
+<h2>5. Why Is Concrete Collecting Semantics Uncomputable?</h2>
+<p>If Kleene iteration in $\mathcal{P}(\Sigma)$ worked so cleanly for <code>while (x &lt; 3)</code>, why do static analyzers not use it directly on real code? There are <strong>two insurmountable barriers</strong> [1, 3, 43]:</p>
+<ol><li><strong>Infinite Ascending Chains ($\mathcal{P}(\Sigma)$ does not satisfy ACC):</strong> Replace the guard <code>x &lt; 3</code> with an input-dependent loop (<code>while (x &lt; n)</code>) or an event loop (<code>while (1) { x = x + 1; }</code>). Concrete iteration generates:</li></ol>
+<div class="math-block">$$F^2(\bot)(p_1) = \{0\} \subset \{0, 1\} \subset \{0, 1, 2\} \subset \dots \subset \{0, 1, \dots, k\} \subset \dots$$</div>
+<p>Kleene iteration in the concrete domain <strong>never terminates</strong>! Even for a bounded loop <code>while (x &lt; 1000000000)</code>, it would burn billions of steps and gigabytes of memory just counting <code>x</code>.</p>
+<ol><li><strong>Fundamental Undecidability (Halting Problem and Rice's Theorem):</strong> If there existed an algorithm capable of computing $\text{lfp } F(p)$ exactly for any program, we could ask whether the exit point $p_{\text{exit}}$ satisfies $\text{lfp } F(p_{\text{exit}}) \neq \emptyset$—deciding Turing's <strong>Halting Problem</strong> exactly [1]. By <strong>Rice's Theorem</strong>, <strong>every non-trivial semantic property about the behavior of arbitrary programs is undecidable</strong> [1].</li></ol>
+<p>That is precisely why we abandon exact computation in $\mathcal{P}(\Sigma)$ and instead compute an <strong>approximate post-fixpoint</strong> in an <strong>abstract domain</strong> $(A, \sqsubseteq^\sharp)$ connected to the concrete world by a <strong>Galois Connection</strong>—the subject of the next module [3, 43].</p>
+<hr />
+<h2>6. Common Pitfalls &amp; Engineering Mistakes</h2>
+<ul><li><strong>Confusing "Least Fixed Point" with "Greatest Fixed Point" ($\text{gfp } F$):</strong> In forward reachability analysis, we start from $\bot$ (empty) to obtain the <strong>least</strong> fixed point ($\text{lfp } F$). If you start at $\top$ ("everything is possible") and apply $F$ top-down, you obtain the <em>greatest</em> fixed point ($\text{gfp } F$), which preserves unreachable states that sustain themselves inside dead loops (e.g., <code>if (false) { while (true) x = x; }</code> would keep <code>x = top</code>!) [3, 43].</li><li><strong>Writing Non-Monotone Transformers:</strong> If an analyzer implements a heuristic where widening the input set causes the analyzer to return a <em>smaller</em> output set (violating $x \sqsubseteq y \implies F(x) \sqsubseteq F(y)$), the Knaster–Tarski and Kleene Theorems fail, causing infinite oscillation or loss of <em>soundness</em>.</li><li><strong>Assuming You Must Find the Exact $\text{lfp } F$:</strong> By the Knaster–Tarski Theorem, <strong>any</strong> post-fixpoint $x$ ($F(x) \sqsubseteq x$) is already a <em>sound</em> over-approximation of $\text{lfp } F$. Refinement and <em>narrowing</em> work to reduce false alarms, not to make the proof valid [3, 43].</li></ul>
+<hr />
+<h2>7. Hands-On Lab (Week 21 — Part 1)</h2>
+<p>As practical preparation for the Week 21 Python analyzer [43]:</p>
+<ol><li><strong>Construction and Algebra on the Signs Lattice:</strong> Using the Hasse diagram from Section 1, fill out a complete $8 \times 8$ table for $x \sqcup y$ and $x \sqcap y$, verifying that both are associative, commutative, and idempotent ($x \sqcup x = x$).</li><li><strong>Kleene Simulation in Python:</strong> Write a short script using <code>frozenset</code> of integers for the 4 points $(p_0, p_1, p_2, p_3)$ of the CFG in Section 4 with <code>while (x &lt; 5)</code> and print $F^n(\bot)$ step by step until stabilization. Next, remove the condition <code>x &lt; 5</code> (<code>while (1)</code>) and observe the ascending chain diverge indefinitely.</li></ol>
+<hr />
+<h2>References</h2>
+<blockquote><p><em> <strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI (<a href="https://is.muni.cz/el/fi/jaro2018/IA159/um/01_intro.pdf?stahnout=1;dk%3DeqQQqZ1V">PDF</a>) </em> <strong>[3]</strong> Theoretical Advances and Emerging Applications in Abstract Interpretation — Dagstuhl Report 23281 (<a href="https://drops.dagstuhl.de/storage/04dagstuhl-reports/volume13/issue07/23281/DagRep.13.7.66/DagRep.13.7.66.pdf">PDF</a>) <em> <strong>[43]</strong> The Compiler Science Behind Abstract Interpretation — and core texts </em>Static Program Analysis<em> (Møller &amp; Schwartzbach) and </em>Principles of Abstract Interpretation* (P. Cousot) (<a href="https://systemscoder.substack.com/p/the-compiler-science-behind-abstract">Link</a>)</p></blockquote>
+<hr />
+<h2>Navigation</h2>
+<ul><li><strong>Up:</strong> <a href="README.html">Stage 11 Index</a></li><li><strong>Next:</strong> <a href="02-galois-connections-and-soundness.html">02 — Galois Connections &amp; Soundness Theorem</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

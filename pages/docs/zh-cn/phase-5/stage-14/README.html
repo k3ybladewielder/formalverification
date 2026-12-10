@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>关卡 14：翻译验证与经验证编译器（Alive2 与 CompCert） — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-5/stage-14/README.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-5/stage-14/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-5/stage-14/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-5/stage-14/README.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>关卡 14：翻译验证与经验证编译器（Alive2 与 CompCert）</h1>
+<p><a href="../../README.html">返回课程概览</a> | <a href="../../syllabus.html">完整教学大纲</a> | <a href="../../schedule.html">32 周执行计划</a></p>
+<hr />
+<h2>为什么这一关卡至关重要</h2>
+<p>假设你已经在 Dafny、Frama-C 或 Rocq 中形式化证明了一段关键算法绝不存在缓冲区溢出或逻辑错误（第 2–4 阶段）。此时，你的<strong>可信计算基（<em>Trusted Computing Base</em> — TCB）</strong>中仍潜伏着一处静默漏洞：<strong>编译器本身</strong>[15]。现代工业级编译器（如 GCC 与 LLVM）包含数百万行 C++ 代码以及数百个由人工编写的优化 Pass——它们不可避免地会积累错误编译（<em>miscompilations</em>）漏洞，把一份 100% 正确的源代码变成行为错误的机器码[15, 16]。</p>
+<p>由于我们无法从零为“任意经过优化的 C 程序应当做什么”编写一份简洁的功能规约，因此我们通过比较编译前后的程序（$P_{\text{src}} \rightsquigarrow P_{\text{tgt}}$）在精化关系 $P_{\text{tgt}} \sqsubseteq P_{\text{src}}$ 下的行为来验证编译器[15]。本关卡系统掌握现代工程中的两条互补路径：<strong>经验证编译（Certified Compilation）</strong>（在 Rocq 中完成证明的 <strong>CompCert</strong> 与 <strong>CertiCoq</strong>）与<strong>自动翻译验证（<em>Translation Validation</em>）</strong>（面向 <strong>LLVM IR</strong> 的 <strong>Alive2</strong>），并在最后延伸至并行 GPU 内核（<em>kernels</em>）与大模型（LLM）转译代码的确定性验证[5, 15, 16, 52]。</p>
+<hr />
+<h2>前置基础与符号速查指南</h2>
+<p>本关卡建立在<a href="../stage-13/04-bridge-to-compiler-equivalence.html">关卡 13 模块 04</a>引入的语义精化概念（$P_{\text{tgt}} \sqsubseteq P_{\text{src}}$），以及 Z3（关卡 3）和 Rocq（关卡 2、6）的基础之上。所有关于 LLVM IR、SSA 与编译器架构的术语均从零展开。</p>
+<table><thead><tr><th>符号 / 术语</th><th>名称</th><th>如何用通俗语言理解</th></tr></thead><tbody><tr><td>$P_{\text{src}} \rightsquigarrow P_{\text{tgt}}$</td><td>编译 / 优化步骤</td><td>“编译器将源程序 $P_{\text{src}}$ 变换为目标程序 $P_{\text{tgt}}$”</td></tr><tr><td>$P_{\text{tgt}} \sqsubseteq P_{\text{src}}$</td><td>语义精化</td><td>“目标程序 $P_{\text{tgt}}$ 的每一种可能行为都被源程序 $P_{\text{src}}$ 所允许（且 $P_{\text{tgt}}$ 不引入新的 UB）”</td></tr><tr><td><code>(val, np)</code></td><td>Alive2 的值编码</td><td>“由比特值 <code>val</code> 与布尔标志 <code>np</code>（<code>true</code> 表示非 <code>poison</code>）组成的二元组”</td></tr><tr><td><code>nsw</code> / <code>nuw</code> / <code>exact</code></td><td>LLVM 优化标志</td><td>“承诺无有符号溢出、无无符号溢出或无余数的标注；一旦违背即生成 <code>poison</code>”</td></tr><tr><td><code>undef</code> / <code>poison</code></td><td>非确定值 / 延迟错误</td><td>“<code>undef</code> 每次读取都可能选出不同比特；<code>poison</code> 将错误沿运算传播，直到在可观测点触发 UB”</td></tr><tr><td><code>freeze %x</code></td><td>值冻结指令</td><td>“将 <code>undef</code> 或 <code>poison</code> 固定为某个任意但唯一的确定值”</td></tr><tr><td>$\mathcal{R}$</td><td>耦合 / 模拟关系</td><td>“在每一步上将源 IR 状态与目标 IR 状态关联起来的不变式”</td></tr></tbody></table>
+<hr />
+<h2>关卡总览与学习流向</h2>
+<div class="mermaid">
+flowchart TD
+    Src["源程序 P_src（C / Gallina / LLVM IR）"] --&gt; Strat{"验证保障策略"}
+    Strat --&gt;|"对编译器作静态证明（一劳永逸）"| Cert["经验证编译器: CompCert / CertiCoq（Rocq）"]
+    Cert --&gt;|"Clight -&gt; Cminor -&gt; RTL -&gt; Assembly"| Bin1["有形式化保障的目标代码（x86 / ARM / RISC-V / Wasm）"]
+    Strat --&gt;|"按 Pass 运行时事后验证（A Posteriori）"| Opt["工业级编译器: LLVM / Clang (-O2)"]
+    Opt --&gt;|"P_src ~&gt; P_tgt"| TV["Alive2 (alive-tv / opt -tv / clang -tv)"]
+    TV --&gt;|"在 Z3 中检验有界精化 Ptgt &lt;= Psrc"| Res{"是否对所有状态成立?"}
+    Res --&gt;|"UNSAT"| Valid["Transformation seems to be correct!"]
+    Res --&gt;|"SAT"| CEX["具体错误编译反例"]
+</div>
+<hr />
+<h2>模块索引</h2>
+<table><thead><tr><th>#</th><th>文档</th><th>核心重点</th><th>实践意义与交付物</th></tr></thead><tbody><tr><td><strong>01</strong></td><td><a href="01-certified-compilers-compcert-certicoq.html">经验证编译：CompCert 与 CertiCoq 架构</a></td><td><strong>CompCert</strong> 各阶段（<em>Clight</em> $\to$ <em>Cminor</em> $\to$ <em>RTL</em> $\to$ <em>Assembly</em>）、模拟图（<em>forward/backward</em>）、<strong>CertiCoq</strong>，以及为何无法用 Rocq 重写 LLVM</td><td>CompCert、CertiCoq 与 LLVM + Alive2 的架构决策矩阵[15]</td></tr><tr><td><strong>02</strong></td><td><a href="02-llvm-ir-ub-undef-poison.html">LLVM IR 语义：UB、<code>undef</code>、<code>poison</code> 与精化</a></td><td>LLVM IR 的 SSA 形式、<strong>立即 UB</strong>、<code>undef</code>、<code>poison</code> 与 <code>freeze</code> 的逐行差异，以及完整精化规则表</td><td>严谨阅读 <code>.ll</code> 文件，精准识别新引入的 UB 与 <code>poison</code> 泄漏[15, 16, 52]</td></tr><tr><td><strong>03</strong></td><td><a href="03-alive2-bounded-translation-validation.html">Alive2：有界翻译验证实战</a></td><td>有限内存编码、有界展开与 Z3 精化求解；4 个可直接用 <code>alive-tv</code> 运行的 <code>.ll</code> 文件，以及 <code>opt -tv</code> 与 <code>clang -tv</code></td><td>复现真实错误编译（<code>nsw</code>、<code>select</code>/<code>and</code>、投机除法）并审计 <code>-O2</code> Pass[15, 16, 52]</td></tr><tr><td><strong>04</strong></td><td><a href="04-gpu-kernels-and-llm-transpilation.html">前沿扩展：GPU 内核与 LLM 辅助转译</a></td><td>GPU 上的 SIMT 执行、屏障（<code>__syncthreads()</code>）、<em>shared memory</em> 与数据竞争；将翻译验证作为 LLM 进行 C $\to$ Rust 转译的确定性神谕</td><td>LLM + Alive2 神经符号闭环架构与第 5 阶段总结合集[5, 15]</td></tr></tbody></table>
+<hr />
+<h2>双周学习计划（第 27–28 周）</h2>
+<ul><li><strong>第 27 周 — LLVM IR 语义与 Alive2 实战：</strong><ul><li><strong>第 1–2 天：</strong> 从零阅读模块 <code>02</code> 与 <code>03</code>；手工追踪 C/LLVM IR 示例中 <code>undef</code>、<code>poison</code> 与 <code>freeze</code> 的传播路径，并逐行核对 Z3 中的精化公式[15, 16, 52]。</li><li><strong>第 3–4 天：</strong> 安装/运行 <code>alive-tv</code>，验证模块 <code>03</code> 中的 4 个 <code>.ll</code> 文件（合法优化、<code>nsw</code> 缺陷、<code>select</code>/<code>and</code> 缺陷及其 <code>freeze</code> 修复、投机除法），深入分析 Z3 返回的反例[15, 16]。</li><li><strong>第 5 天：</strong> 对配合 <code>-Xclang -disable-O0-optnone</code> 编译的小型 C 函数运行 <code>opt -load-pass-plugin=... -passes=&quot;tv&lt;instcombine&gt;&quot;</code> 与 <code>default&lt;O2&gt;</code>，检查生成的报告[15]。</li></ul></li><li><strong>第 28 周 — CompCert、CertiCoq 与前沿应用：</strong><ul><li><strong>第 1–2 天：</strong> 阅读模块 <code>01</code>；追踪完整的降级流程 <em>Clight</em> $\to$ <em>Cminor</em> $\to$ <em>RTL</em> $\to$ <em>LTL</em> $\to$ <em>Assembly</em>，手工绘制常量传播的模拟图，理解为何不能用 Rocq 重写整个 LLVM[15]。</li><li><strong>第 3–4 天：</strong> 复现 Lopes &amp; Regehr 文献中的 2 个历史错误编译案例[15, 16]，并研读模块 <code>04</code> 中关于 GPU 内核屏障/数据竞争以及 LLM 生成的 C $\to$ Rust 转译确定性验证的内容[5, 15]。</li><li><strong>第 5 天：</strong> 整理对比矩阵（CompCert vs. CertiCoq vs. LLVM + Alive2）与错误编译分析报告。</li></ul></li></ul>
+<hr />
+<h2>如何衔接模块阅读</h2>
+<ol><li><strong>如果你从未读过 LLVM IR 或 SSA：</strong> 请先耐心读完模块 <code>02</code>，再去运行模块 <code>03</code> 中的 <code>alive-tv</code>；彻底分清 <code>poison</code> 与 <code>undef</code> 可以避免看 Z3 反例时 90% 的困惑。</li><li><strong>如何贯通理论与工业实践：</strong> 模块 <code>01</code> 讲解<em>事前</em>最高级别的形式化保障（CompCert/CertiCoq），而模块 <code>02</code>–<code>04</code> 展示当下在 LLVM、GPU 与 LLM 上实际落地的务实验证方案[5, 15]。</li></ol>
+<hr />
+<h2>本关卡常用命令速查</h2>
+<pre><code class="language-bash"># 在单个 .ll 文件中验证 @src/@tgt 函数对
+alive-tv arquivo.ll
+
+# 从 C 生成可继续优化的 LLVM IR（去掉 optnone 锁）
+clang -O0 -Xclang -disable-O0-optnone -emit-llvm -S exemplo.c -o exemplo.ll
+
+# 使用 tv.so 插件验证真实的 LLVM Pass
+opt -load-pass-plugin=/caminho/para/tv.so -passes="tv&lt;instcombine&gt;" exemplo.ll -o /dev/null</code></pre>
+<hr />
+<h2>交付物清单</h2>
+<ul><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>使用 <code>alive-tv</code> 运行并评注合法优化与错误编译案例，涵盖 <code>nsw</code>/<code>poison</code>、<code>select</code>/<code>and</code>（含 <code>freeze</code> 修复）与投机除法[15, 16]。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>通过 <code>opt -tv</code> / <code>clang -tv</code> 对 C 函数上的真实 LLVM Pass（<code>instcombine</code> 与 <code>-O2</code>）完成翻译验证[15]。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>撰写包含 2 个错误编译案例分析的报告，以及对比 <strong>CompCert</strong>、<strong>CertiCoq</strong> 与 <strong>LLVM + Alive2</strong> 的工程选型表[15, 16]。</span></li></ul>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>上一关：</strong> <a href="../stage-13/README.html">关卡 13：组合等价性、符号仿真与向软件验证的过渡 ←</a></li><li><strong>返回上级：</strong> <a href="../../README.html">课程概览</a> | <a href="../../syllabus.html">完整教学大纲</a></li><li><strong>开始阅读：</strong> <a href="01-certified-compilers-compcert-certicoq.html">01 — 经验证编译：CompCert 与 CertiCoq 架构</a></li><li><strong>下一阶段：</strong> <a href="../../phase-6/stage-15/README.html">关卡 15：反应式综合（LTL、GR(1) 与 Strix） →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

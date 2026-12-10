@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 — Alive2: Bounded Translation Validation na Prática — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-5/stage-14/03-alive2-bounded-translation-validation.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-5/stage-14/03-alive2-bounded-translation-validation.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-5/stage-14/03-alive2-bounded-translation-validation.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-5/stage-14/03-alive2-bounded-translation-validation.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>03 — Alive2: <em>Bounded Translation Validation</em> na Prática</h1>
+<p><a href="README.html">Índice do Estágio 14</a> | <a href="02-llvm-ir-ub-undef-poison.html">Anterior: 02 — Semântica do LLVM IR: UB, <code>undef</code>, <code>poison</code> e Refinamento</a> | <a href="04-gpu-kernels-and-llm-transpilation.html">Próximo: 04 — Fronteiras: <em>Kernels</em> de GPU e Transpilações Assistidas por LLMs</a></p>
+<hr />
+<p>Vimos no módulo <code>02</code> que a semântica real do LLVM IR (<code>UB</code>, <code>undef</code>, <code>poison</code>, <code>freeze</code>) é cheia de armadilhas que enganam facilmente programadores experientes de C++. Fazer testes unitários não resolve, porque bugs de compilador muitas vezes só aparecem para uma única combinação de entrada (como <code>%x = INT_MAX</code> ou <code>%b = poison</code>) [15, 16].</p>
+<p>Desenvolvido por Nuno Lopes, John Regehr e colaboradores, o <strong>Alive2</strong> transforma essa semântica formal num verificador automático de botão único [15, 16, 52]. Em vez de provar o código C++ do LLVM inteiro em Rocq, o Alive2 realiza <strong><em>Bounded Translation Validation</strong></em>: lê a função original (<code>@src</code>) e a otimizada (<code>@tgt</code>), desenrola eventuais laços até um limite finito, codifica memória e refinamento em <strong>Z3</strong> e — em segundos — ou prova que o par é válido dentro do limite, ou imprime o contraexemplo exato que quebra a compilação [15, 16, 52].</p>
+<hr />
+<h2>Conceitos e Terminologia</h2>
+<h3>1. Modos de Operação do Alive2</h3>
+<ul><li><strong><code>alive-tv</code> (<em>Standalone Translation Validator</em>):</strong> Ferramenta de linha de comando que recebe dois arquivos LLVM IR (<code>src.ll</code> e <code>tgt.ll</code>), ou um único arquivo <code>.ll</code> contendo as funções <code>@src</code> e <code>@tgt</code>, e verifica automaticamente $P_{\text{tgt}} \sqsubseteq P_{\text{src}}$ [15, 16].</li><li><strong><code>opt -tv</code> (<code>opt -load-pass-plugin=... -passes=tv</code>):</strong> Carrega o Alive2 como <em>plugin</em> dentro do otimizador oficial do LLVM (<code>opt</code>), interceptando cada passe (como <code>instcombine</code>, <code>gvn</code> ou toda a cadeia <code>-O2</code>) e validando <code>(antes, depois)</code> em tempo real [15].</li><li><strong><code>clang -tv</code>:</strong> Modo integrado ao compilador Clang (via wrapper ou <code>-fpass-plugin</code>) para auditar compilações reais de programas em C/C++ [15].</li></ul>
+<h3>2. Escopo <em>Bounded</em> e Modelo de Memória</h3>
+<ul><li><strong>Desenrolamento Limitado (<em>Bounded Unrolling</em>):</strong> Como verificar equivalência para laços <code>for</code>/<code>while</code> de iterações ilimitadas é indecidível no caso geral, o Alive2 desenrola cada ciclo um número finito configurável de vezes (flags <code>--src-unroll=N</code> e <code>--tgt-unroll=N</code>), análogo ao <em>Bounded Model Checking</em> (Estágio 9) [15, 52].</li><li><strong>Modelo de Memória Finita do Alive2:</strong> Otimizações reais eliminam <code>load</code>/<code>store</code> redundantes e promovem ponteiros. Para validá-las, o Alive2 modela um conjunto finito de blocos de memória lógicos (variáveis globais, alocações <code>alloca</code> na pilha e <code>malloc</code> no <em>heap</em>), rastreando <strong>proveniência do ponteiro</strong> (<em>pointer provenance</em> — a qual bloco aquele ponteiro pertence), tamanho do bloco, estado vivo/liberado (<code>free</code>), alinhamento e conteúdo byte a byte em arranjos SMT [15, 52].</li></ul>
+<hr />
+<h2>1. Como o Alive2 Codifica Memória, Ciclos e Refinamento no Z3</h2>
+<p>Quando executamos <code>alive-tv</code>, o motor traduz o par <code>@src</code> / <code>@tgt</code> para uma fórmula SMT em quatro etapas [15, 16, 52]:</p>
+<div class="mermaid">
+flowchart LR
+    IR["LLVM IR: @src e @tgt (.ll)"] --&gt; Unroll["1. Desenrolamento Limitado de Lacos (Bounded)"]
+    Unroll --&gt; Sym["2. Codificacao: (val, np) + UB + Blocos de Memoria"]
+    Sym --&gt; Ref["3. Negacao do Refinamento: neg(Ptgt &lt;= Psrc)"]
+    Ref --&gt; Z3["4. Solucionador SMT (Z3)"]
+    Z3 --&gt;|"UNSAT"| OK["Transformation seems to be correct!"]
+    Z3 --&gt;|"SAT"| Bug["Contraexemplo: Entradas + Memoria + poison / UB"]
+</div>
+<ol><li><strong>Desenrolamento Limitado:</strong> Se houver laços, o Alive2 replica o corpo do laço $k$ vezes e assume que caminhos que ultrapassem $k$ iterações são bloqueados pela condição de contorno (não falham dentro do limite $k$).</li><li><strong>Codificação de Valores e Memória Finita:</strong> Cada registrador vira <code>(val, np)</code>. Cada ponteiro vira um par <code>(bid, offset)</code> (identificador do bloco de memória + deslocamento), permitindo ao Z3 checar com exatidão se um <code>load</code>/<code>store</code> acessou fora dos limites ou após <code>free</code> (disparando <code>src_ub</code> / <code>tgt_ub</code>).</li><li><strong>Montagem da Fórmula de Refinamento:</strong> O Alive2 constrói a fórmula que vimos no módulo <code>02</code>:</li></ol>
+<div class="math-block">$$\Phi_{\text{ref}} \triangleq \neg \text{src\_ub} \implies \Big( \neg \text{tgt\_ub} \;\land\; \text{mem\_eq}(M_{\text{src}}, M_{\text{tgt}}) \;\land\; \big(\text{src\_np} \implies (\text{tgt\_np} \land \text{src\_val} = \text{tgt\_val})\big) \Big)$$</div>
+<blockquote><p><strong>Como ler em português:</strong> "Para todo vetor de entrada e estado inicial de memória, se a versão fonte não disparar UB imediato, então a versão alvo também não dispara UB, deixa a memória idêntica e devolve um valor equivalente sempre que a fonte não era <code>poison</code>." * <strong>Exemplo concreto:</strong> Se <code>@src</code> grava <code>5</code> no endereço <code>%p</code> e retorna <code>5</code>, e <code>@tgt</code> elimina a leitura redundante retornando <code>5</code> direto, <code>mem_eq</code> exige que o <code>store 5</code> em <code>%p</code> ainda aconteça em <code>@tgt</code>, e <code>src_val = tgt_val</code> confirma que ambos retornam <code>5</code>.</p></blockquote>
+<ol><li><strong>Negação para Z3 ($\neg \Phi_{\text{ref}}$):</strong> Assim como no circuito <em>miter</em> do Estágio 13, o Alive2 pede ao Z3 para tentar satisfazer <strong>a negação</strong> de $\Phi_{\text{ref}}$:<ul><li>Se <strong>UNSAT</strong>: não existe nenhum estado que quebre o refinamento dentro do limite $\to$ <code>Transformation seems to be correct!</code></li><li>Se <strong>SAT</strong>: o Z3 encontrou um modelo concreto que refuta a otimização e o Alive2 traduz esse modelo de volta para valores LLVM IR legíveis!</li></ul></li></ol>
+<hr />
+<h2>2. Quatro Arquivos <code>.ll</code> Completos e Executáveis no <code>alive-tv</code></h2>
+<p>Abaixo estão <strong>4 exemplos completos</strong> prontos para salvar em arquivos <code>.ll</code> e rodar com <code>alive-tv</code>: 1 otimização válida e 3 <em>miscompilations</em> clássicas (incluindo correção com <code>freeze</code>) [15, 16].</p>
+<h3>Caso 1: Otimização Válida (<em>Strength Reduction</em> com <code>nsw</code>)</h3>
+<p>Salve como <code>valid_strength.ll</code>:</p>
+<pre><code class="language-llvm">; valid_strength.ll — Substituir (x * 2) com nsw por (x &lt;&lt; 1) com nsw e valido
+define i32 @src(i32 %x) {
+  %r = mul nsw i32 %x, 2
+  ret i32 %r
+}
+
+define i32 @tgt(i32 %x) {
+  %r = shl nsw i32 %x, 1
+  ret i32 %r
+}</code></pre>
+<p>Execução e saída explicada:</p>
+<pre><code class="language-bash">alive-tv valid_strength.ll</code></pre>
+<pre><code class="language-text">----------------------------------------
+define i32 @src(i32 %x) {
+  %r = mul nsw i32 %x, 2
+  ret i32 %r
+}
+=&gt;
+define i32 @tgt(i32 %x) {
+  %r = shl nsw i32 %x, 1
+  ret i32 %r
+}
+Transformation seems to be correct!</code></pre>
+<p><strong>Por que passou?</strong> Para todo <code>i32</code> em complemento a 2, deslocar 1 bit à esquerda equivale exatamente a multiplicar por 2, e os casos de <em>overflow</em> com sinal (<code>x &gt; INT_MAX/2</code> ou <code>x &lt; INT_MIN/2</code>) produzem <code>poison</code> em <strong>ambas</strong> as instruções.</p>
+<hr />
+<h3>Caso 2: <em>Miscompilation</em> por Introdução Indevida de <code>nsw</code> (<code>poison</code>)</h3>
+<p>Salve como <code>check_nsw.ll</code>:</p>
+<pre><code class="language-llvm">; check_nsw.ll — Adicionar nsw onde o codigo original fazia wrap modular e ilegal
+define i32 @src(i32 %x) {
+  %r = add i32 %x, 1
+  ret i32 %r
+}
+
+define i32 @tgt(i32 %x) {
+  %r = add nsw i32 %x, 1
+  ret i32 %r
+}</code></pre>
+<p>Execução e saída explicada:</p>
+<pre><code class="language-bash">alive-tv check_nsw.ll</code></pre>
+<pre><code class="language-text">ERROR: Target is more poisonous than source
+
+Example:
+i32 %x = #x7fffffff (2147483647)
+
+Source value: #x80000000 (-2147483648)
+Target value: poison</code></pre>
+<p><strong>Entendendo a saída:</strong> O Z3 escolheu <code>%x = 0x7fffffff</code> (<code>INT_MAX</code>). Em <code>@src</code>, <code>add</code> sem <code>nsw</code> é modular e retorna <code>INT_MIN</code> (<code>-2147483648</code>, <code>src_np = true</code>). Em <code>@tgt</code>, <code>add nsw</code> sofre <em>signed overflow</em> e retorna <code>poison</code> (<code>tgt_np = false</code>), violando o refinamento!</p>
+<hr />
+<h3>Caso 3: <em>Miscompilation</em> Clássica Envolvendo <code>select</code> e <code>and</code> (e Correção com <code>freeze</code>)</h3>
+<p>Salve como <code>select_to_and.ll</code>:</p>
+<pre><code class="language-llvm">; select_to_and.ll — Bug historico real do LLVM ao simplificar select para and
+define i1 @src(i1 %a, i1 %b) {
+  %r = select i1 %a, i1 %b, i1 false
+  ret i1 %r
+}
+
+define i1 @tgt(i1 %a, i1 %b) {
+  %r = and i1 %a, %b
+  ret i1 %r
+}</code></pre>
+<p>Execução e saída explicada:</p>
+<pre><code class="language-bash">alive-tv select_to_and.ll</code></pre>
+<pre><code class="language-text">ERROR: Target is more poisonous than source
+
+Example:
+i1 %a = #x0 (0)
+i1 %b = poison
+
+Source value: #x0 (0)
+Target value: poison</code></pre>
+<p><strong>Entendendo a saída:</strong> Quando <code>%a = 0 (false)</code> e <code>%b = poison</code>, <code>select</code> descarta <code>%b</code> e retorna <code>0</code>. Já <code>and</code> propaga <code>poison</code> de <code>%b</code>, retornando <code>poison</code>! Para corrigir, crie <code>select_to_and_fixed.ll</code> congelando <code>%b</code> antes do <code>and</code>:</p>
+<pre><code class="language-llvm">; select_to_and_fixed.ll — Correcao usando freeze
+define i1 @src(i1 %a, i1 %b) {
+  %r = select i1 %a, i1 %b, i1 false
+  ret i1 %r
+}
+
+define i1 @tgt(i1 %a, i1 %b) {
+  %bf = freeze i1 %b
+  %r = and i1 %a, %bf
+  ret i1 %r
+}</code></pre>
+<p>Ao rodar <code>alive-tv select_to_and_fixed.ll</code>, o Z3 devolve <code>Transformation seems to be correct!</code>.</p>
+<hr />
+<h3>Caso 4: <em>Miscompilation</em> por Divisão Especulativa (Introdução de UB Imediato)</h3>
+<p>Salve como <code>hoist_div.ll</code>:</p>
+<pre><code class="language-llvm">; hoist_div.ll — Mover sdiv para fora de uma guarda condicional introduz UB imediato
+define i32 @src(i1 %cond, i32 %a, i32 %b) {
+entry:
+  br i1 %cond, label %then, label %else
+then:
+  %d = sdiv i32 %a, %b
+  ret i32 %d
+else:
+  ret i32 0
+}
+
+define i32 @tgt(i1 %cond, i32 %a, i32 %b) {
+entry:
+  %d = sdiv i32 %a, %b
+  %r = select i1 %cond, i32 %d, i32 0
+  ret i32 %r
+}</code></pre>
+<p>Execução e saída explicada:</p>
+<pre><code class="language-bash">alive-tv hoist_div.ll</code></pre>
+<pre><code class="language-text">ERROR: Target is more undefined than source
+
+Example:
+i1 %cond = #x0 (0)
+i32 %a = #x00000000 (0)
+i32 %b = #x00000000 (0)
+
+Source value: #x00000000 (0)
+Target value: UB triggered!</code></pre>
+<p><strong>Entendendo a saída:</strong> Com <code>%cond = 0</code> e <code>%b = 0</code>, <code>@src</code> desvia para <code>%else</code> e retorna <code>0</code> sem nunca dividir por zero (<code>src_ub = false</code>). Já <code>@tgt</code> executa <code>sdiv i32 %a, 0</code> antes do <code>select</code>, disparando <strong>UB imediato</strong> (<code>tgt_ub = true</code>)!</p>
+<hr />
+<h2>3. Validando Passes Reais do LLVM: <code>opt -tv</code> e <code>clang -tv</code></h2>
+<p>Além de comparar arquivos <code>.ll</code> escritos à mão, você pode acoplar o Alive2 diretamente dentro das ferramentas oficiais do LLVM (<code>opt</code> e <code>clang</code>) para auditar otimizações reais em código C [15]:</p>
+<pre><code class="language-bash"># 1. Compilar C para LLVM IR sem otimizacoes, MAS sem bloquear futuras otimizacoes (remove optnone)
+clang -O0 -Xclang -disable-O0-optnone -emit-llvm -S exemplo.c -o exemplo.ll
+
+# 2. Validar o passe InstCombine usando o plugin do Alive2 no opt
+opt -load-pass-plugin=/caminho/para/tv.so -passes="tv&lt;instcombine&gt;" exemplo.ll -o /dev/null
+
+# 3. Validar cada passe de um pipeline -O2 completo e salvar relatorios de falha
+opt -load-pass-plugin=/caminho/para/tv.so -passes="default&lt;O2&gt;" -tv-report-dir=./relatorios exemplo.ll -o exemplo_opt.ll
+
+# 4. Integracao direta durante a compilacao no Clang (ou wrapper clang-tv / clang -tv conforme o build)
+clang -O2 -fpass-plugin=/caminho/para/tv.so exemplo.c -c -o exemplo.o</code></pre>
+<p>Sempre que qualquer passe no meio do <code>-O2</code> introduz uma divergência semântica, o plugin <code>tv.so</code> captura o par <code>(IR antes do passe, IR depois do passe)</code>, invoca o Z3 e grava um arquivo <code>.ll</code> reproduzível na pasta <code>./relatorios</code> para inspeção direta no <code>alive-tv</code> [15].</p>
+<hr />
+<h2>4. Armadilhas Práticas ao Operar o Alive2</h2>
+<ol><li><strong>Esquecer o Caráter <em>Bounded</em> em Laços:</strong> Quando <code>alive-tv</code> retorna <code>Transformation seems to be correct!</code> numa função com <code>for</code>/<code>while</code>, a prova vale apenas até o limite padrão de desenrolamento (ex.: 1 ou poucos passos se <code>--src-unroll</code>/<code>--tgt-unroll</code> não forem ajustados). Um erro que só aparece na 10.ª iteração exige aumentar <code>--src-unroll=10 --tgt-unroll=10</code> [15, 52].</li><li><strong>Interpretar <em>Timeout</em> do Z3 como Prova:</strong> Em multiplicações de 64 bits ou funções grandes de memória, o Z3 pode atingir o limite de tempo (<code>--smt-to=...</code>), fazendo <code>alive-tv</code> imprimir <code>Unknown / Timeout</code>. <em>Timeout</em> significa <strong>"não sei"</strong>, nunca equivalência provada!</li><li><strong>Compilar com <code>clang -O0</code> Sem <code>-disable-O0-optnone</code>:</strong> Por padrão, <code>clang -O0</code> adiciona o atributo <code>optnone</code> às funções no <code>.ll</code>. Quando você passa esse arquivo ao <code>opt</code>, o LLVM pula todas as otimizações e o Alive2 valida apenas uma cópia idêntica de <code>@src</code> para <code>@tgt</code> [15].</li></ol>
+<hr />
+<h2>Laboratório (Semanas 27 e 28 — Parte 1)</h2>
+<p>Seguindo o roteiro das Semanas 27 e 28 [15, 16]:</p>
+<ol><li><strong>Execução no <code>alive-tv</code>:</strong> Instalar/compilar o Alive2 (ou usar imagem Docker oficial) e rodar os quatro arquivos <code>.ll</code> acima (<code>valid_strength.ll</code>, <code>check_nsw.ll</code>, <code>select_to_and.ll</code>, <code>select_to_and_fixed.ll</code>, <code>hoist_div.ll</code>), conferindo cada contraexemplo do Z3 [15, 16].</li><li><strong>Auditoria de Passes C com <code>opt -tv</code> / <code>clang -tv</code>:</strong> Escrever duas funções C pequenas (manipulação de bits com deslocamentos e soma protegida contra <em>overflow</em>), gerar <code>.ll</code> com <code>-Xclang -disable-O0-optnone</code> e validar <code>instcombine</code> e <code>-O2</code> usando <code>tv.so</code> [15].</li><li><strong>Estudo de Caso de <em>Miscompilations</em>:</strong> Selecionar pelo menos 2 <em>miscompilations</em> históricas dos slides/artigo de Lopes &amp; Regehr [15, 16], reproduzir em <code>.ll</code> e documentar o porquê da falha e sua correção.</li></ol>
+<hr />
+<h2>Referências</h2>
+<ul><li><strong>[15]</strong> Nuno P. Lopes, Juneyoung Lee, Chung-Kil Hur, Zhengyang Liu, John Regehr, <em>Alive2: Bounded Translation Validation for LLVM</em>.</li><li><strong>[16]</strong> Nuno P. Lopes &amp; John Regehr, <em>Alive2 — LLVM Dev Meeting Slides</em> (Exemplos de <code>alive-tv</code> e <em>miscompilations</em> reais no LLVM).</li><li><strong>[52]</strong> Nuno P. Lopes et al., <em>Alive2: Bounded translation validation for LLVM</em> (University of Lisbon).</li></ul>
+<hr />
+<h2>Navegação</h2>
+<ul><li><strong>Acima:</strong> <a href="README.html">Índice do Estágio 14</a></li><li><strong>Anterior:</strong> <a href="02-llvm-ir-ub-undef-poison.html">02 — Semântica do LLVM IR: UB, <code>undef</code>, <code>poison</code> e Refinamento</a></li><li><strong>Próximo:</strong> <a href="04-gpu-kernels-and-llm-transpilation.html">04 — Fronteiras: <em>Kernels</em> de GPU e Transpilações Assistidas por LLMs</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04 — 最终综合项目（Capstone）：多范式验证流水线 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-6/stage-16/04-capstone-multi-paradigm-verification.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-6/stage-16/04-capstone-multi-paradigm-verification.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-6/stage-16/04-capstone-multi-paradigm-verification.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-6/stage-16/04-capstone-multi-paradigm-verification.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>04 — 最终综合项目（Capstone）：多范式验证流水线</h1>
+<p><a href="README.html">返回关卡 16 目录</a> | <a href="03-cvc5-sygus-and-rosette-sketching.html">上一节：03 — cvc5（SyGuS-IF）、Rosette 与问题建模对性能的影响（<code>#10578</code>）</a></p>
+<hr />
+<p>在第 32 周，我们在整套课程中学到的全部五大领域——<strong>演绎方法</strong>（第 2 阶段）、<strong>模型检测</strong>（第 3 阶段）、<strong>抽象解释</strong>（第 4 阶段）、<strong>等价性验证</strong>（第 5 阶段）与<strong>形式化综合</strong>（第 6 阶段）——将汇流成一个完整的<strong>最终综合项目（<em>Capstone</em>）</strong>[41]。没有任何一种单一范式能够独自从头到尾证明一个真实系统：模型检测器负责验证抽象并发协议，静态分析器负责消除真实代码中的内存漏洞，等价性验证器负责守护编译过程，而程序综合则负责无人工差错地生成关键子例程[1, 5, 41]。本指南提供了一套完整的分步架构，带你执行 <em>Capstone</em>、编写<strong>保证论证（<em>Assurance Case</em>）</strong>与 <strong>TCB</strong> 清单，并规划第 32 周之后的进阶方向。</p>
+<h2>核心概念与基础术语</h2>
+<h3>1. 多范式集成、保证论证与可信计算基（TCB）</h3>
+<ul><li><strong>多范式验证（<em>Multi-Paradigm Verification</em>）：</strong> 将不同的形式化工具以严谨的顺序串联在<strong>同一个关键组件</strong>上——上一阶段的产出（例如协议不变式）直接转化为下一阶段的契约（例如 C 或 Rust 代码中的前置/后置条件）[1, 5, 41]。</li><li><strong>保证论证（<em>Assurance Case</em>）：</strong> 一份可审计的技术报告，将每一项宣称的关键安全性质显式关联到已产出的形式化证据（具体文件、精确命令与干净日志）、所作假设（桩函数 <em>stubs</em>、展开上界 <code>--unwind</code>）以及证明的适用边界[41]。</li><li><strong>可信计算基（<em>Trusted Computing Base</em> — TCB）：</strong> 在你的项目中<strong>未经证明而必须予以信任</strong>的最小组件集合——例如求解器/验证器自身（Z3、cvc5、Frama-C）的正确性、C/Rust 内存的形式化模型、编译器（在未经 CompCert 或 Alive2 验证的部分）、操作系统以及物理硬件[5, 15]。TCB 越小且界定越清晰，工程可靠性就越高！</li></ul>
+<hr />
+<h2>1. 推荐目标与引导案例架构（SPSC <em>Ring Buffer</em>）</h2>
+<p>参照高阶形式化验证综合项目的设计范式[41]，请选定<strong>一个边界清晰的单一关键组件</strong>：</p>
+<ol><li><strong>选项 (a) — SPSC（<em>Single-Producer Single-Consumer</em>）<em>Ring Buffer</em> 或嵌入式 <em>Lock-Free</em> 协议：</strong> 无溢出的取模索引、容量不变式 <code>count &lt;= CAP</code> 以及无死锁/无数据竞争。</li><li><strong>选项 (b) — 安全的网络二进制数据包校验器 / 解析器：</strong> 无越界读取与无整数溢出的协议头解析。</li><li><strong>选项 (c) — 安全数据结构（定长内存块分配器或平衡树）：</strong> 指针/所有权完整性以及容量守恒。</li></ol>
+<p>为使本指南完全自给自足，下面以选项 (a) 的一个具体示例——<strong>容量为 2 的幂（<code>CAP = 8</code>）的 SPSC <em>Ring Buffer</strong></em>——完整走完所有 <strong>4 个阶段</strong>。</p>
+<div class="mermaid">
+flowchart TD
+    Target["目标组件: SPSC Ring Buffer (CAP = 8) 或数据包校验器"] --&gt; S1["第 1 步 - 协议建模（第 3 阶段）: TLA+ (TLC/Apalache) 或 UPPAAL"]
+    S1 --&gt;|"不变式与无死锁性得证"| Choice{"第 2 步采用哪种语言?"}
+
+    Choice --&gt;|"C 路线"| C1["Frama-C/Eva + RTE（无 UB / 无溢出）"]
+    C1 --&gt; C2["Frama-C/WP（ACSL 功能正确性）"]
+    C2 --&gt; C3["CBMC --unwinding-assertions（位级检验）"]
+
+    Choice --&gt;|"Rust 路线"| R1["Kani（无 panic 与 unsafe UB）"]
+    R1 --&gt; R2["Verus 或 Creusot（演绎功能证明）"]
+
+    C3 --&gt; S3{"第 3 步 - 等价性验证或程序综合"}
+    R2 --&gt; S3
+
+    S3 --&gt;|"等价性（第 5 阶段）"| A2["Alive2 (alive-tv): LLVM IR 上的 Ptgt &lt;= Psrc"]
+    S3 --&gt;|"综合（第 6 阶段）"| Syn["cvc5 (SyGuS-IF): 无分支索引更新例程"]
+
+    A2 --&gt; S4["第 4 步 - Assurance Case 与 TCB 清单"]
+    Syn --&gt; S4
+</div>
+<hr />
+<h2>2. 四阶段分步实战指南（示例：SPSC <em>Ring Buffer</em>）</h2>
+<h3>第 1 步：TLA+ 高层规约建模（第 3 阶段）</h3>
+<p>在动手编写 C 或 Rust 代码之前，先在 <code>RingBuffer.tla</code> 中对指针 <code>head</code>、<code>tail</code> 与逻辑队列 <code>q</code> 建模，确保生产者与消费者绝不会破坏队列边界（<code>0 &lt;= Len(q) &lt;= CAP</code>），也不会陷入死锁[5]：</p>
+<pre><code class="language-tla">---- MODULE RingBuffer ----
+EXTENDS Integers, Sequences
+CONSTANT CAP \* 例如在 RingBuffer.cfg 中设为 8
+
+VARIABLES head, tail, q
+vars == &lt;&lt;head, tail, q&gt;&gt;
+
+TypeOK ==
+  /\ head \in 0..(CAP - 1)
+  /\ tail \in 0..(CAP - 1)
+  /\ q \in Seq(0..255)
+  /\ Len(q) &lt;= CAP
+
+Init == head = 0 /\ tail = 0 /\ q = &lt;&lt;&gt;&gt;
+
+Push(v) ==
+  /\ Len(q) &lt; CAP
+  /\ q' = Append(q, v)
+  /\ tail' = (tail + 1) % CAP
+  /\ head' = head
+
+Pop ==
+  /\ Len(q) &gt; 0
+  /\ q' = Tail(q)
+  /\ head' = (head + 1) % CAP
+  /\ tail' = tail
+
+Next == (\E v \in 0..255 : Push(v)) \/ Pop
+Spec == Init /\ [][Next]_vars
+====</code></pre>
+<p>在 <code>RingBuffer.cfg</code> 中，通过 <strong>TLC</strong>（<code>tlc2.TLC RingBuffer.tla</code>）或 <strong>Apalache</strong> 检验 <code>INVARIANT TypeOK</code>，确认零违例且不存在意外死锁状态。<em>（若目标系统涉及带连续物理时钟的实时截止时间，可将 TLA+ 替换为 <strong>UPPAAL</strong>[12]。）</em></p>
+<hr />
+<h3>第 2 步：代码级形式化验证（第 2、4 阶段）</h3>
+<p>选择 <strong>C 路线</strong>或 <strong>Rust 路线</strong>，对照第 1 步的模型实现该组件：</p>
+<h4>C 路线（<code>ring_buffer.c</code>，使用 Frama-C/Eva + WP + CBMC）</h4>
+<p>我们用 C 实现该结构，并编写与 <code>TypeOK</code>、<code>Push</code>/<code>Pop</code> 一一对应的 <strong>ACSL</strong> 契约：</p>
+<pre><code class="language-c">#include &lt;stdint.h&gt;
+#include &lt;stdbool.h&gt;
+
+#define CAP 8U
+#define MASK (CAP - 1U)
+
+typedef struct {
+    uint8_t buf[CAP];
+    uint32_t head;
+    uint32_t tail;
+    uint32_t count;
+} RingBuffer;
+
+/*@ predicate valid_rb(RingBuffer *rb) =
+      \valid(rb) &amp;&amp; rb-&gt;head &lt; CAP &amp;&amp; rb-&gt;tail &lt; CAP &amp;&amp; rb-&gt;count &lt;= CAP;
+*/
+
+/*@ requires valid_rb(rb);
+    assigns rb-&gt;buf[rb-&gt;tail], rb-&gt;tail, rb-&gt;count;
+    ensures valid_rb(rb);
+    ensures \old(rb-&gt;count) == CAP ==&gt; (!\result &amp;&amp; rb-&gt;count == CAP);
+    ensures \old(rb-&gt;count) &lt; CAP  ==&gt; (\result &amp;&amp; rb-&gt;count == \old(rb-&gt;count) + 1);
+*/
+bool rb_push(RingBuffer *rb, uint8_t val) {
+    if (rb-&gt;count &gt;= CAP) return false;
+    rb-&gt;buf[rb-&gt;tail] = val;
+    rb-&gt;tail = (rb-&gt;tail + 1U) &amp; MASK; // 无分支取模索引更新！
+    rb-&gt;count++;
+    return true;
+}</code></pre>
+<p>依次运行 C 路线的三层互补验证[5, 11, 35]：</p>
+<pre><code class="language-bash"># 1. 抽象解释（第 4 阶段）：证明无运行时错误 RTE（溢出、越界、空指针）
+frama-c -rte -eva -eva-slevel 16 ring_buffer.c
+
+# 2. 演绎方法（第 2 阶段）：证明 ACSL 功能契约（valid_rb 与精确计数）
+frama-c -wp -wp-rte ring_buffer.c
+
+# 3. 位级有界模型检测（第 3 阶段）：配合展开断言验证测试驱动
+cbmc ring_buffer.c --function harness_rb --unwind 16 --unwinding-assertions --bounds-check --unsigned-overflow-check</code></pre>
+<h4>Rust 路线（<code>ring_buffer.rs</code>，使用 Kani + Verus）</h4>
+<p>如果选择 Rust，请为 <strong>Kani</strong> 编写 <em>proof harness</em>（利用符号输入 <code>kani::any()</code> 检验无 <code>panic!</code>、无溢出且 <code>unsafe</code> 块内无 UB），并在 <strong>Verus</strong>（或 <strong>Creusot</strong>）中完成功能正确性的演绎证明[5]：</p>
+<pre><code class="language-rust">#[cfg(kani)]
+#[kani::proof]
+fn verify_push_preserves_invariant() {
+    let mut rb = RingBuffer { buf: [0; 8], head: kani::any(), tail: kani::any(), count: kani::any() };
+    kani::assume(rb.head &lt; 8 &amp;&amp; rb.tail &lt; 8 &amp;&amp; rb.count &lt;= 8);
+    let old_count = rb.count;
+    let ok = rb.push(kani::any());
+    assert!(rb.head &lt; 8 &amp;&amp; rb.tail &lt; 8 &amp;&amp; rb.count &lt;= 8);
+    assert!((old_count == 8) == !ok);
+}</code></pre>
+<p>运行命令：<code>cargo kani --harness verify_push_preserves_invariant</code>（并使用 <code>verus ring_buffer.rs</code> 完成无步数上限的演绎证明）。</p>
+<hr />
+<h3>第 3 步：编译器等价性验证（第 5 阶段）或辅助代码综合（第 6 阶段）</h3>
+<ul><li><strong>等价性验证路径（<code>alive-tv</code> / Alive2）：</strong> 验证在更新 <code>tail</code> 时将高开销的取模运算 <code>% 8</code> 替换为位掩码 <code>&amp; 7</code> 在 LLVM IR 上构成严格精化（$P_{\text{tgt}} \sqsubseteq P_{\text{src}}$），既不引入 <code>poison</code> 也不引入 <code>UB</code>[15, 16]：</li></ul>
+<pre><code class="language-llvm">  ; 保存为 wrap_opt.ll 并运行：alive-tv wrap_opt.ll
+  define i32 @src(i32 %tail) {
+    %masked_in = and i32 %tail, 7
+    %next = add nuw nsw i32 %masked_in, 1
+    %res = urem i32 %next, 8
+    ret i32 %res
+  }
+  define i32 @tgt(i32 %tail) {
+    %masked_in = and i32 %tail, 7
+    %next = add nuw nsw i32 %masked_in, 1
+    %res = and i32 %next, 7
+    ret i32 %res
+  }</code></pre>
+<p>运行 <code>alive-tv wrap_opt.ll</code> 后，Z3 会确认 <code>Transformation seems to be correct!</code>（$P_{\text{tgt}} \sqsubseteq P_{\text{src}}$）[15, 16]。</p>
+<ul><li><strong>程序综合路径（<code>cvc5 --lang=sygus2</code> / Rosette）：</strong> 或者使用 <code>cvc5</code> 从 <code>BV</code> 关系规约（<code>(=&gt; (bvult idx #x08) (= (next_idx idx) (bvurem (bvadd idx #x01) #x08)))</code>，文法仅限 <code>bvadd</code> 与 <code>bvand</code>）出发自动<strong>综合</strong>出无分支例程 <code>next_idx(idx)</code>，然后将综合所得表达式 <code>(bvand (bvadd idx #x01) #x07)</code> 直接嵌入 C/Rust 代码中[7, 59]！</li></ul>
+<hr />
+<h3>第 4 步：完整 <em>Assurance Case</em> 与 TCB 清单模板</h3>
+<p>填写以下四个必填章节，完成最终项目归档[15, 41]：</p>
+<ol><li><strong>性质 $\to$ 形式化证据映射表（证明了什么？）：</strong><ul><li><em>容量不变式（<code>0 &lt;= count &lt;= 8</code>）与无死锁性：</em> 由 <strong>TLC</strong> 在抽象模型上穷尽证明（<code>RingBuffer.tla</code>，探索了 $N$ 个不同状态，0 错误）。</li><li><em>无 UB / 无溢出 / 无数组越界：</em> 由 <strong>Frama-C/Eva</strong> 在 C 代码上证明（<code>-rte -eva</code>，0 告警）并由 <strong>CBMC</strong> 在有限位宽上检验（<code>--unwinding-assertions</code> 覆盖至 16 次操作并全部通过）。</li><li><em><code>rb_push</code> 的功能正确性：</em> 由 <strong>Frama-C/WP</strong> 演绎证明（全部证明义务均由 Alt-Ergo/Z3 消解）。</li><li><em><code>% 8</code> $\leftrightarrow$ <code>&amp; 7</code> 优化等价性：</em> 由 <strong>Alive2</strong>（<code>alive-tv</code>）证明为合法精化，无 <code>poison</code>。</li></ul></li><li><strong>显式假设与边界：</strong><ul><li>TLA+ 模型假定 SPSC 操作以原子顺序执行（不包含无 C11 内存屏障的多核 <em>lock-free</em> 乱序访存）。</li><li>CBMC 仅覆盖最多 <code>16</code> 次操作序列（<code>--unwind 16</code>）；Frama-C/WP 在前置条件中假定传入的指针 <code>rb</code> 有效（<code>\valid(rb)</code>）。</li></ul></li><li><strong>抽象模型 $\leftrightarrow$ 实现代码对应关系：</strong><ul><li><code>RingBuffer.tla</code> 中的变量 <code>Len(q)</code> 直接对应 <code>ring_buffer.c</code> 中的 <code>rb-&gt;count</code>；动作 <code>Push</code> 与 <code>Pop</code> 分别对应函数 <code>rb_push</code> 与 <code>rb_pop</code>。</li></ul></li><li><strong>可信计算基（TCB）清单：</strong><ul><li>本项目中未经证明而予以信任的组件包括：最终生成机器码的 C 编译器（<code>gcc</code>/<code>clang</code>，Alive2 已校验片段之外的部分）、x86/ARM 硬件语义、各验证工具自身的二进制程序（TLC、Frama-C、Alt-Ergo、Z3、CBMC、Alive2）以及由 <code>rb_push</code> 调用方负责满足的前置条件。</li></ul></li></ol>
+<hr />
+<h2>3. 第 32 周之后的专业进阶方向</h2>
+<p>完成 <em>Capstone</em> 后，下表为你指明了五大领域各自的职业或学术深耕路径[5]：</p>
+<table><thead><tr><th>五大核心领域</th><th>典型自动化程度</th><th>保障性质与理论边界</th><th>第 32 周后进阶方向</th></tr></thead><tbody><tr><td><strong>演绎方法</strong></td><td>半自动（<em>auto-active</em> / 交互式）</td><td>深层功能正确性；需要人工提供不变式、引理或策略[1]</td><td>经验证 Rust（<strong>Verus</strong>、<strong>Creusot</strong>、<strong>Aeneas</strong>）、智能合约（<strong>Certora</strong>、<strong>Kontrol</strong>）或 <strong>Lean 4</strong> / <strong>Rocq</strong> 机械化证明[5]</td></tr><tr><td><strong>模型检测</strong></td><td>全自动</td><td>可产出精确反例；受限于状态空间爆炸或 BMC 界 $k$[1]</td><td>分布式系统（<strong>TLA+</strong> + <strong>Apalache</strong>）、C/Rust CI/CD 自动化验证（<strong>CBMC</strong>、<strong>Kani</strong>、<strong>CPAchecker</strong>）[5]</td></tr><tr><td><strong>抽象解释</strong></td><td>全自动</td><td><em>Sound</em>（在模型内零漏报）；因过近似可能存在误报[2]</td><td>基于 LLVM/OCaml 的静态分析器研发（<strong>Frama-C</strong>、<strong>IKOS</strong>）与高阶关系抽象域[3]</td></tr><tr><td><strong>等价性验证</strong></td><td>全自动（CEC/Alive2）至交互式（CompCert）</td><td>无需完整功能规约即可保证行为保持或精化[4]</td><td>编译器优化验证（<strong>Alive2</strong>）、经验证编译（<strong>CompCert</strong>）、GPU 内核与代码转译验证[15]</td></tr><tr><td><strong>形式化综合</strong></td><td>全自动（规约 + 文法/草图）</td><td>按构造保证代码或控制器正确；受限于组合搜索爆炸[7]</td><td>带数据域的反应式综合（<strong>TSL</strong> / <strong>Strix</strong>）、<em>sketching</em>（<strong>Rosette</strong> / <strong>cvc5</strong>）与 LLM 生成代码的形式化神谕[5]</td></tr></tbody></table>
+<hr />
+<h2>4. 国际顶会、竞赛与 AI 融合前沿</h2>
+<p>如何在课程结束后持续紧跟学术与工业界最前沿[5]：</p>
+<ul><li><strong>国际顶会：</strong> <strong>CAV</strong>（<em>Computer Aided Verification</em>）、<strong>TACAS</strong>（<em>Tools and Algorithms for the Construction and Analysis of Systems</em>）、<strong>FM</strong>（<em>Formal Methods</em>）、<strong>NFM</strong>（<em>NASA Formal Methods</em>）、<strong>ITP</strong>（<em>Interactive Theorem Proving</em>）、<strong>CPP</strong>（<em>Certified Programs and Proofs</em>）、<strong>CADE</strong> / <strong>SAT</strong> 以及 <strong>FMCAD</strong>（<em>Formal Methods in Computer-Aided Design</em>）。</li><li><strong>年度权威竞赛（追踪基准测试与领先工具）：</strong> <strong>SV-COMP</strong>（软件验证）、<strong>SMT-COMP</strong>（<code>Z3</code>、<code>cvc5</code>、<code>Bitwuzla</code>）、<strong>SAT Competition</strong>（<code>Kissat</code>、<code>CaDiCaL</code>）、<strong>CASC</strong>（<code>Vampire</code>、<code>E Prover</code>）以及 <strong>SYNTCOMP</strong>（<code>Strix</code>，反应式综合）。</li><li><strong>AI + 符号推理融合前沿：</strong> 以 <strong>Lean 4</strong> 上的 <strong>AlphaProof</strong>（将神经网络搜索接入绝不接受错误证明的形式化内核）以及<strong>将形式化验证 / <em>翻译验证</em> 用作大语言模型生成或转译代码的确定性神谕</strong>（例如用 Kani/Alive2 验证 LLM 完成的 C $\to$ Rust 迁移）为代表，驾驭这五大形式化支柱的能力，如今已成为高可靠关键计算领域最具持久价值的工程核心竞争力之一[5, 15, 23]。</li></ul>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[1]</strong> <em>IA159 Formal Verification Methods - Introduction</em> — IS MUNI — <a href="https://is.muni.cz/el/fi/jaro2018/IA159/um/01_intro.pdf?stahnout=1;dk%3DeqQQqZ1V">PDF</a></li><li><strong>[2]</strong> <em>CS5232: Formal Specification and Design Techniques</em> (Ilya Sergey) — <a href="https://ilyasergey.net/CS5232/_static/slides/01-Intro.pdf">Slides PDF</a></li><li><strong>[3]</strong> <em>Theoretical Advances and Emerging Applications in Abstract Interpretation (Dagstuhl Report 23281)</em> — <a href="https://drops.dagstuhl.de/storage/04dagstuhl-reports/volume13/issue07/23281/DagRep.13.7.66/DagRep.13.7.66.pdf">PDF</a></li><li><strong>[4]</strong> <em>Formal verification</em> (University of Cambridge / John Harrison) — <a href="https://www.cl.cam.ac.uk/~jrh13/papers/mark10.pdf">PDF</a></li><li><strong>[5]</strong> <code>hohieuai/awesome-formal-verification</code> — <a href="https://github.com/hohieuai/awesome-formal-verification">GitHub</a></li><li><strong>[7]</strong> <em>A Procedure for SyGuS Solution Fitting via Matching and Rewrite</em> — <a href="https://repositum.tuwien.at/bitstream/20.500.12708/188826/1/Mohamed-2023-A%20Procedure%20for%20SyGuS%20Solution%20Fitting%20via%20Matching%20and%20Rewr...-vor.pdf">TU Wien Repositum</a></li><li><strong>[11]</strong> <em>A gentle introduction to C code verification using the Frama-C platform</em> — <a href="https://baptiste-pollien.fr/uploads/frama-c_verification_process.pdf">PDF</a></li><li><strong>[12]</strong> <em>UPPAAL Lec 02 1 Timed Automata</em> — <a href="https://www.youtube.com/watch?v=D2CbYaHjplY">YouTube</a></li><li><strong>[15]</strong> <em>Alive2: bounded translation validation for LLVM</em> — <a href="https://www.researchgate.net/publication/352535806_Alive2_bounded_translation_validation_for_LLVM">ResearchGate</a></li><li><strong>[16]</strong> <em>Alive2 - LLVM Dev Meeting Slides</em> (Lopes &amp; Regehr) — <a href="https://llvm.org/devmtg/2019-10/slides/Lopes-Regehr-Alive2.pdf">PDF</a></li><li><strong>[23]</strong> <em>Lean 4 &amp; Proof Assistants 2026 — mathlib / Rocq</em> — <a href="https://ttlab.hopto.org/blog/culture/2026-05-16-lean-4-proof-assistants-2026-mathlib-rocq-agda-isabelle-fstar-alphaproof-aimo-deep-dive?lang=en">文章</a></li><li><strong>[33]</strong> <em>Book Review: Program Proofs</em> (K. Rustan M. Leino / Dafny) — <a href="https://www.fmeurope.org/2023/11/16/book-review-program-proofs/">Formal Methods Europe</a></li><li><strong>[35]</strong> <em>Introduction to C program proof with Frama-C and its WP plugin</em> (Allan Blanchard) — <a href="https://allan-blanchard.fr/publis/frama-c-wp-tutorial-master-en.pdf">PDF</a></li><li><strong>[41]</strong> <em>CS615: Formal Specification and Verification of Programs</em> (IIT Bombay) — <a href="https://www.cse.iitb.ac.in/~supratik/courses/cs615/">课程主页</a></li><li><strong>[59]</strong> <em>Syntax-Guided Synthesis in an SMT Solver</em> (Andrew Reynolds) — <a href="http://homepage.divms.uiowa.edu/~ajreynol/pres-sygus2023.pdf">Slides PDF</a></li></ul>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>返回上级：</strong> <a href="README.html">关卡 16：程序综合与 Capstone</a></li><li><strong>上一节：</strong> <a href="03-cvc5-sygus-and-rosette-sketching.html">03 — cvc5（SyGuS-IF）、Rosette 与问题建模对性能的影响（<code>#10578</code>）</a></li><li><strong>课程总览：</strong> <a href="../../syllabus.html">完整教学大纲</a> | <a href="../../README.html">课程概览</a> | <a href="../../schedule.html">32 周执行计划</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

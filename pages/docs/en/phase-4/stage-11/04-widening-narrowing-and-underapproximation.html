@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04 — Widening, Narrowing, Partitioning &amp; Under-Approximation — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-4/stage-11/04-widening-narrowing-and-underapproximation.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-4/stage-11/04-widening-narrowing-and-underapproximation.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-4/stage-11/04-widening-narrowing-and-underapproximation.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-4/stage-11/04-widening-narrowing-and-underapproximation.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>04 — Widening, Narrowing, Partitioning &amp; Under-Approximation</h1>
+<p><a href="README.html">Stage 11 Index</a> | <a href="03-abstract-domains-spectrum.html">Previous: 03 — Spectrum of Abstract Domains: Non-Relational &amp; Relational</a> | <a href="../stage-12/01-frama-c-eva-architecture.html">Next Stage: 01 — Aerospace Context &amp; Frama-C/Eva Architecture →</a></p>
+<hr />
+<p>In the previous module, we saw that the <strong>Intervals</strong> domain represents infinite sets of integers using only two numbers $[l, u]$. However, that expressive power brings a serious operational hazard: <strong>the Interval lattice does not satisfy the Ascending Chain Condition (ACC)</strong> [3, 43]. We can construct infinite strictly ascending chains:</p>
+<div class="math-block">$$[0, 0] \sqsubset^\sharp [0, 1] \sqsubset^\sharp [0, 2] \sqsubset^\sharp [0, 3] \sqsubset^\sharp \dots$$</div>
+<p>In a program with a <code>while</code> loop, the analyzer cannot wait millions of steps—or forever—for the chain to stabilize. We need a mechanism that <strong>accelerates convergence and guarantees termination in finite time</strong> without losing <em>soundness</em>, followed by another mechanism that <strong>recovers the precision lost</strong> during that acceleration [3, 43]. Finally, we contrast this classical <strong>over-approximation</strong> paradigm (Cousot &amp; Cousot) with the modern <strong>under-approximation</strong> paradigm (O'Hearn's <em>Incorrectness Logic</em>) [3].</p>
+<hr />
+<h2>Core Concepts &amp; Terminology</h2>
+<h3>1. Fixed-Point Acceleration and Refinement</h3>
+<ul><li><strong>Widening Operator ($\nabla : A \times A \to A$):</strong> A binary operator that compares the previous iteration's state ($x$) with the new candidate state ($y$) and <strong>extrapolates straight to infinity</strong> (or to a pre-selected finite threshold) any bound that grew, forcing the loop to stabilize in very few steps [3, 43].<ul><li><strong>How to read this in plain English:</strong> $x \nabla y$ reads as <em>"$x$ widened by $y$"</em>—<em>"keep whatever did not change between $x$ and $y$, and push to $\pm\infty$ whichever endpoint moved!"</em></li><li><strong>Immediate numerical example:</strong> $[0, 0] \nabla [0, 1] = [0, +\infty)$ (the lower bound $0$ stayed put, while the upper bound grew from $0$ to $1$, so it jumps to $+\infty$).</li></ul></li><li><strong>Narrowing Operator ($\triangle : A \times A \to A$):</strong> An operator applied <strong>only after</strong> <em>widening</em> has converged to a <em>sound</em> post-fixpoint. It conducts a finite descending iteration that uses the loop guards to replace overly broad $\pm\infty$ bounds with the real values allowed by the code [3, 43].<ul><li><strong>How to read this in plain English:</strong> $x \triangle y$ reads as <em>"$x$ narrowed by $y$"</em>—<em>"if any endpoint of $x$ is still at infinity ($\pm\infty$), replace it with the finite endpoint discovered by $y$."</em></li><li><strong>Immediate numerical example:</strong> $[0, +\infty) \triangle [0, 10] = [0, 10]$.</li></ul></li><li><strong>Delayed Widening and Thresholds:</strong> Practical heuristics used in real analyzers: instead of activating $\nabla$ on the 1st loop iteration, the analyzer runs $k$ normal iterations with $\sqcup^\sharp$ (so short 3- or 4-iteration loops terminate with exact precision), or jumps the upper bound first to constants extracted from the code (e.g., array sizes <code>16</code> or <code>256</code>) before jumping to $+\infty$.</li><li><strong>State / Trace Partitioning:</strong> A technique that keeps multiple separate abstract states per program point (e.g., separating the 1st loop iteration from subsequent iterations) instead of merging everything in a single premature <code>join</code> [3, 43].</li></ul>
+<h3>2. Over-Approximation vs. Under-Approximation</h3>
+<ul><li><strong>Over-Approximation (Cousot &amp; Cousot, 1977):</strong> Guarantees $\text{Real States} \subseteq \gamma(a)$ [1, 3]. Proves <strong>absence of bugs</strong> (zero false negatives = <em>sound</em>), while accepting <strong>false positives</strong> (false alarms).</li><li><strong>Under-Approximation / <em>Incorrectness Logic</em> (O'Hearn, 2019+):</strong> Guarantees $\gamma(a) \subseteq \text{Real States}$ [3]. Proves <strong>presence of bugs</strong> with <strong>zero false positives</strong> (every reported bug is practically reachable), while accepting <strong>false negatives</strong> (it may skip complex paths).</li></ul>
+<hr />
+<h2>1. Complete Line-by-Line Trace: Without <em>Widening</em>, With <em>Widening</em>, and With <em>Narrowing</em></h2>
+<p>Let us analyze the same C program under three different regimes in the <strong>Intervals</strong> domain:</p>
+<pre><code class="language-c">int i = 0;        // p0 -&gt; p1 (entry)
+while (i &lt; 10) {  // p1 (loop header)
+    i = i + 1;    // p2 (body: i &lt; 10)
+}
+// p3 (exit: i &gt;= 10)</code></pre>
+<p>At each step, the equation at header $p_1$ joins the initial entry $[0, 0]$ with the return edge from the loop body:</p>
+<div class="math-block">$$F^\sharp_{\text{hdr}}(I) = [0, 0] \;\sqcup^\sharp\; \Big(\big(I \sqcap^\sharp (-\infty, 9]\big) +^\sharp [1, 1]\Big)$$</div>
+<h3>Scenario A: Standard Kleene Iteration (Without <em>Widening</em>)</h3>
+<p>Starting from $I_0 = [0, 0]$ at the header after <code>i = 0</code>:</p>
+<ol><li>$I_0 = [0, 0]$. Body ($I_0 \sqcap^\sharp (-\infty, 9]$) = $[0, 0]$. After <code>i++</code>: $[1, 1]$. $I_1 = [0, 0] \sqcup^\sharp [1, 1] = [0, 1]$.</li><li>$I_1 = [0, 1]$. Body = $[0, 1]$. After <code>i++</code>: $[1, 2]$. $I_2 = [0, 0] \sqcup^\sharp [1, 2] = [0, 2]$.</li><li>$I_2 = [0, 2] \implies I_3 = [0, 3]$.</li><li>$\dots$ grows by 1 unit per iteration: $[0, 4], [0, 5], [0, 6], [0, 7], [0, 8], [0, 9] \dots$</li><li><strong>Step 10:</strong> $I_{10} = [0, 10]$. Body ($[0, 10] \sqcap^\sharp (-\infty, 9]$) = $[0, 9]$. After <code>i++</code>: $[1, 10]$. $I_{11} = [0, 0] \sqcup^\sharp [1, 10] = [0, 10] = I_{10}$!</li></ol>
+<p>It took <strong>11 iterations</strong> for <code>while (i &lt; 10)</code>. If the bound were <code>while (i &lt; 1000000)</code>, it would take <strong>1,000,001 iterations</strong>; and if it were <code>while (i &lt; n)</code> (with <code>n</code> unknown) or <code>while (read_sensor() &gt; 0) i++</code>, <strong>it would never terminate!</strong></p>
+<h3>Scenario B: Iteration with <em>Widening</em> ($\nabla$) — Convergence in 2 Steps!</h3>
+<p>The formal definition of a valid <em>widening</em> operator $\nabla : A \times A \to A$ requires [3, 43]:</p>
+<ol><li><strong>Coverage:</strong> $\forall x, y.\; x \sqsubseteq^\sharp x \nabla y \;\land\; y \sqsubseteq^\sharp x \nabla y$.</li><li><strong>Finite stabilization:</strong> Every sequence $x_{n+1} = x_n \nabla y_{n+1}$ stabilizes in finitely many steps.</li></ol>
+<p>In Intervals, Cousot &amp; Cousot's classical <em>widening</em> is:</p>
+<div class="math-block">$$[a, b] \nabla [c, d] = \big[\; \text{if } c &lt; a \text{ then } -\infty \text{ else } a,\quad \text{if } d &gt; b \text{ then } +\infty \text{ else } b \;\big]$$</div>
+<p><em>(and $\bot \nabla y = y$, $x \nabla \bot = x$).</em></p>
+<p>Tracing line by line on <code>while (i &lt; 10) { i = i + 1; }</code>:</p>
+<ul><li><strong>Start ($I_0$):</strong> $[0, 0]$.</li><li><strong>Step 1:</strong><ul><li>Body: $I_0 \sqcap^\sharp (-\infty, 9] = [0, 0]$.</li><li>After <code>i = i + 1</code>: $[0, 0] +^\sharp [1, 1] = [1, 1]$.</li><li>Candidate via <em>join</em>: $Y_1 = [0, 0] \sqcup^\sharp [1, 1] = [0, 1]$.</li><li>Applying $\nabla$: $I_1 = I_0 \nabla Y_1 = [0, 0] \nabla [0, 1]$. Since $0 \not&lt; 0$ (lower bound stable) and $1 &gt; 0$ (upper bound grew!), the upper bound jumps to $+\infty$:</li></ul></li></ul>
+<div class="math-block">$$I_1 = \mathbf{[0, +\infty)}$$</div>
+<ul><li><strong>Step 2:</strong><ul><li>Body: $[0, +\infty) \sqcap^\sharp (-\infty, 9] = [0, 9]$.</li><li>After <code>i = i + 1</code>: $[0, 9] +^\sharp [1, 1] = [1, 10]$.</li><li>Candidate via <em>join</em>: $Y_2 = [0, 0] \sqcup^\sharp [1, 10] = [0, 10]$.</li><li>Applying $\nabla$: $I_2 = I_1 \nabla Y_2 = [0, +\infty) \nabla [0, 10]$. Since $0 \not&lt; 0$ and $10 \not&gt; +\infty$:</li></ul></li></ul>
+<div class="math-block">$$I_2 = [0, +\infty) = I_1 \quad \textbf{(Fixed point reached in 2 steps!)}$$</div>
+<ul><li><strong>Loop exit (<code>i &gt;= 10</code>):</strong></li></ul>
+<div class="math-block">$$I_{\text{exit}} = [0, +\infty) \sqcap^\sharp [10, +\infty) = \mathbf{[10, +\infty)}$$</div>
+<p><strong>Observe the gain and the cost:</strong> It terminated in <strong>2 steps</strong> (and would run in 2 steps even for <code>i &lt; 1000000000</code>!). Moreover, $[0, +\infty)$ is guaranteed to be a <strong><em>sound</em> post-fixpoint</strong> ($F^\sharp([0, +\infty)) = [0, 10] \sqsubseteq^\sharp [0, +\infty)$). However, at the exit we obtained $i \in [10, +\infty)$ instead of $[10, 10]$—if the program wrote <code>buf[i] = 0</code> with <code>buf[11]</code> after the loop, we would get a <strong>false alarm</strong>!</p>
+<h3>Scenario C: Descending Phase with <em>Narrowing</em> ($\triangle$) — Recovering <code>[0, 10]</code> and <code>[10, 10]</code>!</h3>
+<p>Since $I_{\text{wid}} = [0, +\infty)$ is already a confirmed post-fixpoint ($F^\sharp(I_{\text{wid}}) \sqsubseteq^\sharp I_{\text{wid}}$), we can apply <strong>narrowing ($\triangle$)</strong> to tighten infinite bounds without ever crossing below the real semantics [3, 43].</p>
+<p>A valid <em>narrowing</em> satisfies: (1) $y \sqsubseteq^\sharp x \implies y \sqsubseteq^\sharp (x \triangle y) \sqsubseteq^\sharp x$, and (2) every descending chain stabilizes in finitely many steps. In Intervals:</p>
+<div class="math-block">$$[a, b] \triangle [c, d] = \big[\; \text{if } a = -\infty \text{ then } c \text{ else } a,\quad \text{if } b = +\infty \text{ then } d \text{ else } b \;\big]$$</div>
+<p>Tracing line by line starting from $J_0 = I_{\text{wid}} = [0, +\infty)$:</p>
+<ul><li><strong>Narrowing Step 1:</strong><ul><li>Compute $F^\sharp(J_0)$:<ul><li>Body: $[0, +\infty) \sqcap^\sharp (-\infty, 9] = [0, 9]$.</li><li>After <code>i = i + 1</code>: $[1, 10]$.</li><li><em>Join</em> with entry $[0, 0]$: $F^\sharp(J_0) = [0, 10]$.</li></ul></li><li>Apply $\triangle$:</li></ul></li></ul>
+<div class="math-block">$$J_1 = J_0 \triangle F^\sharp(J_0) = [0, +\infty) \triangle [0, 10] = \mathbf{[0, 10]}$$</div>
+<p><em>(Because $a = 0 \neq -\infty$ kept $0$, and $b = +\infty$ was replaced by $d = 10$!)</em></p>
+<ul><li><strong>Narrowing Step 2 (check):</strong><ul><li>$F^\sharp([0, 10]) = [0, 0] \sqcup^\sharp (([0, 10] \sqcap^\sharp (-\infty, 9]) +^\sharp [1, 1]) = [0, 10]$.</li><li>$J_2 = [0, 10] \triangle [0, 10] = [0, 10] = J_1$ (stabilized!).</li></ul></li><li><strong>Loop exit (<code>i &gt;= 10</code>):</strong></li></ul>
+<div class="math-block">$$J_{\text{exit}} = [0, 10] \sqcap^\sharp [10, +\infty) = \mathbf{[10, 10]} \quad \text{(Exact value } i = 10\text{!)}$$</div>
+<div class="mermaid">
+flowchart LR
+    Init["Initial Header I_0 = [0, 0]"] --&gt;|"Ascending + Widening (2 steps)"| Wid["Sound Post-Fixpoint [0, +inf)"]
+    Wid --&gt;|"Descending + Narrowing (1 step)"| Nar["Refined [0, 10] -&gt; Exit [10, 10]"]
+    Part["State Partitioning"] -.-&gt;|"Avoids premature joins on flags/if"| Wid
+</div>
+<blockquote class="alert alert-warning"><p><strong>WARNING</strong> — <strong><em>Soundness</em> Pitfall:</strong> Never apply <em>narrowing</em> before the <em>widening</em> phase has converged to a real post-fixpoint ($F^\sharp(x) \sqsubseteq^\sharp x$). If you cut <em>widening</em> short after a fixed iteration budget and apply $\triangle$, the result can drop <strong>below</strong> $\text{lfp } F$ and lose <em>soundness</em> [3, 43]! Also remember that $\nabla$ is neither commutative nor monotone, and must only be applied at <strong>cycle cut points</strong> (loop headers), never at simple <code>if/else</code> joins [43].</p></blockquote>
+<hr />
+<h2>2. Complete Python Code: Interval Static Analyzer</h2>
+<p>The complete script below implements the <code>Interval</code> domain (handling $\bot$, $\pm\infty$, safe <code>0 * inf</code>, <code>join</code>, <code>meet</code>, <code>widen</code>, <code>narrow</code>, and arithmetic) and executes the loop <code>i = 0; while (i &lt; 10) { i = i + 1; }</code> under all three regimes:</p>
+<pre><code class="language-python">import math
+
+INF = math.inf
+
+def safe_mul(x, y):
+    return 0 if x == 0 or y == 0 else x * y
+
+class Interval:
+    def __init__(self, lo, hi):
+        self.lo = lo
+        self.hi = hi
+        self.is_bot = (lo &gt; hi)
+
+    @staticmethod
+    def bot():
+        return Interval(1, 0)
+
+    @staticmethod
+    def top():
+        return Interval(-INF, INF)
+
+    def __eq__(self, other):
+        if self.is_bot and other.is_bot:
+            return True
+        return (not self.is_bot and not other.is_bot and
+                self.lo == other.lo and self.hi == other.hi)
+
+    def __repr__(self):
+        if self.is_bot:
+            return "bot"
+        lo_s = "-inf" if self.lo == -INF else str(int(self.lo))
+        hi_s = "+inf" if self.hi == INF else str(int(self.hi))
+        return f"[{lo_s}, {hi_s}]"
+
+    def join(self, other):
+        if self.is_bot: return other
+        if other.is_bot: return self
+        return Interval(min(self.lo, other.lo), max(self.hi, other.hi))
+
+    def meet(self, other):
+        if self.is_bot or other.is_bot: return Interval.bot()
+        return Interval(max(self.lo, other.lo), min(self.hi, other.hi))
+
+    def widen(self, other):
+        if self.is_bot: return other
+        if other.is_bot: return self
+        lo = -INF if other.lo &lt; self.lo else self.lo
+        hi = INF if other.hi &gt; self.hi else self.hi
+        return Interval(lo, hi)
+
+    def narrow(self, other):
+        if self.is_bot or other.is_bot: return Interval.bot()
+        lo = other.lo if self.lo == -INF else self.lo
+        hi = other.hi if self.hi == INF else self.hi
+        return Interval(lo, hi)
+
+    def add(self, other):
+        if self.is_bot or other.is_bot: return Interval.bot()
+        return Interval(self.lo + other.lo, self.hi + other.hi)
+
+    def sub(self, other):
+        if self.is_bot or other.is_bot: return Interval.bot()
+        return Interval(self.lo - other.hi, self.hi - other.lo)
+
+    def mul(self, other):
+        if self.is_bot or other.is_bot: return Interval.bot()
+        pts = [safe_mul(a, b) for a in (self.lo, self.hi) for b in (other.lo, other.hi)]
+        return Interval(min(pts), max(pts))
+
+def loop_step(header, limit=10):
+    entry = Interval(0, 0)
+    body_in = header.meet(Interval(-INF, limit - 1))
+    body_out = body_in.add(Interval(1, 1))
+    return entry.join(body_out), body_in
+
+def analyze_loop(limit=10, use_widen=True, use_narrow=True):
+    h = Interval(0, 0)
+    step = 0
+    while True:
+        step += 1
+        cand, body = loop_step(h, limit)
+        nxt = h.widen(cand) if use_widen else cand
+        if nxt == h:
+            break
+        h = nxt
+    out_exit = h.meet(Interval(limit, INF))
+    print(f"Ascending ({'widening' if use_widen else 'kleene'}): "
+          f"header={h}, body={body}, exit={out_exit} ({step} steps)")
+    if use_narrow:
+        for _ in range(5):
+            cand, body = loop_step(h, limit)
+            nxt = h.narrow(cand)
+            if nxt == h:
+                break
+            h = nxt
+        _, body = loop_step(h, limit)
+        out_exit = h.meet(Interval(limit, INF))
+        print(f"After narrowing: header={h}, body={body}, exit={out_exit}")
+
+if __name__ == "__main__":
+    analyze_loop(10, use_widen=False, use_narrow=False)
+    analyze_loop(10, use_widen=True, use_narrow=False)
+    analyze_loop(10, use_widen=True, use_narrow=True)</code></pre>
+<p>Exact output when running the script:</p>
+<pre><code class="language-text">Ascending (kleene): header=[0, 10], body=[0, 9], exit=[10, 10] (11 steps)
+Ascending (widening): header=[0, +inf], body=[0, 9], exit=[10, +inf] (2 steps)
+Ascending (widening): header=[0, +inf], body=[0, 9], exit=[10, +inf] (2 steps)
+After narrowing: header=[0, 10], body=[0, 9], exit=[10, 10]</code></pre>
+<hr />
+<h2>3. State Partitioning and <em>Incorrectness Logic</em> (Under-Approximation)</h2>
+<h3>3.1 Trace Partitioning: Avoiding Premature <em>Joins</em></h3>
+<p>Consider an <code>init</code> flag recording whether a buffer was populated on the 1st iteration:</p>
+<pre><code class="language-c">int init = 0, buf[10], acc = 0;
+for (int k = 0; k &lt; 10; k++) {
+    if (init == 0) { buf[0] = 5; init = 1; }
+    acc += buf[0];
+}</code></pre>
+<p>If we immediately join <code>init = 0</code> (entry) with <code>init = 1</code> (end of the 1st iteration), we get <code>init in [0, 1]</code> and <code>buf[0]</code> looks <code>UNINITIALIZED</code> on every iteration! With <strong>trace partitioning</strong> (e.g., <code>-eva-slevel</code> in Frama-C/Eva), the analyzer keeps the 1st iteration (<code>init == 0</code>, which initializes <code>buf[0]</code>) separate from subsequent iterations (<code>init == 1</code>, where <code>buf[0] == 5</code> is already guaranteed) [11, 43].</p>
+<h3>3.2 Over-Approximation (Cousot) vs. Under-Approximation (<em>Incorrectness Logic</em>)</h3>
+<p>Even with <em>narrowing</em> and partitioning, over-approximating analyzers can still emit false positives in massive commercial codebases (leading to <strong>alarm fatigue</strong>: engineers ignore tools whose alerts are 90% false) [1, 3]. To address this, Peter O'Hearn (2019+) formalized <strong>Incorrectness Logic</strong>, which reverses the direction of approximation [3]:</p>
+<p>Consider the code:</p>
+<pre><code class="language-c">int *p = maybe_null(); // may return NULL or a valid pointer
+if (complex_hash(x) == 42) {
+    // complex path difficult to analyze statically
+}
+*p = 10; // bug if p == NULL!</code></pre>
+<ul><li><strong>Over-Approximating Analyzer (Cousot):</strong> Must cover <strong>all</strong> paths ($\text{Real} \subseteq \gamma(a)$). Even if <code>maybe_null()</code> only returned <code>NULL</code> under an impossible condition the domain could not understand, the analyzer keeps <code>NULL</code> in the abstract set and reports a possible false alarm. Conversely, if it reports <strong>0 alarms</strong>, it proves total absence of <em>null dereference</em>.</li><li><strong>Under-Approximating Analyzer (<em>Incorrectness Logic</em> / Meta Pulse):</strong> Keeps only sets of states that are <strong>provably reachable</strong> ($\gamma(a) \subseteq \text{Real}$). Upon encountering a complex branch (<code>complex_hash(x) == 42</code>) whose effect is too costly, it <strong>can safely drop that branch</strong> and focus solely on the shorter path where it proved <code>p == NULL</code>! If it finds a bug there, a real witnessing input is guaranteed (<strong>0 false positives</strong>); if it finds no bug, it does not prove the code safe (bugs may lurk in the dropped branches) [3, 51].</li></ul>
+<table><thead><tr><th>Dimension</th><th>Over-Approximation (Cousot &amp; Cousot, 1977)</th><th>Under-Approximation / <em>Incorrectness Logic</em> (O'Hearn, 2019+)</th></tr></thead><tbody><tr><td><strong>Semantic inclusion</strong></td><td>$\text{Real Semantics} \subseteq \gamma(a)$</td><td>$\gamma(a) \subseteq \text{Real Semantics}$</td></tr><tr><td><strong>Goal</strong></td><td>Prove <strong>absence of bugs</strong> (certification)</td><td>Prove <strong>presence of real bugs</strong> (noise-free CI/CD)</td></tr><tr><td><strong>False Negatives</strong></td><td><strong>Zero</strong> (within assumptions — <em>sound</em>)</td><td>Possible (complex paths may be pruned)</td></tr><tr><td><strong>False Positives</strong></td><td>Possible (from <em>joins</em>, <em>widening</em>, boxes)</td><td><strong>Zero</strong> (every alert has a reproducible real trace)</td></tr><tr><td><strong>Representative tools</strong></td><td>Astrée, Frama-C/Eva, NASA IKOS [4, 11, 41, 48]</td><td>Meta Infer (<em>Pulse</em> engine) [3, 51]</td></tr></tbody></table>
+<hr />
+<h2>4. Hands-On Lab (Weeks 21 and 22 — Stage 11 Deliverable)</h2>
+<ol><li><strong>Extend the Python Analyzer:</strong> Add a <code>div(self, other)</code> method to the <code>Interval</code> class from Section 2 handling the 3 division-with-zero cases (Module 03, Section 1) and run the analyzer on <code>while (i &lt; 100) { i = i + 1; }</code>, confirming <code>widening</code> $\to$ <code>[0, +inf]</code> and <code>narrowing</code> $\to$ <code>[0, 100]</code> (exit <code>[100, 100]</code>).</li><li><strong>Symbolic Bound Test:</strong> Adapt the code to simulate <code>i = 0; while (i &lt; n)</code> where <code>n</code> enters as <code>[1, 100]</code>, observing why a purely interval analyzer emits an alarm on <code>a[i]</code> and requiring Octagons to close the proof [43].</li></ol>
+<hr />
+<h2>References</h2>
+<blockquote><p><em> <strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI (<a href="https://is.muni.cz/el/fi/jaro2018/IA159/um/01_intro.pdf?stahnout=1;dk%3DeqQQqZ1V">PDF</a>) </em> <strong>[3]</strong> Theoretical Advances and Emerging Applications in Abstract Interpretation — Dagstuhl Report 23281 (<a href="https://drops.dagstuhl.de/storage/04dagstuhl-reports/volume13/issue07/23281/DagRep.13.7.66/DagRep.13.7.66.pdf">PDF</a>) <em> <strong>[4]</strong> Formal verification — University of Cambridge / John Harrison (<a href="https://www.cl.cam.ac.uk/~jrh13/papers/mark10.pdf">PDF</a>) </em> <strong>[11]</strong> A gentle introduction to C code verification using the Frama-C platform — Baptiste Pollien (<a href="https://baptiste-pollien.fr/uploads/frama-c_verification_process.pdf">PDF</a>) <em> <strong>[41]</strong> CS615: Formal Specification and Verification of Programs — IIT Bombay (<a href="https://www.cse.iitb.ac.in/~supratik/courses/cs615/">Link</a>) </em> <strong>[43]</strong> The Compiler Science Behind Abstract Interpretation (<a href="https://systemscoder.substack.com/p/the-compiler-science-behind-abstract">Link</a>) <em> <strong>[48]</strong> Exploring Frama-C Resources by Verifying Space Software — INESC TEC (<a href="https://repositorio.inesctec.pt/bitstreams/3d8ad557-7cf0-4772-8ca9-e72b70a622e8/download">PDF</a>) </em> <strong>[51]</strong> NYU, CIMS, CSCI-GA.3140-001, Spring 2019, Abstract Interpretation — Patrick Cousot (<a href="https://cs.nyu.edu/~pcousot/courses/spring19/CSCI-GA.3140-001/">Link</a>)</p></blockquote>
+<hr />
+<h2>Navigation</h2>
+<ul><li><strong>Previous:</strong> <a href="03-abstract-domains-spectrum.html">03 — Spectrum of Abstract Domains: Non-Relational &amp; Relational</a></li><li><strong>Up:</strong> <a href="README.html">Stage 11 Index</a></li><li><strong>Next Stage:</strong> <a href="../stage-12/01-frama-c-eva-architecture.html">Stage 12 — 01: Aerospace Context &amp; Frama-C/Eva Architecture →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

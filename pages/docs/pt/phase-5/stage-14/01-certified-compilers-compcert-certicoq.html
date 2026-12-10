@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01 — Compilação Certificada: Arquitetura do CompCert e CertiCoq — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-5/stage-14/01-certified-compilers-compcert-certicoq.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-5/stage-14/01-certified-compilers-compcert-certicoq.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-5/stage-14/01-certified-compilers-compcert-certicoq.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-5/stage-14/01-certified-compilers-compcert-certicoq.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>01 — Compilação Certificada: Arquitetura do CompCert e CertiCoq</h1>
+<p><a href="README.html">Índice do Estágio 14</a> | <a href="02-llvm-ir-ub-undef-poison.html">Próximo: 02 — Semântica do LLVM IR: UB, <code>undef</code>, <code>poison</code> e Refinamento</a></p>
+<hr />
+<p>Imagine que uma equipe aeroespacial usou o Frama-C/Eva e o Rocq para provar matematicamente que o código C ou funcional do controlador de voo de um satélite nunca sofre divisão por zero nem transborda memória. Depois, essa equipe compila o código com <code>gcc -O2</code> ou <code>clang -O2</code> para gerar o binário de máquina. Surge uma pergunta desconfortável: <strong>se o compilador tiver um bug silencioso (<em>miscompilation</em>), todo o esforço de verificação formal no código-fonte vai por água abaixo — porque o executável final fará algo diferente do código provado!</strong> [15, 16].</p>
+<p>Como não queremos exigir que o engenheiro escreva uma especificação matemática separada para o comportamento do binário de cada programa, usamos a verificação de equivalência: provamos que o binário compilado preserva o comportamento do código-fonte ($P_{\text{tgt}} \sqsubseteq P_{\text{src}}$) [15]. Para garantir isso, a ciência da computação criou duas estratégias complementares: <strong>Compiladores Certificados</strong> (<strong>CompCert</strong> e <strong>CertiCoq</strong>, provados uma vez por todas em Rocq) e <strong><em>Translation Validation</strong></em> (<strong>Alive2</strong>, que verifica compilação por compilação automaticamente) [15].</p>
+<hr />
+<h2>Conceitos e Terminologia</h2>
+<h3>1. Estratégias de Garantia e Base Confiável</h3>
+<ul><li><strong>Base Confiável (<em>Trusted Computing Base</em> — TCB):</strong> Conjunto mínimo de ferramentas e suposições em que somos obrigados a acreditar sem prova mecânica interna. Num compilador comum, o compilador inteiro (milhões de linhas de C++) faz parte da TCB. Reduzir a TCB significa tirar o compilador da lista de coisas em que precisamos confiar cegamente.</li><li><strong>Compilação Certificada (<em>Certified Compilation</em>):</strong> Estratégia em que o próprio compilador é programado e provado matematicamente dentro de um assistente de provas interativo (como o <strong>Rocq</strong>, anteriormente chamado Coq) [15]. Demonstra-se, <em>de uma vez por todas</em>, o teorema: <em>"para qualquer programa fonte válido $P_{\text{src}}$ que não tenha Comportamento Indefinido, o código alvo $P_{\text{tgt}}$ produzido pelo compilador preserva toda a semântica observável de $P_{\text{src}}$"</em> [15].</li><li><strong><em>Translation Validation</em>:</strong> Estratégia em que o compilador continua escrito em C++ não verificado (para manter velocidade e dezenas de otimizações agressivas), mas cada par específico $(P_{\text{src}}, P_{\text{tgt}})$ produzido durante uma compilação é checado <em>a posteriori</em> por um verificador automático em SMT (como o <strong>Alive2</strong>) [15].</li></ul>
+<h3>2. CompCert, Linguagens Intermédias e Simulação</h3>
+<ul><li><strong>CompCert:</strong> Compilador otimizador certificado para um amplo subconjunto de <strong>ISO C99</strong>, criado e provado em <strong>Coq/Rocq</strong> por Xavier Leroy e equipe [15].</li><li><strong>Representações Intermédias (IRs) do CompCert:</strong> Um compilador não pula diretamente de C para instruções de processador (x86/ARM); ele traduz o código passo a passo por linguagens intermediárias cada vez mais próximas do hardware. No CompCert, as principais etapas são <strong>Clight</strong>, <strong>Cminor</strong> e <strong>RTL</strong> (<em>Register Transfer Language</em>) antes de virar código <strong>Assembly</strong> [15].</li><li><strong>Diagrama de Simulação (<em>Forward / Backward Simulation</em>):</strong> Técnica matemática indutiva usada para provar que um passe $T_i$ entre duas linguagens ($L_i \rightsquigarrow L_{i+1}$) preserva o comportamento passo a passo sem precisar comparar programas inteiros de uma só vez [15].</li><li><strong>CertiCoq:</strong> Compilador certificado em <strong>Rocq</strong> que traduz programas funcionais puros escritos em <strong>Gallina</strong> (a própria linguagem do Rocq) diretamente para <strong>C</strong> ou <strong>WebAssembly (Wasm)</strong>, preservando as provas feitas no assistente de provas até o código executável [15].</li></ul>
+<hr />
+<h2>1. Arquitetura em Estágios do CompCert (<em>Clight</em> $\to$ <em>Cminor</em> $\to$ <em>RTL</em> $\to$ <em>Assembly</em>)</h2>
+<p>Por que o CompCert usa cerca de 20 passes pequenos em vez de provar "C equivale a x86" de uma só vez? Porque lidar ao mesmo tempo com expressões complexas de C, alocação de pilha, otimizações algébricas e registradores da CPU numa única prova seria humanamente impossível. Cada linguagem intermediária remove <strong>uma</strong> complexidade por vez [15]:</p>
+<div class="mermaid">
+flowchart LR
+    C["ISO C99 (CompCert C)"] --&gt;|"Remove efeitos em expr."| Clight["Clight (AST C limpa e tipada)"]
+    Clight --&gt;|"Layout de pilha e memoria"| Cminor["Cminor (Sem tipos C, memoria explicita)"]
+    Cminor --&gt;|"Converte arvores em grafos"| RTL["RTL (Grafo CFG + Pseudo-Registradores)"]
+    RTL --&gt;|"CSE, ConstProp, DeadCode, RegAlloc"| LTL["LTL / Linear / Mach (Registradores fisicos)"]
+    LTL --&gt;|"Impressao final"| ASM["Assembly: x86 / ARM / RISC-V / PowerPC"]
+</div>
+<p>Veja concretizando com um mini-trecho de C o que acontece em cada estágio:</p>
+<pre><code class="language-c">// Codigo original em C (CompCert C)
+int ajusta(int x) {
+    int y = 0;
+    if (x &gt; 0) {
+        y = (x++) + 1;
+    }
+    return y;
+}</code></pre>
+<ol><li><strong>CompCert C $\to$ Clight:</strong> Em C comum, a expressão <code>(x++) + 1</code> mistura cálculo aritmético com um efeito colateral escondido (<code>x++</code>) e depende de regras sutis de ordem de avaliação (<em>sequence points</em>). <strong>Clight</strong> reescreve isso numa forma estruturada onde expressões são puras e efeitos colaterais viram comandos separados e explícitos (<code>tmp = x; x = x + 1; y = tmp + 1</code>).</li><li><strong>Clight $\to$ Cminor:</strong> <strong>Cminor</strong> remove tipos de alto nível da linguagem C (<code>struct</code>, <code>union</code>, assinaturas complexas) e converte qualquer variável local cujo endereço foi tomado (<code>&amp;x</code>) em um deslocamento numérico explícito dentro do bloco de <strong>memória na pilha</strong> (<em>stack frame</em>). As expressões passam a operar diretamente sobre palavras inteiras, ponteiros e acessos explícitos à memória.</li><li><strong>Cminor $\to$ RTL (<em>Register Transfer Language</em>):</strong> Os comandos estruturados (<code>if</code>, <code>while</code>) são transformados num <strong>Grafo de Fluxo de Controle (CFG)</strong> composto por nós numerados com instruções simples de três endereços usando infinitos <strong>pseudo-registradores</strong> virtuais:<ul><li>Nó <code>L1</code>: se <code>r1 &gt; 0</code> vá para <code>L2</code>, senão vá para <code>L3</code>;</li><li>Nó <code>L2</code>: <code>r2 = r1 + 1</code> $\to$ vá para <code>L4</code>;</li><li>Nó <code>L3</code>: <code>r2 = 0</code> $\to$ vá para <code>L4</code>;</li><li>Nó <code>L4</code>: <code>return r2</code>. É exatamente sobre <strong>RTL</strong> que o CompCert executa suas otimizações clássicas: propagação de constantes, eliminação de subexpressões comuns (CSE), eliminação de código morto e <em>inlining</em>.</li></ul></li><li><strong>RTL $\to$ LTL / Linear / Mach $\to$ Assembly:</strong> Os infinitos pseudo-registradores são mapeados para os poucos registradores físicos reais do processador (ex.: <code>EAX</code>, <code>RBX</code> no x86 — com <em>spilling</em> para a pilha quando há mais variáveis vivas do que registradores físicos), o grafo vira uma lista linear de instruções com saltos condicionais e finalmente gera código <strong>Assembly</strong> real para x86, ARM, RISC-V ou PowerPC [15].</li></ol>
+<h3>Por que Cada Seta é Provada Separadamente?</h3>
+<p>Porque provar a equivalência entre <code>CompCert C</code> e <code>Clight</code> exige raciocinar apenas sobre efeitos colaterais em expressões (sem se preocupar com registradores x86), enquanto provar <code>RTL</code> $\to$ <code>LTL</code> exige raciocinar apenas sobre alocação de registradores (sem se preocupar com sintaxe de <code>if/while</code> em C). Ao encadear ~20 teoremas modulares pequenos por transitividade, o CompCert produz uma prova formal completa do código C até o Assembly final [15]!</p>
+<table><thead><tr><th>Estágio / IR do CompCert</th><th>O que representa</th><th>Principal Transformação Provada</th></tr></thead><tbody><tr><td><strong>CompCert C</strong></td><td>Subconjunto formalizado de ISO C99</td><td>Semântica operacional com avaliação não-determinística de expressões</td></tr><tr><td><strong>Clight</strong></td><td>AST de C sem efeitos colaterais em expressões</td><td>Separa atribuições embutidas (<code>x++</code>) em comandos sequenciais claros</td></tr><tr><td><strong>Cminor</strong></td><td>Linguagem imperativa sem tipos C</td><td>Converte <code>struct</code>s e variáveis endereçadas em deslocamentos explícitos de pilha</td></tr><tr><td><strong>RTL</strong></td><td>Grafo de fluxo (CFG) + infinitos pseudo-registradores</td><td>Onde rodam otimizações (CSE, propagação de constantes, DCE, <em>inlining</em>)</td></tr><tr><td><strong>LTL / Linear / Mach</strong></td><td>Fluxo linear + registradores físicos reais</td><td>Alocação de registradores (<em>spilling</em>), prólogo/epílogo de chamadas (ABI)</td></tr><tr><td><strong>Assembly</strong></td><td>Instruções nativas x86, ARM, RISC-V, PowerPC</td><td>Emissão final mantendo preservação semântica ponta a ponta [15]</td></tr></tbody></table>
+<h3>Como o CompCert Modela Memória Entre Estágios (Ponte para o Alive2)</h3>
+<p>Um detalhe crucial que torna o CompCert tão influente (e que inspirou diretamente o modelo de memória do Alive2 no módulo <code>03</code>) é seu <strong>modelo de memória baseado em blocos</strong>:</p>
+<ul><li>Em vez de tratar a RAM como um único vetor gigante de bytes, o CompCert representa cada alocação (variável global, <em>array</em> na pilha ou <code>malloc</code>) como um <strong>bloco lógico separado</strong> identificado por um par <code>(block_id, offset)</code>.</li><li>Ponteiros pertencentes a blocos diferentes nunca se confundem por aritmética acidental de endereços, e escrever fora do intervalo <code>[0, tamanho_do_bloco)</code> é indefinido.</li><li>Na passagem <strong>Clight $\to$ Cminor</strong>, apenas variáveis cujo endereço é tomado (<code>&amp;x</code>) recebem um bloco próprio na pilha; variáveis locais comuns ficam em pseudo-registradores virtuais, reduzindo drasticamente o esforço das provas de <em>aliasing</em> nos passes seguintes!</li></ul>
+<hr />
+<h2>2. Diagramas de Simulação (<em>Forward</em> e <em>Backward Simulation</em>)</h2>
+<p>Como provar em Rocq que cada seta $T_i : L_i \to L_{i+1}$ não altera o comportamento do programa? O CompCert usa <strong>diagramas de simulação</strong> [15]. A ideia é a versão para compiladores da <strong>bissimulação</strong> que vimos no módulo <code>03</code> do Estágio 13!</p>
+<div class="mermaid">
+flowchart LR
+    S0["Estado Fonte s_i"] --&gt;|"Passo na fonte (traco t)"| S1["Proximo Estado s'_i"]
+    S0 ---|"Invariante R(s_i, s_{i+1})"| T0["Estado Alvo s_{i+1}"]
+    T0 --&gt;|"0 ou mais passos no alvo (mesmo traco t)"| T1["Proximo Estado s'_{i+1}"]
+    S1 ---|"Invariante R(s'_i, s'_{i+1})"| T1
+</div>
+<p>Formalmente, definimos um invariante de acoplamento $\mathcal{R}(s_i, s_{i+1})$ relacionando um estado do programa antes do passe ($L_i$) e um estado do programa após o passe ($L_{i+1}$):</p>
+<div class="math-block">$$\forall s_i, s'_i, s_{i+1}, t:\quad \Big( \mathcal{R}(s_i, s_{i+1}) \;\land\; s_i \xrightarrow{t}_{L_i} s'_i \Big) \implies \exists s'_{i+1}:\; \Big( s_{i+1} \xrightarrow{t}^*_{L_{i+1}} s'_{i+1} \;\land\; \mathcal{R}(s'_i, s'_{i+1}) \Big)$$</div>
+<blockquote><p><strong>Como ler em português:</strong> "Sempre que os estados antes e depois do passe estiverem alinhados pelo invariante $\mathcal{R}$ e o programa fonte der um passo gerando o evento externo $t$ (por exemplo, uma chamada de I/O ou nenhum evento, $\varepsilon$), então o programa alvo consegue dar zero ou mais passos gerando <strong>exatamente o mesmo</strong> evento externo $t$ e terminando em novos estados que continuam alinhados por $\mathcal{R}$!" <em> <strong>Exemplo concreto (Propagação de Constantes em RTL):</strong> Suponha que o passe substituiu <code>x := 3; y := x + 2; return y</code> por <code>x := 3; y := 5; return y</code>.   </em> <strong>Invariante $\mathcal{R}$:</strong> <em>"o registrador <code>x</code> no alvo vale sempre <code>3</code>, todos os demais registradores em uso têm o mesmo valor que na fonte e a memória coincide"</em>.   <em> <strong>Passo 1 (<code>x := 3</code>):</strong> Ambos colocam <code>3</code> em <code>x</code>; $\mathcal{R}$ continua valendo.   </em> <strong>Passo 2 (<code>y := x + 2</code> vs. <code>y := 5</code>):</strong> Na fonte, <code>x</code> vale <code>3</code> por $\mathcal{R}$, logo <code>y</code> recebe <code>3 + 2 = 5</code>; no alvo, <code>y</code> recebe <code>5</code> direto. Os dois estados seguem alinhados por $\mathcal{R}$!   * <strong>Passo 3 (<code>return y</code>):</strong> Ambos produzem o evento observável de retorno <code>5</code>.</p></blockquote>
+<h3><em>Forward</em> vs. <em>Backward Simulation</em> e <em>Trusted Computing Base</em> (TCB)</h3>
+<ul><li><strong>Simulação para Frente (<em>Forward Simulation</em>):</strong> Dado um passo da <strong>fonte</strong> $P_{\text{src}}$, existe um movimento correspondente no <strong>alvo</strong> $P_{\text{tgt}}$ (diagrama acima). É muito mais natural de provar manualmente em Rocq porque a prova segue a estrutura da fonte.</li><li><strong>Simulação para Trás (<em>Backward Simulation</em>):</strong> Dado qualquer passo possível do <strong>alvo</strong> $P_{\text{tgt}}$, ou a fonte entra em UB, ou a fonte consegue reproduzi-lo. É exatamente a definição de <strong>refinamento semântico ($P_{\text{tgt}} \sqsubseteq P_{\text{src}}$)</strong>! O CompCert prova um teorema geral em Rocq mostrando que, como a linguagem alvo (assembly) é determinística e a fonte não teve UB, toda <em>forward simulation</em> converte-se automaticamente numa <em>backward simulation</em> [15].</li><li><strong>Cuidado com laços silenciosos (<em>Stuttering</em>):</strong> Quando uma otimização elimina código morto e o alvo dá <strong>0 passos</strong> ($s_{i+1} = s'_{i+1}$), é obrigatório fornecer uma medida decrescente bem-fundada ($\mu(s'_i) &lt; \mu(s_i)$) para impedir que infinitos passos da fonte sejam mapeados em zero passos do alvo, garantindo que laços não sejam destruídos nem inventados!</li><li><strong>O Que Ainda Fica na TCB do CompCert?</strong> Mesmo num compilador certificado, não existe "confiança zero": ainda confiamos na correção da formalização da semântica de C e da ISA alvo (x86/ARM) escritas em Rocq, no pequeno núcleo verificador de provas do Rocq e no <em>assembler</em>/<em>linker</em> externos que convertem o assembly textual para binário ELF executável.</li></ul>
+<h3>Passo a Passo de um Diagrama de Simulação com <em>Stuttering</em> (Código Morto)</h3>
+<p>Considere o passe de Eliminação de Código Morto (<em>Dead Code Elimination</em> — DCE):</p>
+<ul><li><strong>Fonte ($P_{\text{src}}$):</strong> <code>(1) x := 10;</code> $\to$ <code>(2) tmp := x + 5;</code> $\to$ <code>(3) return x;</code></li><li><strong>Alvo ($P_{\text{tgt}}$):</strong> <code>(1) x := 10;</code> $\to$ <code>(2) return x;</code></li></ul>
+<p>Aqui <code>tmp</code> nunca é lido. Definimos o invariante $\mathcal{R}(s_{\text{src}}, s_{\text{tgt}})$ como: <em>"a variável <code>x</code> e o contador de programa relevante coincidem (ignorando <code>tmp</code>)"</em>, e a medida $\mu$ como o número de instruções restantes na fonte.</p>
+<ol><li>No passo <code>(1) x := 10</code>, fonte e alvo dão 1 passo, ambos atualizam <code>x = 10</code> e mantêm $\mathcal{R}$.</li><li>No passo <code>(2) tmp := x + 5</code> da fonte, o alvo dá <strong>0 passos</strong> (<em>stuttering</em>!). $\mathcal{R}$ continua válido porque $\mathcal{R}$ ignora <code>tmp</code>, e $\mu$ cai de <code>2</code> para <code>1</code> — provando que o alvo não pode ficar parado para sempre!</li><li>No passo <code>(3) return x</code>, ambos emitem o retorno observável <code>10</code>.</li></ol>
+<blockquote class="alert alert-note"><p><strong>NOTE</strong> — <strong>Estratégia Híbrida Dentro do Próprio CompCert:</strong> Mesmo no CompCert, alguns algoritmos (como alocação de registradores por coloração de grafos ou <em>instruction scheduling</em>) são fáceis de implementar rápido em OCaml, mas muito trabalhosos de provar diretamente em Rocq. Para eles, o próprio CompCert adota <em>translation validation</em> interna: o algoritmo em OCaml propõe uma alocação e um pequeno verificador certificado em Rocq checa se aquela alocação específica preserva as variáveis vivas antes de aceitá-la!</p></blockquote>
+<hr />
+<h2>3. CertiCoq: Levando Provas de Gallina até C e WebAssembly</h2>
+<p>Enquanto o CompCert foca em código imperativo <strong>C</strong>, quem desenvolve sistemas ou algoritmos provados diretamente em <strong>Rocq</strong> (Estágio 6) enfrenta outro gargalo: a extração padrão do Rocq para OCaml ou Haskell <strong>não é formalmente verificada</strong> e ainda exige o runtime e o coletor de lixo não verificados dessas linguagens [15].</p>
+<p>O <strong>CertiCoq</strong> resolve esse problema construindo um compilador certificado em Rocq para programas funcionais escritos em <strong>Gallina</strong> [15]:</p>
+<div class="mermaid">
+flowchart LR
+    Gallina["Gallina (Codigo + Provas em Rocq)"] --&gt;|"MetaRocq Reification"| AST["AST Formalizada em Rocq"]
+    AST --&gt;|"Erasure"| Clean["Remove Tipos Dependentes e Provas"]
+    Clean --&gt;|"ANF / CPS + Closure Conversion"| Low["IR Funcional Baixo Nivel + GC Certificado"]
+    Low --&gt;|"Codegen"| Out["C (compilavel pelo CompCert) ou WebAssembly (Wasm)"]
+</div>
+<ol><li><strong>Reificação (via MetaRocq):</strong> Converte termos de Gallina (por exemplo, uma função recursiva <code>soma_lista : list nat -&gt; nat</code> junto com a prova de que ela preserva certo invariante) para uma árvore sintática formalizada dentro do próprio Rocq.</li><li><strong>Apagamento (<em>Erasure</em>):</strong> Remove tipos dependentes e termos de prova que existem apenas para verificação estática e não afetam a computação em tempo de execução (ex.: provas de que um índice está dentro dos limites somem no código compilado).</li><li><strong>Transformações ANF/CPS e <em>Closure Conversion</em>:</strong> Transforma funções de alta ordem (<code>map</code>, <code>fold</code>), <em>pattern matching</em> e recursão em representações de baixo nível explícitas, com suporte certificado a <em>garbage collection</em> (coleta de lixo).</li><li><strong>Geração de C ou WebAssembly:</strong> Emite código <strong>C</strong> (que pode inclusive ser passado ao próprio CompCert para gerar Assembly certificado ponta a ponta!) ou <strong>WebAssembly (Wasm)</strong> executável em navegadores/runtimes isolados com teorema de preservação semântica provado em Rocq [15].</li></ol>
+<p>Assim, combinando <strong>Rocq + CertiCoq + CompCert</strong>, um teorema provado sobre uma estrutura funcional em Gallina atravessa toda a cadeia de compilação até o código de máquina x86/ARM sem depender de compiladores OCaml/Haskell não verificados!</p>
+<h3>Comparação de Fluxos: Extração Tradicional vs. CertiCoq + CompCert</h3>
+<table><thead><tr><th>Etapa da Cadeia</th><th>Fluxo Padrão do Rocq</th><th>Fluxo Certificado (<strong>CertiCoq + CompCert</strong>) [15]</th></tr></thead><tbody><tr><td><strong>Prova da Lógica</strong></td><td>Verificada pelo núcleo do Rocq</td><td>Verificada pelo núcleo do Rocq</td></tr><tr><td><strong>Tradução de Gallina</strong></td><td>Extração não verificada para OCaml/Haskell</td><td><strong>CertiCoq</strong> (provado em Rocq até C)</td></tr><tr><td><strong>Compilação Nativa</strong></td><td><code>ocamlopt</code> / GHC (não verificados)</td><td><strong>CompCert</strong> (provado em Rocq até x86/ARM)</td></tr><tr><td><strong>Execução / GC</strong></td><td>Runtime complexo de OCaml/Haskell</td><td>Coletor de lixo certificado + código C minimalista</td></tr></tbody></table>
+<p>Note que, no fluxo padrão, um bug no extrator ou no compilador OCaml ainda poderia comprometer a propriedade provada em Gallina; já na cadeia <strong>CertiCoq + CompCert</strong>, cada etapa possui prova formal ligada por composição [15].</p>
+<hr />
+<h2>4. Por que um Compilador Tradicional Como o LLVM Precisa do Alive2 (e Não Pode Ser Reescrito em Rocq)</h2>
+<p>Diante da elegância do CompCert, surge a pergunta óbvia: <strong>por que não reescrevermos o LLVM inteiro em Rocq e acabarmos com todos os bugs de compilador?</strong> Há quatro razões práticas decisivas [15]:</p>
+<ol><li><strong>Escala e Velocidade de Evolução:</strong> O LLVM possui dezenas de milhões de linhas de C++, centenas de passes de otimização (<code>InstCombine</code>, <code>GVN</code>, <code>LoopVectorize</code>, etc.) e recebe centenas de <em>commits</em> por semana. Provar um novo passe em Rocq pode levar meses de doutorado; a indústria não pode esperar meses por cada nova otimização de vetorização para uma nova geração de CPU.</li><li><strong>Múltiplas Linguagens e Arquiteturas:</strong> O CompCert compila um subconjunto limpo de ISO C99. O LLVM precisa suportar C, C++23, Rust, Swift, Julia, Zig, CUDA e dezenas de alvos de hardware.</li><li><strong>Desempenho Máximo (<code>-O3</code>):</strong> Para extrair os últimos 15–30% de desempenho em kernels numéricos e sistemas modernos, o LLVM usa análises interprocedurais, <em>aliasing</em> agressivo e heurísticas complexas que seriam extremamente caras de formalizar em provas interativas.</li><li><strong>Custo da Prova vs. Automação SMT:</strong> É exatamente por isso que o <strong>Alive2</strong> brilha como complemento ao CompCert [15]: em vez de provar o código C++ do compilador inteiro uma vez por todas, o Alive2 verifica automaticamente <strong>a saída concreta</strong> de cada passe do LLVM (<code>P_src ~&gt; P_tgt</code>) usando o Z3, achando bugs reais no LLVM principal em segundos!</li></ol>
+<table><thead><tr><th>Critério Comparativo</th><th>Compilação Certificada (<strong>CompCert</strong> / <strong>CertiCoq</strong>) [15]</th><th><em>Translation Validation</em> (<strong>Alive2</strong> sobre LLVM) [15, 16]</th></tr></thead><tbody><tr><td><strong>O que é provado?</strong></td><td>O <strong>compilador inteiro</strong> (vale para <em>todo</em> programa de entrada)</td><td><strong>Cada compilação/passe</strong> individual ($P_{\text{src}} \rightsquigarrow P_{\text{tgt}}$)</td></tr><tr><td><strong>Motor de Prova</strong></td><td>Assistente Interativo (<strong>Rocq</strong>); diagramas de simulação</td><td>Solucionador SMT automático (<strong>Z3</strong>); fórmula de refinamento</td></tr><tr><td><strong>Cobertura de Laços</strong></td><td><strong>Ilimitada / Completa</strong> (via invariantes indutivos)</td><td><strong><em>Bounded</strong></em> (desenrola ciclos até um limite finito $k$)</td></tr><tr><td><strong>Velocidade de Evolução</strong></td><td>Baixa (provar nova otimização exige semanas/meses em Rocq)</td><td>Altíssima (acompanha o LLVM principal no dia a dia)</td></tr><tr><td><strong>Ecossistema / Desempenho</strong></td><td>ISO C99 (CompCert) ou Gallina (CertiCoq); bom desempenho</td><td>C, C++, Rust, Swift, Julia, Zig; desempenho máximo <code>-O2</code>/<code>-O3</code></td></tr><tr><td><strong>TCB Residual</strong></td><td>Semântica formal + núcleo lógico do Rocq + <em>assembler</em></td><td>Codificação do Alive2 + Z3 + limite de desenrolamento</td></tr></tbody></table>
+<h3>Guia Prático de Escolha: Quando Usar Cada Um?</h3>
+<ul><li><strong>Use CompCert</strong> quando você escreve código <strong>C crítico certificado</strong> (aviônica DO-178C, ferroviário, dispositivos médicos, energia nuclear), pode restringir o código a ISO C99 limpo e quer eliminar o compilador como fonte de bugs para <em>qualquer</em> entrada possível [15].</li><li><strong>Use CertiCoq</strong> quando você já formalizou algoritmos críticos ou verificadores em <strong>Rocq/Gallina</strong> e precisa gerar binário executável via <strong>C</strong> ou <strong>WebAssembly</strong> sem confiar na extração não verificada do OCaml [15].</li><li><strong>Use LLVM + Alive2</strong> quando você precisa de <strong>desempenho máximo (<code>-O2</code>/<code>-O3</code>)</strong>, programação em <strong>C++ / Rust / Swift / Julia</strong>, ou quando você é um desenvolvedor/auditor de compiladores validando passes novos ou caçando <em>miscompilations</em> no pipeline do LLVM [15, 16].</li></ul>
+<hr />
+<h2>5. Armadilhas na Interpretação de Compiladores Certificados</h2>
+<ol><li><strong>Achar que o CompCert Prova o Seu Código C:</strong> O CompCert preserva a semântica do código-fonte <strong>desde que o código-fonte não tenha Comportamento Indefinido (UB)</strong> [15]. Se seu programa C tiver um acesso fora de índice ou <em>signed overflow</em>, o CompCert tem total licença para gerar código arbitrário. Por isso, o CompCert complementa — e não substitui — ferramentas como <strong>Frama-C/Eva + WP</strong> ou provas prévias em Rocq.</li><li><strong>Ignorar FFI, <em>Inline Assembly</em> e <em>Linker</em>:</strong> A prova do CompCert cobre apenas o código compilado por ele dentro da semântica formalizada; bibliotecas externas em C/assembly ou o <em>linker</em> final ainda fazem parte da TCB ou exigem contratos axiomatizados.</li><li><strong>Confundir Otimização Certificada com <code>-O3</code> do LLVM:</strong> Em código onde cada ciclo de CPU conta (ex.: criptografia vetorizada ou inferência de LLMs), o CompCert não oferece todas as otimizações de ponta do LLVM — tornando <strong>LLVM + Alive2</strong> a combinação pragmática dominante [15].</li></ol>
+<hr />
+<h2>Laboratório Conceitual (Semana 28 — Parte 2)</h2>
+<ol><li>Construir uma <strong>matriz de decisão arquitetural</strong> justificando qual abordagem adotar (<strong>CompCert</strong>, <strong>CertiCoq</strong> ou <strong>LLVM + Alive2</strong>) para três projetos [15]:<ul><li><em>(a)</em> Firmware embarcado crítico em ISO C99 para controle ferroviário;</li><li><em>(b)</em> Biblioteca criptográfica de alto desempenho em Rust com vetorização SIMD via LLVM;</li><li><em>(c)</em> Verificador funcional escrito em Rocq que precisa rodar dentro de um navegador via WebAssembly.</li></ul></li><li>Desenhar à mão um diagrama de simulação completo para o passe de eliminação de código morto (<code>a := 1; b := a + 2; return a</code> $\rightsquigarrow$ <code>a := 1; return a</code>), explicitando o invariante de acoplamento $\mathcal{R}$ e a função decrescente $\mu$ para o passo silencioso (<em>stuttering</em>).</li><li>Comparar a TCB resultante de <strong>CertiCoq + GCC</strong> vs. <strong>CertiCoq + CompCert</strong>, explicando qual elo é eliminado na segunda opção [15].</li></ol>
+<hr />
+<h2>Referências</h2>
+<ul><li><strong>[15]</strong> Nuno P. Lopes, Juneyoung Lee, Chung-Kil Hur, Zhengyang Liu, John Regehr, <em>Alive2: Bounded Translation Validation for LLVM</em> (CompCert, CertiCoq e contraste com <em>Translation Validation</em>).</li><li><strong>[16]</strong> Nuno P. Lopes &amp; John Regehr, <em>Alive2 — LLVM Dev Meeting Slides</em>.</li></ul>
+<hr />
+<h2>Navegação</h2>
+<ul><li><strong>Acima:</strong> <a href="README.html">Índice do Estágio 14</a></li><li><strong>Próximo:</strong> <a href="02-llvm-ir-ub-undef-poison.html">02 — Semântica do LLVM IR: UB, <code>undef</code>, <code>poison</code> e Refinamento</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

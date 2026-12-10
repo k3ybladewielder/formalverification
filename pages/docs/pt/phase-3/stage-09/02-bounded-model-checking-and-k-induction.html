@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 — Bounded Model Checking (BMC) e Indução-k — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-3/stage-09/02-bounded-model-checking-and-k-induction.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-09/02-bounded-model-checking-and-k-induction.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-09/02-bounded-model-checking-and-k-induction.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-09/02-bounded-model-checking-and-k-induction.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>02 — Bounded Model Checking (BMC) e Indução-k</h1>
+<p><a href="README.html">Índice do Estágio 09</a> | <a href="01-robdds-and-symbolic-ctl.html">Anterior: 01 — ROBDDs Canónicos e Verificação CTL Simbólica</a> | <a href="03-cbmc-jbmc-and-kani.html">Próximo: 03 — BMC Direto em Código: CBMC, JBMC e Kani</a></p>
+<hr />
+<p>Apesar do sucesso extraordinário dos ROBDDs em controladores digitais, na segunda metade dos anos 1990 ficou claro que eles falham diante de circuitos aritméticos (multiplicadores, comparadores largos, <em>hashes</em>) onde o tamanho do BDD explode exponencialmente independentemente da ordem de variáveis. Ao mesmo tempo, solucionadores <strong>SAT</strong> modernos (CDCL) e <strong>SMT</strong> (como Z3) tornavam-se capazes de resolver fórmulas com centenas de milhares de variáveis em segundos.</p>
+<p>Em 1999, Armin Biere, Alessandro Cimatti, Edmund Clarke e Yunshan Zhu propuseram uma viragem pragmática: <strong>Bounded Model Checking (BMC)</strong> [5, 38]. Em vez de tentar construir todos os estados alcançáveis para o infinito de uma vez, o BMC faz uma pergunta muito mais focada a um solucionador SAT/SMT: <em>"Desenrolando o sistema por exatamente $k$ passos a partir do início, existe alguma execução que quebre a propriedade?"</em> E para recuperar o poder de <strong>provar segurança para infinitos passos</strong>, combinamos BMC com <strong>Indução-$k$</strong> [5, 38].</p>
+<hr />
+<h2>Conceitos e Terminologia</h2>
+<h3>1. Verificação Limitada (<em>Bounded</em>)</h3>
+<ul><li><strong>Desenrolamento (<em>Unrolling</em>) até Profundidade $k$:</strong> Criar $k+1$ cópias separadas das variáveis de estado — $s_0, s_1, s_2, \dots, s_k$ — ligadas passo a passo pela relação de transição $T(s_i, s_{i+1})$ [38].</li><li><strong>Fórmula de BMC ($\Phi_k$):</strong> Uma única fórmula lógica (sem operadores temporais!) cuja satisfatibilidade (SAT) significa exatamente <em>"existe um contraexemplo de até $k$ passos"</em> [38].</li><li><strong>Incompletude Limitada:</strong> Se $\Phi_k$ for <strong>SAT</strong>, o solucionador entrega os valores exatos de $s_0, \dots, s_k$ e o bug é <strong>100% real</strong>. Mas se $\Phi_k$ for <strong>UNSAT</strong>, provamos apenas que <em>não há erros nos primeiros $k$ passos</em> — um erro que só aconteça no passo $k+1$ ainda pode existir! [1, 38]</li></ul>
+<h3>2. De <em>Bug-Hunting</em> a Prova Ilimitada</h3>
+<ul><li><strong>Limiar de Completude (<em>Completeness Threshold</em>, $\mathcal{CT}$):</strong> Um número mágico $M$ (por exemplo, o <strong>diâmetro de recorrência</strong> do grafo finito — o caminho mais longo sem repetir estados) tal que, se não há falhas até $k = \mathcal{CT}$, não há falhas em profundidade nenhuma [38]. (Na prática, calcular $\mathcal{CT}$ exato costuma ser tão difícil quanto verificar o sistema inteiro!)</li><li><strong>Indução-$k$ (<em>$k$-Induction</em>, Sheeran et al., 2000):</strong> Técnica prática que transforma BMC numa prova completa para <strong>todos</strong> os passos ($t \ge 0$), dividindo a prova em um <strong>Caso Base</strong> (BMC de $k$ passos) e um <strong>Passo Indutivo</strong> sobre $k$ passos arbitrários [5, 38].</li><li><strong>Contraexemplo à Indução (CTI):</strong> Um estado inalcançável que satisfaz a propriedade $P$ por $k$ passos mas viola $P$ no passo seguinte, fazendo o passo indutivo falhar mesmo quando o sistema real é seguro!</li><li><strong>Caminho Simples (<em>Simple Path Constraint</em>):</strong> Restrição extra exigindo que $s_0, s_1, \dots, s_k$ sejam todos distintos entre si ($s_i \neq s_j$), impedindo que ciclos inalcançáveis enganem a indução-$k$ num sistema finito [38].</li></ul>
+<hr />
+<h2>1. Formulação Matemática e Desenrolamento Explícito para $k = 0, 1, 2$</h2>
+<p>Dado um sistema descrito pelo predicado inicial $I(s)$, relação de transição $T(s, s')$ e invariante de segurança desejado $P(s)$, a fórmula de BMC para profundidade $k$ é [38]:</p>
+<div class="math-block">$$\Phi_k \triangleq I(s_0) \;\land\; \left(\bigwedge_{i=0}^{k-1} T(s_i, s_{i+1})\right) \;\land\; \left(\bigvee_{i=0}^{k} \neg P(s_i)\right)$$</div>
+<p><strong>Como ler em português:</strong> <em>"O sistema começa num estado inicial válido $s_0$, dá $k$ passos válidos consecutivos ($s_0 \to s_1 \to \dots \to s_k$), <strong>e</strong> em pelo menos um desses estados ($s_0$ ou $s_1$ ou $\dots$ ou $s_k$) a propriedade $P$ é falsa ($\neg P$)."</em></p>
+<h3>1.1 Exemplo Trabalhado Passo a Passo: $\Phi_0, \Phi_1, \Phi_2$</h3>
+<p>Considere um contador de 2 bits ($x \in \{0, 1, 2, 3\}$) onde:</p>
+<ul><li>Estado inicial: $I(x) \triangleq (x = 0)$</li><li>Transição (incremento limitado com bug): $T(x, x') \triangleq \big(x &lt; 2 \to x' = x + 1\big) \land \big(x = 2 \to x' = 3\big) \land \big(x = 3 \to x' = 3\big)$ (ou simplesmente $x' = (x + 1) \bmod 4$)</li><li>Propriedade desejada: $P(x) \triangleq (x \neq 2)$, ou seja, $\neg P(x) \triangleq (x = 2)$.</li></ul>
+<p>Vamos expandir explicitamente $\Phi_k$ para $k = 0, 1, 2$:</p>
+<ol><li><strong>Para $k = 0$ (0 passos — checa apenas o início):</strong></li></ol>
+<div class="math-block">$$\Phi_0 \equiv I(x_0) \land \neg P(x_0) \equiv (x_0 = 0) \land (x_0 = 2)$$</div>
+<ul><li>Resultado no SAT/SMT: <strong>UNSAT</strong>! ($x_0$ não pode ser <code>0</code> e <code>2</code> ao mesmo tempo.)</li></ul>
+<ol><li><strong>Para $k = 1$ (1 passo):</strong></li></ol>
+<div class="math-block">$$\Phi_1 \equiv I(x_0) \land T(x_0, x_1) \land \big(\neg P(x_0) \lor \neg P(x_1)\big)$$</div>
+<p>Substituindo $T(x_0, x_1) \equiv (x_1 = (x_0 + 1) \bmod 4)$:</p>
+<div class="math-block">$$\Phi_1 \equiv (x_0 = 0) \land (x_1 = 1) \land (x_0 = 2 \lor x_1 = 2)$$</div>
+<ul><li>Resultado no SAT/SMT: <strong>UNSAT</strong>! (Em 1 passo só chegamos a $x_1 = 1 \neq 2$.)</li></ul>
+<ol><li><strong>Para $k = 2$ (2 passos):</strong></li></ol>
+<div class="math-block">$$\Phi_2 \equiv I(x_0) \land T(x_0, x_1) \land T(x_1, x_2) \land \big(\neg P(x_0) \lor \neg P(x_1) \lor \neg P(x_2)\big)$$</div>
+<p>Substituindo: $x_0 = 0 \implies x_1 = 1 \implies x_2 = 2$, que satisfaz $\neg P(x_2)$!</p>
+<ul><li>Resultado no SAT/SMT: <strong>SAT!</strong> O solucionador devolve a atribuição concreta <strong><code>x_0 = 0, x_1 = 1, x_2 = 2</code></strong>, que é exatamente o <strong>contraexemplo mais curto</strong> (comprimento 2)! [38]</li></ul>
+<h3>1.2 Como o BMC Codifica <em>Liveness</em> (LTL) com <em>Loop-Back</em></h3>
+<p>E se quisermos usar BMC para checar uma propriedade infinita como $\Box\Diamond p$ (ou seja, procurar um <em>lasso</em> violando-a, onde $\Diamond\Box\neg p$ vale)? Basta exigir que o último estado $s_k$ volte a algum estado anterior $s_l$ ($0 \le l \le k$):</p>
+<div class="math-block">$$\text{Loop}_k \triangleq \bigvee_{l=0}^{k} (s_k = s_l)$$</div>
+<p>Por exemplo, para $k = 3$, queremos um caminho $s_0 \to s_1 \to s_2 \to s_3$ onde $s_3 = s_1$ (fechando o ciclo $s_1 \to s_2 \to s_1 \to \dots$) e <strong>todos</strong> os estados dentro do ciclo ($s_1, s_2$) satisfazem $\neg p$. Se essa fórmula for SAT no Z3, o solucionador entrega o <em>lasso</em> exato $s_0 \to (s_1 \to s_2)^\omega$ [38]!</p>
+<h3>1.3 Protótipo Executável em Python (<code>z3-solver</code>)</h3>
+<p>Veja como a fórmula inteira de BMC ($\Phi_k$) e Indução-$k$ ($\text{Step}_k$) se traduz em 20 linhas de Python usando Z3:</p>
+<pre><code class="language-python">from z3 import Int, And, Or, Not, Solver, sat
+
+def trans(x, x_next):
+    # Contador seguro 0 -&gt; 1 -&gt; 2 -&gt; 0, mais componente inalcançável 4 -&gt; 5 -&gt; 6 -&gt; 7
+    return Or(
+        And(x == 0, x_next == 1), And(x == 1, x_next == 2), And(x == 2, x_next == 0),
+        And(x == 4, x_next == 5), And(x == 5, x_next == 6), And(x == 6, x_next == 7),
+        And(x == 7, x_next == 7),
+    )
+
+def prop(x):
+    return x != 7
+
+# Indução-k com caminhos simples para k = 1..5
+for k in range(1, 6):
+    s = Solver()
+    xs = [Int(f"x_{i}") for i in range(k + 1)]
+    for x in xs:
+        s.add(x &gt;= 0, x &lt;= 7)
+    for i in range(k):
+        s.add(prop(xs[i]), trans(xs[i], xs[i + 1]))
+    # Restrição de caminhos simples (todos os estados distintos!)
+    for i in range(k + 1):
+        for j in range(i + 1, k + 1):
+            s.add(xs[i] != xs[j])
+    s.add(Not(prop(xs[k])))
+    print(f"Step_{k}:", "SAT (CTI)" if s.check() == sat else "UNSAT (PROVADO!)")</code></pre>
+<p>Ao rodar este script, você verá <code>Step_1</code>, <code>Step_2</code> e <code>Step_3</code> retornarem <code>SAT (CTI)</code> (<code>4-&gt;5-&gt;6-&gt;7</code>), e exatamente em <strong><code>Step_4</code></strong> retornar <strong><code>UNSAT (PROVADO!)</code></strong>, provando <code>x != 7</code> para infinitos passos!</p>
+<hr />
+<h2>2. Indução-$k$: Como Provar Segurança Sem Limite de Passos</h2>
+<p>Suponha agora que o contador do exemplo seja corrigido para contar apenas <strong><code>0 -&gt; 1 -&gt; 2 -&gt; 0</code></strong> (o estado <code>3</code> nunca é alcançado a partir de <code>0</code>, embora na tabela de transição da máquina de 2 bits exista a transição <code>3 -&gt; 3</code>, ou <code>2</code> errado? Vamos escolher um exemplo cristalino!).</p>
+<p>Considere a máquina de 2 bits ($x \in \{0, 1, 2, 3\}$) com:</p>
+<ul><li>Inicial: $I(x) \triangleq (x = 0)$</li><li>Transições: <code>0 -&gt; 1</code>, <code>1 -&gt; 0</code>, <code>2 -&gt; 3</code>, <code>3 -&gt; 3</code> (repare que o componente <code>{2, 3}</code> é totalmente <strong>inalcançável</strong> a partir de <code>0</code>!).</li><li>Invariante que queremos provar: $P(x) \triangleq (x \neq 3)$.</li></ul>
+<p>Se rodarmos BMC até $k = 100$, $\Phi_k$ será sempre <strong>UNSAT</strong> — mas o BMC puro nunca pode garantir o passo $k = 101$! Vamos aplicar <strong>Indução-$k$</strong> [5, 38]:</p>
+<div class="mermaid">
+flowchart TD
+    START["Invariante P, Sistema (I, T), começar com k = 1"] --&gt; BASE["1. Caso Base (BMC): I(s0) ∧ T(s0..sk-1) ∧ ¬(P(s0) ∧ ... ∧ P(sk-1))"]
+    BASE --&gt;|"SAT"| BUG["Contraexemplo Real Encontrado!"]
+    BASE --&gt;|"UNSAT"| STEP["2. Passo Indutivo: (∧ P(si) ∧ T(si,si+1)) ∧ SimplePaths ∧ ¬P(sk)"]
+    STEP --&gt;|"UNSAT"| PROVED["PROVA COMPLETA: P vale para todo t &gt;= 0!"]
+    STEP --&gt;|"SAT (CTI encontrado!)"| INC["Incrementar k &lt;- k + 1 (ou fortalecer P)"]
+</div>
+<h3>2.1 Por que $k = 1$ Falha Sem Fortalecimento (Passo a Passo do CTI!)</h3>
+<p>No passo $k = 1$, verificamos duas fórmulas:</p>
+<ol><li><strong>Caso Base ($\text{Base}_1$):</strong> $I(x_0) \land \neg P(x_0) \equiv (x_0 = 0) \land (x_0 = 3) \implies$ <strong>UNSAT</strong> (passa!).</li><li><strong>Passo Indutivo ($\text{Step}_1$):</strong> <em>"Partindo de <strong>qualquer</strong> estado $x_0$ onde $P(x_0)$ valha (sem exigir $I(x_0)$!), é possível dar 1 passo até $x_1$ e violar $P(x_1)$?"</em></li></ol>
+<div class="math-block">$$\text{Step}_1 \equiv P(x_0) \land T(x_0, x_1) \land \neg P(x_1) \equiv (x_0 \neq 3) \land T(x_0, x_1) \land (x_1 = 3)$$</div>
+<ul><li><strong>O que o solucionador SMT responde?</strong> <strong>SAT!</strong> Ele escolhe <strong><code>x_0 = 2</code></strong> e <strong><code>x_1 = 3</code></strong>!</li><li>Observe: <code>x_0 = 2</code> satisfaz $P(2)$ ($2 \neq 3$), tem transição válida <code>2 -&gt; 3</code>, e <code>x_1 = 3</code> viola $P(3)$! Logo <code>x_0 = 2</code> é um <strong>Contraexemplo à Indução (CTI)</strong>! Ele <strong>não</strong> é um bug real do sistema (porque <code>2</code> é inalcançável a partir de <code>0</code>), mas o passo indutivo $k=1$ não sabe disso!</li></ul>
+<h3>2.2 Como Resolver a Falha da Indução-$k$?</h3>
+<p>Existem três caminhos clássicos:</p>
+<ol><li><strong>Aumentar $k$ com Caminhos Simples (<em>Simple Paths</em>):</strong><ul><li>Vamos tentar <strong>$k = 2$</strong> no nosso exemplo! Agora exigimos 2 passos consecutivos onde $P$ vale em $x_0$ e $x_1$, todos os estados $x_0, x_1, x_2$ são distintos ($x_0 \neq x_1 \land x_0 \neq x_2 \land x_1 \neq x_2$), e $x_2 = 3$.</li><li>Qual estado chega a <code>3</code>? Apenas <code>2 -&gt; 3</code> ou <code>3 -&gt; 3</code>. Como $P(x_1)$ proíbe $x_1 = 3$, temos de ter $x_1 = 2$. Mas <strong>nenhum</strong> estado diferente de <code>2</code> e <code>3</code> vai para <code>2</code>! Logo não existe $x_0$ válido que vá para $x_1 = 2$!</li><li>Resultado de $\text{Step}_2$: <strong>UNSAT!</strong> A propriedade $P(x) \triangleq (x \neq 3)$ fica <strong>100% provada para infinitos passos</strong>!</li></ul></li><li><strong>Fortalecimento Manual do Invariante:</strong> Se em vez de provar apenas $x \neq 3$, fortalecermos para $P'(x) \triangleq (x = 0 \lor x = 1)$ (que é <strong>indutivo</strong>!), já funciona em $k = 1$ porque nem <code>2</code> nem <code>3</code> satisfazem $P'(x_0)$!</li><li><strong>IC3 / PDR (Automatização do Fortalecimento):</strong> Em sistemas maiores, aumentar $k$ até o caminho simples máximo pode explodir; o algoritmo <strong>IC3/PDR</strong> (visto no Módulo 01) descobre automaticamente lemas que bloqueiam os CTIs como <code>x != 2</code> para manter $k = 1$ [1].</li></ol>
+<hr />
+<h2>3. Comparação: BDDs vs. BMC vs. Indução-$k$ / IC3</h2>
+<table><thead><tr><th>Dimensão</th><th>BDDs (NuSMV)</th><th>BMC Puro (SAT/SMT)</th><th>Indução-$k$ / IC3</th></tr></thead><tbody><tr><td><strong>Força Principal</strong></td><td>Prova completa CTL e <em>liveness</em> em modelos de controle [38]</td><td>Caça ultrarrápida a bugs profundos mesmo com aritmética [5, 38]</td><td>Prova completa de <em>safety</em> para profundidade infinita sem BDDs [1, 5]</td></tr><tr><td><strong>Fraqueza Principal</strong></td><td>Sensível à ordem de variáveis; explode em multiplicadores [38]</td><td>Só prova até $k$ passos (incompleto sozinho!) [1, 38]</td><td>Indução-$k$ falha se exigir $k$ enorme sem fortalecimento</td></tr><tr><td><strong>Ferramentas</strong></td><td>NuSMV, nuXmv</td><td>CBMC, JBMC, Kani, Apalache [5]</td><td>SymbiYosys, nuXmv (<code>ic3</code>) [1, 5]</td></tr></tbody></table>
+<hr />
+<h2>4. Armadilhas Críticas</h2>
+<ol><li><strong>Declarar "Código Seguro" após BMC UNSAT sem Limite de Completude:</strong> <code>BMC UNSAT at k=15</code> <strong>não</strong> é prova de ausência de bugs — significa apenas que não existe falha em até 15 passos [1, 38]. Só é prova completa se $k \ge \mathcal{CT}$ ou se passar o passo indutivo!</li><li><strong>Esquecer a Restrição de Caminhos Simples ($\bigwedge_{i&lt;j} s_i \neq s_j$):</strong> Imagine no nosso exemplo que o estado inalcançável <code>2</code> tivesse uma transição para si mesmo (<code>2 -&gt; 2</code>) além de <code>2 -&gt; 3</code>. Sem a restrição de caminhos simples, o solucionador repetiria <code>2 -&gt; 2 -&gt; ... -&gt; 2 -&gt; 3</code> para <em>qualquer</em> $k = 1, 2, 3, \dots, 1000$, fazendo a indução-$k$ <strong>nunca terminar</strong> mesmo num sistema de 4 estados!</li><li><strong>Confundir $k$ Passos do Modelo com $k$ Chamadas de Alto Nível:</strong> Se um algoritmo distribuído leva 5 passos só para trocar uma mensagem, $k=10$ cobre apenas 2 mensagens!</li></ol>
+<hr />
+<h2>5. Roteiro de Laboratório (Semana 18 — Parte 1)</h2>
+<p>Experimente diretamente em Python com <code>z3-solver</code> [5, 38]:</p>
+<ol><li><strong>Prototipagem de BMC ($\Phi_0, \Phi_1, \Phi_2$) em Z3:</strong><ul><li>Modele o contador <code>0 -&gt; 1 -&gt; 2 -&gt; 0</code> junto ao componente inalcançável <code>4 -&gt; 5 -&gt; 6 -&gt; 7</code> (3 bits, $x \in 0..7$) com propriedade $P(x) \triangleq (x \neq 7)$.</li><li>Execute o laço de BMC em Z3 para $k = 0, 1, \dots, 6$ e confirme que $\Phi_k$ é sempre UNSAT.</li></ul></li><li><strong>Teste de CTI e Caminhos Simples na Indução-$k$:</strong><ul><li>Implemente $\text{Step}_k$ em Z3 <strong>sem</strong> $x_i \neq x_j$ (adicionando <code>4 -&gt; 4</code> no grafo inalcançável) e observe o CTI repetindo <code>4</code> eternamente.</li><li>Ative a restrição de caminhos simples ($x_i \neq x_j$ para todo $i &lt; j$) e verifique exatamente em qual valor de $k$ ($k = 4$) $\text{Step}_k$ vira <strong>UNSAT</strong>, provando $x \neq 7$ para sempre!</li></ul></li></ol>
+<hr />
+<h2>Referências</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI.</li><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub.</li><li><strong>[38]</strong> Christel Baier &amp; Joost-Pieter Katoen, <em>Principles of Model Checking</em>, MIT Press (Cap. 6 — <em>Bounded Model Checking</em>).</li></ul>
+<hr />
+<h2>Navegação</h2>
+<ul><li><strong>Topo:</strong> <a href="README.html">Índice do Estágio 09</a></li><li><strong>Anterior:</strong> <a href="01-robdds-and-symbolic-ctl.html">01 — ROBDDs Canónicos e Verificação CTL Simbólica</a></li><li><strong>Próximo:</strong> <a href="03-cbmc-jbmc-and-kani.html">03 — BMC Direto em Código: CBMC, JBMC e Kani</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

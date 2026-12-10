@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01 — Infinite Two-Player Games and Realizability — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-6/stage-15/01-reactive-games-and-realizability.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-6/stage-15/01-reactive-games-and-realizability.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-6/stage-15/01-reactive-games-and-realizability.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-6/stage-15/01-reactive-games-and-realizability.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>01 — Infinite Two-Player Games and Realizability</h1>
+<p><a href="README.html">Stage 15 Index</a> | <a href="02-ltl-synthesis-complexity-and-parity-games.html">Next: 02 — General LTL Complexity and Parity Games</a></p>
+<hr />
+<p>Up to this point in the curriculum, every problem followed one fundamental question: <em>"Given a program or circuit I already wrote, does it satisfy the specification?"</em> This document inaugurates <strong>Reactive Synthesis</strong>, which inverts that logic [40]: instead of writing the controller manually and verifying it afterward, we write <strong>only the mathematical rules of the contract</strong> and ask the algorithm to <strong>build the controller automatically</strong>—or prove that no possible controller exists [7, 40]. We explain each concept from scratch, manually building a two-player game arena and demonstrating how unrealizability arises.</p>
+<h2>Core Concepts and Terminology</h2>
+<h3>1. Verification vs. Synthesis and Open vs. Closed Systems</h3>
+<ul><li><strong>Verification (<em>Model Checking</em> / Deductive Proof):</strong> Traditional workflow where the engineer implements a concrete system $M$ and asks the verifier whether $M \models \varphi$ ("does this program I wrote satisfy the spec?") [1, 40].</li><li><strong>Formal Synthesis (<em>Synthesis</em>):</strong> Inverse workflow where the engineer provides only the specification $\varphi$ and asks: "generate a program or controller $M$ that satisfies $\varphi$ <strong>by construction</strong> (<em>correct-by-construction</em>), for all possible inputs!" [7, 40].</li><li><strong>Closed System:</strong> A system whose behavior evolves on its own from internal non-deterministic choices modeled inside a single state graph, without distinguishing who sends inputs and who responds (typical in basic <em>Model Checking</em>, Stage 7).</li><li><strong>Open Reactive System:</strong> A system that maintains continuous, potentially infinite interaction with an external world outside its control—such as a CPU bus arbiter, an intersection traffic light with sensors, or an elevator controller [40].</li><li><strong>Variable Partition ($\mathcal{X} \uplus \mathcal{Y}$):</strong> Disjoint split of the specification's Boolean variables ($AP = \mathcal{X} \uplus \mathcal{Y}$). The <strong>Environment</strong> controls the inputs $\vec{x} \in 2^{\mathcal{X}}$ (e.g., buttons pressed by clients) and the <strong>System</strong> controls the outputs $\vec{y} \in 2^{\mathcal{Y}}$ (e.g., green light turned on by the controller) [40].</li></ul>
+<h3>2. Infinite Games, Arenas, and Strategies</h3>
+<ul><li><strong>Church's Problem (1957/1962):</strong> Foundational problem formulated by logician Alonzo Church: given a logical specification over infinite sequences of inputs and outputs, is there an algorithm that decides whether a finite circuit exists capable of always beating the Environment—and automatically builds that circuit [40]?</li><li><strong>Game Arena ($G = (V_0, V_1, E)$):</strong> Mathematical board represented by a directed bipartite graph where vertices are partitioned into <strong>Player 0 / Environment</strong> vertices ($V_0$) and <strong>Player 1 / System</strong> vertices ($V_1$), connected by legal move edges $E$ [40, 57].</li><li><strong>System Strategy ($f$) and Winning Strategy:</strong> A strategy is an instruction manual $f : (2^{\mathcal{X}})^+ \to 2^{\mathcal{Y}}$ that, looking <strong>only</strong> at the past and current input history $\vec{x}_0, \vec{x}_1, \dots, \vec{x}_t$ (without guessing the future $\vec{x}_{t+1}$!), specifies which output $\vec{y}_t$ the System must emit. It is <strong>winning</strong> if the resulting infinite trace satisfies $\varphi$ against <em>any</em> infinite sequence of Environment moves [40].</li><li><strong>Realizability vs. Synthesis vs. Satisfiability:</strong><ul><li><strong>Satisfiability ($\text{SAT}$):</strong> Asks whether there exists <em>at least one</em> cooperative scenario where System and Environment coordinate moves to satisfy $\varphi$.</li><li><strong>Realizability:</strong> Decision problem (<em>Yes</em> or <em>No</em>) asking whether <strong>there exists a causal winning strategy</strong> $f$ for the System against a fully adversarial Environment [40].</li><li><strong>Synthesis:</strong> Goes one step beyond realizability—when the answer is <em>Yes</em>, it actually extracts executable code or a finite-state machine implementing $f$ [40, 57].</li></ul></li><li><strong>Environment Counterstrategy:</strong> When $\varphi$ is <strong>unrealizable</strong>, there exists a strategy $g$ for the Environment that corners any possible controller and forces a violation of $\varphi$—exposing hidden contradictions in the requirements [40, 56].</li></ul>
+<h3>3. Extracted Machines: Mealy and Moore</h3>
+<ul><li><strong>Mealy Transducer:</strong> Deterministic finite-state machine whose output depends on both the <strong>current state and current input</strong> ($\lambda : Q \times 2^{\mathcal{X}} \to 2^{\mathcal{Y}}$). Within the same clock cycle, the Environment presents $\vec{x}_t$ and the System reacts immediately with $\vec{y}_t$ [57].</li><li><strong>Moore Machine:</strong> Finite-state machine whose output depends <strong>only on the current state</strong> ($\lambda : Q \to 2^{\mathcal{Y}}$). The System emits $\vec{y}_t$ before seeing $\vec{x}_t$ (minimum 1-cycle response delay).</li></ul>
+<hr />
+<h2>1. From Verification to Synthesis: Inverting the Workflow</h2>
+<p>To ground the practical difference between verifying and synthesizing, imagine designing an access arbiter for two CPU cores contending for a single memory bus:</p>
+<ol><li><strong>In Verification (Stages 4–11):</strong> You write 150 lines of C, Verilog, or TLA+ implementing a queue or priority rotation. Then you run CBMC or NuSMV asking: <em>"Does this code $M$ of mine satisfy mutual exclusion and fairness?"</em> If there is a subtle corner-case bug, you get a counterexample, edit the code by hand, and verify everything again.</li><li><strong>In Reactive Synthesis (Stage 15):</strong> You <strong>do not write the arbiter's code</strong> [40]. You write only the desired rules in temporal logic ($\varphi$: "never grant to both at the same time; every active request must receive a grant") and run a synthesizer. If the rules are consistent against an adversarial Environment, the synthesizer <strong>returns the ready-to-use, mathematically proven state machine for the arbiter</strong> [40, 57].</li></ol>
+<p>Mathematically, we compare the two problems with the formulas:</p>
+<div class="math-block">$$\text{Verification:} \quad M \models \varphi \qquad \text{vs.} \qquad \text{Synthesis:} \quad \exists M.\; \bigl(M \text{ causal} \land \forall \vec{x} \in (2^{\mathcal{X}})^\omega.\; \text{play}(M, \vec{x}) \models \varphi\bigr)$$</div>
+<p><strong>How to read this in plain English:</strong></p>
+<ul><li><strong>Verification:</strong> <em>"Given this concrete system $M$ I already built, does it obey the rule $\varphi$?"</em></li><li><strong>Synthesis:</strong> <em>"Does there exist some causal machine $M$ such that, for absolutely any infinite sequence of inputs $\vec{x}$ that the Environment sends in the future, the resulting execution $\text{play}(M, \vec{x})$ obeys $\varphi$?"</em> [40]</li><li><strong>Concrete example:</strong> If $\varphi$ states <em>"when the <code>req</code> button is pressed, the <code>ack</code> light must turn on in the same cycle or the next one"</em>, verification checks pre-existing wiring; synthesis invents the circuit states and transitions that guarantee that response for every infinite sequence of <code>req</code> presses.</li></ul>
+<hr />
+<h2>2. The Infinite Turn-Based Game and Causality</h2>
+<p>In a reactive system, the game never ends after a single computation; it runs in an infinite loop of turns in discrete time $t = 0, 1, 2, \dots$ [40]:</p>
+<div class="mermaid">
+flowchart TD
+    Start(["Game Start (t = 0)"]) --&gt; Env["Environment Turn (V_0): chooses input x_t in 2^X"]
+    Env --&gt; Sys["System Turn (V_1): chooses output y_t = f(x_0..x_t) in 2^Y"]
+    Sys --&gt; Emit["Record pair (x_t, y_t) in infinite trace pi"]
+    Emit --&gt; Next["Advance to step t + 1"]
+    Next --&gt; Env
+    Emit -.-&gt;|"Evaluates entire infinite trace pi"| Cond{"Does pi satisfy phi?"}
+    Cond --&gt;|"For ALL infinite x_0 x_1 ..."| WinSys["System Wins (Winning Strategy f -&gt; Mealy Transducer)"]
+    Cond --&gt;|"Environment counterstrategy g exists"| WinEnv["Environment Wins (Unrealizable Specification)"]
+</div>
+<p>Formally, the realizability condition for a specification $\varphi$ is written as a game with strict quantifier alternation [40]:</p>
+<div class="math-block">$$\exists f : (2^{\mathcal{X}})^+ \to 2^{\mathcal{Y}} \;\; \forall \vec{x}_0 \vec{x}_1 \vec{x}_2 \dots \in (2^{\mathcal{X}})^\omega. \quad (\vec{x}_0 \cup f(\vec{x}_0))(\vec{x}_1 \cup f(\vec{x}_0\vec{x}_1))\dots \models \varphi$$</div>
+<p><strong>How to read this in plain English:</strong> <em>"There exists a choice function $f$ that looks only at the input history up to time $t$ ($\vec{x}_0 \dots \vec{x}_t$), such that for every infinite future sequence $\vec{x}_0 \vec{x}_1 \dots$ the Environment might pick to sabotage the system, the combined sequence of inputs and responses $\vec{y}_t = f(\vec{x}_0 \dots \vec{x}_t)$ satisfies the formula $\varphi$."</em></p>
+<p><strong>Concrete causality example (Mealy vs. Impossible Oracle):</strong> Suppose an inexperienced engineer writes a spec with input <code>req</code> ($\mathcal{X}$) and output <code>ack</code> ($\mathcal{Y}$):</p>
+<div class="math-block">$$\varphi_{\text{oracle}} \equiv \Box\bigl(\text{ack} \leftrightarrow X\,\text{req}\bigr)$$</div>
+<p><strong>How to read this in plain English:</strong> <em>"In every cycle $t$, the output <code>ack</code> now must be true if and only if the input <code>req</code> will become true in the next cycle ($t+1$)."</em></p>
+<ol><li><strong>Is it satisfiable ($\text{SAT}$)?</strong> <strong>Yes!</strong> If Environment and System are friends and agree before the game: <em>"let's keep <code>req = false</code> and <code>ack = false</code> forever"</em>, that single trace satisfies $\varphi_{\text{oracle}}$.</li><li><strong>Is it realizable in an open game?</strong> <strong>No!</strong> At step $t=0$, it is the System's turn to emit <code>ack_0</code>, but the Environment has not chosen <code>req_1</code> yet. If strategy $f$ emits <code>ack_0 = true</code>, the Environment picks <code>req_1 = false</code> in the next step and wins immediately. If $f$ emits <code>ack_0 = false</code>, the Environment picks <code>req_1 = true</code> and also wins! No causal machine wins [40].</li></ol>
+<table><thead><tr><th>Criterion</th><th>Satisfiability ($\text{SAT}$)</th><th>Realizability (Synthesis)</th></tr></thead><tbody><tr><td><strong>Role of Environment ($\mathcal{X}$)</strong></td><td>Cooperative (only <em>one</em> good trace needs to exist)</td><td>Adversarial (universally quantified $\forall$)</td></tr><tr><td><strong>Causality</strong></td><td>Not required (may depend on the future)</td><td>Strict ($\vec{y}_t$ only sees $\vec{x}_0 \dots \vec{x}_t$)</td></tr><tr><td><strong>Complexity (LTL)</strong></td><td><strong>PSPACE-complete</strong></td><td><strong>2EXPTIME-complete</strong> [40, 57]</td></tr><tr><td><strong>Meaning of Failure</strong></td><td>"Self-contradictory rules even with help"</td><td>"Rules impossible to guarantee against an adversary" [40]</td></tr></tbody></table>
+<hr />
+<h2>3. Step-by-Step Worked Example: Building a Game Arena and the Attractor Set</h2>
+<p>Let's move beyond abstraction and build <strong>from scratch</strong> a small two-player game arena for a <strong>simplified 2-client access arbiter/controller</strong> (or simple barrier gate), seeing exactly how the algorithm solves the game and how a contradiction creates a winning Environment counterstrategy.</p>
+<h3>3.1 Scenario A (Realizable): 1-Button Safe Gate / Arbiter</h3>
+<p>Consider a safe door controller with:</p>
+<ul><li><strong>Environment Input ($\mathcal{X}$):</strong> <code>req</code> $\in \{0, 1\}$ (open request button).</li><li><strong>System Output ($\mathcal{Y}$):</strong> <code>open</code> $\in \{0, 1\}$ (door actuator).</li><li><strong>Safety + Immediate Response Rule:</strong><ol><li>If the button is off (<code>req = 0</code>), the door <strong>cannot</strong> open (<code>open = 0</code>), preventing accidental opening.</li><li>If the button is pressed (<code>req = 1</code>), the system <strong>must</strong> open (<code>open = 1</code>) or maintain a consistent rule without violating safety. Let us require:</li></ol></li></ul>
+<div class="math-block">$$\varphi_{\text{seg}} \equiv \Box\bigl((\neg \text{req} \rightarrow \neg \text{open}) \land (\text{req} \rightarrow \text{open})\bigr)$$</div>
+<p>We build the <strong>explicit arena</strong> from 1 base state $q_0$:</p>
+<ol><li>In $q_0 \in V_0$ (Environment's turn), the Environment has 2 possible moves:<ul><li>Choose <code>req = 0</code>, leading to decision vertex $v_{\text{req}=0} \in V_1$.</li><li>Choose <code>req = 1</code>, leading to decision vertex $v_{\text{req}=1} \in V_1$.</li></ul></li><li>At vertices $V_1$ (System's turn), the System chooses <code>open = 0</code> or <code>open = 1</code>:<ul><li>From $v_{\text{req}=0}$: choosing <code>open = 0</code> returns to $q_0$ (valid!); choosing <code>open = 1</code> falls into error vertex <code>ERR</code> (Environment trap, where the System loses).</li><li>From $v_{\text{req}=1}$: choosing <code>open = 1</code> returns to $q_0$ (valid!); choosing <code>open = 0</code> falls into <code>ERR</code>.</li></ul></li></ol>
+<p><strong>How does the algorithm find the winning region using Attractors?</strong> In safety games, we first compute the states from which the <strong>Environment (Player 0)</strong> can force entry into the error set $U_0 = \{\text{ERR}\}$—that is, the <strong>Environment's attractor set</strong> $\text{Attr}_0(\{\text{ERR}\})$ [57]:</p>
+<ul><li><strong>Step 0:</strong> $A^{(0)} = \{\text{ERR}\}$.</li><li><strong>Step 1:</strong> Which vertices can be forced into $A^{(0)}$ in 1 move?<ul><li>For $v \in V_0$ (Environment plays): there only needs to <strong>exist</strong> one edge into $A^{(0)}$. At $q_0$, both edges go to $v_{\text{req}=0}$ and $v_{\text{req}=1}$ (neither goes directly to <code>ERR</code>). Thus $q_0 \notin A^{(1)}$.</li><li>For $v \in V_1$ (System plays): the Environment only forces moving to $A^{(0)}$ if <strong>all</strong> outgoing edges of the System lead to $A^{(0)}$. At $v_{\text{req}=0}$, the edge <code>open = 0</code> escapes to $q_0$; at $v_{\text{req}=1}$, the edge <code>open = 1</code> escapes to $q_0$. Thus neither enters $A^{(1)}$.</li></ul></li><li><strong>Fixed Point Reached:</strong> $A^{(1)} = A^{(0)} = \{\text{ERR}\}$.</li></ul>
+<p>Therefore, the <strong>System's winning region</strong> is the complement $W_1 = V \setminus \text{Attr}_0(\{\text{ERR}\}) = \{q_0, v_{\text{req}=0}, v_{\text{req}=1}\}$! The winning strategy directly extracts the edges that <strong>do not</strong> enter $\text{Attr}_0$:</p>
+<ul><li>At $v_{\text{req}=0} \implies \text{open} = 0$; at $v_{\text{req}=1} \implies \text{open} = 1$.</li></ul>
+<h3>3.2 Scenario B (Unrealizable!): Adding a Subtle Temporal Contradiction</h3>
+<p>Now imagine that, on the same controller, the architect adds a realistic physical actuator constraint: <em>"Once the door is open, it cannot close instantaneously—if <code>open</code> was 1 in the previous cycle, it must remain 1 in the current cycle"</em>:</p>
+<div class="math-block">$$\varphi_{\text{conflict}} \equiv \Box(\neg \text{req} \rightarrow \neg \text{open}) \;\land\; \Box\bigl(\text{req} \rightarrow \text{open}\bigr) \;\land\; \Box\bigl(\text{open} \rightarrow X\,\text{open}\bigr)$$</div>
+<p><strong>How to read this in plain English:</strong> <em>"Whenever there is no request, the door must be closed; whenever there is a request, it must be open; and if the door opened now, it must remain open in the next cycle."</em></p>
+<p>See what happens in the arena with extended state $(q_{\text{prev\_open}})$ starting from $q_0$ (<code>prev_open = 0</code>):</p>
+<ol><li><strong>Round 1 ($t=0$):</strong> The Environment chooses <code>req = 1</code> (moves to $v_{0, \text{req}=1} \in V_1$). To avoid falling into <code>ERR</code> via $\text{req} \rightarrow \text{open}$, the System is forced to choose <code>open = 1</code>, advancing to state $q_1$ (<code>prev_open = 1</code>).</li><li><strong>Round 2 ($t=1$, at $q_1 \in V_0$):</strong> Now the Environment chooses <code>req = 0</code>, moving to $v_{1, \text{req}=0} \in V_1$!<ul><li>If the System chooses <code>open = 0</code>, it violates $\text{open} \rightarrow X\,\text{open}$ $\implies$ goes to <code>ERR</code>!</li><li>If the System chooses <code>open = 1</code>, it violates $\neg \text{req} \rightarrow \neg \text{open}$ $\implies$ goes to <code>ERR</code>!</li></ul></li></ol>
+<p>Now we recompute the <strong>Environment Attractor $\text{Attr}_0(\{\text{ERR}\})$</strong> step by step:</p>
+<ul><li><strong>Step 0:</strong> $A^{(0)} = \{\text{ERR}\}$.</li><li><strong>Step 1:</strong> At $v_{1, \text{req}=0} \in V_1$, <strong>all</strong> choices (<code>open = 0</code> and <code>open = 1</code>) lead to <code>ERR</code>. Thus $v_{1, \text{req}=0} \in A^{(1)}$.</li><li><strong>Step 2:</strong> At $q_1 \in V_0$ (Environment's turn), there <strong>exists</strong> a move (<code>req = 0</code>) leading to $v_{1, \text{req}=0} \in A^{(1)}$. Since the Environment controls $q_1$, it picks that edge! Thus $q_1 \in A^{(2)}$.</li><li><strong>Step 3:</strong> At $v_{0, \text{req}=1} \in V_1$, the only move that did not immediately fall into <code>ERR</code> (<code>open = 1</code>) leads to $q_1 \in A^{(2)}$. Thus <strong>all</strong> choices at $v_{0, \text{req}=1}$ lead to $A^{(2)}$, so $v_{0, \text{req}=1} \in A^{(3)}$.</li><li><strong>Step 4:</strong> At $q_0 \in V_0$ (initial state!), there <strong>exists</strong> an Environment move (<code>req = 1</code>) leading to $v_{0, \text{req}=1} \in A^{(3)}$. Thus <strong>$q_0 \in A^{(4)} = \text{Attr}_0(\{\text{ERR}\})$</strong>!</li></ul>
+<p>The initial state $q_0$ fell into the Environment's attractor! The specification is <strong>unrealizable</strong>, and the attractor computation itself automatically delivered the <strong>winning Environment counterstrategy</strong> [40, 56]:</p>
+<blockquote><p><em>Environment counterstrategy $g$:</em> in cycle $t=0$, send <code>req = 1</code>; in cycle $t=1$, immediately drop to <code>req = 0</code>. The System is mathematically cornered before a single line of code even exists!</p></blockquote>
+<hr />
+<h2>4. Mealy Transducer vs. Moore Machine During Extraction</h2>
+<p>When the initial state remains outside the System's losing region, the synthesizer extracts a finite-state machine implementing the winning strategy $f$ [40, 57]. The two main conventions differ in when the input $\vec{x}_t$ is read:</p>
+<table><thead><tr><th>Property</th><th>Mealy Transducer ($\lambda : Q \times 2^{\mathcal{X}} \to 2^{\mathcal{Y}}$)</th><th>Moore Machine ($\lambda : Q \to 2^{\mathcal{Y}}$)</th></tr></thead><tbody><tr><td><strong>Order in Cycle $t$</strong></td><td>Environment picks $\vec{x}_t$ first $\to$ System reacts with $\vec{y}_t$ in the same cycle</td><td>System emits $\vec{y}_t$ first $\to$ Environment picks $\vec{x}_t$</td></tr><tr><td><strong>Expressive Power</strong></td><td>Stronger: can respond in the same cycle to $\vec{x}_t$ (e.g., $\Box(r \rightarrow g)$)</td><td>Requires a 1-cycle delay (can only guarantee $\Box(r \rightarrow X\, g)$)</td></tr><tr><td><strong>Hardware Risk</strong></td><td>Can create combinational loops if two Mealy modules are wired without a register</td><td>Free of combinational loops (registered output)</td></tr></tbody></table>
+<p>Consider the simple specification $\varphi_3 \equiv \Box(r \rightarrow (g \lor X\,g))$ ("whenever there is a request <code>r</code>, grant <code>g</code> now or in the next cycle") with $\mathcal{X}=\{r\}$ and $\mathcal{Y}=\{g\}$:</p>
+<ul><li>In a <strong>1-state Mealy transducer</strong> $q_0$, the combinational function $g = r$ suffices: upon receiving $r=1$, it immediately responds $g=1$ and stays in $q_0$; upon receiving $r=0$, it responds $g=0$ and stays in $q_0$.</li><li>In a <strong>Moore machine</strong>, since $g$ depends only on the state before seeing $r$, it needs <strong>2 states</strong>: $q_{\text{idle}}$ (output $g=0$; if $r=1$ transition to $q_{\text{grant}}$) and $q_{\text{grant}}$ (output $g=1$; if $r=0$ return to $q_{\text{idle}}$, if $r=1$ stay in $q_{\text{grant}}$).</li></ul>
+<div class="mermaid">
+stateDiagram-v2
+    direction LR
+    [*] --&gt; q_idle
+    q_idle --&gt; q_grant: "r = 1 (emits g = 0 in current cycle)"
+    q_idle --&gt; q_idle: "r = 0 (emits g = 0)"
+    q_grant --&gt; q_grant: "r = 1 (emits g = 1 in current cycle)"
+    q_grant --&gt; q_idle: "r = 0 (emits g = 1 to serve previous request)"
+</div>
+<p>Observe step by step in the table below how the 2-state <strong>Moore Machine</strong> satisfies $\varphi_3 \equiv \Box(r \rightarrow (g \lor X\,g))$ even without knowing the future value of <code>r</code>:</p>
+<table><thead><tr><th>Cycle $t$</th><th>Current State</th><th>Moore Output ($g_t$)</th><th>Environment Input ($r_t$)</th><th>Next State</th><th>Check $r_t \rightarrow (g_t \lor g_{t+1})$</th></tr></thead><tbody><tr><td><strong>$t = 0$</strong></td><td>$q_{\text{idle}}$</td><td>$g_0 = 0$</td><td>$r_0 = 1$ (request!)</td><td>$q_{\text{grant}}$</td><td>$g_0 = 0$, but in the next cycle $g_1$ will be $1$!</td></tr><tr><td><strong>$t = 1$</strong></td><td>$q_{\text{grant}}$</td><td>$g_1 = 1$</td><td>$r_1 = 0$</td><td>$q_{\text{idle}}$</td><td>Request from $t=0$ served by $X\,g$; at $t=1$ no request</td></tr><tr><td><strong>$t = 2$</strong></td><td>$q_{\text{idle}}$</td><td>$g_2 = 0$</td><td>$r_2 = 1$ (request!)</td><td>$q_{\text{grant}}$</td><td>$g_2 = 0$, next cycle $g_3$ will be $1$!</td></tr><tr><td><strong>$t = 3$</strong></td><td>$q_{\text{grant}}$</td><td>$g_3 = 1$</td><td>$r_3 = 1$ (new request!)</td><td>$q_{\text{grant}}$</td><td>Serves $r_2$ and already answers $r_3$ with $g_3 = 1$!</td></tr></tbody></table>
+<hr />
+<h2>5. Engineering Payoff and Week 29 Exercises</h2>
+<p>In critical systems engineering, the biggest win of reactive synthesis is not just generating code, but <strong>finding impossible or incomplete requirements during the specification phase</strong> [40, 56]. When a spec fails, the Environment counterstrategy reveals which physical or protocol assumption was left unstated (for instance, in Scenario B, the missing assumption was $\Box(\text{open} \rightarrow X\,\text{req})$ or that the request stays active while the door is open).</p>
+<h3>Preparatory Exercises</h3>
+<ol><li><strong>Classification (Satisfiability vs. Realizability):</strong> For $\mathcal{X} = \{r\}$ and $\mathcal{Y} = \{g\}$, classify each formula below as <em>unsatisfiable</em>, <em>satisfiable but unrealizable</em>, or <em>realizable</em>, justifying with a trace or counterstrategy:<ul><li>$\varphi_1 \equiv \Box(r \rightarrow \Diamond g) \land \Box \neg g$</li><li>$\varphi_2 \equiv \Box(g \leftrightarrow X\, r)$</li><li>$\varphi_3 \equiv \Box(r \rightarrow (g \lor X\, g))$</li></ul></li><li><strong>Attractor Calculation:</strong> In Scenario B of Section 3.2, add the Environment assumption <em>"if <code>open</code> is on right now, <code>req</code> cannot turn off in the next cycle"</em> ($\Box(\text{open} \rightarrow X\,\text{req})$). Redraw the transitions from $q_1$ and show that $q_0$ leaves $\text{Attr}_0(\{\text{ERR}\})$.</li></ol>
+<blockquote class="alert alert-tip"><p><strong>TIP</strong> — <strong>Quick Answer Key (Exercise 1):</strong>
+* $\varphi_1$: <strong>Satisfiable</strong> (cooperative choice $r=0, g=0$ always), yet <strong>Unrealizable</strong> (Environment counterstrategy: sending $r_0 = 1$ forces $\Diamond g$, which clashes with $\Box \neg g$).
+* $\varphi_2$: <strong>Satisfiable</strong> ($r=0, g=0$ always), yet <strong>Unrealizable</strong> (requires predicting $r_{t+1}$ at cycle $t$).
+* $\varphi_3$: <strong>Realizable</strong> (implemented by both the 1-state Mealy transducer and the 2-state Moore machine above).</p></blockquote>
+<hr />
+<h2>References</h2>
+<ul><li><strong>[7]</strong> <em>A Procedure for SyGuS Solution Fitting via Matching and Rewrite</em> — <a href="https://repositum.tuwien.at/bitstream/20.500.12708/188826/1/Mohamed-2023-A%20Procedure%20for%20SyGuS%20Solution%20Fitting%20via%20Matching%20and%20Rewr...-vor.pdf">TU Wien Repositum</a></li><li><strong>[8]</strong> <em>GR(1) synthesis for LTL specification patterns</em> — <a href="https://scispace.com/pdf/gr-1-synthesis-for-ltl-specification-patterns-1r7liy8k96.pdf">SciSpace</a></li><li><strong>[40]</strong> <em>Synthesis of Reactive(1) Designs</em> (Piterman, Pnueli &amp; Sa'ar) — <a href="https://leicester.figshare.com/articles/journal_contribution/Synthesis_of_Reactive_1_designs/10105898/files/18217004.pdf">Leicester Figshare</a></li><li><strong>[55]</strong> <em>GR(1) Reactive Synthesis</em> — <a href="https://www.emergentmind.com/topics/generalized-reactivity-of-rank-1-gr-1">Emergent Mind</a></li><li><strong>[56]</strong> <code>jringert/spectra-tutorial</code> — <a href="https://github.com/jringert/spectra-tutorial">GitHub</a></li><li><strong>[57]</strong> <em>Practical Synthesis of Reactive Systems from LTL Specifications via Parity Games</em> — <a href="https://arxiv.org/abs/1903.12576">arXiv:1903.12576</a></li></ul>
+<hr />
+<h2>Navigation</h2>
+<ul><li><strong>Up:</strong> <a href="README.html">Stage 15: Reactive Synthesis</a></li><li><strong>Next:</strong> <a href="02-ltl-synthesis-complexity-and-parity-games.html">02 — General LTL Complexity (2EXPTIME) and Parity Games</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

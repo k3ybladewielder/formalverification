@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stage 06: Interactive Theorem Provers (ITP) — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-2/stage-06/README.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-2/stage-06/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-2/stage-06/README.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-2/stage-06/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>Stage 06: Interactive Theorem Provers (ITP)</h1>
+<p><a href="../../README.html">Back to Overview</a> | <a href="../../syllabus.html">Complete Syllabus</a></p>
+<hr />
+<h2>Why This Stage Matters</h2>
+<p><em>Auto-active</em> verifiers (Stage 05) are fantastic whenever a problem fits within an SMT solver's heuristic budget. Yet at the frontier of systems engineering and formal mathematics, there are properties no SMT solver can discharge on its own: <strong>nested structural inductions</strong>, reasoning over <strong>pointer-linked data structures</strong> (linked lists, balanced trees, lock-free concurrent queues in <strong>Separation Logic</strong>), and <strong>compiler/language metatheory</strong> (proving that an entire optimizing compiler preserves the semantics of arbitrary C programs, as in <strong>CompCert</strong>) [5, 24].</p>
+<p>Moreover, a trust question arises: <em>how can you trust a proof if the verifier contains hundreds of thousands of lines of complex code?</em> <strong>Interactive Theorem Provers (ITPs)</strong> solve both challenges: they offer unbounded mathematical expressiveness and validate every step through a <strong>tiny <em>trusted kernel</strong></em>, guaranteeing absolute soundness even when leveraging complex tactics, external ATPs, or artificial intelligence [5, 20, 23].</p>
+<h2>Overview</h2>
+<p><strong>Stage 06</strong> (Weeks 11 and 12 of Phase 2) closes the Deductive Methods journey at the top of the expressiveness ladder [5, 20, 24]:</p>
+<ol><li><strong>LCF Architecture &amp; Trusted Kernel:</strong> How the <strong>De Bruijn Criterion</strong> and the abstract <code>thm</code> type of the <strong>LCF architecture</strong> isolate the <em>Trusted Computing Base</em> (TCB) to a few thousand auditable lines [5, 20].</li><li><strong>CIC vs. HOL vs. Agda:</strong> Practical comparison among the <strong>Calculus of Inductive Constructions</strong> (<strong>Rocq</strong> and <strong>Lean 4</strong>—<code>Prop</code> vs. <code>Type</code> universes, <em>proof irrelevance</em>, dependent types), <strong>Higher-Order Logic</strong> (<strong>Isabelle/HOL</strong>—simple types, Isar, <em>seL4</em>), and <strong>Agda</strong> [5, 20, 23, 27].</li><li><strong>Tactics &amp; Certified Bridges:</strong> Manipulating proof states (<code>intro</code>, <code>apply</code>, <code>cases</code>/<code>destruct</code>, <code>induction</code>, <code>rw</code>, <code>simp</code>), linear decision procedures (<code>lia</code>/<code>omega</code>), proof search (<code>auto</code>/<code>aesop</code>), and sound bridges to SAT/ATP (<code>bv_decide</code> with LRAT certificates and <strong>Sledgehammer</strong>) [5, 20, 23, 24].</li><li><strong>Phase 2 Final Milestone:</strong> Complete verification—with zero <code>sorry</code>/<code>Admitted</code> and zero extra axioms—of the functional correctness of <strong>Insertion Sort</strong> (<code>Sorted</code> + <code>Permutation</code>) or a <strong>Binary Search Tree (BST)</strong> [24].</li></ol>
+<hr />
+<h2>Prerequisites &amp; Quick Symbol Glossary</h2>
+<p>This stage builds on the Curry–Howard Isomorphism and the introduction to Lean 4 / Rocq from <strong>Phase 1 (Stage 02)</strong>.</p>
+<table><thead><tr><th>Symbol / Term</th><th>Name</th><th>How to read in plain English</th><th>Quick Example</th></tr></thead><tbody><tr><td>$\Gamma \vdash G$</td><td>Proof state (<em>Goal</em>)</td><td>"Under hypotheses $\Gamma$, we must prove target $G$"</td><td><code>x : Nat, h : x &gt; 0 ⊢ x + 1 &gt; 1</code></td></tr><tr><td><code>Prop</code> vs. <code>Type</code></td><td>Universes in CIC</td><td>"Universe of logical propositions" vs. "universe of computable data"</td><td><code>2 + 2 = 4 : Prop</code>; <code>Nat : Type</code></td></tr><tr><td><code>(x : A) -&gt; P x</code></td><td>Dependent $\Pi$-type</td><td>"For every <code>x</code> of type <code>A</code>, returns a proof/value of type <code>P x</code>"</td><td>The return type depends on the value of <code>x</code></td></tr><tr><td><code>thm</code> (LCF)</td><td>Abstract theorem type</td><td>"Certified object that only the kernel can construct"</td><td>Tactics cannot forge a <code>thm</code></td></tr><tr><td><code>IH</code></td><td>Induction Hypothesis</td><td>"Automatic assumption that the theorem holds for the smaller case"</td><td>On <code>x :: xs</code>, <code>IH</code> holds for <code>xs</code></td></tr><tr><td><code>rfl</code> / <code>reflexivity</code></td><td>Definitional equality</td><td>"Both sides reduce computationally to the exact same normal form"</td><td><code>2 + 3 = 5</code> closes immediately with <code>rfl</code></td></tr><tr><td><code>rw</code> / <code>rewrite</code></td><td>Equational rewriting</td><td>"Replaces left-hand side with right-hand side using equality <code>h</code>"</td><td><code>rw [h]</code> or <code>rw [← h]</code> (reverse direction)</td></tr><tr><td><code>sorry</code> / <code>Admitted</code></td><td>Proof gap</td><td>"Temporary magic axiom skipping the proof (forbidden in deliverables!)"</td><td><code>#print axioms</code> flags <code>sorryAx</code></td></tr><tr><td><code>Sorted</code> + <code>Perm</code></td><td>Sorting specification</td><td>"Output is sorted <strong>and</strong> contains the exact same elements as input"</td><td>Returning <code>[]</code> satisfies <code>Sorted</code> but fails <code>Perm</code></td></tr></tbody></table>
+<hr />
+<h2>Stage 06 Architecture Diagram</h2>
+<div class="mermaid">
+flowchart LR
+    USER["Engineer / Mathematician"] --&gt;|"Tactic Scripts (intro, induction, rw, simp)"| TAC["Tactic Engine (Untrusted - Module 03)"]
+    TAC &lt;--&gt;|"ATP / SAT Bridges"| BRIDGE["Sledgehammer (Isabelle) / bv_decide CaDiCaL (Lean 4)"]
+    TAC --&gt;|"Typed Lambda Term or LCF Derivation"| KERNEL["Minimal Logical Core (Trusted Kernel - Module 01)"]
+    KERNEL --&gt;|"De Bruijn / LCF: Primitive Type Rules (CIC / HOL - Module 02)"| VER{"Valid Term / thm?"}
+    VER --&gt;|"Yes + Clean TCB"| QED["Certified Theorem: Insertion Sort / BST (Module 04)"]
+    VER --&gt;|"No"| ERR["Rejected by Kernel!"]
+</div>
+<hr />
+<h2>Topic Index</h2>
+<table><thead><tr><th>#</th><th>Document</th><th>Core Technical Focus</th><th>Direct Impact on Verification</th></tr></thead><tbody><tr><td><strong>01</strong></td><td><a href="01-trusted-kernel-and-lcf-architecture.html">LCF Architecture &amp; Small Trusted Kernel</a></td><td>Limits of <em>auto-active</em>, Separation Logic (Iris), <em>Trusted Computing Base</em> (TCB), De Bruijn Criterion, <strong>LCF</strong> architecture, and <code>#print</code> / <code>#print axioms</code></td><td>Why bugs in complex tactics, external SAT solvers, or AI cannot approve false theorems</td></tr><tr><td><strong>02</strong></td><td><a href="02-cic-vs-hol-type-theories.html">Calculus of Inductive Constructions (Rocq/Lean 4) vs. HOL &amp; Agda</a></td><td><strong>CIC</strong> (<code>Prop</code> vs. <code>Type</code>, <em>proof irrelevance</em>, universes, <em>large elimination</em>) vs. <strong>HOL</strong> (Isabelle/Isar, seL4) vs. <strong>Agda</strong>, side-by-side code, industrial adoption (SymM, Anneal, AlphaProof)</td><td>Choose the right logical foundation among formal math, certified compilers, and systems code</td></tr><tr><td><strong>03</strong></td><td><a href="03-tactics-and-automation-bridges.html">Tactics, Embedded Automation &amp; ATP/SMT Bridges</a></td><td>Proof-state evolution (<code>intro</code>, <code>apply</code>, <code>cases</code>, <code>induction</code>, <code>rw</code>, <code>simp</code>), <code>lia</code>/<code>omega</code>, <code>auto</code>/<code>aesop</code>, <strong>Sledgehammer</strong>, and <strong><code>bv_decide</code></strong> (LRAT)</td><td>Combine interactive rigor with linear arithmetic and certified <em>bit-blasting</em> without enlarging the TCB</td></tr><tr><td><strong>04</strong></td><td><a href="04-verified-sorting-and-data-structures.html">Practical Milestone: Verified Sorting &amp; Data Structures</a></td><td>Dual specification (<code>Sorted</code> + <code>Permutation</code>), step-by-step annotated <em>Insertion Sort</em> proof in Lean 4 and Rocq, and BST alternative</td><td>Deliver the Phase 2 Final Milestone without <code>sorry</code>/<code>Admitted</code> and bridge to Phase 3 (<em>Model Checking</em>)</td></tr></tbody></table>
+<hr />
+<h2>Weekly Study Plan (Weeks 11 and 12)</h2>
+<ul><li><strong>Week 11 — LCF Kernel, CIC/HOL &amp; Tactic Fluency (Modules 01, 02, and 03):</strong><ul><li><em>Theory (4–5 h):</em> Study LCF architecture vs. De Bruijn Criterion, differences between CIC (<code>Prop</code>/<code>Type</code>, <em>proof irrelevance</em>) and HOL, and how certified bridges (<code>bv_decide</code>, Sledgehammer) operate [5, 20, 23].</li><li><em>Practice (5–6 h):</em> Pick your primary ecosystem (<strong>Lean 4</strong> or <strong>Rocq</strong>) [36]:<ul><li><em>In Lean 4:</em> complete the tactics, inductive types, and induction chapters in <em>Theorem Proving in Lean 4</em> [20] and exercises in <em>Mathematics in Lean</em>.</li><li><em>In Rocq:</em> complete <code>IndProp.v</code>, <code>Maps.v</code>, and <code>Imp.v</code> (Vol. 2) or the start of Vol. 3 (<em>Verified Functional Algorithms</em>) of <em>Software Foundations</em> [24, 37].</li></ul></li><li><em>Debugging (2–3 h):</em> Practice <code>revert</code>/<code>generalize dependent</code> in proofs with accumulators (<code>rev_acc</code>), inspect proof terms with <code>#print</code>/<code>Print</code>, and audit TCB with <code>#print axioms</code>/<code>Print Assumptions</code>.</li></ul></li><li><strong>Week 12 — Phase 2 Final Milestone (Module 04):</strong><ul><li><em>Development (6–8 h):</em> Formalize and completely prove—<strong>zero <code>sorry</code> / <code>Admitted</code> and zero extra axioms</strong>—the correctness of <em>Insertion Sort</em> (or <em>Merge Sort</em> with well-founded termination) establishing <code>Sorted</code> <strong>and</strong> <code>Permutation</code>, <strong>or</strong> a Binary Search Tree (<code>BST</code>) proving invariant preservation under <code>insert</code> and correctness of <code>lookup</code> [24].</li><li><em>Audit &amp; Synthesis (3–4 h):</em> Compile from the command line (<code>lake build</code>/<code>lean</code> or <code>coqc</code>), run <code>#print axioms</code> / <code>Print Assumptions</code>, and write a synthesis comparing all four stages of Phase 2 (SAT/SMT $\to$ ATP $\to$ <em>Auto-Active</em> $\to$ ITP) [1, 5].</li></ul></li></ul>
+<hr />
+<h2>Deliverable Checklist</h2>
+<ul><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>TCB &amp; Proof-Term Audit:</strong> Basic theorems proved via tactics inspected with <code>#print</code> / <code>Print</code> and verified free of <code>sorryAx</code> via <code>#print axioms</code> / <code>Print Assumptions</code>.</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>Tactic &amp; Automation Mastery:</strong> Proofs over lists and <code>BitVec</code> using <code>induction</code>, <code>revert</code>/<code>generalize dependent</code>, <code>omega</code>/<code>lia</code>, and (in Lean 4) <code>bv_decide</code>.</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>Phase 2 Final Milestone (Zero Gaps):</strong> Lean 4 or Rocq file compiling on the CLI proving <code>Sorted (sort xs) ∧ Perm xs (sort xs)</code> (or full <code>BST</code> invariant), with clean <code>#print axioms</code> / <code>Print Assumptions</code> output [20, 24].</span></li></ul>
+<hr />
+<h2>Navigation</h2>
+<ul><li><strong>Up:</strong> <a href="../../README.html">Overview</a> | <a href="../../syllabus.html">Complete Syllabus</a></li><li><strong>Previous Stage:</strong> <a href="../stage-05/README.html">← Stage 05: Deductive Program Verification (<em>Auto-Active</em>)</a></li><li><strong>Start Reading:</strong> <a href="01-trusted-kernel-and-lcf-architecture.html">01 — LCF Architecture &amp; Small Trusted Kernel</a></li><li><strong>Next Phase / Stage:</strong> <a href="../../phase-3/stage-07/README.html">Stage 07: Transition Systems &amp; Temporal Logics (LTL &amp; CTL) →</a></li></ul>
+<hr />
+<h2>References</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI (<a href="https://is.muni.cz/el/fi/jaro2018/IA159/um/01_intro.pdf?stahnout=1;dk%3DeqQQqZ1V">PDF</a>)</li><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub (<a href="https://github.com/hohieuai/awesome-formal-verification">Repo</a>)</li><li><strong>[20]</strong> Theorem Proving in Lean 4 (<a href="https://leanprover.github.io/theorem_proving_in_lean4/">Book</a>)</li><li><strong>[23]</strong> Lean 4 &amp; Proof Assistants 2026 — mathlib / Rocq (<a href="https://ttlab.hopto.org/blog/culture/2026-05-16-lean-4-proof-assistants-2026-mathlib-rocq-agda-isabelle-fstar-alphaproof-aimo-deep-dive?lang=en">Article</a>)</li><li><strong>[24]</strong> Software Foundations (Pierce et al.) (<a href="https://softwarefoundations.cis.upenn.edu/">Series</a>)</li><li><strong>[27]</strong> Theorem Proving in Industry with Lean (<a href="https://lean-lang.org/presentations/20260604_DFMD/">Talk</a>)</li><li><strong>[36]</strong> Next Steps - Functional Programming in Lean (<a href="https://lean-lang.org/functional_programming_in_lean/Next-Steps/">Book</a>)</li><li><strong>[37]</strong> Rocq Books (<a href="https://rocq-prover.org/books">List</a>)</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04 — Fronteiras: Kernels de GPU e Transpilações Assistidas por LLMs — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-5/stage-14/04-gpu-kernels-and-llm-transpilation.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-5/stage-14/04-gpu-kernels-and-llm-transpilation.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-5/stage-14/04-gpu-kernels-and-llm-transpilation.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-5/stage-14/04-gpu-kernels-and-llm-transpilation.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>04 — Fronteiras: <em>Kernels</em> de GPU e Transpilações Assistidas por LLMs</h1>
+<p><a href="README.html">Índice do Estágio 14</a> | <a href="03-alive2-bounded-translation-validation.html">Anterior: 03 — Alive2: <em>Bounded Translation Validation</em> na Prática</a> | <a href="../../phase-6/stage-15/README.html">Próxima Fase: Estágio 15 — Síntese Reativa (LTL, GR(1) e Strix) →</a></p>
+<hr />
+<p>Até aqui, aplicamos a verificação de equivalência a circuitos digitais combinacionais (Estágio 13) e a otimizações escalares de compiladores de CPU como CompCert e Alive2 (Estágio 14). Hoje, porém, duas fronteiras destacadas no currículo [5, 15] estão levando <em>translation validation</em> e equivalência semântica muito além dos compiladores tradicionais:</p>
+<ol><li><strong>Equivalência estática para <em>kernels</em> paralelos de GPU (SIMT/SIMD):</strong> provar que um <em>kernel</em> CUDA/Triton altamente paralelizado calcula exatamente a mesma função que um laço sequencial simples em Python ou C [15].</li><li><strong>Oráculo determinístico para transpilações geradas por LLMs:</strong> usar verificadores de equivalência e <em>translation validation</em> para certificar automaticamente código traduzido por Grandes Modelos de Linguagem (por exemplo, migrar código legado em <strong>C</strong> para <strong>Rust</strong>) [5, 15].</li></ol>
+<hr />
+<h2>Conceitos e Terminologia</h2>
+<h3>1. Modelo de Execução e Memória em GPUs</h3>
+<ul><li><strong>SIMT (<em>Single Instruction, Multiple Threads</em>):</strong> Paradigma de execução usado por GPUs modernas em que <strong>milhares de <em>threads</em> executam exatamente o mesmo código de função (<em>kernel</em>) ao mesmo tempo</strong>, diferenciando-se apenas pelas suas coordenadas de índice (<code>threadIdx</code>, <code>blockIdx</code>) [15]. Na prática do hardware, as <em>threads</em> são agrupadas em conjuntos de 32 (chamados <strong><em>warps</strong></em> na NVIDIA) que marcham em conjunto.</li><li><strong>Memória Hierárquica de GPU:</strong> Ao contrário da RAM plana vista pelo C sequencial básico, uma GPU divide a memória em camadas de velocidade e escopo distintos: <strong>registradores privados</strong> (visíveis só por 1 <em>thread</em>), <strong><em>shared memory</strong></em> (memória SRAM ultrarrápida compartilhada apenas entre <em>threads</em> do mesmo bloco) e <strong>memória global</strong> (VRAM grande, lenta e visível a todo o grid) [15].</li><li><strong>Barreira de Sincronização (<code>__syncthreads()</code>):</strong> Ponto de parada obrigatório onde todas as <em>threads</em> de um bloco esperam umas pelas outras antes de prosseguir, garantindo que escritas feitas na <em>shared memory</em> antes da barreira estejam visíveis para leituras após a barreira.</li><li><strong><em>Data Race</em> (Condição de Corrida):</strong> Erro de concorrência em que duas <em>threads</em> diferentes acessam exatamente o mesmo endereço de <em>shared</em> ou <em>global memory</em> sem uma barreira (<code>__syncthreads()</code>) ou operação atômica separando os acessos, e <strong>pelo menos um dos acessos é uma escrita</strong>. Em GPU, <em>data races</em> tornam o resultado dependente da ordem imprevisível em que os <em>warps</em> são escalonados pelo hardware.</li></ul>
+<h3>2. Transpilação por LLMs e Oráculos Determinísticos</h3>
+<ul><li><strong>Transpilação Assistida por LLMs:</strong> Uso de modelos de linguagem (LLMs) para traduzir ou modernizar código entre linguagens — por exemplo, converter uma base legada em <strong>C</strong> para <strong>Rust</strong>, ou reescrever um algoritmo sequencial em <strong>CUDA/LLVM IR</strong> otimizado [5, 15].</li><li><strong>Oráculo Formal Determinístico:</strong> Como LLMs são modelos probabilísticos, eles podem produzir traduções que <strong>compilam sem erros e passam nos testes unitários</strong>, mas escondem bugs sutis em casos extremos (<code>INT_MIN</code>, vetores de tamanho 0, <em>aliasing</em> de ponteiros ou <em>overflow</em>). Um verificador de equivalência (ou <em>translation validation</em> via Alive2/SMT) atua como juiz matemático determinístico: ou prova $P_{\text{tgt}} \sqsubseteq P_{\text{src}}$, ou devolve um contraexemplo concreto ao LLM [5, 15].</li></ul>
+<hr />
+<h2>1. Desafios de Equivalência em <em>Kernels</em> de GPU vs. Código Sequencial</h2>
+<p>Considere uma operação central em computação científica e inferência de IA: somar os elementos de um vetor em árvore (<strong>redução paralela</strong>) ou multiplicar matrizes usando blocos (<em>tiling</em>) em <em>shared memory</em>.</p>
+<p>Em <strong>C sequencial ($P_{\text{seq}}$)</strong>, escreveríamos apenas um laço simples sobre 256 elementos:</p>
+<pre><code class="language-c">// Referencia sequencial simples e facil de auditar
+int seq_sum(const int* in) {
+    int acc = 0;
+    for (int i = 0; i &lt; 256; i++) {
+        acc += in[i];
+    }
+    return acc;
+}</code></pre>
+<p>Agora compare com a versão paralela em <strong>CUDA/SIMT ($P_{\text{gpu}}$)</strong> rodando 256 <em>threads</em> simultâneas dentro de um mesmo bloco usando <em>shared memory</em>:</p>
+<pre><code class="language-c">// Reducao paralela em GPU com Shared Memory e barreiras
+__global__ void gpu_sum(const int* in, int* out) {
+    __shared__ int sdata[256];
+    int tid = threadIdx.x;        // Cada thread (0..255) recebe seu indice proprio
+    sdata[tid] = in[tid];         // Carga paralela para a SRAM compartilhada
+    __syncthreads();              // BARREIRA 1: todas as 256 threads devem terminar a carga!
+
+    // Passo de reducao em arvore (stride = 128, 64, 32, ..., 1)
+    for (int stride = 128; stride &gt; 0; stride &gt;&gt;= 1) {
+        if (tid &lt; stride) {
+            sdata[tid] += sdata[tid + stride];
+        }
+        __syncthreads();          // BARREIRA 2: evita data race entre iteracoes da arvore!
+    }
+
+    if (tid == 0) out[0] = sdata[0];
+}</code></pre>
+<p>Por que um verificador escalar de CPU (como o Alive2 padrão) <strong>não</strong> consegue provar sozinho que <code>gpu_sum</code> equivale a <code>seq_sum</code>? Há <strong>quatro desafios estruturais</strong> [15]:</p>
+<ol><li><strong>Ausência de <em>Data Races</em> como Pré-Requisito Obrigatório:</strong> Trace passo a passo o que acontece na redução acima se um programador esquecer a <strong>Barreira 1</strong> (<code>__syncthreads()</code>) logo após <code>sdata[tid] = in[tid];</code>, supondo <code>in[0] = 10</code> e <code>in[128] = 20</code>:</li></ol>
+<table><thead><tr><th>Passo</th><th>Execução A (Sortuda — Sem Race Visível)</th><th>Execução B (Bug Silencioso em Produção)</th></tr></thead><tbody><tr><td><strong>1</strong></td><td><code>tid = 128</code> grava <code>sdata[128] = 20</code></td><td><code>tid = 0</code> grava <code>sdata[0] = 10</code></td></tr><tr><td><strong>2</strong></td><td><code>tid = 0</code> grava <code>sdata[0] = 10</code></td><td><code>tid = 0</code> <strong>lê <code>sdata[128]</code></strong> (ainda tem lixo <code>999</code>!)</td></tr><tr><td><strong>3</strong></td><td><code>tid = 0</code> lê <code>sdata[128]</code> (<code>20</code>) e soma <code>10 + 20 = 30</code></td><td><code>tid = 128</code> grava <code>sdata[128] = 20</code> (tarde demais!)</td></tr><tr><td><strong>Resultado</strong></td><td><code>30</code> (teste unitário passa!)</td><td><strong><code>1009</code> (corrupção silenciosa!)</strong></td></tr></tbody></table>
+<p>Por isso, um verificador formal de GPU precisa <strong>primeiro provar ausência de <em>data races</strong></em> entre cada par de barreiras para todo escalonamento possível!</p>
+<ol><li><strong>Mapeamento Espacial vs. Temporal:</strong> Em <code>seq_sum</code>, uma única <em>thread</em> executa <code>i = 0, 1, ..., 255</code> no tempo. Em <code>gpu_sum</code>, 256 <em>threads</em> executam em paralelo e combinam pares em árvore binária. A prova de equivalência precisa relacionar invariantes de memória nas barreiras, em vez de comparar linha por linha.</li><li><strong>Semântica de Memória Hierárquica e <em>Barrier Divergence</em>:</strong> O modelo formal precisa separar espaços de endereçamento (<code>global</code>, <code>shared</code>, <code>local</code> privado) e garantir ainda que nenhuma barreira <code>__syncthreads()</code> fique dentro de um <code>if</code> que algumas <em>threads</em> do bloco executam e outras pulam (o que causaria <em>deadlock</em> no hardware!).</li><li><strong>Não-Associatividade de Ponto Flutuante:</strong> Se trocarmos <code>int</code> por <code>float</code>/<code>bf16</code> (comum em <em>kernels</em> de ML), a soma em árvore paralela <code>(a+b)+(c+d)</code> produz arredondamentos IEEE-754 ligeiramente diferentes da soma sequencial <code>((a+b)+c)+d</code>, exigindo equivalência módulo tolerância numérica ou reescrita para aritmética exata.</li></ol>
+<div class="mermaid">
+flowchart LR
+    Seq["Especificacao Sequencial P_seq (Lacos Simples)"] --&gt; EqCheck["Verificador de Equivalencia GPU"]
+    Kernel["Kernel GPU P_gpu (SIMT + Shared Mem + Barreiras)"] --&gt; RaceCheck{"Livre de Data Races e Divergencia de Barreira?"}
+    RaceCheck --&gt;|"Nao"| RaceCEX["Contraexemplo: Threads t1 e t2 colidem no mesmo endereco"]
+    RaceCheck --&gt;|"Sim"| EqCheck
+    EqCheck --&gt;|"Mapeia Iteracoes &lt;-&gt; ThreadIdx em SMT"| Verdict{"Equivalente para todo Grid e Entrada?"}
+    Verdict --&gt;|"UNSAT (Provado)"| Ok["Kernel Certificado contra P_seq"]
+    Verdict --&gt;|"SAT (Contraexemplo)"| Bug["Erro de Indice / Borda / Barreira Ausente"]
+</div>
+<hr />
+<h2>2. <em>Translation Validation</em> como Oráculo Determinístico para Transpilações C $\to$ Rust via LLMs</h2>
+<p>Imagine uma equipe modernizando um módulo crítico legado de <strong>C</strong> (com ponteiros crus e risco de <em>buffer overflows</em>) para <strong>Rust</strong> usando um LLM [5, 15]. O LLM lê a função C, gera código Rust idiomático, o <code>rustc</code> compila sem <em>warnings</em> e os 15 testes unitários da suíte passam. <strong>Podemos enviar para produção?</strong> Não! LLMs são modelos probabilísticos e erram exatamente nos casos de borda que testes manuais esquecem:</p>
+<ul><li>Em C, <em>signed overflow</em> é UB; em Rust, <code>a + b</code> faz <em>panic</em> em <em>debug</em> e <em>wrapping</em> modular em <em>release</em> (<code>wrapping_add</code> vs. <code>checked_add</code>);</li><li>Um deslocamento <code>x &gt;&gt; (32 - n)</code> com <code>n = 0</code> é UB em C, <em>panic</em> em Rust <em>debug</em> e mascarado em Rust <em>release</em>;</li><li>Um laço <code>for (i = 0; i &lt;= n; i++)</code> em C vira facilmente <code>0..n</code> (erro <em>off-by-one</em>!) quando o LLM transcreve rápido.</li></ul>
+<h3>O Ciclo Neuro-Simbólico (<em>LLM + Translation Validation</em>)</h3>
+<p>Como <strong>tanto o Clang (C/C++) quanto o <code>rustc</code> (Rust) compilam para a mesma representação intermediária — LLVM IR</strong> [15] —, podemos acoplar o LLM a um validador de equivalência em ciclo fechado (arquitetura neuro-simbólica) [5, 15]:</p>
+<div class="mermaid">
+flowchart TD
+    Src["Codigo Legado P_src (C)"] --&gt; LLM["LLM Tradutor (C -&gt; Rust)"]
+    LLM --&gt; Cand["Candidato P_tgt (Rust)"]
+    Src --&gt; ClangIR["Clang -&gt; LLVM IR (@src)"]
+    Cand --&gt; RustcIR["rustc -&gt; LLVM IR (@tgt)"]
+    ClangIR --&gt; TV["Oraculo Deterministico (Alive2 / SMT)"]
+    RustcIR --&gt; TV
+    TV --&gt;|"Refinamento Provado (UNSAT)"| Accept["Traducao Certificada e Aceita!"]
+    TV --&gt;|"Contraexemplo Concreto (SAT)"| Feedback["Envia contraexemplo exato ao LLM (ex: n = 0 ou x = INT_MIN)"]
+    Feedback --&gt; LLM
+</div>
+<h3>Exemplo Passo a Passo 1: Erro de Deslocamento em Rotação C $\to$ Rust</h3>
+<p>Suponha que o código legado em C calcula a rotação de bits à esquerda:</p>
+<pre><code class="language-c">// C original (P_src)
+uint32_t rotl32(uint32_t x, uint32_t n) {
+    return (x &lt;&lt; n) | (x &gt;&gt; (32 - n));
+}</code></pre>
+<p>Um LLM traduz literalmente para Rust:</p>
+<pre><code class="language-rust">// Traducao candidata gerada pelo LLM (P_tgt)
+pub fn rotl32(x: u32, n: u32) -&gt; u32 {
+    (x &lt;&lt; n) | (x &gt;&gt; (32 - n))
+}</code></pre>
+<p>Veja o que o oráculo determinístico (LLVM IR + Alive2/SMT) descobre imediatamente:</p>
+<ol><li>Para <code>n = 0</code>: em C/LLVM IR, <code>32 - 0 = 32</code> e <code>lshr i32 %x, 32</code> gera <strong><code>poison</code></strong> (pois deslocar $\ge$ 32 bits em <code>i32</code> é inválido em LLVM IR). Em Rust compilado com verificações de <em>overflow</em>, <code>x &gt;&gt; 32</code> gera <em>panic</em> (<em>trap</em>).</li><li>Se o contrato desejado era suportar <code>n = 0</code> retornando <code>x</code> (ou restringir <code>0 &lt; n &lt; 32</code>), o oráculo retorna ao LLM o contraexemplo concreto <strong><code>n = 0</code></strong>!</li><li>O LLM corrige na iteração seguinte usando o método nativo seguro de Rust:</li></ol>
+<pre><code class="language-rust">pub fn rotl32(x: u32, n: u32) -&gt; u32 {
+    x.rotate_left(n)
+}</code></pre>
+<p>Em seguida, o <code>rustc</code> baixa <code>x.rotate_left(n)</code> para o intrínseco <code>@llvm.fshl.i32</code> no LLVM IR, e o oráculo verifica o refinamento para todo <code>(x, n)</code> dentro da pré-condição em milissegundos, aceitando a tradução com garantia matemática [5, 15]!</p>
+<h3>Exemplo Passo a Passo 2: A Armadilha de <code>INT_MIN</code> em <code>abs(int x)</code></h3>
+<p>Considere outro caso clássico em transpilações C $\to$ Rust:</p>
+<ul><li><strong>Em C:</strong> <code>int abs_val(int x) { return x &lt; 0 ? -x : x; }</code>. Quando <code>x = INT_MIN</code> (<code>-2147483648</code>), <code>-x</code> não cabe em <code>int32</code> positivo (<code>2147483648 &gt; INT_MAX</code>) e dispara <strong>UB</strong> em C.</li><li><strong>Em Rust:</strong> Se o LLM traduzir como <code>x.abs()</code>, em modo <em>debug</em> ocorre <em>panic</em> para <code>x = i32::MIN</code>, mas em modo <em>release</em> retorna <code>i32::MIN</code> (com <em>wrap</em>); já <code>x.wrapping_abs()</code> retorna sempre <code>i32::MIN</code> sem <em>panic</em>; e <code>x.checked_abs()</code> retorna <code>Option&lt;i32&gt;</code>.</li><li>Ao validar a transpilação via SMT/<code>alive-tv</code>, o oráculo explicita se a pré-condição <code>x != INT_MIN</code> precisa ser adicionada à assinatura Rust (ou se o comportamento de retorno em <code>INT_MIN</code> refina o UB de C), impedindo que uma diferença silenciosa entre <em>debug</em> e <em>release</em> passe despercebida!</li></ul>
+<h3>Roteiro Prático de Integração em Pipeline (LLM + Oráculo Formal)</h3>
+<p>Ao montar um fluxo automatizado de migração C $\to$ Rust assistido por LLMs [5, 15], quatro regras garantem confiabilidade:</p>
+<ol><li><strong>Decomposição por Função Pura / Bloco Limitado:</strong> Extraia funções pequenas ou laços com limite fixo para que o verificador SMT/Alive2 responda em segundos sem <em>timeout</em>.</li><li><strong>Alinhamento Explícito de Contratos de Linguagem:</strong> Documente pré-condições de <em>overflow</em> e <em>aliasing</em> (em Rust, <code>&amp;mut</code> garante ausência de <em>aliasing</em>; em C, ponteiros podem sobrepor sem <code>restrict</code>).</li><li><strong>Retroalimentação com Contraexemplos Reais:</strong> Nunca peça ao LLM <em>"tente de novo porque falhou"</em>; entregue exatamente o vetor contraexemplo encontrado pelo Z3 (<code>n = 0</code>, <code>x = -2147483648</code>).</li><li><strong>Escalonamento para Verificadores Dedutivos quando Houver Laços Ilimitados:</strong> Se uma função possui laços de tamanho arbitrário ou estruturas dinâmicas fora do escopo <em>bounded</em>, combine a validação com provas dedutivas da Fase 2 (como <strong>Verus</strong> ou <strong>Creusot</strong> em Rust) [5].</li></ol>
+<hr />
+<h2>3. Limitações Atuais e Rigor Científico</h2>
+<p>Para manter clareza sobre o estado da arte atual sem exageros [5, 15]:</p>
+<ol><li><strong>Diferenças de Semântica de Front-End (C vs. Rust):</strong> Como C trata <em>signed overflow</em> como UB e Rust trata como <em>panic</em> (<em>debug</em>) ou <em>wrap</em> (<em>release</em>), comparar LLVM IR de C contra LLVM IR de Rust exige alinhar explicitamente essas pré-condições (por exemplo, assumindo ausência de <em>overflow</em> na entrada de C ou usando operações explícitas em Rust).</li><li><strong>Laços Não-Limitados e Ponteiros Complexos:</strong> Assim como no Alive2 padrão, validação <em>bounded</em> não prova equivalência para laços de tamanho arbitrário sem invariantes relacionais (onde métodos dedutivos da Fase 2 — como Verus, Creusot ou Rocq — complementam o fluxo) [5, 15].</li><li><strong>Ponto Flutuante em GPUs:</strong> Em <em>kernels</em> numéricos, provar igualdade exata bit a bit quando há reordenação paralela de <code>float</code>/<code>bf16</code> nem sempre é possível devido ao arredondamento IEEE-754 — exigindo verificação módulo tolerância numérica ou reescrita para aritmética inteira/fixa quando aplicável.</li><li><strong>Erros de Borda em <em>Tiling</em> (Exemplo Prático):</strong> Numa multiplicação de matrizes com blocos $16 \times 16$, se a matriz tem dimensão $N = 30$ (não múltipla de 16), <em>threads</em> da borda (<code>tid &gt;= 30</code>) acessam fora do vetor se faltarem guardas <code>if (idx &lt; N)</code>. Como testes de demonstração costumam usar potências de 2 ($N = 32, 64, 1024$), apenas verificação simbólica paramétrica em $N$ captura esses erros antes de ir à produção [15].</li></ol>
+<hr />
+<h2>Síntese e Fecho da Fase 5 (Semana 28)</h2>
+<table><thead><tr><th>Pilar da Fase 5</th><th>Relação Verificada</th><th>Motor / Ferramenta Central</th><th>O Que Garante</th></tr></thead><tbody><tr><td><strong>CEC e Simulação Ternária (Estágio 13)</strong></td><td>$P_n \Leftrightarrow P_0$</td><td><em>Miter</em> $\to$ SAT / AIG <em>fraiging</em> / STE <code>{0, 1, X}</code></td><td>Equivalência exata de circuitos combinacionais [4]</td></tr><tr><td><strong>SEC (Estágio 13)</strong></td><td>$\Box(\lambda_1 = \lambda_2)$</td><td>Máquina produto $M_1 \times M_2$ e bissimulação $R$</td><td>Base teórica para circuitos com <em>flip-flops</em> [4]</td></tr><tr><td><strong>Compilação Certificada (Estágio 14)</strong></td><td>Diagramas de simulação</td><td><strong>CompCert</strong> e <strong>CertiCoq</strong> (Rocq)</td><td>Prova universal para <em>todo</em> programa válido [15]</td></tr><tr><td><strong><em>Translation Validation</em> (Estágio 14)</strong></td><td>Refinamento $P_{\text{tgt}} \sqsubseteq P_{\text{src}}$</td><td><strong>Alive2</strong> (<code>alive-tv</code>, <code>opt -tv</code>, <code>clang -tv</code>) + Z3</td><td>Auditoria automática de passes LLVM, GPUs e LLMs [5, 15, 16]</td></tr></tbody></table>
+<p>Com este módulo, você concluiu integralmente o pilar de <strong>Verificação de Equivalência</strong> [4, 15]:</p>
+<ul><li>Em <strong>hardware combinacional (Estágio 13)</strong>, a equivalência é simétrica ($P_n \Leftrightarrow P_0$), decidível via circuito <em>miter</em> + SAT/AIG <em>fraiging</em> e escalável via simulação simbólica ternária $\{0, 1, X\}$ e STE [4].</li><li>Em <strong>hardware sequencial (Estágio 13)</strong>, a equivalência com <em>flip-flops</em> e <em>retiming</em> vira segurança ($\Box(\lambda_1 = \lambda_2)$) sobre a máquina produto $M_1 \times M_2$ e relação de bissimulação $R$ — respeitando a calibração documental que direciona a engenharia prática para compiladores [4, 15].</li><li>Em <strong>software e fronteiras modernas (Estágio 14)</strong>, igualdade booleana evolui para <strong>refinamento assimétrico ($P_{\text{tgt}} \sqsubseteq P_{\text{src}}$)</strong> para acomodar UB, <code>undef</code>, <code>poison</code> e <code>freeze</code> — garantida <em>a priori</em> por compiladores certificados (<strong>CompCert</strong>, <strong>CertiCoq</strong>) ou verificada automaticamente por passe em SMT no <strong>Alive2</strong> (<code>alive-tv</code>, <code>opt -tv</code>, <code>clang -tv</code>), fundamentando hoje a certificação de <em>kernels</em> de GPU e transpilações geradas por LLMs [5, 15, 16, 52].</li></ul>
+<hr />
+<h2>Laboratório Conceitual de Fecho (Semana 28 — Parte 3)</h2>
+<ol><li><strong>Auditoria de <em>Race</em> em GPU:</strong> Identificar no código <code>gpu_sum</code> apresentado na Seção 1 o que ocorre se a <strong>Barreira 2</strong> (dentro do laço <code>for</code>) for removida enquanto a Barreira 1 permanece. Construir uma tabela de escalonamento com duas <em>threads</em> (<code>tid = 0</code> e <code>tid = 64</code>) mostrando como a leitura da iteração <code>stride = 64</code> pode colidir com a escrita da iteração <code>stride = 128</code>.</li><li><strong>Prototipagem do Ciclo C $\to$ Rust com <code>alive-tv</code>:</strong> Escrever uma função C pequena de saturação/rotação de bits (<code>clamp</code> ou <code>rotl32</code>), compilar para <code>.ll</code> com <code>clang -O1 -emit-llvm -S</code>, fazer o mesmo com uma tradução Rust via <code>rustc --emit=llvm-ir</code>, e comparar os dois pares de função (alinhando assinaturas e pré-condições de <em>overflow</em>) no <code>alive-tv</code> para inspecionar na prática um fluxo neuro-simbólico determinístico [5, 15].</li><li><strong>Revisão Global da Fase 5:</strong> Verificar se todos os itens do checklist dos Estágios 13 e 14 foram concluídos antes de iniciar a <strong>Fase 6 (Síntese Formal e Projeto Integrador)</strong>.<ul><li><em>Checklist rápido:</em> Você consegue explicar do zero a diferença entre <em>miter</em> combinacional (<code>UNSAT</code>), abstração ternária (<code>{0, 1, X}</code>), bissimulação sequencial ($M_1 \times M_2$), refinamento assimétrico ($P_{\text{tgt}} \sqsubseteq P_{\text{src}}$), <code>undef</code> vs. <code>poison</code> vs. <code>freeze</code> e diagramas de simulação do CompCert?</li><li><em>Próximo salto:</em> Na Fase 6, em vez de comparar duas versões existentes ($P_0$ e $P_n$), aprenderemos como <strong>gerar código ou controladores automaticamente a partir da especificação</strong> (Síntese Reativa e SyGuS), fechando o ciclo completo da verificação formal!</li></ul></li></ol>
+<hr />
+<h2>Referências</h2>
+<ul><li><strong>[4]</strong> John Harrison, <em>Formal Verification</em> (Notas de Cambridge).</li><li><strong>[5]</strong> <code>hohieuai/awesome-formal-verification</code> (Panorama de ferramentas e convergência neuro-simbólica).</li><li><strong>[15]</strong> Nuno P. Lopes et al., <em>Alive2: Bounded Translation Validation for LLVM</em> (CompCert, CertiCoq, equivalência de <em>kernels</em> de GPU e validação de transpilações).</li><li><strong>[16]</strong> Nuno P. Lopes &amp; John Regehr, <em>Alive2 — LLVM Dev Meeting Slides</em>.</li></ul>
+<hr />
+<h2>Navegação</h2>
+<ul><li><strong>Acima:</strong> <a href="README.html">Índice do Estágio 14</a></li><li><strong>Anterior:</strong> <a href="03-alive2-bounded-translation-validation.html">03 — Alive2: <em>Bounded Translation Validation</em> na Prática</a></li><li><strong>Próxima Fase:</strong> <a href="../../phase-6/stage-15/README.html">Estágio 15: Síntese Reativa (LTL, GR(1) e Strix) →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

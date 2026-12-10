@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 — Given Clause Algorithm, Vampire (AVATAR/ALASCA) &amp; E Prover — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-2/stage-04/03-given-clause-vampire-e-prover.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-2/stage-04/03-given-clause-vampire-e-prover.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-2/stage-04/03-given-clause-vampire-e-prover.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-2/stage-04/03-given-clause-vampire-e-prover.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>03 — Given Clause Algorithm, Vampire (AVATAR/ALASCA) &amp; E Prover</h1>
+<p><a href="README.html">Stage Index</a> | <a href="02-ordered-resolution-and-superposition.html">Previous: 02 — Ordered Resolution &amp; Superposition Calculus</a> | <a href="04-tptp-and-axiom-sanity-checks.html">Next: 04 — TPTP Format &amp; Axiom Sanity Checks</a></p>
+<hr />
+<p>Having the Superposition rules (Module 02) still does not tell the computer <strong>how to manage the search</strong>: after 10 seconds of execution, a prover may have generated <strong>50,000 clauses</strong>. If it combines them randomly, it loses completeness; if it only combines the smallest ones first and ignores a size-12 clause essential to the proof forever, it stalls indefinitely; and if it receives clauses full of disconnected "OR"s (such as $P(x) \lor Q(y) \lor R(z)$) or arithmetic inequalities ($\forall x.\, x &gt; 0 \rightarrow f(x) &gt; f(x-1)$), pure superposition suffers combinatorial explosion.</p>
+<p>All major modern ATPs—<strong>Vampire</strong>, <strong>E Prover</strong>, and <strong>Prover9</strong>—organize the engine around the <strong><em>Given Clause</strong></em> algorithm, using term indexing to look up unifications in microseconds and, in Vampire's case, supercharging the search with <strong>AVATAR</strong> and <strong>ALASCA</strong> [5, 6, 17, 19].</p>
+<hr />
+<h2>Core Concepts &amp; Terminology</h2>
+<ul><li><strong><em>Given Clause</em> Algorithm:</strong> Central saturation loop partitioning clauses into two disjoint sets [17, 19]:<ul><li><strong><em>Passive</em> (Unprocessed):</strong> Initial or newly derived clauses waiting for their turn to be selected.</li><li><strong><em>Active</em> (Processed):</strong> Clauses already chosen as <em>given clauses</em> that have performed all possible inferences among themselves.</li></ul></li><li><strong>Fairness — Weight vs. Age Ratio:</strong> If the algorithm <em>always</em> picked the clause with the fewest symbols (syntactic weight), a slightly larger clause needed for refutation could wait forever (<em>starvation</em>). To guarantee completeness, ATPs alternate selections using a <strong>weight/age ratio</strong> (e.g., pick 5 lightest clauses and then 1 oldest clause from the FIFO queue!) [17, 19].</li><li><strong>Term Indexing:</strong> Tree-based data structures (such as <em>Discrimination Trees</em> and <em>Substitution Trees</em>) allowing the prover to retrieve all clauses in <em>Active</em> that unify with a given term without scanning 100,000 clauses one by one!</li><li><strong>Otter Loop vs. Discount Loop:</strong> The two primary engineering variants of <em>Given Clause</em> [17, 19]:<ul><li><strong>Otter Loop:</strong> Both <em>Active</em> and <em>Passive</em> enter the simplification indices (<em>forward/backward demodulation</em> and <em>subsumption</em>). Clears redundancies earlier, but consumes heavy RAM and CPU indexing millions of <em>Passive</em> clauses that may never be selected.</li><li><strong>Discount Loop:</strong> <strong>Only <em>Active</strong></em> enters the simplification indices! Clauses in <em>Passive</em> sit in a compact unindexed queue until selected. Much faster and leaner on large problems (default in Vampire and E Prover).</li></ul></li><li><strong>Vampire:</strong> Leading automated theorem prover of the <strong>CASC</strong> competition for 15 years, developed by Andrei Voronkov and Laura Kovács [5, 17, 19].</li><li><strong>AVATAR (<em>Advanced Vampire Architecture for Theories and Resolution</em>):</strong> Integrates a <strong>SAT/SMT</strong> solver into the superposition loop to <em>split</em> clauses whose components share no variables—keeping tiny clauses in the superposition core while delegating Boolean case splits and <em>ground</em> theories to SAT/SMT [6, 17].</li><li><strong>ALASCA &amp; Structural Induction:</strong> Recent calculus integrated into Vampire combining superposition directly with <strong>quantified linear arithmetic</strong> and automatic <strong>structural induction</strong> schemas over lists and naturals [6, 17].</li><li><strong>E Prover:</strong> Open-source equational theorem prover (Stephan Schulz) renowned for modularity and automatic strategy selection via machine learning (<em>strategy learning</em>) [5, 28].</li><li><strong>Prover9 / Mace4:</strong> Classic pairing where <strong>Prover9</strong> searches for first-order proofs and <strong>Mace4</strong> searches for <strong>finite counterexamples</strong> (models of size $1, 2, 3, \dots$) in parallel [5].</li></ul>
+<hr />
+<h2>1. How <em>Active</em> and <em>Passive</em> Evolve: Otter Loop vs. Discount Loop</h2>
+<div class="mermaid">
+flowchart TD
+    INIT["Passive = Initial Clauses; Active = {}"] --&gt; EMPTY{"Passive empty?"}
+    EMPTY --&gt;|"Yes"| SAT(["Saturated: Axioms are Satisfiable!"])
+    EMPTY --&gt;|"No"| PICK["Select Given Clause G from Passive (Weight / Age)"]
+    PICK --&gt; SIMP_G["Forward Simplification on G using Active"]
+    SIMP_G --&gt;|"Redundant / Tautology"| EMPTY
+    SIMP_G --&gt;|"Survived"| BACK["Backward Simplification on Active using G"]
+    BACK --&gt; MOVE["Move G to Active (index G!)"]
+    MOVE --&gt; GEN["Generate Inferences (Superposition/Resolution) between G and Active"]
+    GEN --&gt; BOT{"Empty clause □ generated?"}
+    BOT --&gt;|"Yes"| UNSAT(["Refutation Complete: Theorem!"])
+    BOT --&gt;|"No"| PUSH["Simplify new clauses and push to Passive"]
+    PUSH --&gt; EMPTY
+</div>
+<h3>Step-by-Step Trace: <em>Active</em> vs. <em>Passive</em> in Action</h3>
+<p>Consider an initial set of 5 clauses in <code>Passive</code>:</p>
+<ul><li><code>1</code>: $P(a)$ (weight 2) | <code>2</code>: $\neg P(x) \lor Q(x)$ (weight 4) | <code>3</code>: $f(a) = b$ (weight 3)</li><li><code>4</code>: $\neg Q(a) \lor R(f(a))$ (weight 5) | <code>5</code>: $\neg R(b)$ (weight 2)</li></ul>
+<p>Follow the evolution (picking by lowest weight; comparing <strong>Discount</strong> vs. <strong>Otter</strong>):</p>
+<table><thead><tr><th>Iteration</th><th><em>Given</em> $G$</th><th>What happens in <strong>Discount</strong></th><th>Difference in <strong>Otter</strong></th><th><code>Active</code> after step</th><th><code>Passive</code> after step</th></tr></thead><tbody><tr><td><strong>0 (Start)</strong></td><td>—</td><td>Nothing indexed yet</td><td>Everything indexed upfront</td><td><code>{}</code></td><td><code>{1, 5, 3, 2, 4}</code></td></tr><tr><td><strong>1</strong></td><td><code>1: P(a)</code></td><td>Move <code>1</code> to <code>Active</code></td><td>Same</td><td><code>{1}</code></td><td><code>{5, 3, 2, 4}</code></td></tr><tr><td><strong>2</strong></td><td><code>5: ¬R(b)</code></td><td>No overlap with <code>1</code></td><td>Same</td><td><code>{1, 5}</code></td><td><code>{3, 2, 4}</code></td></tr><tr><td><strong>3</strong></td><td><code>3: f(a) = b</code></td><td>Move <code>3</code> to <code>Active</code>; <strong><code>4</code> in <code>Passive</code> stays untouched!</strong></td><td><strong>Otter</strong> uses <code>3</code> to rewrite <code>4</code> <em>inside <code>Passive</code></em> to <code>¬Q(a)∨R(b)</code> (weight drops from 5 to 4!)</td><td><code>{1, 5, 3}</code></td><td><code>{2, 4}</code> (in Otter: <code>4&#x27;</code> with weight 4)</td></tr><tr><td><strong>4</strong></td><td><code>2: ¬P(x)∨Q(x)</code></td><td>Resolve <code>2</code> with <code>1</code> in <code>Active</code> $\implies$ generates <strong><code>6: Q(a)</code></strong> (weight 2)</td><td>Same</td><td><code>{1, 5, 3, 2}</code></td><td><code>{6: Q(a), 4}</code></td></tr><tr><td><strong>5</strong></td><td><code>6: Q(a)</code></td><td>Move <code>6</code> to <code>Active</code></td><td>Same</td><td><code>{1, 5, 3, 2, 6}</code></td><td><code>{4}</code></td></tr><tr><td><strong>6</strong></td><td><code>4: ¬Q(a)∨R(f(a))</code></td><td><strong>Forward Demodulation</strong> against <code>3</code> in <code>Active</code> rewrites <code>4</code> upon selection to <code>¬Q(a)∨R(b)</code>, resolves with <code>6</code> $\to$ <code>R(b)</code>, resolves with <code>5</code> $\to$ <strong>$\square$</strong>!</td><td><code>4&#x27;</code> was already simplified; resolves directly $\to$ <strong>$\square$</strong>!</td><td>—</td><td><strong>Refutation!</strong></td></tr></tbody></table>
+<p>Notice why <strong>Discount</strong> wins at scale: when <code>Passive</code> holds 500,000 clauses, Otter spends 90% of its memory and time indexing and rewriting clauses that will never be selected; Discount defers simplification until the exact moment a clause is promoted [17, 19]!</p>
+<hr />
+<h2>2. What AVATAR and ALASCA Actually Do Inside Vampire</h2>
+<h3>A. Complete Trace of <strong>AVATAR</strong> (<em>SAT/SMT Splitting</em>)</h3>
+<p>Consider a clause with two or more variable-disjoint components:</p>
+<div class="math-block">$$\forall x, y.\; \bigl(P(x) \lor Q(y) \lor R(a)\bigr) \;\Longleftrightarrow\; \bigl(\forall x.\, P(x)\bigr) \;\lor\; \bigl(\forall y.\, Q(y)\bigr) \;\lor\; R(a)$$</div>
+<ul><li><strong>How to read in plain English:</strong> Saying "for all $x$ and all $y$, $P(x)$ or $Q(y)$ or $R(a)$ holds" is logically identical to saying "either $P(x)$ holds for all $x$, or $Q(y)$ holds for all $y$, or $R(a)$ holds"—because $x$ and $y$ do not mix across literals!</li><li><strong>Step-by-step trace of an AVATAR proof:</strong> Suppose we also have the clauses: $\neg P(c)$, $\neg Q(d) \lor S(d)$, $\neg S(d)$, and $\neg R(a)$.<ol><li><strong>Splitting:</strong> AVATAR creates 3 Boolean variables in the embedded SAT engine: $b_1 \leftrightarrow \forall x.\, P(x)$, $b_2 \leftrightarrow \forall y.\, Q(y)$, $b_3 \leftrightarrow R(a)$, and passes the Boolean clause $(b_1 \lor b_2 \lor b_3)$ to SAT.</li><li><strong>SAT Branch 1 ($b_1 = \top$):</strong> SAT picks $b_1 = \top$. The superposition core receives <strong>only the unit clause $P(x) \text{ [b1]}$</strong>!</li><li><strong>Contradiction in Branch 1:</strong> Superposition resolves $P(x) \text{ [b1]}$ with $\neg P(c)$ and derives $\square \text{ [b1]}$. AVATAR sends the learned clause <strong><code>¬b1</code></strong> back to the SAT engine!</li><li><strong>SAT Branch 2 ($b_1 = \bot, b_2 = \top$):</strong> SAT <em>backjumps</em>, forces $\neg b_1$, and picks $b_2 = \top$. Superposition receives $Q(y) \text{ [b2]}$, resolves with $\neg Q(d) \lor S(d)$ and $\neg S(d)$ $\implies$ $\square \text{ [b2]}$. AVATAR learns <strong><code>¬b2</code></strong>!</li><li><strong>SAT Branch 3 ($b_3 = \top$):</strong> SAT propagates $b_3 = \top$ (the only literal left in $b_1 \lor b_2 \lor b_3$); superposition receives $R(a) \text{ [b3]}$, clashes with $\neg R(a)$ $\implies$ <strong><code>¬b3</code></strong>!</li><li><strong>Closure:</strong> The SAT engine now holds $(b_1 \lor b_2 \lor b_3) \land \neg b_1 \land \neg b_2 \land \neg b_3 \implies$ <strong><code>UNSAT</code> -&gt; Theorem Proved!</strong> [6, 17].</li></ol></li></ul>
+<p><em>(And when using <strong>AVATAR Modulo Theories</strong> with Z3, ground literals such as <code>x + 1 &lt; y</code> stay directly in Z3 while quantifiers run in Vampire [6]!)</em></p>
+<h3>B. What <strong>ALASCA</strong> + Structural Induction Do in Vampire</h3>
+<p>In <code>tff</code> problems mixing quantifiers with linear arithmetic (such as proving $\forall x : \text{Int}.\; (x \ge 0 \rightarrow f(x) \ge x)$ given $f(0) = 0$ and $\forall x.\, f(x + 1) = f(x) + 2$), traditional superposition does not understand <code>+</code> or <code>&gt;=</code>, and E-matching gets stuck. Vampire's <strong>ALASCA</strong> (<em>Abstraction-based Linear Arithmetic Superposition Calculus</em>) module embeds <strong>linear arithmetic elimination rules directly into superposition</strong> and automatically triggers <strong>structural induction schemas</strong> over integers and algebraic datatypes (lists, trees) [6, 17]!</p>
+<hr />
+<h2>3. Executable Practical Example: Vampire and E Prover</h2>
+<p>Save the file <code>group_inv.p</code> in TPTP <code>fof</code> syntax:</p>
+<pre><code class="language-prolog">% group_inv.p — Inverse of a product in group theory
+fof(assoc, axiom,    ![X, Y, Z]: mult(mult(X, Y), Z) = mult(X, mult(Y, Z))).
+fof(left_id, axiom,  ![X]: mult(e, X) = X).
+fof(left_inv, axiom, ![X]: mult(inv(X), X) = e).
+
+fof(inv_prod, conjecture, inv(mult(a, b)) = mult(inv(b), inv(a))).</code></pre>
+<p>Running on both engines:</p>
+<pre><code class="language-bash"># Vampire with TPTP proof and Discount + AVATAR comparison
+vampire --proof tptp -sa discount -av on  -t 10 group_inv.p
+vampire --proof tptp -sa discount -av off -t 10 group_inv.p
+
+# E Prover with automatic strategy and TSTP format
+eprover --auto --tstp-format --cpu-limit=10 group_inv.p</code></pre>
+<p>Annotated expected output from <strong>Vampire</strong> and <strong>E Prover</strong>:</p>
+<pre><code class="language-text"># Vampire:
+% SZS status Theorem for group_inv
+% SZS output start Proof for group_inv
+...
+cnf(c42,plain,( $false ),inference(forward_demodulation,[],[c39,c41])).
+% SZS output end Proof for group_inv
+% Active clauses: 18 | Generated clauses: 64 | Success in time 0.004 s
+
+# E Prover:
+# Proof found!
+% SZS status Theorem for group_inv
+# Initial clauses    : 4
+# Processed clauses  : 22
+# Generated clauses  : 71</code></pre>
+<hr />
+<h2>Common Pitfalls</h2>
+<ol><li><strong>Testing an ATP with a single fixed strategy:</strong> On real problems, use portfolio mode (<strong><code>vampire --mode casc</code></strong> or <strong><code>eprover --auto-schedule</code></strong>), which cycles through dozens of KBO/LPO, Otter/Discount, and AVATAR combinations in short time slices [17, 28].</li><li><strong>Running without a <em>timeout</em> (<code>-t</code> / <code>--cpu-limit</code>):</strong> If the conjecture is false, FOL can enter an infinite search. Always set a time limit and run <strong>Mace4</strong> or <code>vampire --mode casc_sat</code> in parallel [5, 31].</li><li><strong>Confusing <code>SZS status Satisfiable</code> with <code>Theorem</code>:</strong> When a <code>conjecture</code> is present, proof success is <strong><code>Theorem</code></strong> (or <strong><code>Unsatisfiable</code></strong> in pure <code>cnf</code> files).</li></ol>
+<hr />
+<h2>Lab Guide (Week 7 &amp; Week 8 Part 1)</h2>
+<ol><li>Install <strong>Vampire</strong>, <strong>E Prover</strong>, and <strong>Prover9 / Mace4</strong> [5].</li><li>Encode in <code>fof</code> and prove: uniqueness of identity, uniqueness of inverse, $(a \cdot b)^{-1} = b^{-1} \cdot a^{-1}$, and lattice axioms.</li><li>Compare <code>Processed/Active clauses</code> and <code>Generated clauses</code> between <code>-sa otter</code> and <code>-sa discount</code> in Vampire and <code>--auto-schedule</code> in E Prover [17, 19, 28].</li><li>On a problem with multi-component disjunctions or arithmetic <code>tff</code>, compare performance with <code>-av on</code> vs. <code>-av off</code> [6, 17].</li></ol>
+<hr />
+<h2>References</h2>
+<ul><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub (<a href="https://github.com/hohieuai/awesome-formal-verification">Repo</a>)</li><li><strong>[6]</strong> AVATAR Modulo Theories - EasyChair (<a href="https://easychair.org/publications/paper/7/open">Paper</a>)</li><li><strong>[17]</strong> The Vampire Diary - arXiv (<a href="https://arxiv.org/html/2506.03030v3">Paper</a>)</li><li><strong>[19]</strong> First-Order Theorem Proving and VAMPIRE (Kovács &amp; Voronkov) (<a href="https://www.fabiomogavero.com/teaching/articles/KV13%20-%20Kovacs,%20Voronkov%20-%20First-Order%20Theorem%20Proving%20and%20Vampire.pdf">PDF</a>)</li><li><strong>[28]</strong> Experiments with Strategy Learning for E Prover (<a href="https://lat.inf.tu-dresden.de/tcs-auth/proceedings/IJCAR12/proceedings/107512.pdf">PDF</a>)</li><li><strong>[30]</strong> The Vampire Diary - ResearchGate (<a href="https://www.researchgate.net/publication/393948274_The_Vampire_Diary">Link</a>)</li><li><strong>[31]</strong> Automated Theorem Proving | Hey There Buddo! - Philip Zucker (<a href="https://www.philipzucker.com/notes/Logic/automated-theorem-proving/">Notes</a>)</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

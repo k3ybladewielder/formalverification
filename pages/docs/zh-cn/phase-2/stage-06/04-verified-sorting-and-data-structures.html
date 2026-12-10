@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04 — 实践里程碑：经验证排序算法与数据结构 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-2/stage-06/04-verified-sorting-and-data-structures.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-2/stage-06/04-verified-sorting-and-data-structures.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-2/stage-06/04-verified-sorting-and-data-structures.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-2/stage-06/04-verified-sorting-and-data-structures.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>04 — 实践里程碑：经验证排序算法与数据结构</h1>
+<p><a href="README.html">关卡目录</a> | <a href="03-tactics-and-automation-bridges.html">上一篇：03 — 策略语言、内嵌自动化与 ATP/SMT 桥梁</a> | <a href="../../phase-3/stage-07/README.html">下一阶段：关卡 07 — 迁移系统与时序逻辑 →</a></p>
+<hr />
+<p>假设你实现了 <code>sort(xs)</code> 并形式化证明了 <code>Sorted (sort xs)</code>（“返回的列表按非递减序排列”）。工程主管在评审你的代码时却发现了一个既荒诞又灾难性的漏洞：一个完全错误的空实现 <code>def sort_fake (xs : List Nat) := []</code> <strong>竟然能 100% 满足定理 <code>Sorted []</code></strong>！</p>
+<p>为了保证排序算法真正有效——既不丢弃元素、不复制数字，也不凭空捏造数据——我们需要由<strong>两条独立性质构成的完整规约</strong>：<code>Sorted</code> <strong>与</strong> <code>Permutation</code> [24]。这正是<strong>第二阶段最终里程碑（第 12 周）</strong>：在 <strong>Lean 4</strong> 或 <strong>Rocq</strong> 中，不使用任何 <code>sorry</code> / <code>Admitted</code> 或额外公理，完成一个排序算法（<em>插入排序</em>或<em>归并排序</em>）或一棵二叉搜索树（BST）的完整形式化正确性证明 [24]。</p>
+<hr />
+<h2>核心概念与术语</h2>
+<ul><li><strong>排序的完整规约（<code>Sorted</code> + <code>Permutation</code>）：</strong> 对任意 <code>sort : List Nat → List Nat</code> 与任意输入列表 <code>xs</code>：<ol><li><strong>有序性（<code>Sorted (sort xs)</code>）：</strong> 每一对相邻元素均满足非递减序（$x \le y$）。</li><li><strong>排列保持（<code>Perm xs (sort xs)</code>）：</strong> 输出包含与输入 <code>xs</code> 完全相同的元素及完全相同的重数（多重集保持不变）[24]。</li></ol></li><li><strong>归纳谓词（<code>inductive</code> / <code>Inductive</code>）：</strong> 与其用塞满 <code>if</code> 语句的布尔函数定义“已排序”，不如通过列出其逻辑构造规则（<code>nil</code>、<code>single</code>、<code>cons</code>）来定义该性质。这能解锁<strong>基于证明推导的归纳</strong>（<em>rule induction</em>），使分情况讨论变得异常清晰 [20, 24]。</li><li><strong>表示不变式（<em>Representation Invariant</em>）：</strong> 定义数据结构何时合法的内部结构性质（例如在 BST 中，左子树的所有键均小于根节点且右子树的所有键均大于根节点），每个公开操作必须在入口处假设它、并在出口处保持它 [24]。</li><li><strong>良基归纳（<code>termination_by</code>）：</strong> <em>插入排序</em>按构造子 <code>x :: xs</code> 进行结构递归（每次严格缩短 1 个元素），而像<em>归并排序</em>这样对半切分的算法则需要通过显式递减度量（<code>xs.length</code>）来证明终止性。</li></ul>
+<hr />
+<h2>1. <code>Sorted</code> 与 <code>Perm</code> 的形式化解剖</h2>
+<p>遵循 <em>Software Foundations</em> 第 3 卷 <em>Verified Functional Algorithms</em> [24]，我们用三条规则定义 <code>Sorted</code>：</p>
+<div class="math-block">$$\frac{}{\text{Sorted}([])} \qquad \frac{}{\text{Sorted}([x])} \qquad \frac{x \le y \qquad \text{Sorted}(y :: l)}{\text{Sorted}(x :: y :: l)}$$</div>
+<ul><li><strong>通俗读法：</strong><ol><li>空列表 <code>[]</code> 是有序的。</li><li>任意单元素列表 <code>[x]</code> 是有序的。</li><li>若 $x \le y$ <strong>且</strong>列表 <code>y :: l</code> 已经有序，则将 <code>x</code> 放到最前面得到的 <code>x :: y :: l</code> 也是有序的。</li></ol></li><li><strong>具体示例：</strong> 对于 <code>[1, 3, 5]</code>：<code>[5]</code> 是 <code>Sorted.single 5</code>；因 $3 \le 5$，<code>[3, 5]</code> 是 <code>Sorted.cons</code>；因 $1 \le 3$，<code>[1, 3, 5]</code> 是 <code>Sorted.cons</code>！</li></ul>
+<p>再用四条规则定义 <code>Perm</code>（$\approx$，“是……的排列”）：</p>
+<div class="math-block">$$\frac{}{[] \approx []} \qquad \frac{l_1 \approx l_2}{x :: l_1 \approx x :: l_2} \qquad \frac{}{x :: y :: l \approx y :: x :: l} \qquad \frac{l_1 \approx l_2 \quad l_2 \approx l_3}{l_1 \approx l_3}$$</div>
+<ul><li><strong>通俗读法：</strong><ol><li><code>[]</code> 是 <code>[]</code> 的排列。</li><li>若 <code>l₁</code> 是 <code>l₂</code> 的排列，在两者头部同时添加相同的 <code>x</code> 仍保持排列关系（<code>skip</code>）。</li><li>交换头部前两个相邻元素 <code>x</code> 与 <code>y</code> 保持排列关系（<code>swap</code>）。</li><li>传递性（<code>trans</code>）：若 <code>l₁ ≈ l₂</code> 且 <code>l₂ ≈ l₃</code>，则 <code>l₁ ≈ l₃</code>。</li></ol></li><li><strong>具体示例：</strong> <code>[3, 1, 2]</code> $\approx$ <code>[1, 3, 2]</code>（由头部 <code>swap</code>），且 <code>[1, 3, 2]</code> $\approx$ <code>[1, 2, 3]</code>（由 <code>skip 1</code> 接 <code>swap 3 2</code>）；因此由 <code>trans</code> 得 <code>[3, 1, 2] ≈ [1, 2, 3]</code>！</li></ul>
+<div class="mermaid">
+flowchart LR
+    IN["输入列表 xs"] --&gt; SORT["插入排序（insert + isort）"]
+    SORT --&gt; OUT["输出列表（isort xs）"]
+    OUT --&gt; P1["定理 1：Sorted (isort xs)"]
+    IN &amp; OUT --&gt; P2["定理 2：Perm xs (isort xs)"]
+    P1 &amp; P2 --&gt;|"零 sorry / 零 Admitted"| THM["完整功能正确性（isort_correct）"]
+</div>
+<hr />
+<h2>2. 带注释的分步证明：Lean 4 中的<em>插入排序</em>（零 <code>sorry</code>）</h2>
+<p>下面是<strong>自包含</strong>的完整 <strong>Lean 4</strong> 模块（无需任何外部包即可直接编译！）[20]。请逐步阅读注释——尤其是 <code>insert_sorted</code> 中的关键分支，那里我们需要判断当 <code>x &gt; y</code> 时 <code>insert x (y :: z :: ys)</code> 的新表头究竟是谁：</p>
+<pre><code class="language-lean">-- Predicado indutivo: lista ordenada em ordem nao-decrescente
+inductive Sorted : List Nat → Prop where
+  | nil : Sorted []
+  | single (x : Nat) : Sorted [x]
+  | cons {x y : Nat} {xs : List Nat} : x ≤ y → Sorted (y :: xs) → Sorted (x :: y :: xs)
+
+-- Relacao indutiva de permutacao
+inductive Perm : List Nat → List Nat → Prop where
+  | nil : Perm [] []
+  | skip (x : Nat) {l l' : List Nat} : Perm l l' → Perm (x :: l) (x :: l')
+  | swap (x y : Nat) (l : List Nat) : Perm (x :: y :: l) (y :: x :: l)
+  | trans {l₁ l₂ l₃ : List Nat} : Perm l₁ l₂ → Perm l₂ l₃ → Perm l₁ l₃
+
+-- Lema basico: toda lista e permutacao de si mesma (reflexividade)
+theorem perm_refl (l : List Nat) : Perm l l := by
+  induction l with
+  | nil =&gt; exact Perm.nil
+  | cons x xs ih =&gt; exact Perm.skip x ih
+
+-- Implementacao pura do Insertion Sort
+def insert (x : Nat) : List Nat → List Nat
+  | [] =&gt; [x]
+  | y :: ys =&gt; if x ≤ y then x :: y :: ys else y :: insert x ys
+
+def isort : List Nat → List Nat
+  | [] =&gt; []
+  | x :: xs =&gt; insert x (isort xs)
+
+-- Lema 1: Inserir x numa lista ja ordenada preserva a ordenacao
+theorem insert_sorted (x : Nat) {xs : List Nat} (h : Sorted xs) :
+    Sorted (insert x xs) := by
+  -- Inducao na DERIVACAO de Sorted (rule induction!)
+  induction h with
+  | nil =&gt;
+    -- insert x [] = [x], que e Sorted.single x
+    exact Sorted.single x
+  | single y =&gt;
+    simp [insert]
+    split
+    · next hxy =&gt; exact Sorted.cons hxy (Sorted.single y)        -- Caso x &lt;= y: [x, y]
+    · next hxy =&gt;
+      have hyx : y ≤ x := Nat.le_of_not_ge hxy                  -- Caso x &gt; y: y &lt;= x -&gt; [y, x]
+      exact Sorted.cons hyx (Sorted.single x)
+  | @cons y z ys hyz hsorted ih =&gt;
+    simp [insert]
+    split
+    · next hxy =&gt;
+      -- x &lt;= y e (y :: z :: ys) ja esta ordenada -&gt; x :: y :: z :: ys esta ordenada!
+      exact Sorted.cons hxy (Sorted.cons hyz hsorted)
+    · next hxy =&gt;
+      -- x &gt; y: insert x entra recursivamente em (z :: ys), gerando y :: insert x (z :: ys).
+      -- Precisamos saber quem e a nova cabeca de insert x (z :: ys): x ou z?
+      have hyx : y ≤ x := Nat.le_of_not_ge hxy
+      cases ys with
+      | nil =&gt;
+        -- Aqui insert x [z] produz [x, z] (se x &lt;= z) ou [z, x] (se x &gt; z)
+        simp [insert] at ih ⊢
+        split at ih &lt;;&gt; split
+        · next hxz _ =&gt; exact Sorted.cons hyx ih     -- cabeca e x, e sabemos y &lt;= x
+        · contradiction
+        · contradiction
+        · next _ _ =&gt; exact Sorted.cons hyz ih       -- cabeca e z, e sabemos y &lt;= z
+      | cons w ws =&gt;
+        -- Aqui insert x (z :: w :: ws) produz (x :: ...) ou (z :: ...), ambos com y &lt;= cabeca
+        simp [insert] at ih ⊢
+        split
+        · exact Sorted.cons hyx ih
+        · exact Sorted.cons hyz ih
+
+-- Teorema 1: isort sempre devolve uma lista ordenada
+theorem isort_sorted (xs : List Nat) : Sorted (isort xs) := by
+  induction xs with
+  | nil =&gt; exact Sorted.nil
+  | cons x xs ih =&gt; exact insert_sorted x ih
+
+-- Lema 2: insert x xs e uma permutacao de (x :: xs)
+theorem insert_perm (x : Nat) (xs : List Nat) : Perm (x :: xs) (insert x xs) := by
+  induction xs with
+  | nil =&gt; exact perm_refl [x]
+  | cons y ys ih =&gt;
+    simp [insert]
+    split
+    · exact perm_refl (x :: y :: ys)                  -- Se x &lt;= y, nao moveu nada!
+    · -- Se x &gt; y, trocamos x e y na cabeca (swap) e aplicamos skip y com a HI!
+      apply Perm.trans (Perm.swap x y ys)
+      exact Perm.skip y ih
+
+-- Teorema 2: isort sempre devolve uma permutacao exata da entrada
+theorem isort_perm (xs : List Nat) : Perm xs (isort xs) := by
+  induction xs with
+  | nil =&gt; exact Perm.nil
+  | cons x xs ih =&gt;
+    simp [isort]
+    -- Passo 1: x :: xs ~ x :: isort xs (via skip x ih)
+    -- Passo 2: x :: isort xs ~ insert x (isort xs) (via insert_perm)
+    apply Perm.trans (Perm.skip x ih)
+    exact insert_perm x (isort xs)
+
+-- Marco Final: Especificacao Conjunta Completa
+theorem isort_correct (xs : List Nat) :
+    Sorted (isort xs) ∧ Perm xs (isort xs) :=
+  ⟨isort_sorted xs, isort_perm xs⟩
+
+-- Auditoria de TCB: deve confirmar zero sorryAx e zero axiomas customizados!
+#print axioms isort_correct</code></pre>
+<p>运行 <code>lean insertion_sort.lean</code> 的预期输出：</p>
+<pre><code class="language-text">'isort_correct' does not depend on any axioms</code></pre>
+<hr />
+<h2>3. Rocq 中的完整等价证明（<em>Software Foundations</em> 第 3 卷）</h2>
+<p>在 Rocq 中，使用 <code>Coq.Sorting.Permutation</code> 与 <code>lia</code> [24]：</p>
+<pre><code class="language-coq">Require Import Coq.Lists.List Coq.Sorting.Permutation Coq.Arith.PeanoNat Coq.micromega.Lia.
+Import ListNotations.
+
+Inductive sorted : list nat -&gt; Prop :=
+  | sorted_nil : sorted []
+  | sorted_1 : forall x, sorted [x]
+  | sorted_cons : forall x y l, x &lt;= y -&gt; sorted (y :: l) -&gt; sorted (x :: y :: l).
+
+Fixpoint insert (i : nat) (l : list nat) : list nat :=
+  match l with
+  | [] =&gt; [i]
+  | h :: t =&gt; if i &lt;=? h then i :: h :: t else h :: insert i t
+  end.
+
+Fixpoint sort (l : list nat) : list nat :=
+  match l with
+  | [] =&gt; []
+  | h :: t =&gt; insert h (sort t)
+  end.
+
+Lemma insert_sorted : forall a l, sorted l -&gt; sorted (insert a l).
+Proof.
+  intros a l H. induction H; simpl.
+  - constructor.
+  - destruct (Nat.leb_spec a x); constructor; try lia; constructor.
+  - destruct (Nat.leb_spec a x).
+    + constructor; [lia | constructor; assumption].
+    + destruct l as [| z l']; simpl in *.
+      * destruct (Nat.leb_spec a y); constructor; try lia; assumption.
+      * destruct (Nat.leb_spec a y); constructor; try lia; assumption.
+Qed.
+
+Theorem sort_sorted : forall l, sorted (sort l).
+Proof.
+  induction l; simpl; [constructor | apply insert_sorted; assumption].
+Qed.
+
+Lemma insert_perm : forall x l, Permutation (x :: l) (insert x l).
+Proof.
+  intros x l. induction l as [| y ys IH]; simpl.
+  - apply Permutation_refl.
+  - destruct (x &lt;=? y).
+    + apply Permutation_refl.
+    + eapply perm_trans; [apply perm_swap | apply perm_skip; exact IH].
+Qed.
+
+Theorem sort_perm : forall l, Permutation l (sort l).
+Proof.
+  induction l as [| x xs IH]; simpl.
+  - apply Permutation_refl.
+  - eapply perm_trans; [apply perm_skip; exact IH | apply insert_perm].
+Qed.
+
+Theorem insertion_sort_correct : forall l,
+  sorted (sort l) /\ Permutation l (sort l).
+Proof.
+  intro l. split; [apply sort_sorted | apply sort_perm].
+Qed.
+
+Print Assumptions insertion_sort_correct.
+(* Saída esperada: Closed under the global context *)</code></pre>
+<hr />
+<h2>4. 替代里程碑路线：经验证的二叉搜索树（BST）</h2>
+<p>如果你选择<strong>函数式数据结构</strong>路线（<em>Software Foundations</em> 第 3 卷中的 <em>SearchTree.v</em> [24]）：</p>
+<ol><li>定义 <code>Tree V := leaf | node (left : Tree V) (k : Nat) (v : V) (right : Tree V)</code>。</li><li>定义<strong>表示不变式</strong> <code>BST : Tree V → Prop</code>：每个节点 <code>node l k v r</code> 满足 <code>ForallT (fun k&#x27; _ =&gt; k&#x27; &lt; k) l</code>、<code>ForallT (fun k&#x27; _ =&gt; k &lt; k&#x27;) r</code>、<code>BST l</code> 与 <code>BST r</code>。</li><li>实现 <code>lookup</code>、<code>insert</code> 与 <code>elements</code>（中序遍历 <em>in-order</em>）。</li><li>在不使用 <code>sorry</code>/<code>Admitted</code> 的前提下证明：<ul><li><code>insert_BST</code>：<code>BST t → BST (insert k v t)</code>。</li><li><code>lookup_insert_eq</code> 与 <code>lookup_insert_neq</code>：<code>BST t → lookup k (insert k v t) = some v</code>，且对 <code>k&#x27; ≠ k</code> 保持原值。</li><li><code>elements_sorted</code>：<code>BST t → Sorted (keys (elements t))</code>。</li></ul></li></ol>
+<hr />
+<h2>常见陷阱</h2>
+<ol><li><strong>只证 <code>Sorted</code> 而忘记 <code>Permutation</code>：</strong> 没有 <code>Perm</code>，一个直接丢弃所有输入元素的函数也能通过全部证明 [24]！</li><li><strong>过早将 <code>Sorted</code> 定义为布尔函数 <code>is_sorted : List Nat → Bool</code>：</strong> 在 ITP 中，归纳定义（<code>nil</code>/<code>single</code>/<code>cons</code>）让基于证明推导的归纳远比在证明里拆解 <code>if ... &amp;&amp; ...</code> 表达式自然得多（尽管之后你可以通过布尔反射证明 <code>is_sorted xs = true ↔ Sorted xs</code>！）。</li><li><strong>在某条引理里留下隐藏的 <code>sorry</code>/<code>Admitted</code>：</strong> 编辑器此时不会报红错，但 <code>#print axioms</code> 会暴露出 <code>sorryAx</code>。交付前务必在命令行用 <code>lean</code> 或 <code>coqc</code> 审计最终文件。</li><li><strong>不写 <code>termination_by</code> 就尝试验证 <code>Merge Sort</code>：</strong> 与<em>插入排序</em>不同，<code>mergeSort</code> 并不是对尾部 <code>xs</code> 做结构递归——它需要定义显式度量函数（Lean 4 中的 <code>termination_by xs.length</code>），并证明 <code>split</code> 严格缩短列表长度。</li></ol>
+<hr />
+<h2>实验指导（第 12 周 — 第二阶段最终里程碑）</h2>
+<ol><li>在零缺口（<code>sorry</code>/<code>Admitted</code>）且零额外公理的前提下完成以下任一选项 [24]：<ul><li><strong>选项 A：</strong> <em>插入排序</em>（或<em>归并排序</em>），同时证明 <code>Sorted</code> + <code>Permutation</code>。</li><li><strong>选项 B：</strong> 二叉搜索树（<code>BST</code>），证明 <code>insert_BST</code>、<code>lookup_insert_eq/neq</code> 与 <code>elements_sorted</code>。</li></ul></li><li>在命令行验证编译通过（<code>lean insertion_sort.lean</code> / <code>lake build</code> 或 <code>coqc insertion_sort.v</code>），并通过 <code>#print axioms</code> / <code>Print Assumptions</code> 确认 TCB 纯净 [20, 24]。</li><li><strong>通往第三阶段的桥梁：</strong> 撰写一段简明综述，对比<strong>第二阶段</strong>的四个层次（SAT/SMT $\to$ ATP $\to$ <em>Auto-Active</em> $\to$ ITP），并指出哪类系统（异步并发与分布式协议）更适合在<strong>第三阶段（关卡 07）</strong>中采用<strong>模型检测（Model Checking）</strong>进行全自动验证 [1, 5]。</li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI (<a href="https://is.muni.cz/el/fi/jaro2018/IA159/um/01_intro.pdf?stahnout=1;dk%3DeqQQqZ1V">PDF</a>)</li><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub (<a href="https://github.com/hohieuai/awesome-formal-verification">Repo</a>)</li><li><strong>[20]</strong> Theorem Proving in Lean 4 (<a href="https://leanprover.github.io/theorem_proving_in_lean4/">Livro</a>)</li><li><strong>[24]</strong> Software Foundations (Pierce et al.) (<a href="https://softwarefoundations.cis.upenn.edu/">Série</a>)</li><li><strong>[36]</strong> Next Steps - Functional Programming in Lean (<a href="https://lean-lang.org/functional_programming_in_lean/Next-Steps/">Livro</a>)</li><li><strong>[37]</strong> Rocq Books (<a href="https://rocq-prover.org/books">Lista</a>)</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

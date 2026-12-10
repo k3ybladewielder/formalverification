@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04 — SPIN, Promela &amp; Counterexample Debugging — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-3/stage-08/04-spin-promela-and-debugging.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-08/04-spin-promela-and-debugging.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-08/04-spin-promela-and-debugging.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-08/04-spin-promela-and-debugging.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>04 — SPIN, Promela &amp; Counterexample Debugging</h1>
+<p><a href="README.html">Stage 08 Index</a> | <a href="03-aws-distributed-systems-case-study.html">Previous: 03 — Industrial Case Study: Distributed Systems at AWS</a> | <a href="../stage-09/README.html">Next Stage: Stage 09 →</a></p>
+<hr />
+<p>While <strong>TLA+</strong> shines on distributed protocols expressed in set theory, many engineers need to model <strong>imperative concurrent processes, drivers, message queues, and point-to-point network protocols</strong> using C-like syntax. For that domain there is <strong>SPIN</strong> (<em>Simple Promela Interpreter</em>), created by Gerard Holzmann at Bell Labs and winner of the ACM Software System Award [1, 38].</p>
+<p>SPIN's modeling language is <strong>Promela</strong> (<em>Process Meta Language</em>). Unlike running tests on an ordinary C program (which depends on OS scheduler luck), SPIN <strong>compiles</strong> your Promela model into a specialized C verifier (<code>pan.c</code>), automatically applies <strong>Partial-Order Reduction (POR)</strong> and <strong>NDFS</strong> (Stage 07, Module 04), and upon finding any failure writes a reproducible trace for instruction-by-instruction debugging with <code>spin -t -p</code> [1, 38].</p>
+<hr />
+<h2>Concepts and Terminology</h2>
+<h3>1. Promela Language Primitives (From Scratch)</h3>
+<ul><li><strong><code>proctype</code> and <code>active</code>:</strong> <code>proctype Name() { ... }</code> declares a process template (like a thread function). Prefixing <code>active</code> or <code>active [2] proctype ...</code> spawns 1 or 2 instances automatically at startup; processes can also be launched dynamically inside <code>init { run Name(); }</code> [1].</li><li><strong><code>mtype</code> and <code>bit</code> / <code>byte</code>:</strong> <code>mtype = { MSG, ACK };</code> defines readable symbolic constants (like a C <code>enum</code>). <code>bit</code> stores only <code>0</code> or <code>1</code>; <code>byte</code> stores <code>0..255</code> (keep domains small so you do not blow up the state space!).</li><li><strong>Channels (<code>chan</code>):</strong> Typed communication queues between processes:<ul><li><strong>Asynchronous with capacity $N$:</strong> <code>chan q = [2] of { mtype, bit };</code> (sending <code>q ! MSG, 0</code> enqueues and blocks only if 2 items are already queued; receiving <code>q ? kind, s</code> dequeues from the head and blocks if empty).</li><li><strong>Synchronous / <em>Rendezvous</em> (<code>[0]</code>):</strong> <code>chan q = [0] of { byte };</code> has zero buffer; sender and receiver must be ready at the <strong>same step</strong> (<em>handshaking</em>, Stage 07, Module 01) [1, 38].</li></ul></li><li><strong>Blocking Guards:</strong> In Promela, a bare Boolean expression such as <code>(turn == 0);</code> does <strong>not</strong> evaluate to false and fall through—it <strong>blocks the process</strong> until <code>turn == 0</code> becomes true! This eliminates artificial busy-wait loops.</li><li><strong>Nondeterministic Choice (<code>if :: ... fi</code> and <code>do :: ... od</code>):</strong> Each branch begins with <code>:: guard -&gt; statements</code>. If <strong>more than one</strong> guard is true at the same time, SPIN <strong>explores every enabled branch</strong>! Inside <code>do ... od</code>, the loop repeats indefinitely until <code>break</code> executes [1].</li><li><strong><code>atomic { ... }</code> and <code>d_step { ... }</code>:</strong> Execute a block of statements without letting other processes interleave in between. (<code>atomic</code> yields control if an internal statement blocks; <code>d_step</code> requires deterministic non-blocking code and merges everything into a single transition to save RAM.)</li></ul>
+<h3>2. Verification and Debugging in SPIN</h3>
+<ul><li><strong><code>assert(cond)</code>:</strong> Local invariant: if <code>cond</code> evaluates to false under any interleaving, SPIN halts and writes an error <code>.trail</code> file [1].</li><li><strong><code>invalid end state</code>:</strong> How SPIN detects <strong>deadlocks</strong> automatically! Any process not halted at its closing brace <code>}</code> (or at a label prefixed <code>end:</code>) is in an invalid terminal state—if all processes stall before finishing, SPIN flags <code>invalid end state</code> [1].</li><li><strong><code>ltl name { ... }</code> / <code>never claim</code>:</strong> LTL formulas written with <code>[]</code> ($\Box$), <code>&lt;&gt;</code> ($\Diamond$), <code>&amp;&amp;</code>, <code>||</code>, <code>!</code>, <code>-&gt;</code>, <code>U</code>. When you run <code>spin -a</code>, SPIN automatically compiles the negation $\neg\varphi$ into a Promela Büchi automaton called a <code>never claim</code> [1, 38].</li></ul>
+<hr />
+<h2>1. Complete SPIN Workflow</h2>
+<div class="mermaid">
+flowchart LR
+    PML["Promela Model + ltl (model.pml)"] --&gt;|"1. spin -a model.pml"| PANC["Generates C verifier (pan.c + never claim)"]
+    PANC --&gt;|"2. gcc -O2 -o pan pan.c"| BIN["Binary ./pan"]
+    BIN --&gt;|"3. ./pan -a -f"| RES{"Errors found?"}
+    RES --&gt;|"errors: 0"| OK["Model Verified!"]
+    RES --&gt;|"assert / deadlock / LTL"| TRAIL["Writes model.pml.trail"]
+    TRAIL --&gt;|"4. spin -t -p -g -l model.pml"| DBG["Displays step-by-step counterexample"]
+</div>
+<p>Essential flags for the <code>./pan</code> verifier:</p>
+<ul><li><code>-a</code>: enables acceptance-cycle checking (<code>never claims</code> for <code>ltl</code> formulas) using NDFS! <em>(Without <code>-a</code>, <code>pan</code> ignores LTL!)</em></li><li><code>-f</code>: enables <strong>Weak Fairness</strong> across active processes so the scheduler cannot ignore a ready process forever!</li><li><code>-i</code>: iterative search for the shortest counterexample.</li></ul>
+<hr />
+<h2>2. Step-by-Step Worked Example: Injected-Bug Model, <code>pan</code>, and <code>spin -t -p</code></h2>
+<p>Let us build a complete, self-contained Promela model of two processes entering a critical section (<code>peterson_bug.pml</code>), <strong>deliberately injecting a classic bug</strong> (swapping the order in <code>P0</code>: writing <code>turn = 1</code> <strong>before</strong> <code>flag[0] = 1</code>), and inspect the real tool output!</p>
+<pre><code class="language-promela">/* peterson_bug.pml — Peterson mutual exclusion with INJECTED BUG in P0 */
+bool flag[2] = { false, false };
+byte turn = 0;
+byte in_cs = 0;   /* Number of processes simultaneously in the critical section */
+
+active proctype P0() {
+    do
+    :: /* INJECTED BUG: P0 yields the turn BEFORE setting flag[0] = true! */
+       turn = 1;
+       flag[0] = true;
+
+       !(flag[1] &amp;&amp; turn == 1);   /* Blocking busy-wait guard */
+
+       in_cs++;
+       assert(in_cs &lt;= 1);        /* Safety property: mutual exclusion */
+       in_cs--;
+
+       flag[0] = false
+    od
+}
+
+active proctype P1() {
+    do
+    :: flag[1] = true;            /* P1 follows the correct order */
+       turn = 0;
+
+       !(flag[0] &amp;&amp; turn == 0);
+
+       in_cs++;
+       assert(in_cs &lt;= 1);
+       in_cs--;
+
+       flag[1] = false
+    od
+}
+
+/* LTL Liveness Property: if P0 wants to enter, it eventually enters */
+ltl no_starvation_p0 { [] (flag[0] -&gt; &lt;&gt; (in_cs &gt; 0)) }</code></pre>
+<h3>Steps 1 &amp; 2: Generate <code>pan.c</code> and compile the <code>pan</code> verifier</h3>
+<pre><code class="language-bash">spin -a peterson_bug.pml
+gcc -O2 -o pan pan.c
+./pan</code></pre>
+<p><em>(Note: even without <code>-a</code>, <code>./pan</code> immediately checks <code>assert</code> and </em>deadlocks<em>!)</em></p>
+<h3>Step 3: Read the error output from <code>./pan</code></h3>
+<pre><code class="language-text">pan:1: assertion violated (in_cs&lt;=1) (at depth 11)
+pan: wrote peterson_bug.pml.trail
+
+(Spin Version 6.5.2 -- 6 December 2019)
+Warning: Search not completed
+	+ Partial Order Reduction
+
+Full statespace search for:
+	never claim         	- (not selected)
+	assertion violations	+
+	cycle checks       	- (disabled by -DSAFETY)
+	invalid end states	+
+
+State-vector 28 byte, depth reached 11, errors: 1</code></pre>
+<p>SPIN caught the violation of <code>assert(in_cs &lt;= 1)</code> at depth 11 and wrote <code>peterson_bug.pml.trail</code>!</p>
+<h3>Step 4: Inspect the counterexample with <code>spin -t -p -g -l</code></h3>
+<pre><code class="language-bash">spin -t -p -g -l peterson_bug.pml</code></pre>
+<p>Annotated output showing exactly how both processes enter the critical section together:</p>
+<pre><code class="language-text">  1:	proc  0 (P0:1) peterson_bug.pml:9 (state 1)	[turn = 1]
+		turn = 1
+  2:	proc  1 (P1:1) peterson_bug.pml:23 (state 1)	[flag[1] = 1]
+		flag[1] = 1
+  3:	proc  1 (P1:1) peterson_bug.pml:24 (state 2)	[turn = 0]
+		turn = 0
+  4:	proc  1 (P1:1) peterson_bug.pml:26 (state 3)	[((!(flag[0])||(turn!=0)))]
+  5:	proc  1 (P1:1) peterson_bug.pml:28 (state 4)	[in_cs = (in_cs+1)]
+		in_cs = 1
+  6:	proc  0 (P0:1) peterson_bug.pml:10 (state 2)	[flag[0] = 1]
+		flag[0] = 1
+  7:	proc  0 (P0:1) peterson_bug.pml:12 (state 3)	[((!(flag[1])||(turn!=1)))]
+  8:	proc  0 (P0:1) peterson_bug.pml:14 (state 4)	[in_cs = (in_cs+1)]
+		in_cs = 2
+  9:	proc  0 (P0:1) peterson_bug.pml:15 (state 5)	[assert((in_cs&lt;=1))]
+spin: peterson_bug.pml:15, Error: assertion violated
+spin: text of failed assertion: assert((in_cs&lt;=1))</code></pre>
+<p><strong>Clear reading of the race condition:</strong></p>
+<ul><li>Step 1: <code>P0</code> sets <code>turn = 1</code> <strong>before</strong> setting <code>flag[0]</code>.</li><li>Steps 2–5: <code>P1</code> runs, sees <code>flag[0] == 0</code> at line 26, and <strong>enters the critical section</strong> (<code>in_cs = 1</code>)!</li><li>Steps 6–8: <code>P0</code> resumes, sets <code>flag[0] = 1</code>, evaluates the guard at line 12 (<code>turn</code> is now <code>0 != 1</code>, changed by <code>P1</code> in step 3!) and <strong>also enters</strong> (<code>in_cs = 2</code>), breaking <code>assert(in_cs &lt;= 1)</code> at step 9!</li></ul>
+<h3>Step 5: Fix the bug and test LTL with <code>-a</code> and <code>-f</code></h3>
+<p>We fix <code>P0</code> by placing <code>flag[0] = true;</code> <strong>before</strong> <code>turn = 1;</code>. Next, we recompile without <code>-DSAFETY</code> (as done above with <code>gcc -O2 -o pan pan.c</code>) and run LTL verification <strong>without</strong> <code>-f</code>:</p>
+<pre><code class="language-bash">spin -a peterson_fix.pml
+gcc -O2 -o pan pan.c
+./pan -a</code></pre>
+<p>Without <code>-f</code>, <code>./pan -a</code> can flag an <code>ltl</code> violation <strong>lasso</strong> if <code>P0</code> waits while <code>P1</code> loops alone (or if <code>P1</code> starves <code>P0</code> before <code>flag[0]</code> is served). When running <code>spin -t -p -g -l peterson_fix.pml</code>, look for the marker:</p>
+<pre><code class="language-text">  ...
+  &lt;&lt;&lt;&lt;&lt;START OF CYCLE&gt;&gt;&gt;&gt;&gt;
+  ... (steps repeating infinitely in the lasso cycle!)</code></pre>
+<p>Everything above <code>&lt;&lt;&lt;&lt;&lt;START OF CYCLE&gt;&gt;&gt;&gt;&gt;</code> is the finite prefix; everything below is the infinite cycle violating the LTL promise! Adding the Weak Fairness flag <strong><code>./pan -a -f</code></strong> (or tying the LTL formula directly to <code>crit0</code> waiting) causes SPIN to check only fair cycles and print the desired result:</p>
+<pre><code class="language-text">(Spin Version 6.5.2 -- 6 December 2019)
+	+ Partial Order Reduction
+
+Full statespace search for:
+	never claim         	+ (no_starvation_p0)
+	assertion violations	+ (if within scope of claim)
+	acceptance   cycles 	+ (fairness enabled)
+	invalid end states	- (disabled by never claim)
+
+State-vector 36 byte, depth reached 24, errors: 0</code></pre>
+<p><code>errors: 0</code> confirms that both mutual exclusion and the LTL property under weak fairness were exhaustively verified!</p>
+<h3>2.1 Quick Reference for Promela Channel Operations</h3>
+<p>Because network protocols in SPIN rely heavily on channels, keep this cheat sheet handy:</p>
+<table><thead><tr><th>Promela Statement</th><th>Meaning</th><th>Blocks?</th></tr></thead><tbody><tr><td><code>ch ! val1, val2</code></td><td>Appends message to the tail of FIFO queue</td><td>Yes, if channel is full (or <code>[0]</code> with no ready receiver)</td></tr><tr><td><code>ch ? var1, var2</code></td><td>Pops head message and stores into <code>var1, var2</code></td><td>Yes, if channel is empty</td></tr><tr><td><code>ch ? MSG, var2</code></td><td>Pops only if the head's first field matches <code>MSG</code></td><td>Yes, if empty or head does not match</td></tr><tr><td><code>len(ch)</code> / <code>full(ch)</code> / <code>empty(ch)</code></td><td>Inspects queue occupancy without consuming</td><td>Never blocks (immediate Boolean/integer evaluation)</td></tr></tbody></table>
+<hr />
+<h2>3. Critical Pitfalls</h2>
+<ol><li><strong>Forgetting <code>-a</code> when checking <code>ltl</code> properties:</strong> Running <code>./pan</code> without <code>-a</code> only checks <code>assert</code> and <em>deadlocks</em>, reporting <code>errors: 0</code> <strong>without even executing the LTL <code>never claim</code></strong> [1]!</li><li><strong>Forgetting <code>-f</code> on <em>liveness</em> properties:</strong> Without <code>-f</code>, SPIN's scheduler can run one process forever and emit a spurious starvation <em>lasso</em>. Also remember <code>-f</code> in SPIN enforces only <strong>Weak Fairness (WF)</strong>; if your model uses a semaphore requiring <strong>Strong Fairness (SF)</strong> (Stage 07, Module 02), encode SF inside the <code>ltl</code> formula (<code>([]&lt;&gt; enabled -&gt; []&lt;&gt; taken) -&gt; prop</code>) [38]!</li><li><strong>Thinking <code>timeout</code> in Promela measures real seconds:</strong> Promela's <code>timeout</code> keyword means strictly <em>"no statement is executable anywhere in the entire system right now"</em> (a deadlock escape)! If an adversarial process is in a <code>do :: skip od</code> loop, <code>timeout</code> will <strong>never</strong> fire. For real millisecond deadlines, use <strong>UPPAAL</strong> (Stage 10) [12].</li><li><strong>Running <code>./pan -a</code> disables <code>invalid end states</code>:</strong> As seen in the output above (<code>invalid end states - (disabled by never claim)</code>), whenever a <code>never claim</code> is active, check <em>deadlocks</em> separately by running <code>./pan</code> without <code>-a</code> (or compiled with <code>-DSAFETY</code>)!</li></ol>
+<hr />
+<h2>4. Lab Guide (Week 16)</h2>
+<p>Based fully on the Week 16 lab guide [1]:</p>
+<ol><li><strong>Setup and First Run:</strong><ul><li>Install <strong>SPIN</strong> and <code>gcc</code>, create <code>peterson_bug.pml</code>, run <code>spin -a</code>, compile <code>pan.c</code>, and reproduce the exact <code>assert(in_cs &lt;= 1)</code> failure with <code>spin -t -p -g -l</code>.</li></ul></li><li><strong>Full Channel Model (<em>Alternating Bit Protocol</em> or Ring Election):</strong><ul><li>Model <strong>ABP</strong> with channels <code>chan to_recv = [2] of { mtype, bit, byte };</code> and a <code>LossyDaemon</code> process that can drop packets.</li><li><strong>Experiment 1 (<em>Deadlock</em>):</strong> Induce a deadlock (<code>invalid end state</code>) by removing the retransmission branch and run <code>./pan</code> (without <code>-a</code>) to observe the <em>deadlock</em>.</li><li><strong>Experiment 2 (<em>Liveness</em>):</strong> Add <code>ltl progress { []&lt;&gt; (recv_ok) }</code> and run <code>./pan -a -f</code>. Inspect <code>&lt;&lt;&lt;&lt;&lt;START OF CYCLE&gt;&gt;&gt;&gt;&gt;</code> when <code>LossyDaemon</code> drops packets forever, then fix it by imposing channel fairness until reaching <code>errors: 0</code> [1, 38].</li></ul></li></ol>
+<hr />
+<h2>References</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI.</li><li><strong>[38]</strong> Christel Baier &amp; Joost-Pieter Katoen, <em>Principles of Model Checking</em>, MIT Press (Ch. 5 and Ch. 8).</li></ul>
+<hr />
+<h2>Navigation</h2>
+<ul><li><strong>Top:</strong> <a href="README.html">Stage 08 Index</a></li><li><strong>Previous:</strong> <a href="03-aws-distributed-systems-case-study.html">03 — Industrial Case Study: Distributed Systems at AWS</a></li><li><strong>Next Stage:</strong> <a href="../stage-09/README.html">Stage 09: Symbolic Model Checking (BDDs &amp; BMC) →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

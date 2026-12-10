@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01 — Hoare Logic, Weakest Precondition &amp; VCGen — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-2/stage-05/01-hoare-logic-and-wp-vcgen.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-2/stage-05/01-hoare-logic-and-wp-vcgen.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-2/stage-05/01-hoare-logic-and-wp-vcgen.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-2/stage-05/01-hoare-logic-and-wp-vcgen.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>01 — Hoare Logic, Weakest Precondition &amp; VCGen</h1>
+<p><a href="README.html">Stage Index</a> | <a href="02-loop-invariants-and-framing.html">Next: 02 — Inductive Loop Invariants, Framing &amp; Termination</a></p>
+<hr />
+<p>If you try verifying an ordinary function containing a loop <code>for (int i = 0; i &lt; n; i++)</code> using a naive symbolic executor that unrolls every possible path, the verifier <strong>freezes immediately</strong>: if <code>n</code> is an unknown symbolic parameter, the loop can execute 0, 1, 2, ..., or 2 billion times—creating infinitely many paths!</p>
+<p>Furthermore, systems code hides a second treacherous trap: consider two innocent lines in C, <code>*p = 10; *q = 20;</code>. If someone asks <em>"what is the value of <code>*p</code> after these two lines?"</em>, you might answer <code>10</code>—and be wrong! If <code>p</code> and <code>q</code> point to the same memory address (<strong>aliasing</strong>), writing through <code>*q</code> silently overwrites <code>*p</code> to <code>20</code>!</p>
+<p>To reason about <strong>all</strong> possible execution paths (even with unbounded loops) without path explosion or being fooled by pointers, we need two mathematical tools: <strong>Hoare Logic (1969)</strong> and <strong>Weakest Precondition calculus ($wp$, Dijkstra 1975)</strong>, operationalized in modern <strong>VCGens</strong> (<em>Verification Condition Generators</em>) [5, 32].</p>
+<hr />
+<h2>Core Concepts &amp; Terminology</h2>
+<ul><li><strong>Hoare Triple ($\{P\}\, S \,\{Q\}$):</strong> A formal contract around a code block $S$, consisting of a <strong>precondition $P$</strong> (what holds before) and a <strong>postcondition $Q$</strong> (what must hold after) [5, 32].</li><li><strong>Partial vs. Total Correctness:</strong><ul><li><strong>Partial Correctness ($\{P\}\, S \,\{Q\}$):</strong> <em>"If $P$ holds before executing $S$, <strong>and if $S$ terminates</strong>, then $Q$ holds in the final state."</em> Caution: an infinite loop <code>while (true) {}</code> trivially satisfies any postcondition $Q$ under partial correctness, because it never reaches the end!</li><li><strong>Total Correctness ($[P]\, S \,[Q]$):</strong> Requires partial correctness <strong>plus a guarantee of termination</strong> (proved by attaching a numeric expression to the loop/recursion that strictly decreases and never becomes negative) [32].</li></ul></li><li><strong>Pointer <em>Aliasing</em>:</strong> The situation where two distinct names or pointers (<code>p</code> and <code>q</code>, or <code>arr[i]</code> and <code>arr[j]</code> when <code>i == j</code>) refer to the <strong>same</strong> physical RAM cell. In languages like C, <em>aliasing</em> breaks the naive syntactic substitution of the assignment rule [35].</li><li><strong>Weakest Precondition ($wp(S, Q)$):</strong> A function that takes code $S$ and final goal $Q$, and computes backward the <strong>least restrictive</strong> logical condition that must hold <em>before</em> $S$ starts in order to guarantee that $S$ ends in a state satisfying $Q$ [32].</li><li><strong>VCGen (<em>Verification Condition Generator</em>):</strong> The verifier component that applies $wp$ systematically from the last line up to the first line of a function, eliminating imperative instructions (<code>:=</code>, <code>if</code>, <code>while</code>) and emitting pure first-order logic formulas (<strong>VCs — <em>Verification Conditions</strong></em>) dispatched to SMT solvers (Z3, cvc5, Alt-Ergo) [5, 32].</li><li><strong>Havoc:</strong> A symbolic operation used to "forget" the current values of a set of variables modified by a loop or external call, assigning them arbitrary fresh symbolic values constrained only by the invariant or postcondition.</li><li><strong>Passive Form (DSA — <em>Dynamic Single Assignment</em>):</strong> A technique (Flanagan–Saxe, used in Boogie/Why3) that renames each new assignment to a variable (<code>x0</code>, <code>x1</code>, <code>x2</code>) and joins <code>if/else</code> branches without duplicating postcondition $Q$, preventing quadratic or exponential blowup in VC size.</li><li><strong><em>Auto-Active</em> Paradigm:</strong> A verification style (Dafny, Frama-C/WP, Verus) where the programmer guides the VCGen and SMT solver by annotating source code with <code>requires</code>, <code>ensures</code>, <code>invariant</code>, <code>assert</code>, and <code>lemma</code> [5, 26].</li></ul>
+<hr />
+<h2>1. Hoare Logic Rules &amp; How C <em>Aliasing</em> Breaks Assignment</h2>
+<p>Assuming initially local variables with no <em>aliasing</em>, these five rules define compositional reasoning [32]:</p>
+<ol><li><strong>Assignment (backward rule):</strong></li></ol>
+<div class="math-block">$$\frac{}{\{Q[x \mapsto E]\}\; x := E \;\{Q\}}$$</div>
+<ul><li><strong>How to read in plain English:</strong> For $Q$ to hold <strong>after</strong> <code>x := E</code>, it suffices that $Q$—with every free occurrence of <code>x</code> replaced by <code>E</code>—holds <strong>before</strong>.</li><li><strong>Concrete example:</strong> To guarantee $x &gt; 10$ after <code>x := x + 3</code>, we need $(x + 3 &gt; 10)$, i.e., $x &gt; 7$ before the assignment!</li></ul>
+<ol><li><strong>Sequential Composition (<code>S1; S2</code>):</strong></li></ol>
+<div class="math-block">$$\frac{\{P\}\, S_1 \,\{R\} \qquad \{R\}\, S_2 \,\{Q\}}{\{P\}\, S_1;\, S_2 \,\{Q\}}$$</div>
+<ul><li><strong>How to read in plain English:</strong> If $S_1$ takes $P$ to an intermediate state $R$ and $S_2$ takes $R$ to $Q$, then running $S_1$ followed by $S_2$ takes $P$ to $Q$.</li></ul>
+<ol><li><strong>Conditional (<code>if B then S1 else S2</code>):</strong></li></ol>
+<div class="math-block">$$\frac{\{P \land B\}\, S_1 \,\{Q\} \qquad \{P \land \neg B\}\, S_2 \,\{Q\}}{\{P\}\, \text{if } B \text{ then } S_1 \text{ else } S_2 \,\{Q\}}$$</div>
+<ul><li><strong>How to read in plain English:</strong> An <code>if</code> guarantees $Q$ at the end if $S_1$ guarantees $Q$ assuming $B$ is true <strong>and</strong> $S_2$ guarantees $Q$ assuming $B$ is false.</li></ul>
+<ol><li><strong><code>while</code> Loop:</strong></li></ol>
+<div class="math-block">$$\frac{\{I \land B\}\, S \,\{I\}}{\{I\}\; \text{while } B \text{ do } S \;\{I \land \neg B\}}$$</div>
+<ul><li><strong>How to read in plain English:</strong> If every iteration executed under $I \land B$ preserves $I$, then upon exiting the loop $I \land \neg B$ holds [32].</li></ul>
+<ol><li><strong>Rule of Consequence:</strong></li></ol>
+<div class="math-block">$$\frac{P' \models P \qquad \{P\}\, S \,\{Q\} \qquad Q \models Q'}{\{P'\}\, S \,\{Q'\}}$$</div>
+<ul><li><strong>How to read in plain English:</strong> We can always require a stronger precondition ($P' \implies P$) and deliver a weaker postcondition ($Q \implies Q'$).</li></ul>
+<h3>Why Pointer <em>Aliasing</em> in C Breaks <code>Q[x ↦ E]</code></h3>
+<p>Consider in C: <code>*p = 1; *q = 2;</code>. If we applied naive syntactic substitution to test whether <code>*p == 1</code> holds at the end, the expression <code>*p == 1</code> does not mention <code>q</code>, so the rule would wrongly conclude <code>*p == 1</code> always holds! To fix this, C verifiers (such as <strong>Frama-C/WP</strong>) model heap memory as a functional map <code>Mem</code> (McCarthy's <em>Array</em> theory!):</p>
+<ul><li><code>*p = 1</code> becomes <code>Mem := store(Mem, p, 1)</code>.</li><li><code>*q = 2</code> becomes <code>Mem := store(Mem, q, 2)</code>.</li><li>Computing $wp(*q := 2,\; \text{select}(\text{Mem}, p) = 1)$:</li></ul>
+<div class="math-block">$$\text{select}(\text{store}(\text{Mem}, q, 2),\; p) = 1 \;\Longleftrightarrow\; (p = q \rightarrow 2 = 1) \land (p \neq q \rightarrow \text{select}(\text{Mem}, p) = 1)$$</div>
+<ul><li>Now the logic explicitly demands <strong>$p \neq q$</strong> (or <code>\separated(p, q)</code>) for <code>*p == 1</code> to survive [35]!</li></ul>
+<hr />
+<h2>2. Weakest Precondition ($wp$) Calculus &amp; Line-by-Line Derivation</h2>
+<p>The <strong>$wp(S, Q)$</strong> transformer computes the minimal requirement backward [32]:</p>
+<div class="math-block">$$wp(x := E,\; Q) = Q[x \mapsto E] \qquad\qquad wp(S_1;\, S_2,\; Q) = wp(S_1,\; wp(S_2, Q))$$</div>
+<div class="math-block">$$wp(\text{if } B \text{ then } S_1 \text{ else } S_2,\; Q) = (B \rightarrow wp(S_1, Q)) \;\land\; (\neg B \rightarrow wp(S_2, Q))$$</div>
+<div class="math-block">$$wp(\text{assert } A,\; Q) = A \land Q \qquad\qquad wp(\text{assume } A,\; Q) = A \rightarrow Q$$</div>
+<p>To verify a function with precondition $P$, body $S$, and postcondition $Q$, we check whether the <strong>VC</strong> $\bigl(P \rightarrow wp(S, Q)\bigr)$ is valid (i.e., its negation is <code>UNSAT</code> in SMT).</p>
+<div class="mermaid">
+flowchart TD
+    POST["Postcondition Q"] --&gt;|"Assignment: substitute x with E"| WP2["wp(S2, Q)"]
+    WP2 --&gt;|"If / Assert / Loop Havoc"| WP1["wp(S1; S2, Q)"]
+    PRE["Precondition P"] --&gt; IMPL["Generate VC: P =&gt; wp(Body, Q)"]
+    WP1 --&gt; IMPL
+    IMPL --&gt;|"Negate VC and send to SMT"| SMT["Z3 / cvc5 / Alt-Ergo"]
+    SMT --&gt;|"UNSAT"| VALID(["Function Proved!"])
+    SMT --&gt;|"SAT"| BUG(["Initial-State Counterexample"])
+</div>
+<h3>Line-by-Line Derivation 1: Sequential Composition (<code>swap</code> without a temporary variable)</h3>
+<p>We want to prove that $S \equiv (x := x + y;\; y := x - y;\; x := x - y)$ satisfies $P \equiv (x = X_0 \land y = Y_0)$ and $Q \equiv (x = Y_0 \land y = X_0)$:</p>
+<ol><li><strong>Last line ($x := x - y$):</strong></li></ol>
+<div class="math-block">$$R_2 = wp(x := x - y,\; x = Y_0 \land y = X_0) \equiv (x - y = Y_0 \;\land\; y = X_0)$$</div>
+<ol><li><strong>Second line ($y := x - y$):</strong></li></ol>
+<div class="math-block">$$R_1 = wp(y := x - y,\; R_2) \equiv (x - (x - y) = Y_0 \;\land\; x - y = X_0) \equiv (y = Y_0 \;\land\; x - y = X_0)$$</div>
+<ol><li><strong>First line ($x := x + y$):</strong></li></ol>
+<div class="math-block">$$R_0 = wp(x := x + y,\; R_1) \equiv (y = Y_0 \;\land\; (x + y) - y = X_0) \equiv (y = Y_0 \;\land\; x = X_0)$$</div>
+<ol><li><strong>Final VC:</strong> $(x = X_0 \land y = Y_0) \rightarrow (y = Y_0 \land x = X_0)$ $\equiv \top$!</li></ol>
+<h3>Line-by-Line Derivation 2: $wp$ over <code>if / else</code> (<code>Max(a, b)</code>)</h3>
+<p>With $P \equiv \top$ and $Q \equiv (m \ge a \land m \ge b \land (m = a \lor m = b))$ for <code>if (a &gt;= b) { m := a; } else { m := b; }</code>:</p>
+<ol><li><strong><code>then</code> branch:</strong> $wp(m := a,\; Q) = (a \ge a \land a \ge b \land (a = a \lor a = b)) \equiv (a \ge b)$.</li><li><strong><code>else</code> branch:</strong> $wp(m := b,\; Q) = (b \ge a \land b \ge b \land (b = a \lor b = b)) \equiv (b \ge a)$.</li><li><strong>Conditional:</strong> $(a \ge b \rightarrow a \ge b) \land (\neg(a \ge b) \rightarrow b \ge a) \equiv \top \land \top \equiv \top$.</li><li><strong>Final VC:</strong> $\top \rightarrow \top \equiv \top$ (<code>UNSAT</code> upon negation $\implies$ <strong>Proved!</strong>).</li></ol>
+<h3>Line-by-Line Derivation 3: $wp$ over a Complete <code>while</code> Loop</h3>
+<p>To cut loops of unknown bound, VCGen replaces the <code>while</code> loop using invariant $I$:</p>
+<div class="math-block">$$wp(\text{while } B \text{ invariant } I \text{ do } S,\; Q) \;=\; I \;\land\; \forall \vec{v}.\,\Bigl((I \land B \rightarrow wp(S, I)) \;\land\; (I \land \neg B \rightarrow Q)\Bigr)$$</div>
+<ul><li><strong>How to read in plain English:</strong> Simultaneously requires three facts: (1) $I$ holds on loop entry (<strong>Initialization</strong>); (2) after forgetting the old values of modified variables $\vec{v}$ (<em>havoc</em>), whenever $I \land B$ holds, body $S$ restores $I$ (<strong>Preservation</strong>); and (3) whenever $I \land \neg B$ holds on exit, $Q$ holds (<strong>Utility</strong>).</li></ul>
+<p>Tracing line by line for <code>i := 0; while (i &lt; n) invariant 0 &lt;= i &lt;= n { i := i + 1; }</code> with $P \equiv (n \ge 0)$ and $Q \equiv (i = n)$:</p>
+<ol><li><strong>Body:</strong> $wp(i := i + 1,\; 0 \le i \le n) = (0 \le i + 1 \le n)$.</li><li><strong>Loop (<code>havoc</code> on $i'$):</strong></li></ol>
+<div class="math-block">$$W = (0 \le i \le n) \;\land\; \forall i'.\,\Bigl(\bigl((0 \le i' \le n \land i' &lt; n) \rightarrow (0 \le i'+1 \le n)\bigr) \;\land\; \bigl((0 \le i' \le n \land i' \ge n) \rightarrow i' = n\bigr)\Bigr)$$</div>
+<ol><li><strong>Propagating <code>i := 0</code> at entry:</strong> Substitutes only the $i$ outside $\forall i'$, yielding $(0 \le 0 \le n)$ (true under $n \ge 0$). Both implications inside $\forall i'$ hold for all $i'$—so <strong>all iterations up to $n$ are proved in one shot!</strong></li></ol>
+<hr />
+<h2>3. Inspecting Real VCs in Dafny (<code>--bprint</code>) &amp; Avoiding Blowup via DSA</h2>
+<pre><code class="language-dafny">method CountToN(n: int) returns (i: int)
+  requires n &gt;= 0
+  ensures i == n
+{
+  i := 0;
+  while i &lt; n
+    invariant 0 &lt;= i &lt;= n
+  {
+    i := i + 1;
+  }
+}</code></pre>
+<pre><code class="language-bash">$ dafny verify count.dfy
+Dafny program verifier finished with 1 verified, 0 errors
+
+$ dafny verify --bprint count.bpl count.dfy</code></pre>
+<p>If there are 20 <code>if/else</code> blocks in sequence, applying $(B \rightarrow wp(S_1, Q)) \land (\neg B \rightarrow wp(S_2, Q))$ directly would duplicate $Q$ $2^{20}$ times! That is why Boogie translates the program into <strong>passive form (DSA)</strong> using Boolean control variables and <code>assume</code> statements along branches, keeping VC size <strong>linear</strong> $\mathcal{O}(|S|)$ and emitting clean <code>havoc</code> / <code>assert</code> / <code>assume</code> blocks in the <code>.bpl</code> file [5, 33].</p>
+<hr />
+<h2>Common Pitfalls</h2>
+<ol><li><strong>Assuming naive <code>if</code> rules scale:</strong> Without DSA / passive variables, chains of <code>if</code> statements blow up exponentially before Z3 even runs.</li><li><strong>Abusing <code>assume</code> instead of <code>assert</code>:</strong> <code>assert A</code> creates a proof obligation ($A \land Q$); <code>assume A</code> accepts $A$ without proof ($A \rightarrow Q$). A single <code>assume false;</code> voids every check that follows!</li><li><strong>Forgetting that partial correctness does not prove termination:</strong> In critical systems, always supply <code>decreases</code> to achieve total correctness $[P]\, S \,[Q]$ [32, 33].</li></ol>
+<hr />
+<h2>Lab Guide</h2>
+<ol><li>Check in <code>QF_BV</code> (32-bit) whether arithmetic swap <code>x := x + y; y := x - y; x := x - y;</code> works when <code>x + y</code> suffers <em>signed overflow</em> in C (<code>int32_t</code>) vs. pure mathematics (<code>int</code> in Dafny).</li><li>Manually compute $wp$ step by step for <code>s := 0; i := 0; while (i &lt; n) invariant 0 &lt;= i &lt;= n &amp;&amp; 2 * s == i * (i - 1) { s := s + i; i := i + 1; }</code> up to $Q \equiv (2 \cdot s = n \cdot (n - 1))$.</li><li>Run <code>dafny verify --bprint count.bpl count.dfy</code> and locate the generated <code>havoc</code>, <code>assume</code>, and <code>assert</code> lines for the <code>while</code> loop [5, 33].</li></ol>
+<hr />
+<h2>References</h2>
+<ul><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub (<a href="https://github.com/hohieuai/awesome-formal-verification">Repo</a>)</li><li><strong>[26]</strong> Proof Engineering in Logika: Synergistically Integrating Automated (<a href="https://loonwerks.com/publications/pdf/hallerstede2025fmics.pdf">PDF</a>)</li><li><strong>[32]</strong> Deductive Software Verification — The KeY Book (Chapter 16 Tutorial) (<a href="https://formal.kastel.kit.edu/pschmitt/Chapter-16-Tutorial.pdf">PDF</a>)</li><li><strong>[33]</strong> Book Review: Program Proofs - Formal Methods Europe (<a href="https://www.fmeurope.org/2023/11/16/book-review-program-proofs/">Link</a>)</li><li><strong>[35]</strong> Introduction to C program proof with Frama-C and its WP plugin (Allan Blanchard) (<a href="https://allan-blanchard.fr/publis/frama-c-wp-tutorial-master-en.pdf">PDF</a>)</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

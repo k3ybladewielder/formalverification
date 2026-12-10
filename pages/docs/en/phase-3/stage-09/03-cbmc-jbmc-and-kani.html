@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 — Direct Code BMC: CBMC, JBMC &amp; Kani — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-3/stage-09/03-cbmc-jbmc-and-kani.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-09/03-cbmc-jbmc-and-kani.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-09/03-cbmc-jbmc-and-kani.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-09/03-cbmc-jbmc-and-kani.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>03 — Direct Code BMC: CBMC, JBMC &amp; Kani</h1>
+<p><a href="README.html">Stage 09 Index</a> | <a href="02-bounded-model-checking-and-k-induction.html">Previous: 02 — Bounded Model Checking (BMC) &amp; k-Induction</a> | <a href="04-apalache-and-symbiyosys.html">Next: 04 — Apalache (Symbolic TLA+) &amp; RTL Frontier with SymbiYosys</a></p>
+<hr />
+<p>Verifying a mathematical model in TLA+ or NuSMV proves the <em>design</em> is right, yet always leaves a nagging question: <em>"What about the actual C, Java, or Rust code going into production—does it have a pointer error, integer overflow, or out-of-bounds array access?"</em> A single 16-bit <em>integer overflow</em> in a C network packet parser can open a critical remote-code-execution vulnerability even when the high-level protocol is flawless!</p>
+<p>Modern code-level verification tools—<strong>CBMC</strong> (for C/C++), <strong>JBMC</strong> (for Java), and <strong>Kani</strong> (for Rust)—bridge that gap by applying <strong>Bounded Model Checking (BMC)</strong> directly to compiled code [5]. Instead of forcing you to rewrite the program in another language, they convert your code into <strong>bit-exact</strong> logical equations and use SAT/SMT solvers to check <strong>all</strong> possible inputs at once [5].</p>
+<hr />
+<h2>Concepts and Terminology</h2>
+<h3>1. How Imperative Code Turns into SAT/SMT Formulas (From Scratch)</h3>
+<ul><li><strong>Control-Flow Graph (CFG / GOTO-program):</strong> CBMC's first step translates C code (<code>if</code>, <code>for</code>, <code>while</code>, function calls) into a simple graph of basic blocks and <code>GOTO</code> jumps, automatically inserting hidden checks before every risky operation (such as <code>assert(idx &lt; len)</code> before reading <code>buf[idx]</code>) [5].</li><li><strong>Loop Unwinding (<code>--unwind N</code>):</strong> SAT/SMT solvers require <strong>cycle-free</strong> formulas. Therefore, a <code>for</code> or <code>while</code> loop is duplicated sequentially up to $N$ times (<code>if (cond) { body; if (cond) { body; ... } }</code>) [5].</li><li><strong>Unwinding Assertions (<code>--unwinding-assertions</code>):</strong> A critical check inserted <em>after</em> the $N$-th copy of a loop asking: <em>"Is the loop condition still true on iteration $N+1$?"</em> If yes, it <strong>explicitly fails</strong>, warning that <code>--unwind N</code> was too small! Without this flag, CBMC silently truncates the path and can mislead you!</li><li><strong>Static Single Assignment (SSA) Form:</strong> In a C program, the same variable <code>x</code> gets reassigned multiple times (<code>x = x + 1; x = x * 2;</code>). In mathematics, <code>x = x + 1</code> is impossible! <strong>SSA</strong> form solves this by creating a fresh numbered version on every write: <code>x_1 = x_0 + 1; x_2 = x_1 * 2;</code>. Everything now becomes pure algebraic logic [5].</li><li><strong>Bit-Accurate Encoding and <em>Bit-Blasting</em>:</strong> In C/Rust, a <code>uint16_t</code> is not an infinite mathematical integer ($\mathbb{Z}$): <code>65535 + 1</code> wraps around to <strong><code>0</code></strong>! CBMC models each variable as an exact 8-, 16-, 32-, or 64-bit <em>bit-vector</em>, lowering additions, shifts, and two's complement into Boolean gates for the SAT solver (<em>bit-blasting</em>) [5].</li></ul>
+<h3>2. The CProver and Rust Ecosystem</h3>
+<ul><li><strong>CBMC (<em>C Bounded Model Checker</em>):</strong> Industrial C/C++ checker with built-in checks for array bounds (<code>--bounds-check</code>), pointers (<code>--pointer-check</code>), signed/unsigned overflows (<code>--signed-overflow-check</code>, <code>--unsigned-overflow-check</code>), division by zero, and memory leaks [5].</li><li><strong>JBMC (<em>Java Bounded Model Checker</em>):</strong> Applies the same CProver engine to JVM <em>bytecode</em> to catch <code>NullPointerException</code>, <code>ArrayIndexOutOfBoundsException</code>, and Java assertion failures [5].</li><li><strong>Kani (AWS / Rust):</strong> Compiles Rust code to the <code>rustc</code> <strong>MIR</strong> intermediate representation and lowers it to the CBMC backend, proving absence of <code>panic!</code>, overflows, and undefined behavior inside <code>unsafe</code> blocks [5].</li></ul>
+<hr />
+<h2>1. Step by Step: From C Code to SSA and SAT Formula</h2>
+<p>See how 4 lines of C with a conditional branch turn into SSA equations inside CBMC:</p>
+<pre><code class="language-c">int x = nondet_int();
+if (x &gt; 0) {
+    x = x - 1;
+}
+assert(x &gt;= 0);</code></pre>
+<ol><li><strong>SSA Renaming (with guard variable <code>cond_1</code>):</strong><ul><li><code>x_0 = nondet</code> (free symbolic input: represents all $2^{32}$ <code>int32</code> integers at once!)</li><li><code>cond_1 = (x_0 &gt; 0)</code></li><li><code>x_1 = x_0 - 1</code></li><li><code>x_2 = cond_1 ? x_1 : x_0</code> <em>($\phi$-function / multiplexer merging both <code>if</code> branches!)</em></li></ul></li><li><strong>Assertion Negation for SAT ($\text{Program} \land \neg \text{Assert}$):</strong></li></ol>
+<div class="math-block">$$\Phi \equiv (\text{cond}_1 \leftrightarrow (x_0 &gt; 0)) \land (x_1 = x_0 - 1) \land (x_2 = \text{ite}(\text{cond}_1, x_1, x_0)) \land \neg(x_2 \ge 0)$$</div>
+<ul><li><em>SAT/SMT outcome:</em> <strong>SAT!</strong> The solver returns <code>x_0 = -1</code> (since <code>cond_1 = false</code>, <code>x_2 = -1</code>, violating <code>x_2 &gt;= 0</code>)! If we add <code>__CPROVER_assume(x &gt;= 0);</code> at the start, $\Phi$ turns <strong>UNSAT</strong> (<code>VERIFICATION SUCCESSFUL</code>) for <strong>all</strong> $2^{31}$ non-negative integers in milliseconds!</li></ul>
+<div class="mermaid">
+flowchart LR
+    C["C Code + assume / assert"] --&gt;|"Front-end"| CFG["GOTO-Program + Implicit Checks"]
+    CFG --&gt;|"--unwind N (+ --unwinding-assertions)"| UNW["Unrolled Acyclic Graph"]
+    UNW --&gt;|"Static Single Assignment (x_0, x_1...)"| SSA["SSA Equations (C ∧ ¬P)"]
+    SSA --&gt;|"Bit-Vectors / Bit-Blasting"| SAT["SAT / SMT Solver"]
+    SAT --&gt;|"SAT"| CE["Concrete Counterexample (Values + Line by Line)"]
+    SAT --&gt;|"UNSAT"| OK["VERIFICATION SUCCESSFUL"]
+</div>
+<hr />
+<h2>2. The Real Danger of Deceptive <code>--unwind</code> vs. <code>--unwinding-assertions</code></h2>
+<p>Before testing a real parser, see CBMC's most dangerous pitfall on a 10-line C program:</p>
+<pre><code class="language-c">/* loop_trap.c — Bug hidden on iteration 4! */
+#include &lt;assert.h&gt;
+
+int main(void) {
+    int sum = 0;
+    for (int i = 0; i &lt; 5; i++) {
+        sum += i;
+        if (i == 4) {
+            assert(0); /* REAL BUG on iteration i = 4! */
+        }
+    }
+    return 0;
+}</code></pre>
+<p>Run <strong>without</strong> <code>--unwinding-assertions</code> using a small bound <code>--unwind 3</code>:</p>
+<pre><code class="language-bash">cbmc loop_trap.c --unwind 3</code></pre>
+<p><strong>Deceptive CBMC output:</strong></p>
+<pre><code class="language-text">** Results:
+[main.assertion.1] line 9 assertion 0: SUCCESS
+
+** 0 of 1 failed (1 iterations)
+VERIFICATION SUCCESSFUL</code></pre>
+<p><strong>Why did it say <code>VERIFICATION SUCCESSFUL</code> despite an obvious <code>assert(0)</code>?!</strong> Because with <code>--unwind 3</code>, CBMC unrolled only <code>i = 0, 1, 2</code>. Upon reaching <code>i = 3 &lt; 5</code>, with no loop copies left and <code>--unwinding-assertions</code> disabled, CBMC silently inserted <code>assume(false)</code> for any path beyond the 3rd iteration—<strong>chopping off and hiding the bug at <code>i = 4</code></strong>!</p>
+<p>Now run <strong>with <code>--unwinding-assertions</code></strong>:</p>
+<pre><code class="language-bash">cbmc loop_trap.c --unwind 3 --unwinding-assertions</code></pre>
+<p><strong>Safe CBMC output:</strong></p>
+<pre><code class="language-text">** Results:
+[main.assertion.1] line 9 assertion 0: SUCCESS
+[main.unwind.0] line 6 unwinding assertion loop 0: FAILURE
+
+VERIFICATION FAILED</code></pre>
+<p>The unwinding assertion <strong>failed immediately</strong>, warning that <code>--unwind 3</code> was too small! Increasing to <code>--unwind 6 --unwinding-assertions</code> lets the loop terminate naturally before the bound and exposes the real bug <code>[main.assertion.1] ... FAILURE</code>!</p>
+<hr />
+<h2>3. Real CBMC Example: Packet Parser with <em>Integer Overflow</em> and <em>Out-of-Bounds</em></h2>
+<pre><code class="language-c">/* packet_parser.c */
+#include &lt;stdint.h&gt;
+#include &lt;stddef.h&gt;
+
+uint16_t nondet_uint16(void);
+uint8_t  nondet_uint8(void);
+void __CPROVER_assume(int cond);
+
+#define MAX_BUF 16
+
+int parse_packet(const uint8_t *buf, size_t len) {
+    if (len &lt; 4) return -1;
+
+    /* Reads big-endian payload_len (first 2 bytes) */
+    uint16_t payload_len = ((uint16_t)buf[0] &lt;&lt; 8) | buf[1];
+    uint16_t header_len  = 4;
+
+    /* SUBTLE BUG: In uint16_t, if payload_len = 65532 (0xFFFC),
+       65532 + 4 wraps around to 0! */
+    uint16_t total_len = payload_len + header_len;
+
+    if (total_len &gt; len) return -1; /* Passes because 0 &lt;= len! */
+
+    uint32_t checksum = 0;
+    for (size_t i = 0; i &lt; payload_len; i++) {
+        checksum += buf[header_len + i]; /* Reads far past MAX_BUF! */
+    }
+    return (int)checksum;
+}
+
+int main(void) {
+    uint8_t buf[MAX_BUF];
+    size_t len = nondet_uint8();
+    __CPROVER_assume(len &lt;= MAX_BUF);
+
+    for (size_t i = 0; i &lt; MAX_BUF; i++) {
+        buf[i] = nondet_uint8();
+    }
+
+    parse_packet(buf, len);
+    return 0;
+}</code></pre>
+<p>Running with all checks enabled:</p>
+<pre><code class="language-bash">cbmc packet_parser.c \
+  --bounds-check --pointer-check --signed-overflow-check \
+  --unsigned-overflow-check --unwind 17 --unwinding-assertions</code></pre>
+<p>Within seconds CBMC discovers the exact combination manual tests almost never hit:</p>
+<ul><li><code>buf[0] = 0xFF, buf[1] = 0xFC</code> (<code>payload_len = 65532</code>), <code>len = 4</code>: <code>65532 + 4</code> overflows <code>uint16_t</code> to <code>0 &lt;= 4</code>, failing <code>--unsigned-overflow-check</code>, <code>--bounds-check</code> on <code>buf[header_len + i]</code>, and the loop's <em>unwinding assertion</em>!</li><li><strong>Fix:</strong> replace the unsafe addition with a safe subtraction after checking <code>len &gt;= header_len</code>: <code>if (payload_len &gt; len - header_len) return -1;</code>—after which CBMC proves <code>VERIFICATION SUCCESSFUL</code> for all inputs up to <code>MAX_BUF</code>!</li></ul>
+<hr />
+<h2>4. Kani (Rust) and JBMC (Java)</h2>
+<p>Even though Rust guarantees memory safety in safe code, Rust code can still <code>panic!</code> (out-of-bounds index, <code>unwrap()</code>, or debug overflow) and relies on <strong><code>unsafe</code></strong> blocks with raw pointers where the compiler trusts the programmer.</p>
+<p><strong>Kani</strong> (maintained by AWS to verify projects such as the Firecracker <em>hypervisor</em> and the Rust standard library) lowers Rust <strong>MIR</strong> directly to CBMC's backend [5]:</p>
+<pre><code class="language-rust">// src/lib.rs — Kani Proof Harness with symbolic inputs and unsafe block
+#[cfg(kani)]
+mod verification {
+    unsafe fn read_unaligned_byte(ptr: *const u8, idx: usize) -&gt; u8 {
+        *ptr.add(idx)
+    }
+
+    #[kani::proof]
+    #[kani::unwind(9)]
+    fn verify_safe_buffer_read() {
+        let len: usize = kani::any();     // Any 64-bit usize!
+        kani::assume(len &lt;= 8);           // Restrict to buffer size
+
+        let buf: [u8; 8] = kani::any();   // All 2^64 possible contents
+        let idx: usize = kani::any();
+
+        if idx &lt; len {
+            let val = unsafe { read_unaligned_byte(buf.as_ptr(), idx) };
+            assert!(val == buf[idx]);
+        }
+    }
+}</code></pre>
+<p>Run with <code>cargo kani</code> (in Kani, <code>#[kani::unwind(N)]</code> automatically enables <em>unwinding assertions</em> by default!). Removing <code>if idx &lt; len</code> makes Kani immediately flag the out-of-bounds pointer failure inside the <code>unsafe</code> block! Meanwhile, in the JVM ecosystem, <strong>JBMC</strong> reads <code>.class</code> or <code>.jar</code> files directly and checks runtime exceptions using the exact same GOTO $\to$ SSA $\to$ SAT pipeline [5].</p>
+<hr />
+<h2>5. Critical Pitfalls</h2>
+<ol><li><strong>Running CBMC without <code>--unwinding-assertions</code>:</strong> Never trust a CBMC <code>VERIFICATION SUCCESSFUL</code> result without <code>--unwinding-assertions</code> enabled (unless you have manually proved the loop never exceeds <code>N</code> iterations) [5].</li><li><strong>Accidentally assuming <code>false</code> (<code>__CPROVER_assume</code> / <code>kani::assume</code>):</strong> Writing <code>kani::assume(x &gt; 10); kani::assume(x &lt; 5);</code> makes the set of valid executions <strong>empty</strong>, so every <code>assert!</code> passes vacuously! Use <code>--cover location</code> in CBMC or <code>kani::cover!</code> in Kani to verify that code past your <code>assume</code>s is actually reachable.</li><li><strong>Bit-Blasting Blowup on Cryptography/Multiplication:</strong> Multiplying two symbolic 64-bit integers or running SHA-256 in SSA emits millions of SAT clauses. Isolate such functions with symbolic stubs when verifying control flow.</li></ol>
+<hr />
+<h2>6. Lab Guide (Week 18 — Part 2)</h2>
+<p>Based on the Week 18 lab guide [5]:</p>
+<ol><li><strong>CBMC on C:</strong><ul><li>Compile and test <code>loop_trap.c</code> with <code>--unwind 3</code> (both without and with <code>--unwinding-assertions</code>) to see in practice the difference between silent truncation and safe failure.</li><li>Run <code>packet_parser.c</code> in CBMC, read the generated counterexample (<code>buf[0]=255, buf[1]=252</code>), fix it using <code>payload_len &gt; len - header_len</code>, and achieve <code>VERIFICATION SUCCESSFUL</code>.</li></ul></li><li><strong>Kani on Rust:</strong><ul><li>Install Kani (<code>cargo install --locked kani-verifier &amp;&amp; cargo kani setup</code>).</li><li>Run <code>cargo kani</code> on the harness with <code>kani::any()</code> and <code>unsafe</code>; then remove the <code>if idx &lt; len</code> guard to watch Kani catch the <em>dereference failure</em> / <em>out-of-bounds</em> in <code>unsafe</code> code [5].</li></ul></li></ol>
+<hr />
+<h2>References</h2>
+<ul><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub (CBMC, JBMC, and Kani documentation and ecosystem).</li></ul>
+<hr />
+<h2>Navigation</h2>
+<ul><li><strong>Top:</strong> <a href="README.html">Stage 09 Index</a></li><li><strong>Previous:</strong> <a href="02-bounded-model-checking-and-k-induction.html">02 — Bounded Model Checking (BMC) &amp; k-Induction</a></li><li><strong>Next:</strong> <a href="04-apalache-and-symbiyosys.html">04 — Apalache (Symbolic TLA+) &amp; RTL Frontier with SymbiYosys</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

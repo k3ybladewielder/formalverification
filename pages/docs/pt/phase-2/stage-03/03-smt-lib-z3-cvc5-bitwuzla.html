@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 — Padrão SMT-LIB, Z3, cvc5 e Bitwuzla na Prática — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-2/stage-03/03-smt-lib-z3-cvc5-bitwuzla.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-2/stage-03/03-smt-lib-z3-cvc5-bitwuzla.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-2/stage-03/03-smt-lib-z3-cvc5-bitwuzla.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-2/stage-03/03-smt-lib-z3-cvc5-bitwuzla.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>03 — Padrão SMT-LIB, Z3, cvc5 e Bitwuzla na Prática</h1>
+<p><a href="README.html">Índice do Estágio</a> | <a href="02-dpll-t-and-smt-theories.html">Anterior: 02 — Arquitetura DPLL(T) e Teorias SMT Fundamentais</a> | <a href="04-quantifier-instantiation-and-stability.html">Próximo: 04 — Instanciação de Quantificadores e Fragilidade de Escala</a></p>
+<hr />
+<p>Em 2006, Joshua Bloch revelou um bug famoso que sobreviveu por <strong>nove anos</strong> na biblioteca padrão do Java (<code>java.util.Arrays.binarySearch</code>) e em quase todo livro-texto de C: a linha que calculava o meio do intervalo como <code>int mid = (lo + hi) / 2;</code>. Em testes unitários comuns (com vetores de 10 ou 10.000 elementos), <code>lo + hi</code> nunca falha. Mas se o vetor tiver mais de $2^{30}$ elementos e <code>lo + hi</code> ultrapassar $2^{31} - 1$, a soma sofre <strong>overflow com sinal</strong> e vira negativa — causando índice negativo em tempo de execução!</p>
+<p>Testar manualmente $2^{64}$ pares <code>(lo, hi)</code> é impossível. Porém, escrevendo 10 linhas em <strong>SMT-LIB v2</strong> (ou Python com <strong>Z3/cvc5</strong>), um solucionador SMT inspeciona simbolicamente <strong>todos os $2^{64}$ casos de uma só vez</strong> e cospe um contraexemplo concreto em menos de 10 milissegundos [1, 5].</p>
+<hr />
+<h2>Conceitos Fundamentais e Terminologia</h2>
+<ul><li><strong>SMT-LIB v2 (<code>.smt2</code>):</strong> Linguagem textual padrão mundial para conversar com qualquer solucionador SMT. Usa sintaxe pré-fixada em parênteses (S-expressões, estilo Lisp): em vez de <code>x + y &lt;= 10</code>, escrevemos <code>(&lt;= (+ x y) 10)</code>.</li><li><strong>Comandos Principais do SMT-LIB:</strong><ul><li><code>(set-logic &lt;L&gt;)</code>: informa quais teorias serão usadas.</li><li><code>(declare-const x Int)</code> / <code>(declare-fun f (Int) Int)</code>: declara constantes ou funções.</li><li><code>(define-fun nome (...) Tipo corpo)</code>: cria um atalho (macro) reutilizável.</li><li><code>(assert &lt;expr&gt;)</code>: adiciona uma restrição ao contexto atual.</li><li><code>(check-sat)</code>: pergunta se existe atribuição satisfazendo todas as asserções (<code>sat</code>, <code>unsat</code> ou <code>unknown</code>).</li><li><code>(get-model)</code> / <code>(get-unsat-core)</code>: extrai o contraexemplo (quando <code>sat</code>) ou o conjunto mínimo de restrições conflitantes (quando <code>unsat</code>).</li><li><code>(push)</code> / <code>(pop)</code>: cria e desfaz marcos incrementais para testar variações sem perder o estado já aprendido.</li></ul></li><li><strong>Lógicas <code>QF_*</code> (<em>Quantifier-Free</em>):</strong> Prefixar com <code>QF_</code> garante ao solucionador que <strong>não há quantificadores</strong> (<code>forall</code>/<code>exists</code>), mantendo a busca decidível:<ul><li><code>QF_LIA</code>: inteiros matemáticos lineares ($\mathbb{Z}$).</li><li><code>QF_BV</code>: vetores de bits de largura fixa (<em>bit-vectors</em>).</li><li><code>QF_ALIA</code> / <code>QF_ABV</code>: <em>arrays</em> combinados com inteiros ou com <em>bit-vectors</em>.</li></ul></li><li><strong>Z3 (Microsoft Research):</strong> Solucionador SMT de uso geral e <em>backend</em> padrão do Dafny, Alive2, Rosette e diversos verificadores industriais; possui API Python madura (<code>z3-solver</code>) [5].</li><li><strong>cvc5:</strong> Sucessor do CVC4 (Stanford / UIowa), fortemente modular, referência em <em>strings</em>, quantificadores, certificados de prova e síntese SyGuS [5, 7].</li><li><strong>Bitwuzla:</strong> Motor altamente especializado em <em>bit-vectors</em> (<code>BV</code>), <em>arrays</em> (<code>ABV</code>) e ponto flutuante (<code>FP</code>), líder recorrente nessas categorias na competição <strong>SMT-COMP</strong> [5].</li><li><strong>Contraexemplo (<code>get-model</code>) vs. Núcleo Insatisfatível (<code>get-unsat-core</code>):</strong> Como verificamos propriedades negando-as, <code>sat</code> indica <strong>bug encontrado</strong> (e <code>get-model</code> dá o caso de teste exato!), enquanto <code>unsat</code> indica <strong>propriedade provada</strong> (e <code>get-unsat-core</code> ajuda a confirmar que não há contradição escondida nas hipóteses).</li></ul>
+<hr />
+<h2>1. A Regra de Ouro da Verificação via SMT</h2>
+<p>Para provar que uma pré-condição $P$ garante sempre uma pós-condição $Q$, nunca perguntamos se $P \rightarrow Q$ é satisfatível (pois isso daria <code>sat</code> mesmo se $P \rightarrow Q$ falhasse para outras entradas!). Verificamos se a <strong>negação</strong> da implicação é impossível:</p>
+<div class="math-block">$$\text{Válido}(P \rightarrow Q) \;\iff\; \text{UNSAT}(P \land \neg Q)$$</div>
+<ul><li><strong>Como ler em português:</strong> A regra "$P$ sempre implica $Q$" é válida para todas as entradas se e somente se não existe nenhuma entrada (<code>UNSAT</code>) onde $P$ seja verdadeiro e $Q$ seja falso ao mesmo tempo.</li><li><strong>Exemplo concreto:</strong> Queremos provar que "se $x \ge 5$, então $x &gt; 0$". Enviamos <code>x &gt;= 5</code> <strong>e</strong> <code>NOT (x &gt; 0)</code> (isto é, <code>x &lt;= 0</code>). Não existe nenhum número $\ge 5$ e $\le 0$ $\implies$ <code>unsat</code> $\implies$ regra provada!</li></ul>
+<div class="mermaid">
+flowchart LR
+    SPEC["Propriedade P -&gt; Q"] --&gt;|"Negar: assert P AND (NOT Q)"| SMT2["Script SMT-LIB (.smt2) / Python API"]
+    SMT2 --&gt; Z3["Z3"]
+    SMT2 --&gt; CVC5["cvc5"]
+    SMT2 --&gt; BW["Bitwuzla (BV / ABV / FP)"]
+    Z3 &amp; CVC5 &amp; BW --&gt; RES{"check-sat"}
+    RES --&gt;|"unsat"| PROOF["Propriedade Provada (+ get-unsat-core)"]
+    RES --&gt;|"sat"| CEX["Bug Encontrado! (get-model -&gt; Contraexemplo)"]
+    RES --&gt;|"unknown"| UNK["Timeout / Teoria Indecidível"]
+</div>
+<hr />
+<h2>2. Scripts Completos SMT-LIB v2 (<code>.smt2</code>) com Saída Comentada</h2>
+<h3>Exemplo A: Invariante Aritmético em <code>QF_LIA</code></h3>
+<p>Queremos provar que se $x \ge 0$, $y \ge 0$ e $x + y \le 10$, então $2x + y \le 20$. Negamos a conclusão no arquivo <code>arith_inv.smt2</code>:</p>
+<pre><code class="language-smt2">(set-logic QF_LIA)
+(declare-const x Int)
+(declare-const y Int)
+
+; Hipoteses (P)
+(assert (&gt;= x 0))
+(assert (&gt;= y 0))
+(assert (&lt;= (+ x y) 10))
+
+; Negacao da conclusao (NOT Q): queremos que seja impossivel!
+(assert (not (&lt;= (+ (* 2 x) y) 20)))
+
+(check-sat)</code></pre>
+<p>Execução e saída nos dois motores:</p>
+<pre><code class="language-bash">$ z3 arith_inv.smt2
+unsat
+
+$ cvc5 --lang smt2 arith_inv.smt2
+unsat</code></pre>
+<p><em>Interpretação:</em> <code>unsat</code> prova matematicamente que não existe nenhum par de inteiros $(x, y) \in \mathbb{Z}^2$ satisfazendo as hipóteses e violando $2x + y \le 20$.</p>
+<hr />
+<h3>Exemplo B: Capturando o Bug de <em>Overflow</em> na Busca Binária (<code>QF_BV</code>)</h3>
+<p>Agora modelamos inteiros com sinal de 32 bits (<code>(_ BitVec 32)</code>). Note o prefixo <code>s</code> nas operações com sinal: <code>bvsle</code> (<em>signed less-or-equal</em>) e <code>bvsdiv</code> (<em>signed division</em>), pois em complemento de 2 <code>#x80000000</code> é negativo ($-2^{31}$), enquanto sem sinal seria positivo ($+2^{31}$)!</p>
+<p>Salve como <code>binary_search_overflow.smt2</code>:</p>
+<pre><code class="language-smt2">(set-logic QF_BV)
+(declare-const lo (_ BitVec 32))
+(declare-const hi (_ BitVec 32))
+
+; Pre-condicao: 0 &lt;= lo &lt;= hi (comparacao COM sinal: bvsle)
+(assert (bvsle #x00000000 lo))
+(assert (bvsle lo hi))
+
+; Formula com bug: mid = (lo + hi) / 2
+(define-fun mid_bug () (_ BitVec 32)
+  (bvsdiv (bvadd lo hi) #x00000002))
+
+; Negacao da propriedade esperada: queremos achar algum caso onde mid_bug saia de [lo, hi]
+(assert (not (and (bvsle lo mid_bug) (bvsle mid_bug hi))))
+
+(check-sat)
+(get-model)</code></pre>
+<p>Execução no <strong>Z3</strong>, <strong>cvc5</strong> e <strong>Bitwuzla</strong>:</p>
+<pre><code class="language-bash">$ z3 binary_search_overflow.smt2
+sat
+(
+  (define-fun hi () (_ BitVec 32) #x40000000)
+  (define-fun lo () (_ BitVec 32) #x40000000)
+)
+
+$ bitwuzla binary_search_overflow.smt2
+sat
+(
+  (define-fun lo () (_ BitVec 32) #b01000000000000000000000000000000)
+  (define-fun hi () (_ BitVec 32) #b01000000000000000000000000000000)
+)</code></pre>
+<p><em>Como ler a saída:</em></p>
+<ul><li><code>#x40000000</code> em hexadecimal é $2^{30} = 1\,073\,741\,824$.</li><li>Tanto <code>lo</code> quanto <code>hi</code> receberam $2^{30}$ (<code>0 &lt;= lo &lt;= hi</code> é verdadeiro!).</li><li>Porém <code>bvadd lo hi</code> produz <code>#x80000000</code>, que em complemento de 2 de 32 bits vale <strong>$-2\,147\,483\,648$</strong>. Dividido por 2 (<code>bvsdiv</code>), <code>mid_bug</code> dá <code>#xc0000000</code> (<strong>$-1\,073\,741\,824$</strong>), que é negativo e viola <code>lo &lt;= mid_bug</code>!</li><li>Se trocarmos <code>mid_bug</code> pela fórmula segura <code>(bvadd lo (bvsdiv (bvsub hi lo) #x00000002))</code>, Z3, cvc5 e Bitwuzla devolvem imediatamente <strong><code>unsat</code></strong> — provando segurança absoluta sobre todos os $2^{64}$ pares <code>(lo, hi)</code> [5].</li></ul>
+<hr />
+<h3>Exemplo C: Preservação de <em>Array</em> Após Troca (<code>QF_ALIA</code>)</h3>
+<p>Modelamos a troca dos elementos nas posições <code>i</code> e <code>j</code> de um <em>array</em> <code>a</code> e verificamos se os valores foram trocados e se qualquer outro índice <code>k</code> ($k \neq i, k \neq j$) permaneceu intacto:</p>
+<pre><code class="language-smt2">(set-logic QF_ALIA)
+(declare-const a (Array Int Int))
+(declare-const i Int)
+(declare-const j Int)
+(declare-const k Int)
+
+; Troca funcional: a1 = store(a, i, a[j]); a_swapped = store(a1, j, a[i])
+(define-fun a_swapped () (Array Int Int)
+  (store (store a i (select a j)) j (select a i)))
+
+; Negacao das 3 propriedades esperadas apos a troca
+(assert (not (and
+  (= (select a_swapped i) (select a j))
+  (= (select a_swapped j) (select a i))
+  (=&gt; (and (distinct k i) (distinct k j))
+      (= (select a_swapped k) (select a k)))
+)))
+
+(check-sat)</code></pre>
+<p>Saída esperada em Z3 e cvc5:</p>
+<pre><code class="language-text">unsat</code></pre>
+<p>Mesmo quando <code>i = j</code>, a expressão funciona perfeitamente (observe: o <code>store</code> interno grava <code>a[i]</code> na posição <code>i</code> e o externo grava o valor original <code>a[i]</code> lido antes).</p>
+<hr />
+<h2>3. Scripts Completos em Python: Z3 (<code>z3-solver</code>) e cvc5 (<code>cvc5</code>)</h2>
+<p>Na engenharia de verificação, escrevemos geradores de consultas em Python para integrar SMT a <em>pipelines</em> de análise. Abaixo está um script completo com <strong>Z3</strong> demonstrando: (1) busca de modelo e prova incremental com <code>push()</code>/<code>pop()</code>, e (2) diagnóstico de hipóteses conflitantes com <code>unsat_core()</code> [5]:</p>
+<pre><code class="language-python">from z3 import (
+    And, BitVec, BitVecVal, Int, Not, Solver, sat, unsat
+)
+
+
+def check_midpoint_safe() -&gt; None:
+    s = Solver()
+    lo = BitVec("lo", 32)
+    hi = BitVec("hi", 32)
+    zero = BitVecVal(0, 32)
+    two = BitVecVal(2, 32)
+
+    # Em Z3 Python, &lt;= e / sobre BitVec sao SIGNED (com sinal) por padrao!
+    s.add(zero &lt;= lo, lo &lt;= hi)
+
+    # 1. Testar formula com bug: (lo + hi) / 2 dentro de um escopo incremental
+    mid_bug = (lo + hi) / two
+    s.push()
+    s.add(Not(And(lo &lt;= mid_bug, mid_bug &lt;= hi)))
+    if s.check() == sat:
+        m = s.model()
+        print("BUG encontrado em (lo + hi) / 2! Contraexemplo:")
+        print(f"  lo = {m[lo].as_signed_long()}, hi = {m[hi].as_signed_long()}")
+        print(f"  mid_bug = {m.eval(mid_bug).as_signed_long()}")
+    s.pop()  # Remove apenas a assercao de bug, preservando (0 &lt;= lo &lt;= hi)
+
+    # 2. Testar formula segura: lo + (hi - lo) / 2
+    mid_safe = lo + (hi - lo) / two
+    s.push()
+    s.add(Not(And(lo &lt;= mid_safe, mid_safe &lt;= hi)))
+    print("Formula segura lo + (hi - lo) / 2:", s.check())
+    s.pop()
+
+
+def diagnose_contradictory_spec() -&gt; None:
+    """Usa assert_and_track e unsat_core() para isolar pre-condicoes impossíveis."""
+    s = Solver()
+    x, y = Int("x"), Int("y")
+
+    s.assert_and_track(x &gt; 10, "req_x_min")
+    s.assert_and_track(y &gt;= 0, "req_y_nonneg")
+    s.assert_and_track(x + y &lt; 5, "req_sum_bound")
+    s.assert_and_track(y == 2 * x, "req_unused_relation")
+
+    if s.check() == unsat:
+        print("Especificacao inconsistente! Unsat core:", s.unsat_core())
+
+
+if __name__ == "__main__":
+    check_midpoint_safe()
+    diagnose_contradictory_spec()</code></pre>
+<h3>Saída Real Comentada do Script Z3</h3>
+<pre><code class="language-text">BUG encontrado em (lo + hi) / 2! Contraexemplo:
+  lo = 1073741824, hi = 1073741824
+  mid_bug = -1073741824
+Formula segura lo + (hi - lo) / 2: unsat
+Especificacao inconsistente! Unsat core: [req_x_min, req_y_nonneg, req_sum_bound]</code></pre>
+<p>Note que <code>req_unused_relation</code> (<code>y == 2 * x</code>) <strong>não</strong> entrou no <code>unsat_core()</code>, pois apenas as três primeiras restrições já bastam para gerar contradição! Isso é vital para não celebrar uma prova <code>unsat</code> vazia por acidente.</p>
+<h3>Equivalente na API Python do <strong>cvc5</strong> (<code>pip install cvc5</code>)</h3>
+<pre><code class="language-python">import cvc5
+from cvc5 import Kind
+
+solver = cvc5.Solver()
+solver.setLogic("QF_BV")
+solver.setOption("produce-models", "true")
+
+bv32 = solver.mkBitVectorSort(32)
+lo = solver.mkConst(bv32, "lo")
+hi = solver.mkConst(bv32, "hi")
+zero = solver.mkBitVector(32, 0)
+two = solver.mkBitVector(32, 2)
+
+solver.assertFormula(solver.mkTerm(Kind.BITVECTOR_SLE, zero, lo))
+solver.assertFormula(solver.mkTerm(Kind.BITVECTOR_SLE, lo, hi))
+
+mid_bug = solver.mkTerm(Kind.BITVECTOR_SDIV, solver.mkTerm(Kind.BITVECTOR_ADD, lo, hi), two)
+ok = solver.mkTerm(
+    Kind.AND,
+    solver.mkTerm(Kind.BITVECTOR_SLE, lo, mid_bug),
+    solver.mkTerm(Kind.BITVECTOR_SLE, mid_bug, hi),
+)
+solver.assertFormula(solver.mkTerm(Kind.NOT, ok))
+
+print("cvc5 result:", solver.checkSat())
+print("lo =", solver.getValue(lo), "hi =", solver.getValue(hi))</code></pre>
+<p>Saída esperada no <strong>cvc5</strong>:</p>
+<pre><code class="language-text">cvc5 result: sat
+lo = #b01000000000000000000000000000000 hi = #b01000000000000000000000000000000</code></pre>
+<hr />
+<h2>Armadilhas Comuns</h2>
+<ol><li><strong>Misturar operadores com sinal (<code>signed</code>) e sem sinal (<code>unsigned</code>) em Bit-Vectors:</strong> Em SMT-LIB v2, a distinção é explícita (<code>bvsle</code>/<code>bvsdiv</code> vs. <code>bvule</code>/<code>bvudiv</code>). No Z3 Python, <code>&lt;</code>, <code>&lt;=</code>, <code>/</code>, <code>&gt;&gt;</code> sobre <code>BitVec</code> são <strong>com sinal</strong>; se você modelar índices <code>size_t</code> ou endereços de memória, precisa usar <code>ULT</code>, <code>ULE</code>, <code>UDiv</code> e <code>LShR</code> explicitamente!</li><li><strong>Provar por acidente porque as pré-condições já são <code>UNSAT</code>:</strong> Se suas premissas de entrada tiverem <code>x &gt; 10</code> e <code>x &lt; 5</code>, qualquer propriedade <code>Q</code> negada dará <code>unsat</code> (<em>Ex Falso Quodlibet</em>). Sempre rode uma checagem prévia sem <code>Not(Q)</code> para confirmar que as hipóteses admitem ao menos um estado válido (<code>sat</code>).</li><li><strong>Esquecer <code>:produce-unsat-cores</code> em SMT-LIB:</strong> Na linha de comandos, <code>get-unsat-core</code> exige <code>(set-option :produce-unsat-cores true)</code> no topo e rótulos <code>(! expr :named meu_nome)</code> em cada asserção.</li><li><strong>Converter <code>BitVec</code> para <code>Int</code> (<code>bv2int</code>) sem necessidade:</strong> Misturar <code>BV</code> e <code>LIA</code> impede a atuação pura do Bitwuzla e cria restrições não-lineares ou exponenciais entre bits e inteiros.</li></ol>
+<hr />
+<h2>Roteiro de Laboratório (Semana 6 — Partes 1 e 2)</h2>
+<ol><li>Instale <strong>Z3</strong> (<code>z3</code> CLI + <code>pip install z3-solver</code>), <strong>cvc5</strong> e <strong>Bitwuzla</strong> [5].</li><li>Execute os três scripts <code>.smt2</code> (<code>QF_LIA</code>, <code>QF_BV</code>, <code>QF_ALIA</code>) nos motores correspondentes e compare os tempos e formatos de saída.</li><li>Modifique o script <code>QF_BV</code> para testar outro bug clássico de C: para <code>int32_t x</code>, quando <code>abs(x) &lt; 0</code>? (Dica: <code>INT_MIN = -2^31</code> não tem oposto positivo em 32 bits!)</li><li>Em Python (<code>z3-solver</code>), modele regras de alocação de recursos ou controle de acesso, use <code>solver.model()</code> para inspecionar falhas e <code>assert_and_track</code> + <code>unsat_core()</code> para diagnosticar uma contradição injetada [5].</li></ol>
+<hr />
+<h2>Referências</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI (<a href="https://is.muni.cz/el/fi/jaro2018/IA159/um/01_intro.pdf?stahnout=1;dk%3DeqQQqZ1V">PDF</a>)</li><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub (<a href="https://github.com/hohieuai/awesome-formal-verification">Repo</a>)</li><li><strong>[7]</strong> A Procedure for SyGuS Solution Fitting via Matching and Rewrite (<a href="https://repositum.tuwien.at/bitstream/20.500.12708/188826/1/Mohamed-2023-A%20Procedure%20for%20SyGuS%20Solution%20Fitting%20via%20Matching%20and%20Rewr...-vor.pdf">PDF</a>)</li><li><strong>[25]</strong> Appendix: Essential Tools &amp; Resources — Program Synthesis (<a href="https://leanpub.com/read/neural-symbolic/appendix-essential-tools--resources">Texto</a>)</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

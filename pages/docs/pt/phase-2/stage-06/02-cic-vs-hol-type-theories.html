@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 — Cálculo de Construções Indutivas (Rocq/Lean 4) vs. HOL e Agda — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-2/stage-06/02-cic-vs-hol-type-theories.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-2/stage-06/02-cic-vs-hol-type-theories.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-2/stage-06/02-cic-vs-hol-type-theories.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-2/stage-06/02-cic-vs-hol-type-theories.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>02 — Cálculo de Construções Indutivas (Rocq/Lean 4) vs. HOL e Agda</h1>
+<p><a href="README.html">Índice do Estágio</a> | <a href="01-trusted-kernel-and-lcf-architecture.html">Anterior: 01 — Arquitetura LCF e Núcleo Confiável Pequeno</a> | <a href="03-tactics-and-automation-bridges.html">Próximo: 03 — Táticas, Automação Embarcada e Pontes ATP/SMT</a></p>
+<hr />
+<p>Ao entrar no mundo dos assistentes interativos de provas, você descobre quatro gigantes — <strong>Rocq</strong>, <strong>Lean 4</strong>, <strong>Isabelle/HOL</strong> e <strong>Agda</strong> — e uma dúvida imediata aparece: <em>"Se todos são provadores interativos, por que o Lean 4 e o Rocq permitem criar tipos que dependem de números (como um vetor <code>Vec α n</code> de tamanho exato <code>n</code>), enquanto o Isabelle/HOL proíbe isso — e ainda assim o Isabelle/HOL verificou o microkernel de sistema operacional <strong>seL4</strong> inteiro?"</em></p>
+<p>A resposta está na <strong>fundação matemática</strong> escolhida por cada família: o <strong>Cálculo de Construções Indutivas (CIC)</strong> versus a <strong>Lógica de Ordem Superior simples (HOL)</strong> [5, 20, 23].</p>
+<hr />
+<h2>Conceitos Fundamentais e Terminologia</h2>
+<ul><li><strong>Cálculo de Construções Indutivas (CIC):</strong> Teoria de tipos dependentes usada pelo <strong>Rocq</strong> e pelo <strong>Lean 4</strong>. Une programação funcional e lógica num só idioma usando três pilares [5, 20]:<ol><li><strong>Tipos Dependentes ($\Pi$ e $\Sigma$):</strong><ul><li><strong>Tipo $\Pi$ (<code>(x : A) → P x</code>):</strong> função cujo tipo de retorno <code>P x</code> depende do <strong>valor</strong> do argumento <code>x</code> (em linguagens comuns com <em>generics</em>, o retorno só pode depender de outro tipo <code>T</code>, nunca de um número <code>n</code>!).</li><li><strong>Tipo $\Sigma$ (<code>Σ x : A, P x</code> ou <code>{ x : A // P x }</code>):</strong> par dependente carregando um valor <code>x</code> <strong>junto</strong> com uma prova de que <code>x</code> satisfaz <code>P x</code>.</li></ul></li><li><strong>Tipos Indutivos:</strong> Tipos definidos pelos seus construtores válidos (<code>Nat</code>, <code>List</code>, <code>Even</code>).</li><li><strong>Hierarquia Cumulativa de Universos (<code>Type 0 : Type 1 : Type 2 ...</code>):</strong> Se existisse <code>Type : Type</code>, surgiria uma contradição lógica (Paradoxo de Girard, análogo ao Paradoxo de Russell: o conjunto de todos os conjuntos que não pertencem a si mesmos). Por isso cada universo vive um degrau abaixo do próximo:</li></ol></li></ul>
+<div class="math-block">$$\text{Nat} : \text{Type}_0, \qquad \text{List } \text{Nat} : \text{Type}_0, \qquad \text{List } \text{Type}_0 : \text{Type}_1, \qquad \text{Type}_u : \text{Type}_{u+1}$$</div>
+<ul><li><strong>Como ler em português:</strong> <code>Nat</code> e <code>List Nat</code> moram no nível 0 (<code>Type 0</code>); uma lista de tipos (<code>List Type 0</code>) precisa morar no nível 1 (<code>Type 1</code>); todo universo nível $u$ mora no nível $u + 1$, bloqueando ciclos auto-referenciais.</li></ul>
+<ul><li><strong><code>Prop</code> vs. <code>Type</code> (<code>Set</code>):</strong> No Rocq e no Lean 4, afirmações lógicas (<code>2 + 2 = 4</code>, <code>Sorted xs</code>) moram no universo especial <strong><code>Prop</code></strong>, enquanto dados executáveis (<code>Nat</code>, <code>List Nat</code>) moram em <strong><code>Type</code></strong> (ou <code>Set</code> no Rocq) [5, 20]. Na compilação ou extração de código, <strong>tudo em <code>Prop</code> é apagado</strong> (zero custo em tempo de execução!).</li><li><strong><em>Proof Irrelevance</em> (Irrelevância de Prova):</strong> Princípio segundo o qual <strong>como</strong> você provou <code>P : Prop</code> não importa — quaisquer duas provas <code>h1 h2 : P</code> são idênticas:</li></ul>
+<div class="math-block">$$\forall (P : \text{Prop})\, (h_1\, h_2 : P).\; h_1 = h_2$$</div>
+<ul><li><strong>Como ler em português:</strong> Para toda proposição $P$ em <code>Prop</code>, duas demonstrações diferentes $h_1$ e $h_2$ de $P$ são consideradas iguais.</li><li><strong>Diferença Lean 4 vs. Rocq:</strong> No <strong>Lean 4</strong>, <em>proof irrelevance</em> é nativa e definicional no núcleo (<code>rfl</code> prova <code>h1 = h2</code>!). No <strong>Rocq</strong>, ela não é definicional no <code>Prop</code> clássico (exigindo axioma opcional ou o universo <code>SProp</code>) [5, 20, 23].</li></ul>
+<ul><li><strong><em>Large Elimination</em> (Restrição <code>Prop</code> $\to$ <code>Type</code>):</strong> Como <code>Prop</code> é apagado em execução e duas provas são indistinguíveis, o CIC <strong>proíbe</strong> abrir uma prova <code>∃ x, P x</code> (em <code>Prop</code>) para extrair um número <code>Nat</code> (em <code>Type</code>). Para isso usamos subtipos <code>{ x : Nat // P x }</code> em <code>Type</code>.</li><li><strong>HOL (<em>Higher-Order Logic</em> / Teoria de Tipos Simples de Church):</strong> Fundação clássica do <strong>Isabelle/HOL</strong>. Não possui tipos dependentes nem universos infinitos; oferece tipos simples polimórficos (<code>&#x27;a list</code>), funções totais clássicas e <strong>classes de tipos</strong> (<em>type classes</em>) [5].</li><li><strong>Isar (<em>Intelligible Semi-Automated Reasoning</em>):</strong> Linguagem declarativa do Isabelle/HOL pensada para ler como demonstração matemática estruturada (<code>assume ... have ... show ...</code>) [5].</li><li><strong>Agda:</strong> Assistente construtivo baseado na Teoria de Tipos de Martin-Löf (MLTT), sem linguagem separada de táticas: o usuário escreve diretamente funções recursivas com <strong><em>pattern matching</em> dependente</strong> [5].</li></ul>
+<hr />
+<h2>1. Comparação Técnica dos Quatro Grandes Ecossistemas ITP</h2>
+<table><thead><tr><th>Dimensão</th><th>Rocq Prover (ex-Coq)</th><th>Lean 4</th><th>Isabelle / HOL</th><th>Agda</th></tr></thead><tbody><tr><td><strong>Fundação Lógica</strong></td><td>CIC (Intuicionista por padrão; clássica opcional) [5, 24]</td><td>CIC + <em>proof irrelevance</em> nativa em <code>Prop</code> + <code>Classical.choice</code> [20, 23]</td><td><strong>HOL</strong> (Lógica clássica de ordem superior + tipos simples + <em>locales</em>) [5]</td><td>Teoria de Tipos de Martin-Löf (Intuicionista; <em>pattern matching</em> dependente) [5]</td></tr><tr><td><strong>Estilo Principal</strong></td><td>Táticas imperativas (<code>Ltac</code>/<code>Ltac2</code>) + <em>SSReflect</em> [24, 37]</td><td>Táticas estruturadas + metaprogramação higiênica [20, 23]</td><td>Declarativo (<strong>Isar</strong>) + táticas + <strong>Sledgehammer</strong> [5]</td><td>Termos diretos com <em>holes</em> interativos (<code>?</code>), sem táticas [5]</td></tr><tr><td><strong>Extração / Compilação</strong></td><td>Extração para OCaml / Haskell / Scheme</td><td>Linguagem própria compilada para C nativo (<em>self-hosted</em>) [23, 36]</td><td>Geração de código para SML, OCaml, Haskell, Scala</td><td>Compila via GHC (Haskell) ou JS</td></tr><tr><td><strong>Livros de Referência</strong></td><td><em>Software Foundations</em> Vols. 1–6 [24, 37]</td><td><em>Theorem Proving in Lean 4</em>, <em>Functional Programming in Lean</em> [20, 21, 36]</td><td><em>Concrete Semantics</em> (Nipkow &amp; Klein)</td><td><em>Programming Language Foundations in Agda (PLFA)</em> [5]</td></tr><tr><td><strong>Marcos Industriais</strong></td><td>Compilador <strong>CompCert</strong>, lógica concorrente <strong>Iris</strong> (<em>RustBelt</em>) [5, 24]</td><td><strong><code>mathlib</code></strong>, <strong>SymM</strong> e <strong>Anneal</strong> (Google p/ Rust <code>unsafe</code>), <strong>AlphaProof</strong> [5, 23, 27]</td><td>Microkernel <strong>seL4</strong>, verificação de protocolos e hardware [5]</td><td>Teoria das linguagens, Cubical Agda [5]</td></tr></tbody></table>
+<hr />
+<h2>2. Exemplos de Código Lado a Lado: CIC (Rocq / Lean 4) vs. HOL (Isabelle) vs. Agda</h2>
+<h3>Exemplo A: Prova Indutiva $n + 0 = n$ nos 4 Sistemas</h3>
+<ul><li><strong>Em Rocq (CIC — Táticas <code>Ltac</code>):</strong></li></ul>
+<pre><code class="language-coq">  Theorem add_n_0 : forall n : nat, n + 0 = n.
+  Proof.
+    intros n. induction n as [| n' IH].
+    - reflexivity.
+    - simpl. rewrite IH. reflexivity.
+  Qed.</code></pre>
+<ul><li><strong>Em Lean 4 (CIC — Táticas + <code>simp</code>):</strong></li></ul>
+<pre><code class="language-lean">  theorem add_n_0 (n : Nat) : n + 0 = n := by
+    induction n with
+    | zero =&gt; rfl
+    | succ n' ih =&gt; simp [Nat.add_succ, ih]</code></pre>
+<ul><li><strong>Em Isabelle/HOL (HOL — Estilo Declarativo Isar):</strong></li></ul>
+<pre><code class="language-isabelle">  lemma add_n_0: "(n::nat) + 0 = n"
+  proof (induction n)
+    case 0
+    then show ?case by simp
+  next
+    case (Suc n)
+    then show ?case by simp
+  qed</code></pre>
+<ul><li><strong>Em Agda (MLTT — <em>Pattern Matching</em> Dependente Direto):</strong></li></ul>
+<pre><code class="language-agda">  add-n-0 : ∀ (n : ℕ) → n + 0 ≡ n
+  add-n-0 zero    = refl
+  add-n-0 (suc n) = cong suc (add-n-0 n)</code></pre>
+<h3>Exemplo B: <em>Proof Irrelevance</em> e <code>Prop</code> vs. <code>Type</code> no Lean 4</h3>
+<p>Veja na prática a diferença entre <code>Prop</code> e <code>Type</code> (subtipos):</p>
+<pre><code class="language-lean">-- 1. Proof irrelevance nativa em Prop: quaisquer duas provas sao identicas para o kernel!
+theorem two_proofs_equal (P : Prop) (h1 h2 : P) : h1 = h2 := rfl
+
+-- 2. ERRO (Large Elimination): tentar extrair Nat (Type) de Exists (Prop) falha!
+-- def bad_extract (h : ∃ n : Nat, n &gt; 5) : Nat := match h with | ⟨n, _⟩ =&gt; n
+
+-- 3. CORRETO: usar Subtype { n : Nat // n &gt; 5 } (que mora em Type, carregando o dado + prova!)
+def safe_extract (x : { n : Nat // n &gt; 5 }) : Nat := x.val</code></pre>
+<p>Quando compilado para código nativo em C, <code>x.val</code> é um simples <code>Nat</code>, e a prova <code>x.property : n &gt; 5</code> é <strong>100% apagada</strong>!</p>
+<hr />
+<h2>3. O Compromisso de Design: <code>Vec α n</code> (CIC) vs. <code>&#x27;a list</code> + Hipótese (HOL)</h2>
+<p>No CIC (Lean 4 / Rocq / Agda), podemos colocar o comprimento dentro do tipo:</p>
+<pre><code class="language-lean">inductive Vec (α : Type) : Nat → Type where
+  | nil  : Vec α 0
+  | cons : α → Vec α n → Vec α (n + 1)
+
+def safeHead {α : Type} {n : Nat} : Vec α (n + 1) → α
+  | .cons x _ =&gt; x   -- Nao precisa de caso nil: Vec α 0 e impossivel aqui!</code></pre>
+<p>Já no <strong>Isabelle/HOL</strong>, tipos dependentes não existem — escrevemos <code>hd :: &quot;&#x27;a list ⇒ &#x27;a&quot;</code> junto com a pré-condição lógica <code>xs ≠ []</code> (ou <code>length xs &gt; 0</code>).</p>
+<ul><li><strong>Por que HOL escolheu não ter <code>Vec α n</code>?</strong> Sem tipos dependentes, traduzir metas HOL para Lógica de Primeira Ordem é direto e limpo, tornando o <strong>Sledgehammer</strong> absurdamente eficaz com Vampire, E Prover e Z3 [5].</li><li><strong>Por que até usuários de Lean 4 e Rocq evitam <code>Vec α n</code> em algoritmos grandes?</strong> Em <em>Software Foundations Vol. 3</em> [24], listas indexadas (<code>Vec α (n + m)</code> vs. <code>Vec α (m + n)</code>) exigem reescrever provas dentro dos tipos (<em>heterogeneous equality</em> / <code>HEq</code>). Separar <code>List α</code> (em <code>Type</code>) de <code>xs.length = n</code> (em <code>Prop</code>) costuma dar 10x menos atrito!</li></ul>
+<hr />
+<h2>4. Adoção Industrial Contemporânea em Escala</h2>
+<ul><li><strong>Rocq (CompCert &amp; Iris):</strong> Compilador C otimizador verificado ponta a ponta (<strong>CompCert</strong>) e verificação de bibliotecas concorrentes de Rust (<strong>Iris / RustBelt</strong>) [5, 24].</li><li><strong>Isabelle/HOL (seL4):</strong> Microkernel de sistema operacional provado funcionalmente correto até o binário [5].</li><li><strong>Lean 4 (<code>mathlib</code>, SymM, Anneal, AlphaProof):</strong> Biblioteca matemática <code>mathlib</code>, ferramentas industriais da Google (<strong>SymM</strong> e <strong>Anneal</strong> para verificar código <strong><code>unsafe</code> em Rust</strong>) e sistemas neuro-simbólicos como o <strong>AlphaProof</strong> [5, 23, 27].</li></ul>
+<hr />
+<h2>Armadilhas Comuns</h2>
+<ol><li><strong>Tentar retornar dados (<code>Type</code>) abrindo uma prova (<code>Prop</code>):</strong> Use subtipos <code>{ x : A // P x }</code> (Sigma em <code>Type</code>) quando precisar do valor em runtime [20].</li><li><strong>Ignorar qual argumento dirige a recursão (<code>0 + n</code> vs. <code>n + 0</code>):</strong> Um lado fecha por <code>rfl</code>, o outro exige <code>induction</code>!</li><li><strong>Abusar de <code>Vec α n</code> cedo demais:</strong> Comece com <code>List α</code> + predicados em <code>Prop</code> sempre que o comprimento variar dinamicamente [24].</li></ol>
+<hr />
+<h2>Roteiro de Laboratório</h2>
+<ol><li>Escolha o ecossistema principal para as Semanas 11 e 12 (<strong>Lean 4</strong> ou <strong>Rocq</strong>) [36].</li><li>Em <strong>Lean 4</strong>: complete os capítulos de táticas, tipos indutivos e indução em <em>Theorem Proving in Lean 4</em> [20] e exercícios de <em>Mathematics in Lean</em> [23, 36]. Em <strong>Rocq</strong>: complete <code>IndProp.v</code>, <code>Maps.v</code> e <code>Imp.v</code> / início do Vol. 3 em <em>Software Foundations</em> [24, 37].</li><li>Implemente <code>safeHead</code> e <code>append</code> usando <code>Vec α n</code> vs. <code>List α</code> + <code>xs.length &gt; 0</code> e observe na prática o custo de igualdade dependente (<code>n + m = m + n</code>).</li></ol>
+<hr />
+<h2>Referências</h2>
+<ul><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub (<a href="https://github.com/hohieuai/awesome-formal-verification">Repo</a>)</li><li><strong>[20]</strong> Theorem Proving in Lean 4 (<a href="https://leanprover.github.io/theorem_proving_in_lean4/">Livro</a>)</li><li><strong>[21]</strong> Theorem Proving in Lean 4 (PDF Print) (<a href="http://anggtwu.net/snarf/https/lean-lang.org/theorem_proving_in_lean4/print.pdf">PDF</a>)</li><li><strong>[23]</strong> Lean 4 &amp; Proof Assistants 2026 — mathlib / Rocq (<a href="https://ttlab.hopto.org/blog/culture/2026-05-16-lean-4-proof-assistants-2026-mathlib-rocq-agda-isabelle-fstar-alphaproof-aimo-deep-dive?lang=en">Artigo</a>)</li><li><strong>[24]</strong> Software Foundations (Pierce et al.) (<a href="https://softwarefoundations.cis.upenn.edu/">Série</a>)</li><li><strong>[27]</strong> Theorem Proving in Industry with Lean (<a href="https://lean-lang.org/presentations/20260604_DFMD/">Apresentação</a>)</li><li><strong>[36]</strong> Next Steps - Functional Programming in Lean (<a href="https://lean-lang.org/functional_programming_in_lean/Next-Steps/">Livro</a>)</li><li><strong>[37]</strong> Rocq Books (<a href="https://rocq-prover.org/books">Lista</a>)</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

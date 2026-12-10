@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 — Cálculo de Resolução Proposicional — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-1/stage-01/03-propositional-resolution.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-1/stage-01/03-propositional-resolution.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-1/stage-01/03-propositional-resolution.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-1/stage-01/03-propositional-resolution.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>03 — Cálculo de Resolução Proposicional</h1>
+<p><a href="README.html">Índice do Estágio</a> | <a href="02-circuits-and-control-modeling.html">Anterior: 02 — Modelagem de Circuitos e Controlo</a> | <a href="04-decidability-and-verification-spectrum.html">Próximo: 04 — Decidibilidade e Espectro da Verificação</a></p>
+<hr />
+<p>No Módulo 01 vimos que verificar se uma fórmula com 100 variáveis é UNSAT construindo a tabela-verdade inteira exigiria testar $2^{100}$ linhas — mais átomos do que existem na Terra. Contudo, se um conjunto de cláusulas contiver <code>p</code>, <code>¬p ∨ q</code> e <code>¬q</code>, um humano bate o olho e percebe a contradição em 2 segundos sem testar as outras 98 variáveis!</p>
+<p>Como ensinar uma máquina a enxergar contradições manipulando apenas <strong>sintaxe</strong> (símbolos em cláusulas), sem enumerar linhas da tabela-verdade? A resposta clássica é a <strong>Regra de Resolução</strong> (Robinson, 1965; baseada em Davis–Putnam, 1960), o motor inferencial que sustenta tanto os solucionadores SAT modernos (CDCL) quanto os provadores automáticos de primeira ordem [18].</p>
+<hr />
+<h2>Conceitos e Terminologia</h2>
+<ul><li><strong>Cláusula ($C$):</strong> uma disjunção (OU lógico) de literais, tratada na prática como um conjunto sem repetições: por exemplo, $\{p, \neg q, r\}$ representa $(p \lor \neg q \lor r)$.</li><li><strong>Cláusula Unitária (<em>Unit Clause</em>):</strong> cláusula com exatamente <strong>um</strong> literal, como $(p)$ ou $(\neg q)$. Se ela faz parte do problema, somos forçados a tornar aquele literal verdadeiro!</li><li><strong>Cláusula Vazia ($\square$ ou $\bot$):</strong> cláusula sem nenhum literal (<code>0</code> literais). Como uma disjunção é verdadeira se <em>pelo menos um</em> de seus literais for verdadeiro, uma disjunção de zero literais é <strong>sempre falsa</strong> ($\bot$). Derivar $\square$ significa ter provado uma contradição absoluta.</li><li><strong>Literais Complementares:</strong> um átomo positivo $p$ e sua negação $\neg p$. Nunca podem ser verdadeiros ao mesmo tempo.</li><li><strong>Resolvente:</strong> a nova cláusula produzida quando combinamos duas cláusulas-pai eliminando um par de literais complementares.</li><li><strong>Dedução Sintática ($S \vdash C$):</strong> lê-se "a partir do conjunto de cláusulas $S$, é possível derivar a cláusula $C$ aplicando passos mecânicos de inferência". Note a diferença para $S \models C$ ("sempre que $S$ é verdadeiro semanticamente na tabela-verdade, $C$ também é verdadeiro").</li><li><strong><em>Soundness</em> (Correção):</strong> garantia de que a regra não inventa mentiras: se $S \vdash C$, então $S \models C$.</li><li><strong>Completude Refutacional:</strong> garantia de que o método não perde nenhuma contradição: se $S$ é insatisfatível ($S \models \bot$), então existe uma sequência finita de passos que chega à cláusula vazia ($S \vdash \square$).</li><li><strong>Tautologia de Cláusula:</strong> cláusula que contém tanto $p$ quanto $\neg p$ (como $p \lor \neg p \lor q$). Como é sempre verdadeira em qualquer valoração, ela não restringe nada e pode ser descartada.</li><li><strong><em>Subsumption</em> (Subsunção):</strong> se já temos a cláusula menor $(p)$ e também temos $(p \lor q)$, a cláusula $(p \lor q)$ é redundante (se $p$ já é obrigatório, "ou $p$ ou $q$" já é automaticamente verdadeiro) e pode ser apagada.</li><li><strong>Eliminação de Literal Puro:</strong> se um átomo $x$ só aparece positivo em todo o conjunto de cláusulas (nunca aparece $\neg x$), podemos atribuir $x = \top$ com segurança e apagar todas as cláusulas que contêm $x$.</li></ul>
+<hr />
+<h2>1. A Regra de Resolução e sua Justificativa Semântica</h2>
+<p>Dadas duas cláusulas que possuem um par complementar $p$ e $\neg p$, escrevemos a regra de inferência em forma de fração (acima da barra estão as premissas; abaixo está a conclusão):</p>
+<div class="math-block">$$\frac{C_1 \lor p \qquad C_2 \lor \neg p}{C_1 \lor C_2} \quad (\text{Resolução sobre } p)$$</div>
+<p><strong>Como ler em português:</strong> "Se sabemos que ($C_1$ ou $p$) é verdadeiro, e também sabemos que ($C_2$ ou não-$p$) é verdadeiro, então obrigatoriamente ($C_1$ ou $C_2$) tem que ser verdadeiro."</p>
+<p><strong>Exemplo concreto pequeno:</strong> Se temos $(\neg \text{chove} \lor \text{molhado})$ e $(\text{chove} \lor \text{frio})$, resolvemos sobre <code>chove</code> (que aparece negado na 1.ª e positivo na 2.ª) e concluímos $(\text{molhado} \lor \text{frio})$.</p>
+<h3>Por que a regra é <em>Sound</em> (nunca mente)?</h3>
+<p>Tome qualquer valoração $\nu$ que satisfaça ambas as premissas:</p>
+<ul><li><strong>Caso 1:</strong> se $\nu(p) = \top$, então $\nu(\neg p) = \bot$. Para a segunda premissa $(C_2 \lor \neg p)$ ser verdadeira, $C_2$ <strong>tem</strong> que ser verdadeiro!</li><li><strong>Caso 2:</strong> se $\nu(p) = \bot$, então para a primeira premissa $(C_1 \lor p)$ ser verdadeira, $C_1$ <strong>tem</strong> que ser verdadeiro! Em qualquer um dos dois casos possíveis para $p$, pelo menos $C_1$ ou $C_2$ é verdadeiro — logo $(C_1 \lor C_2)$ é sempre verdadeiro.</li></ul>
+<h3>Erro Fatal: Por que NUNCA se pode resolver 2 literais de uma vez!</h3>
+<p>Considere as duas cláusulas $A = (p \lor q)$ e $B = (\neg p \lor \neg q)$. Um erro muito comum de iniciantes é olhar para $p / \neg p$ e $q / \neg q$ e tentar cortar <strong>os dois pares juntos</strong> para concluir a cláusula vazia $\square$!</p>
+<p>Isso é <strong>inválido</strong>: o conjunto $\{(p \lor q), (\neg p \lor \neg q)\}$ é claramente <strong>SAT</strong> (basta escolher $p = \top$ e $q = \bot$, que torna ambas verdadeiras!). A regra permite eliminar <strong>exatamente um</strong> par complementar por passo:</p>
+<ul><li>Se resolvermos sobre $p$, sobra $(q \lor \neg q)$ — uma tautologia inútil!</li><li>Se resolvermos sobre $q$, sobra $(p \lor \neg p)$ — outra tautologia inútil! Nunca derivamos $\square$, exatamente como deveria ser.</li></ul>
+<hr />
+<h2>2. Múltiplas Derivações Passo a Passo</h2>
+<h3>Exemplo A: Refutação Linear (Política de Segurança / Implicações)</h3>
+<p>Queremos provar que das hipóteses $\{p \rightarrow q,\; q \rightarrow r,\; p\}$ segue necessariamente $r$. Negamos a tese ($\neg r$) e convertemos tudo para CNF:</p>
+<ul><li>$C_1: (\neg p \lor q)$</li><li>$C_2: (\neg q \lor r)$</li><li>$C_3: (p)$</li><li>$C_4: (\neg r)$ <em>(negação do que queremos provar)</em></li></ul>
+<p>Passos de resolução:</p>
+<ol><li>Resolvemos $C_1: (\neg p \lor q)$ com $C_3: (p)$ sobre $p \implies R_1: (q)$.</li><li>Resolvemos $R_1: (q)$ com $C_2: (\neg q \lor r)$ sobre $q \implies R_2: (r)$.</li><li>Resolvemos $R_2: (r)$ com $C_4: (\neg r)$ sobre $r \implies \square$ <em>(Cláusula Vazia!)</em>.</li></ol>
+<div class="mermaid">
+flowchart TD
+    C1["C1: ¬p ∨ q"] --&gt; R1["R1: q (sobre p)"]
+    C3["C3: p"] --&gt; R1
+    R1 --&gt; R2["R2: r (sobre q)"]
+    C2["C2: ¬q ∨ r"] --&gt; R2
+    R2 --&gt; Bot["⊥ Cláusula Vazia (sobre r)"]
+    C4["C4: ¬r"] --&gt; Bot
+</div>
+<p>Atingir $\square$ prova que $\{C_1, C_2, C_3, C_4\}$ é UNSAT, portanto $\{p \rightarrow q, q \rightarrow r, p\} \models r$ [18].</p>
+<h3>Exemplo B: Onde a Resolução Unitária Falha (e a Geral Vence)</h3>
+<p>A <strong>Resolução Unitária</strong> exige que pelo menos uma das duas cláusulas-pai seja unitária (tamanho 1). Ela é muito rápida (base da <em>Boolean Constraint Propagation</em> / BCP nos motores SAT), mas <strong>não é completa</strong>. Veja esta fórmula clássica sem nenhuma cláusula unitária:</p>
+<div class="math-block">$$S = \big\{\; C_1: (p \lor q),\quad C_2: (p \lor \neg q),\quad C_3: (\neg p \lor q),\quad C_4: (\neg p \lor \neg q) \;\big\}$$</div>
+<table><thead><tr><th>Passo</th><th>Cláusulas-Pai</th><th>Átomo Resolvido</th><th>Resolvente Gerada</th><th>Observação</th></tr></thead><tbody><tr><td><strong>1</strong></td><td>$C_1: (p \lor q)$ e $C_2: (p \lor \neg q)$</td><td>$q$</td><td>$R_1: (p)$</td><td>Resolução unitária <strong>não</strong> podia dar este passo!</td></tr><tr><td><strong>2</strong></td><td>$C_3: (\neg p \lor q)$ e $C_4: (\neg p \lor \neg q)$</td><td>$q$</td><td>$R_2: (\neg p)$</td><td>Elimina duplicatas ($\neg p \lor \neg p = \neg p$)</td></tr><tr><td><strong>3</strong></td><td>$R_1: (p)$ e $R_2: (\neg p)$</td><td>$p$</td><td><strong>$\square$ (Vazia)</strong></td><td>Contradição completa: $S$ é UNSAT!</td></tr></tbody></table>
+<h3>Exemplo C: Como o CDCL Aprende Cláusulas usando Resolução</h3>
+<p>Para conectar a teoria ao funcionamento real de solucionadores SAT modernos (Estágio 03), suponha que um motor CDCL está analisando as cláusulas:</p>
+<ul><li>$C_1: (\neg a \lor \neg b \lor c)$</li><li>$C_2: (\neg c \lor d)$</li><li>$C_3: (\neg c \lor \neg d)$</li></ul>
+<p>Ao tentar chutar $a = \top$ e $b = \top$, o motor deduz em cascata $c = \top$ (por $C_1$), depois $d = \top$ (por $C_2$) e bate num conflito com $C_3$ ($\neg d$)! O que o CDCL faz para nunca mais repetir esse erro? Ele aplica <strong>resolução de trás para frente</strong> sobre o conflito:</p>
+<ol><li>Resolve $C_2: (\neg c \lor d)$ com $C_3: (\neg c \lor \neg d)$ sobre $d \implies R_1: (\neg c)$.</li><li>Resolve $C_1: (\neg a \lor \neg b \lor c)$ com $R_1: (\neg c)$ sobre $c \implies R_2: (\neg a \lor \neg b)$. Essa nova cláusula $(\neg a \lor \neg b)$ é a <strong>cláusula aprendida</strong> (<em>learned clause</em>): ela registra para o resto da busca que "$a$ e $b$ nunca podem ser ambos verdadeiros ao mesmo tempo" [18]!</li></ol>
+<h3>Exemplo D: Verificando uma Política de Firewall por Refutação</h3>
+<p>Imagine uma regra de roteador com 4 cláusulas:</p>
+<ol><li>$F_1: (\neg \text{externo} \lor \neg \text{porta\_22} \lor \text{bloqueado})$ <em>(tráfego externo na porta 22 deve ser bloqueado)</em></li><li>$F_2: (\neg \text{bloqueado} \lor \neg \text{aceito})$ <em>(pacote bloqueado nunca é aceito)</em></li><li>$F_3: (\text{externo})$ <em>(pacote veio de fora)</em></li><li>$F_4: (\text{porta\_22})$ <em>(pacote pede porta 22)</em> Queremos provar que <code>¬aceito</code> é obrigatório, então adicionamos a negação $F_5: (\text{aceito})$ e resolvemos:</li></ol>
+<ul><li>Passo 1: $F_1$ com $F_3$ (sobre <code>externo</code>) $\implies R_1: (\neg \text{porta\_22} \lor \text{bloqueado})$.</li><li>Passo 2: $R_1$ com $F_4$ (sobre <code>porta_22</code>) $\implies R_2: (\text{bloqueado})$.</li><li>Passo 3: $R_2$ com $F_2$ (sobre <code>bloqueado</code>) $\implies R_3: (\neg \text{aceito})$.</li><li>Passo 4: $R_3$ com $F_5$ (sobre <code>aceito</code>) $\implies \square$! Política <strong>provada</strong>!</li></ul>
+<h3>Certificados de Prova (DRAT / LRAT) — Como Confiar num Solucionador SAT?</h3>
+<p>Se um solucionador SAT complexo (com dezenas de milhares de linhas em C++) responde <code>UNSAT</code> para um circuito crítico da aviação, como sabemos que não havia um bug no próprio solucionador? Os motores modernos emitem um <strong>certificado de prova</strong> (formato <strong>DRAT</strong> ou <strong>LRAT</strong>), que nada mais é do que o registro passo a passo da cadeia de resoluções e eliminação de cláusulas redundantes! Um pequeno programa independente e simples (verificador de certificados) confere cada passo da cadeia até $\square$ em tempo polinomial [18].</p>
+<hr />
+<h2>3. Otimizações de Busca: Tautologias e <em>Subsumption</em></h2>
+<p>Se aplicarmos a resolução cegamente sobre pares de cláusulas, o número de cláusulas cresce de forma descontrolada. Duas regras de poda mantêm o conjunto limpo <strong>sem perder completude</strong>:</p>
+<ol><li><strong>Descarte de Tautologias:</strong> se um resolvente contiver $x$ e $\neg x$ ao mesmo tempo (como $p \lor \neg p \lor q$), ele é sempre verdadeiro e nunca ajuda a derivar $\square$ — descarte imediatamente.</li><li><strong><em>Subsumption</em> (Subsunção):</strong> se temos $C = (p)$ e $D = (p \lor q)$, dizemos que $C \subseteq D$ ("$C$ subsume $D$"). Qualquer valoração que satisfaça $C$ já satisfaz $D$ automaticamente, logo podemos apagar $D$ da memória! Em termos de prova, $C$ é mais forte e gera resolventes menores mais rápido.<ul><li><em>Exemplo concreto:</em> imagine que sua base tem $\{(p),\; (p \lor q \lor r),\; (\neg p \lor s)\}$. Sem subsunção, o motor perderia tempo resolvendo $(p \lor q \lor r)$ com $(\neg p \lor s)$ para gerar $(q \lor r \lor s)$ — que é inútil! Com subsunção, $(p)$ apaga $(p \lor q \lor r)$ na hora, sobrando apenas $(p)$ e $(\neg p \lor s)$, que geram $(s)$ em 1 passo.</li></ul></li><li><strong>Eliminação de Literal Puro:</strong> se uma variável $z$ só aparece positiva (nunca aparece $\neg z$) em todo o conjunto de cláusulas, qualquer cláusula contendo $z$ pode ser satisfeita simplesmente fixando $z = \top$, removendo essas cláusulas sem afetar a satisfatibilidade do restante.</li></ol>
+<hr />
+<h2>4. Princípio da Casa dos Pombos ($PHP_2^3$) Passo a Passo + Python</h2>
+<p>Embora a resolução seja <strong>refutacionalmente completa</strong> na lógica proposicional, <strong>Haken (1985)</strong> provou que existem fórmulas simples cuja menor prova por resolução tem tamanho exponencial: o <strong>Princípio da Casa dos Pombos</strong> ($PHP_n^{n+1}$), que afirma <em>"é impossível colocar $n+1$ pombos em $n$ casas sem que dois pombos dividam uma casa"</em>.</p>
+<p>Para <strong>$PHP_2^3$</strong> (3 pombos $0, 1, 2$ em 2 casas $0, 1$), criamos variáveis $p_{i,j}$ significando <em>"o pombo $i$ está na casa $j$"</em> (6 variáveis no total):</p>
+<ol><li><strong>Cada pombo $i$ tem casa</strong> (3 cláusulas): $A_0: (p_{0,0} \lor p_{0,1}),\quad A_1: (p_{1,0} \lor p_{1,1}),\quad A_2: (p_{2,0} \lor p_{2,1})$</li><li><strong>Nenhuma casa $j$ abriga dois pombos</strong> (6 cláusulas): $B_{01,0}: (\neg p_{0,0} \lor \neg p_{1,0}),\quad B_{02,0}: (\neg p_{0,0} \lor \neg p_{2,0}),\quad B_{12,0}: (\neg p_{1,0} \lor \neg p_{2,0})$ $B_{01,1}: (\neg p_{0,1} \lor \neg p_{1,1}),\quad B_{02,1}: (\neg p_{0,1} \lor \neg p_{2,1}),\quad B_{12,1}: (\neg p_{1,1} \lor \neg p_{2,1})$</li></ol>
+<p>Veja os primeiros passos concretos reduzindo os 3 pombos à contradição:</p>
+<ul><li>Passo 1: $A_0$ com $B_{01,0}$ (sobre $p_{0,0}$) $\implies R_1: (p_{0,1} \lor \neg p_{1,0})$ <em>"ou o pombo 0 está na casa 1, ou o pombo 1 não está na casa 0"</em>.</li><li>Passo 2: $A_1$ com $B_{01,1}$ (sobre $p_{1,1}$) $\implies R_2: (p_{1,0} \lor \neg p_{0,1})$.</li><li>Passo 3: $R_1$ com $B_{02,1}$ (sobre $p_{0,1}$) $\implies R_3: (\neg p_{1,0} \lor \neg p_{2,1})$.</li><li>Passo 4: $A_2$ com $B_{12,0}$ (sobre $p_{2,0}$) $\implies R_4: (p_{2,1} \lor \neg p_{1,0})$.</li><li>Passo 5: $R_3$ com $R_4$ (sobre $p_{2,1}$) $\implies R_5: (\neg p_{1,0})$ <em>(força o pombo 1 fora da casa 0!)</em>. Combinando $(\neg p_{1,0})$ com $A_1$ obtemos $(p_{1,1})$ — e daí em cascata os pombos 0 e 2 colidem na casa 1 até derivar $\square$!</li></ul>
+<h3>Por que a Mesma Regra Fica Rápida em SMT? (Resolução vs. Aritmética)</h3>
+<p>Compare o custo de provar que $N+1$ pombos não cabem em $N$ casas conforme $N$ cresce:</p>
+<table><thead><tr><th>Instância</th><th>Variáveis Booleanas</th><th>Cláusulas CNF</th><th>Passos em Resolução Pura</th><th>Passos em SMT (Contagem Linear)</th></tr></thead><tbody><tr><td><strong>$PHP_2^3$</strong></td><td>6</td><td>9</td><td>Centenas (~400 testados)</td><td>1 ($1+1+1 \le 2 \Rightarrow \bot$)</td></tr><tr><td><strong>$PHP_3^4$</strong></td><td>12</td><td>22</td><td>Milhares</td><td>1 ($1+1+1+1 \le 3 \Rightarrow \bot$)</td></tr><tr><td><strong>$PHP_{15}^{16}$</strong></td><td>240</td><td>1.816</td><td><strong>Exponencial</strong> (trava por horas!)</td><td><strong>Milissegundos</strong></td></tr></tbody></table>
+<p>Essa tabela mostra o limite exato da lógica proposicional pura: quando o problema envolve <strong>contagem ou aritmética inteira</strong>, resolução proposicional precisa re-descobrir a aritmética no braço usando combinações de bits — motivando o salto para teorias SMT na Fase 2 [4, 18].</p>
+<p>Abaixo está um resolvedor proposicional completo em Python (com remoção de tautologias e <em>subsumption</em>) que refuta $PHP_2^3$ automaticamente:</p>
+<pre><code class="language-python">from itertools import combinations
+
+Clause = frozenset[int]  # Literais inteiros estilo DIMACS: p &gt; 0, ¬p &lt; 0
+
+def is_tautology(c: Clause) -&gt; bool:
+    return any(-lit in c for lit in c)
+
+def resolve_pair(c1: Clause, c2: Clause) -&gt; list[Clause]:
+    resolvents: list[Clause] = []
+    for lit in c1:
+        if -lit in c2:
+            # Remove apenas UM par complementar por vez
+            res = (c1 - {lit}) | (c2 - {-lit})
+            if not is_tautology(res):
+                resolvents.append(frozenset(res))
+    return resolvents
+
+def add_with_subsumption(clauses: set[Clause], new_c: Clause) -&gt; bool:
+    if any(existing &lt;= new_c for existing in clauses):
+        return False  # Ja existe clausula mais forte (subconjunto)
+    clauses -= {existing for existing in clauses if new_c &lt; existing}
+    clauses.add(new_c)
+    return True
+
+def resolution_refute(initial: list[Clause]) -&gt; tuple[bool, int]:
+    clauses: set[Clause] = set()
+    for c in initial:
+        if not is_tautology(c):
+            add_with_subsumption(clauses, c)
+    steps = 0
+    while True:
+        new_resolvents: set[Clause] = set()
+        current = sorted(clauses, key=len)  # Prioriza clausulas curtas
+        for c1, c2 in combinations(current, 2):
+            for res in resolve_pair(c1, c2):
+                steps += 1
+                if len(res) == 0:  # Derivou clausula vazia!
+                    return True, steps
+                new_resolvents.add(res)
+        added = sum(add_with_subsumption(clauses, r) for r in new_resolvents)
+        if added == 0:
+            return False, steps  # Saturacao sem contradicao -&gt; SAT
+
+def build_php(pigeons: int, holes: int) -&gt; list[Clause]:
+    var = lambda p, h: p * holes + h + 1
+    cls = [frozenset(var(p, h) for h in range(holes)) for p in range(pigeons)]
+    for h in range(holes):
+        for p1, p2 in combinations(range(pigeons), 2):
+            cls.append(frozenset({-var(p1, h), -var(p2, h)}))
+    return cls
+
+if __name__ == "__main__":
+    unsat_ex, s1 = resolution_refute([
+        frozenset({1, 2}), frozenset({1, -2}),
+        frozenset({-1, 2}), frozenset({-1, -2}),
+    ])
+    print(f"Exemplo B (sem unitarias): UNSAT={unsat_ex}, resolventes testados={s1}")
+    unsat_php, s2 = resolution_refute(build_php(pigeons=3, holes=2))
+    print(f"PHP_2^3 (3 pombos em 2 casas): UNSAT={unsat_php}, resolventes testados={s2}")</code></pre>
+<p>Se você tentar rodar <code>build_php(5, 4)</code> nesse algoritmo puro de saturação em amplitude, verá rapidamente o número de cláusulas explodir — motivando tanto o aprendizado direcionado por conflitos (CDCL) quanto as teorias aritméticas em SMT (onde $5 &gt; 4$ é resolvido em $O(1)$) [4, 18].</p>
+<hr />
+<h2>Roteiro de Laboratório</h2>
+<ol><li>Desenhe em papel o grafo (DAG) da refutação completa para o Exemplo B: $\{(p \lor q), (p \lor \neg q), (\neg p \lor q), (\neg p \lor \neg q)\}$.</li><li>Verifique manualmente qual passo falha quando tentamos aplicar <strong>apenas resolução unitária</strong> no Exemplo B, e contraste com a resolução geral.</li><li>Execute o código Python acima para $PHP_2^3$ e $PHP_3^4$, registrando quantos resolventes foram gerados até encontrar $\square$.</li><li>Desative temporariamente a chamada <code>add_with_subsumption</code> (substituindo por <code>clauses.add</code>) e observe quantas cláusulas a mais são testadas antes de achar $\square$ em $PHP_2^3$.</li><li>Estenda a função <code>resolution_refute</code> para devolver também o <strong>rastro da prova</strong> (um dicionário <code>parent[res] = (c1, c2)</code>) e reconstrua apenas os passos necessários para chegar à cláusula vazia $\square$.</li></ol>
+<hr />
+<h2>Referências</h2>
+<ul><li><strong>[4]</strong> John Harrison — <em>Formal verification</em> (University of Cambridge).</li><li><strong>[18]</strong> <em>Automated Reasoning</em> — Stanford Encyclopedia of Philosophy (resolução e dedução automática).</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

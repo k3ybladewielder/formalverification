@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 — CEGIS Inductive Loop &amp; Solution Fitting — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-6/stage-16/02-cegis-and-solution-fitting.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-6/stage-16/02-cegis-and-solution-fitting.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-6/stage-16/02-cegis-and-solution-fitting.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-6/stage-16/02-cegis-and-solution-fitting.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>02 — CEGIS Inductive Loop &amp; <em>Solution Fitting</em></h1>
+<p><a href="README.html">Stage 16 Index</a> | <a href="01-sygus-formulation-and-cfgs.html">Previous: 01 — SyGuS Formulation: 2nd-Order Logic &amp; Grammars (CFGs)</a> | <a href="03-cvc5-sygus-and-rosette-sketching.html">Next: 03 — cvc5 (SyGuS-IF), Rosette &amp; Formulation Impact (<code>#10578</code>)</a></p>
+<hr />
+<p>In the previous module we formulated the SyGuS problem as $\exists f \in L(G) \, \forall \vec{x}. \; P[f, \vec{x}]$. Although the formula is elegant, standard SMT solvers (such as Z3 and cvc5 in default mode) excel at solving <strong>first-order</strong> formulas without quantifier alternation, yet stall when asked to solve $\exists f \, \forall \vec{x}$ directly in one shot [7, 25, 61]. The algorithm that made SyGuS practical is <strong>CEGIS</strong> (<em>Counter-Example Guided Inductive Synthesis</em>), complemented in <strong>cvc5</strong> by modern enumeration, unification, and <strong><em>solution fitting</strong></em> strategies [7, 25, 59, 61]. This module explains CEGIS from scratch and traces <strong>4 complete iterations</strong> step by step.</p>
+<h2>Core Concepts &amp; Terminology</h2>
+<h3>1. The Two Agents of CEGIS</h3>
+<ul><li><strong>CEGIS (<em>Counter-Example Guided Inductive Synthesis</em>):</strong> Ping-pong architecture that splits the hard $\exists f \, \forall \vec{x}$ alternation into two much simpler problems run in a loop [7, 25, 59, 61]:<ul><li><strong>Learner / Synthesizer:</strong> Proposes a concrete candidate program $f_t \in L(G)$ that works <strong>only</strong> on a small finite test set $E_t$ (with zero $\forall \vec{x}$!).</li><li><strong>Verifier / SMT Oracle:</strong> Receives the concrete candidate $f_t$ (eliminating $\exists f$!) and asks the SMT solver whether there exists <strong>any</strong> input $\vec{x}^*$ in the entire universe where $f_t$ fails.</li></ul></li><li><strong>Example Set ($E_t$):</strong> Finite collection of concrete inputs known at iteration $t$ (e.g., $E_2 = \{(0,0), (1,0)\}$).</li><li><strong>Counterexample ($\vec{x}^*$):</strong> Concrete input found by the <em>Verifier</em> when $\exists \vec{x}. \; \neg P[f_t, \vec{x}]$ is <strong>SAT</strong>, proving candidate $f_t$ still has a bug and adding $\vec{x}^*$ to $E_{t+1}$ [25, 61].</li></ul>
+<h3>2. Internal Learner Techniques</h3>
+<ul><li><strong>Enumerative Synthesis (<em>Bottom-Up</em> / <em>Top-Down</em>):</strong> Builds expressions from grammar $G$ in increasing order of size (1 node, 2 nodes, 3 nodes, ...) [59, 60].</li><li><strong>Observational Equivalence:</strong> Smart pruning during enumeration: if two distinct subexpressions (such as <code>x + 0</code> and <code>x</code>) evaluate to the exact <strong>same</strong> values on every point currently in $E_t$, the <em>Learner</em> discards the larger one and keeps only the smaller one [59, 60].</li><li><strong>Unification-Based Synthesis (<em>Divide-and-Conquer</em>):</strong> Learns simple expressions that work on subsets of $E_t$ and then synthesizes <code>if</code> (<code>ite</code>) conditions separating and unifying those expressions into a decision tree [59].</li><li><strong><em>Solution Fitting</em> via Matching and Rewriting:</strong> Advanced technique in <strong>cvc5</strong> where the engine first finds a mathematically valid solution $f_{\text{sem}}$ while <em>ignoring</em> the awkward syntactic constraints of grammar $G$, and then uses pattern matching and equivalence rules of theory $T$ to rewrite it until it fits inside $L(G)$ [7, 59].</li></ul>
+<hr />
+<h2>1. How CEGIS Breaks the $\exists f \, \forall \vec{x}$ Alternation</h2>
+<p>Compare <strong>CEGIS</strong> with <strong>CEGAR</strong> (Stage 10): in CEGAR we refined an <em>abstraction</em> of an existing system by discarding spurious paths; in <strong>CEGIS</strong> we refine a <em>candidate program</em> $f_t \in L(G)$ by accumulating real edge cases discovered by the SMT verifier [7, 25, 61].</p>
+<table><thead><tr><th>Criterion</th><th><strong>CEGAR</strong> (Stage 10 — Verification)</th><th><strong>CEGIS</strong> (Stage 16 — Synthesis)</th></tr></thead><tbody><tr><td><strong>Refined Object</strong></td><td>Abstraction of an <em>already written</em> program</td><td>Candidate program $f_t \in L(G)$ <em>being invented</em> [61]</td></tr><tr><td><strong>Role of Counterexample</strong></td><td>Spurious path $\implies$ adds abstraction predicate</td><td>Concrete input $\vec{x}^* \implies$ added to $E_{t+1}$ [25]</td></tr><tr><td><strong>Termination (<code>OK</code>)</strong></td><td>Abstract model cannot reach error</td><td><em>Verifier</em> returns <strong>UNSAT</strong> for $\exists \vec{x}.\, \neg P[f_t, \vec{x}]$ [7]</td></tr></tbody></table>
+<p>At each iteration $t = 1, 2, \dots$:</p>
+<ol><li><strong>Learner Step (Inductive — no $\forall$):</strong> Search for $f_t \in L(G)$ such that:</li></ol>
+<div class="math-block">$$\bigwedge_{\vec{x}_i \in E_t} P[f_t, \vec{x}_i]$$</div>
+<p><strong>How to read this in plain English:</strong> <em>"Find any small expression in grammar $G$ that gets <strong>every</strong> test case accumulated in $E_t$ right so far."</em> If none exists, the problem is <strong><code>infeasible</code></strong>.</p>
+<ol><li><strong>Verifier Step (Deductive — no $\exists f$):</strong> Substitute $f$ with the concrete code of $f_t$ and ask the SMT solver:</li></ol>
+<div class="math-block">$$\exists \vec{x}. \;\; \neg P[f_t, \vec{x}]$$</div>
+<p><strong>How to read this in plain English:</strong> <em>"Is there any input $\vec{x}$ anywhere in the mathematical domain for which this candidate $f_t$ violates the specification?"</em></p>
+<ul><li><strong>If <code>SAT</code>:</strong> The solver returns a concrete counterexample $\vec{x}^*$. We update $E_{t+1} = E_t \cup \{\vec{x}^*\}$ and return to the <em>Learner</em>!</li><li><strong>If <code>UNSAT</code>:</strong> No failure exists anywhere in the universe! Hence $\forall \vec{x}. \, P[f_t, \vec{x}]$ is <strong>mathematically proved</strong>, and the algorithm returns $f_t$ [7, 61].</li></ul>
+<p><em>(Why does this work so well in practice? Because checking $\exists \vec{x}. \, \neg P[f_t, \vec{x}]$ for a fixed program $f_t$ is a standard <strong>1st-order</strong> SMT query solved in milliseconds by <code>cvc5</code> and <code>Z3</code>, while searching for $f_t$ only over the few points in $E_t$ eliminates universal quantifiers $\forall \vec{x}$ inside the synthesizer!)</em></p>
+<h3>What Happens When $E_t$ Starts Empty ($E_0 = \emptyset$)?</h3>
+<p>In the first round, when no examples exist yet ($E_0 = \emptyset$), the <em>Learner</em> picks the syntactically simplest expression in grammar $G$ (for example, constant <code>0</code> or the first variable <code>x</code>), sends it to the <em>Verifier</em>, and the <em>Verifier</em> itself generates the first counterexample $\vec{x}_1^*$—without requiring the programmer to hand-write seed tests!</p>
+<div class="mermaid">
+sequenceDiagram
+    autonumber
+    participant L as "Learner (Searches f_t in L(G))"
+    participant E as "Example Set E_t"
+    participant V as "Verifier (SMT Oracle)"
+
+    Note over L,V: Start with E_1 = {(0, 0)} (or initial seed example)
+    L-&gt;&gt;E: Reads current examples E_t
+    L-&gt;&gt;L: Finds smallest f_t in L(G) passing all x in E_t
+    alt No f_t in L(G) passes E_t
+        L--&gt;&gt;V: Terminates: INFEASIBLE
+    else Candidate f_t found
+        L-&gt;&gt;V: Sends concrete candidate f_t
+        V-&gt;&gt;V: Solves exists x . not P[f_t, x]
+        alt UNSAT (no counterexample in the entire universe!)
+            V--&gt;&gt;L: PROOF COMPLETE -&gt; Returns f_t
+        else SAT (found counterexample x*)
+            V--&gt;&gt;E: Adds x* to E_{t+1} = E_t U {x*}
+            Note over L,V: Next iteration: f_t can never be proposed again!
+        end
+    end
+</div>
+<hr />
+<h2>2. Step-by-Step Worked Example: 4 Complete CEGIS Iterations</h2>
+<p>Let us trace by hand <strong>4 real iterations</strong> of the CEGIS loop to synthesize <code>max2(x, y)</code> in <code>LIA</code> (from Module 01), where the specification is:</p>
+<div class="math-block">$$P[f, x, y] \;\equiv\; (f(x, y) \ge x) \;\land\; (f(x, y) \ge y) \;\land\; \bigl(f(x, y) = x \lor f(x, y) = y\bigr)$$</div>
+<p>and grammar $G$ allows <code>x</code>, <code>y</code>, <code>0</code>, <code>(+ Start Start)</code>, and <code>(ite (&lt;= Start Start) Start Start)</code>, enumerated by increasing syntax-tree size (1 node $\to$ 3 nodes $\to$ 5 nodes, ...).</p>
+<table><thead><tr><th>Iteration $t$</th><th>Example Set $E_t$</th><th>Candidate Proposed by <em>Learner</em> ($f_t$)</th><th><em>Verifier</em> Query ($\exists x, y.\; \neg P[f_t, x, y]$)</th><th>Counterexample $\vec{x}^*$ / Verdict</th></tr></thead><tbody><tr><td><strong>$t = 1$</strong></td><td>$\{(0, 0)\}$</td><td><strong><code>0</code></strong> (size 1; at $(0,0)$ yields $0$, satisfying $0 \ge 0$ and $0=0$)</td><td>Checks $f_1(x, y) = 0$: is there $(x, y)$ with $0 &lt; x$ or $0 &lt; y$?</td><td><strong>SAT!</strong> Counterexample <strong>$(1, 0)$</strong> (since $0 \ge 1$ is false)</td></tr><tr><td><strong>$t = 2$</strong></td><td>$\{(0, 0), (1, 0)\}$</td><td><strong><code>x</code></strong> (size 1; <code>0</code> fails on $(1,0)$; <code>y</code> gives $0 &lt; 1$; <strong><code>x</code></strong> gives $0$ and $1$ — passes both!)</td><td>Checks $f_2(x, y) = x$: is there $(x, y)$ where $x &lt; y$?</td><td><strong>SAT!</strong> Counterexample <strong>$(0, 1)$</strong> (since $0 \ge 1$ is false)</td></tr><tr><td><strong>$t = 3$</strong></td><td>$\{(0, 0), (1, 0), (0, 1)\}$</td><td><strong><code>(+ x y)</code></strong> (size 3; all size-1 terms fail; <code>(+ x y)</code> yields $0, 1, 1$ on the 3 points — <em>overfitting</em>!)</td><td>Checks $f_3(x, y) = x + y$: is there $(x, y)$ where $x+y \neq x$ and $x+y \neq y$?</td><td><strong>SAT!</strong> Counterexample <strong>$(1, 1)$</strong> (since $1+1 = 2 \notin \{1\}$)</td></tr><tr><td><strong>$t = 4$</strong></td><td>$\{(0, 0), (1, 0), (0, 1), (1, 1)\}$</td><td><strong><code>(ite (&lt;= x y) y x)</code></strong> (<code>(+ x y)</code> fails on $(1,1)$; on all 4 points, <code>ite</code> gives $0, 1, 1, 1$)</td><td>Checks $f_4(x, y) = \text{ite}(x \le y, y, x)$ across all of $\mathbb{Z}^2$</td><td><strong>UNSAT!</strong> No failure exists. <strong>Solution proved!</strong></td></tr></tbody></table>
+<p><strong>What are the key takeaways from this table?</strong></p>
+<ol><li>At <strong>Iteration 3</strong>, spurious candidate <code>(+ x y)</code> passed all 3 initial test points cleanly—a crystal-clear example of an <strong>inductive false positive (<em>overfitting</em>)</strong>! Without the SMT <em>Verifier</em> to produce $(1, 1)$, tests built solely around those 3 examples would never catch the bug.</li><li>At <strong>Iteration 4</strong>, when the <em>Verifier</em> returns <strong>UNSAT</strong>, we obtain a <strong>deductive mathematical proof</strong> valid for all infinitely many pairs $(x, y) \in \mathbb{Z}^2$—just like a Hoare-logic proof [7, 61].</li><li><strong>Guaranteed monotonic progress over finite candidates:</strong> Because every counterexample $\vec{x}^*$ is retained in $E_{t+1}$, no wrong candidate $f_t$ can ever be proposed again by the <em>Learner</em> in future iterations—the set of candidates consistent with $E_t$ shrinks strictly at every step!</li></ol>
+<h3>Visualizing CEGIS Progress Step by Step</h3>
+<div class="mermaid">
+flowchart LR
+    S1["E1 = {(0,0)} -&gt; f1 = 0"] --&gt;|"Verifier: fails on (1,0)"| S2["E2 = {..,(1,0)} -&gt; f2 = x"]
+    S2 --&gt;|"Verifier: fails on (0,1)"| S3["E3 = {..,(0,1)} -&gt; f3 = x+y (overfit!)"]
+    S3 --&gt;|"Verifier: fails on (1,1)"| S4["E4 = {..,(1,1)} -&gt; f4 = ite(x&lt;=y,y,x)"]
+    S4 --&gt;|"Verifier: UNSAT!"| OK["Solution Proved for All (x, y) in Z^2"]
+</div>
+<hr />
+<h2>3. How <code>cvc5</code>'s Learner Scales: Pruning, Unification, and <em>Solution Fitting</em></h2>
+<p>In practice, bit-vector or integer grammars contain millions of small expressions. <strong>cvc5</strong> combines three techniques so the <em>Learner</em> does not get bogged down in brute force [7, 59]:</p>
+<h3>3.1 Observational Equivalence and Symmetry Breaking</h3>
+<p>Suppose $E_2 = \{(0, 0), (1, 0)\}$ and the <em>Learner</em> has already evaluated term <code>x</code> (whose output vector on $E_2$ is <code>[0, 1]</code>). When constructing size-3 terms:</p>
+<ul><li>Term <code>(+ x 0)</code> also evaluates to <code>[0 + 0, 1 + 0] = [0, 1]</code> on $E_2$!</li><li>By <strong>observational equivalence</strong>, any larger expression using <code>(+ x 0)</code> will produce the exact same values on $E_2$ as simply using <code>x</code>. Therefore, <code>(+ x 0)</code> is pruned immediately and never spawns child subtrees [59, 60].</li><li>By <strong>symmetry breaking</strong>, commutative expressions like <code>(+ a b)</code> and <code>(+ b a)</code> or <code>bvand a a</code> are filtered syntactically before even being evaluated [59]. Here are the main filters applied in <code>cvc5</code>:<ul><li><strong>Commutativity (<code>+</code>, <code>*</code>, <code>bvand</code>, <code>bvor</code>, <code>bvxor</code>, <code>=</code>):</strong> only emits <code>op(a, b)</code> if $\text{id}(a) \le \text{id}(b)$ (eliminates half of all binary trees!).</li><li><strong>Idempotence &amp; Absorption:</strong> blocks <code>(bvand a a)</code>, <code>(bvor a a)</code>, <code>(ite c t t)</code>, and <code>(- a a)</code>.</li><li><strong>Identity Elements:</strong> blocks <code>(+ a 0)</code>, <code>(bvand a #xFF)</code>, and <code>(bvor a #x00)</code>.</li></ul></li></ul>
+<p>The table below illustrates pruning by <strong>observational equivalence</strong> on $E_2 = \{(0,0), (1,0)\}$ during <em>bottom-up</em> enumeration:</p>
+<table><thead><tr><th>Generated Term</th><th>Size (Nodes)</th><th>Output Signature on $E_2$</th><th><em>Learner</em> Decision</th><th>Reason</th></tr></thead><tbody><tr><td><code>0</code></td><td>1</td><td><code>[0, 0]</code></td><td><strong>Kept</strong></td><td>First representative of <code>[0, 0]</code></td></tr><tr><td><code>x</code></td><td>1</td><td><code>[0, 1]</code></td><td><strong>Kept</strong></td><td>First representative of <code>[0, 1]</code></td></tr><tr><td><code>y</code></td><td>1</td><td><code>[0, 0]</code></td><td><strong>Pruned!</strong></td><td>Same output <code>[0, 0]</code> as <code>0</code> on $E_2$ (note: if <code>y</code> is needed later in $E_3$, it re-enters!)</td></tr><tr><td><code>(+ x 0)</code></td><td>3</td><td><code>[0, 1]</code></td><td><strong>Pruned!</strong></td><td>Redundant with <code>x</code></td></tr><tr><td><code>(+ x x)</code></td><td>3</td><td><code>[0, 2]</code></td><td><strong>Kept</strong></td><td>New observable behavior <code>[0, 2]</code></td></tr></tbody></table>
+<p><em>(Important note on completeness:</em> When $E_2$ grows to $E_3 = \{(0,0), (1,0), (0,1)\}$, the signature of <code>y</code> changes to <code>[0, 0, 1]</code>, which differs from <code>0</code>'s signature <code>[0, 0, 0]</code>! Thus the observational equivalence table is recomputed per CEGIS iteration, bringing <code>y</code> back as soon as it becomes observationally distinct!)*</p>
+<h3>3.2 Unification-Based Synthesis (<em>Divide-and-Conquer</em>)</h3>
+<p>If we want to synthesize <code>max3(x, y, z)</code> or a 5-bracket tax function, waiting for enumeration to build a tree with 4 nested <code>ite</code>s all at once is infeasible. The <strong>unification</strong>-based algorithm (inspired by <em>EUSolver</em>) splits the task into two much faster steps [59]:</p>
+<ol><li><strong>Find pure term building blocks:</strong> For each subset of points in $E_t$, the <em>Learner</em> discovers small <code>ite</code>-free terms that succeed on that subset (e.g., term <code>x</code> succeeds when $x$ is largest; <code>y</code> succeeds when $y$ is largest; <code>z</code> succeeds when $z$ is largest).</li><li><strong>Unify via a decision tree (<code>ite</code>):</strong> Using boolean predicates from <code>StartBool</code> (such as <code>(&lt;= x y)</code>), a decision-tree learning procedure finds the most compact condition separating the subsets and stitches the blocks into <code>(ite (&lt;= x y) (ite (&lt;= y z) z y) (ite (&lt;= x z) z x))</code> [59].</li></ol>
+<p><strong>Concrete Unification Example on $E_4 = \{(0,0), (1,0), (0,1), (1,1)\}$ (for <code>max2</code>):</strong></p>
+<ul><li><strong>Term <code>x</code> covers:</strong> $\{(0,0), (1,0), (1,1)\}$ (3 of the 4 examples!);</li><li><strong>Term <code>y</code> covers:</strong> $\{(0,0), (0,1), (1,1)\}$ (3 of the 4 examples!);</li><li><strong>Learned separating predicate:</strong> <code>(&lt;= x y)</code> is <strong>false</strong> at $(1,0)$ (where only <code>x</code> works) and <strong>true</strong> at $(0,1)$ (where only <code>y</code> works)!</li><li><strong>Immediate decision-tree result:</strong> <code>(ite (&lt;= x y) y x)</code>, built directly without enumerating giant trees of size 7+!</li></ul>
+<h3>3.3 <em>Solution Fitting</em> via Matching and Rewriting in <code>cvc5</code></h3>
+<p>One of <strong>cvc5</strong>'s most powerful recent innovations is <strong><em>Solution Fitting</strong></em> [7, 59]: often the SMT solver can solve $\exists f \, \forall \vec{x}. \, P[f, \vec{x}]$ <strong>very quickly</strong> when we ignore grammar $G$, obtaining an unrestricted semantic solution $f_{\text{sem}}$—except $f_{\text{sem}}$ uses operators forbidden by $G$!</p>
+<div class="mermaid">
+flowchart LR
+    Prob["SyGuS Problem (Spec P + Restricted Grammar G)"] --&gt; Free["1. Solves Spec Without G Constraints -&gt; Free Solution f_sem"]
+    Free --&gt; Check{"Is f_sem already in L(G)?"}
+    Check --&gt;|"Yes"| Done["Returns f_sem Directly!"]
+    Check --&gt;|"No (uses forbidden operators)"| Match["2. Pattern Matching + Rewrite Rules in T"]
+    Match --&gt; Fit["Adapts Subterms to Fit Productions of G"]
+    Fit --&gt; Done2["Final Solution f in L(G) Provably Equivalent"]
+</div>
+<p><strong>Example 1 of <em>Solution Fitting</em> in Linear Arithmetic (<code>LIA</code>):</strong></p>
+<ul><li>Suppose grammar $G$ only allows <code>x</code>, <code>0</code>, <code>1</code>, and addition <code>+</code> (<code>Start -&gt; x | 0 | 1 | (+ Start Start)</code>), <strong>forbidding</strong> multiplication <code>*</code> and constants larger than <code>1</code>.</li><li>The specification asks for $f(x) = 3x + 2$. Ignoring $G$, quantifier elimination or SMT unification quickly finds $f_{\text{sem}}(x) = 3 \cdot x + 2$, which is semantically perfect yet <strong>illegal</strong> in $L(G)$ because it contains <code>*</code>, <code>3</code>, and <code>2</code>!</li><li>The <strong><em>solution fitting</strong></em> engine steps in, applying <strong>pattern matching and algebraic rewriting</strong> modulo theory <code>LIA</code> [7]:<ol><li>Rewrites <code>3 * x</code> as <code>x + x + x</code> (using only <code>+</code>, which is in $G$!);</li><li>Rewrites constant <code>2</code> as <code>1 + 1</code> (using <code>1</code> and <code>+</code>, both in $G$!);</li><li>Obtains <code>(+ (+ x x) (+ x (+ 1 1)))</code>, which belongs 100% to $L(G)$—in milliseconds, without blindly enumerating thousands of syntax trees!</li></ol></li></ul>
+<p><strong>Example 2 of <em>Solution Fitting</em> in Bit-Vectors (<code>BV</code>):</strong> Suppose we want to double a byte <code>x</code> (<code>f(x) = 2 * x mod 256</code>), while grammar $G$ permits only shifts <code>bvshl</code> and constant <code>#x01</code> (forbidding <code>bvmul</code> and <code>bvadd</code>).</p>
+<ol><li>The unrestricted SMT solver first finds $f_{\text{sem}}(x) = \text{bvmul}(x, \text{#x02})$.</li><li>The matching algorithm recognizes pattern $\text{bvmul}(t, 2^k)$ in theory <code>BV</code> and applies the exact rewrite rule $\text{bvmul}(t, 2^k) \leadsto \text{bvshl}(t, k)$ with $k = 1$ [7].</li><li>Result fitted cleanly into $L(G)$: <code>(bvshl x #x01)</code>!</li></ol>
+<p><strong>Why does <code>cvc5</code> combine CEGIS, Unification, and <em>Solution Fitting</em>?</strong> No single engine wins across all theories alone:</p>
+<ul><li>For piecewise functions (nested <code>ite</code>s over <code>LIA</code>), <strong>Unification</strong> wins by a wide margin;</li><li>For tight algebraic restrictions in the grammar (such as forbidding <code>*</code> or allowing only <code>bvshl</code>), <strong><em>Solution Fitting</strong></em> via matching and rewriting avoids syntactic search blowup [7, 59];</li><li>For short branchless <em>bit-twiddling</em> tricks, <strong>bottom-up enumeration with observational equivalence</strong> discovers compact identities in milliseconds [59, 60].</li></ul>
+<p>On the <code>cvc5</code> command line, these strategies can be observed and compared directly:</p>
+<pre><code class="language-bash"># Default mode (combines smart enumeration, unification, and solution fitting)
+cvc5 --lang=sygus2 problem.sy
+# Force fast enumeration or explicit unification mode for comparative study
+cvc5 --lang=sygus2 --sygus-enum=fast problem.sy</code></pre>
+<hr />
+<h2>4. Practical Limitations of CEGIS &amp; Detecting <code>infeasible</code></h2>
+<p>Although CEGIS brilliantly resolves the $\exists\forall$ alternation, it exhibits three real-world synthesis engineering challenges [7, 59, 60]:</p>
+<ol><li><strong>Counterexample Quality:</strong> If the oracle returns uninformative counterexamples one after another (<code>x = 0</code>, <code>x = 1</code>, <code>x = 2</code>, ...), CEGIS can require dozens of iterations (though <code>cvc5</code> uses heuristics and counterexample generalization to mitigate this) [59].</li><li><strong>Infeasibility on Infinite Domains (<code>infeasible</code>):</strong> When $L(G)$ is <strong>finite</strong> (bounded depth) or when even on the finite points $E_t$ no term in $L(G)$ can satisfy $\bigwedge_{\vec{x}_i \in E_t} P[f_t, \vec{x}_i]$ (for example, trying to synthesize an increasing function from a grammar containing only constant <code>0</code>), the <em>Learner</em> immediately proves <code>infeasible</code>. Conversely, if both $L(G)$ and the domain (<code>Int</code>) are infinite, search may diverge without recognizing that no solution exists.</li><li><strong>Extreme Sensitivity to Formulation:</strong> How you write the problem (pure SyGuS vs. structured <em>sketching</em>) shifts search times by orders of magnitude—the exact topic of Module 03 (<code>#10578</code>) [62].</li></ol>
+<h3>Tracing Exercise (Week 31)</h3>
+<p>Simulate by hand the first <strong>3 CEGIS iterations</strong> to synthesize $f(x) = |x|$ (<em>absolute value</em> in <code>LIA</code>) with $P[f, x] \equiv (f(x) \ge x) \land (f(x) \ge -x) \land (f(x) = x \lor f(x) = -x)$, starting from $E_1 = \{0\}$ and candidates ordered by size <code>0</code>, <code>x</code>, <code>(- x)</code>, <code>(ite (&lt;= 0 x) x (- x))</code>. Build the complete table (Iteration $t$, $E_t$, Candidate $f_t$, Counterexample $x^*$) and verify how <code>(ite (&lt;= 0 x) x (- x))</code> closes with <strong>UNSAT</strong>!</p>
+<table><thead><tr><th>Iteration</th><th>$E_t$</th><th>Candidate $f_t$</th><th>SMT <em>Verifier</em> Result</th></tr></thead><tbody><tr><td><strong>$t = 1$</strong></td><td>$\{0\}$</td><td><code>0</code></td><td><strong>SAT</strong> ($x^* = 1$, since $0 \ge 1$ fails)</td></tr><tr><td><strong>$t = 2$</strong></td><td>$\{0, 1\}$</td><td><code>x</code></td><td><strong>SAT</strong> ($x^* = -1$, since $-1 \ge 1$ fails)</td></tr><tr><td><strong>$t = 3$</strong></td><td>$\{0, 1, -1\}$</td><td><strong><code>(ite (&lt;= 0 x) x (- x))</code></strong></td><td><strong>UNSAT!</strong> Proved for all $x \in \mathbb{Z}$!</td></tr></tbody></table>
+<blockquote class="alert alert-tip"><p><strong>TIP</strong> — <strong>Why didn't <code>(- x)</code> pass at $t = 3$?</strong> Because on $E_3 = \{0, 1, -1\}$, <code>(- x)</code> returns <code>-1</code> for $x = 1$, failing condition $f(1) \ge 1$! Thus the <em>Learner</em> jumps straight to the conditional term and the <em>Verifier</em> closes with <strong>UNSAT</strong> already on the 3rd iteration!</p></blockquote>
+<hr />
+<h2>References</h2>
+<ul><li><strong>[7]</strong> <em>A Procedure for SyGuS Solution Fitting via Matching and Rewrite</em> — <a href="https://repositum.tuwien.at/bitstream/20.500.12708/188826/1/Mohamed-2023-A%20Procedure%20for%20SyGuS%20Solution%20Fitting%20via%20Matching%20and%20Rewr...-vor.pdf">TU Wien Repositum</a></li><li><strong>[25]</strong> <em>Appendix: Essential Tools &amp; Resources — Program Synthesis</em> — <a href="https://leanpub.com/read/neural-symbolic/appendix-essential-tools--resources">Leanpub</a></li><li><strong>[59]</strong> <em>Syntax-Guided Synthesis in an SMT Solver</em> (Andrew Reynolds) — <a href="http://homepage.divms.uiowa.edu/~ajreynol/pres-sygus2023.pdf">Slides PDF</a></li><li><strong>[60]</strong> <em>Search-based Program Synthesis</em> (Alur et al., CACM 2018) — <a href="https://www.cis.upenn.edu/~alur/CACM18.pdf">PDF</a></li><li><strong>[61]</strong> <em>Lecture 7: Synthesis with constraints</em> — MIT CSAIL (Armando Solar-Lezama) — <a href="https://people.csail.mit.edu/asolar/SynthesisCourse/Lecture7.htm">MIT</a></li><li><strong>[62]</strong> <em>SyGuS vs. Rosette performance #10578</em> — cvc5 — <a href="https://github.com/cvc5/cvc5/discussions/10578">GitHub Discussions</a></li></ul>
+<hr />
+<h2>Navigation</h2>
+<ul><li><strong>Up:</strong> <a href="README.html">Stage 16: Program Synthesis &amp; Capstone</a></li><li><strong>Previous:</strong> <a href="01-sygus-formulation-and-cfgs.html">01 — SyGuS Formulation: 2nd-Order Logic &amp; Grammars (CFGs)</a></li><li><strong>Next:</strong> <a href="03-cvc5-sygus-and-rosette-sketching.html">03 — cvc5 (SyGuS-IF), Rosette &amp; Formulation Impact (<code>#10578</code>)</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

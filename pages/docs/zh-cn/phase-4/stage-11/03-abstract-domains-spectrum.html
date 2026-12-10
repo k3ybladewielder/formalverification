@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 — 抽象域谱系：非关系型与关系型抽象域 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-4/stage-11/03-abstract-domains-spectrum.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-4/stage-11/03-abstract-domains-spectrum.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-4/stage-11/03-abstract-domains-spectrum.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-4/stage-11/03-abstract-domains-spectrum.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>03 — 抽象域谱系：非关系型与关系型抽象域</h1>
+<p><a href="README.html">关卡 11 索引</a> | <a href="02-galois-connections-and-soundness.html">上一篇：02 — 伽罗瓦连接与 Soundness 基本定理</a> | <a href="04-widening-narrowing-and-underapproximation.html">下一篇：04 — 拓宽（Widening）、窄化（Narrowing）、状态划分与下近似</a></p>
+<hr />
+<p>在上一模块中，我们看到任何通过 $(\alpha, \gamma)$（或仅通过 $\gamma$）连接且具备局部 <em>sound</em> 转移算子的抽象域都能保证无漏报（无假阴性）。但一个紧随其后的工程问题是：<strong>我们应该选择哪一种抽象摘要？</strong></p>
+<p>如果选择过于粗糙的摘要（如符号域），分析在几毫秒内即可完成，却会触发数百条<strong>假阳性告警</strong>。如果选择极为精细的摘要（如凸多面体），几乎可以消除所有误报，但分析在面对几十个变量的函数时就可能耗尽内存并卡死 [3, 43]。本模块将系统梳理数值抽象域的完整谱系——从零推导<strong>区间算术</strong>——精准展示非关系型域在何处失效，并在 $(x, y)$ 平面上从几何角度阐明<strong>区域（Zones）</strong>、<strong>八角形（Octagons）</strong>、<strong>多面体（Polyhedra）</strong>以及<strong>约简乘积（Reduced Product）</strong>如何解决这些失效 [3, 43]。</p>
+<hr />
+<h2>核心概念与术语</h2>
+<h3>1. 非关系型抽象域（每个变量各自为盒）</h3>
+<ul><li><strong>非关系型抽象（$E : \text{Var} \to A_{\text{val}}$）：</strong> 为程序中的每个变量<strong>独立、分开</strong>地存储一个抽象值（就像一张表格 <code>{&quot;x&quot;: [0, 10], &quot;y&quot;: [0, 10]}</code>）[3, 43]。它从不记录 <code>x</code> 与 <code>y</code> 之间的关系公式。由于每个变量都是孤立更新的，操作复杂度为 $O(n)$（随变量数 $n$ 线性增长）。</li><li><strong>符号域（Sign Domain）：</strong> 由 8 个元素 $\{\bot, &lt;0, =0, &gt;0, \le 0, \ge 0, \neq 0, \top\}$ 构成的有限格 [43]。</li><li><strong>区间域（Interval Domain，Cousot &amp; Cousot, 1977）：</strong> 为每个变量关联一个闭区间 $[l, u]$，其中 $l \in \mathbb{Z} \cup \{-\infty\}$、$u \in \mathbb{Z} \cup \{+\infty\}$（$l \le u$）[3, 43]。它是 Frama-C/Eva 等工业工具检测数组越界与除零错误的中流砥柱。</li><li><strong>同余域（Congruence Domain，Granger）：</strong> 表示等步长间隔分布的整数集合：$x \equiv a \pmod m$，其中余数 $a \in \mathbb{Z}$，步长 $m \in \mathbb{N}$ [43]。<ul><li><strong>通俗读法：</strong> $x \equiv a \pmod m$ 读作<em>“$x$ 模 $m$ 同余于 $a$”</em>，即所有可能取值均形如 $a + k \cdot m$（$k \in \mathbb{Z}$）。</li><li><strong>直接数值示例：</strong> $x \equiv 0 \pmod 4$ 表示 4 的倍数 $\{\dots, -4, 0, 4, 8, 12, \dots\}$（这对证明 <code>int*</code> 指针按 4 字节对齐至关重要！）。特例：$m = 0$ 表示精确常量（$x \equiv 5 \pmod 0 \iff x = 5$）。</li></ul></li></ul>
+<h3>2. 关系型抽象域（记录变量之间的关联）</h3>
+<ul><li><strong>关系型抽象（Relational Abstraction）：</strong> 不再为每个变量维护孤立的矩形盒，而是存储同时关联两个或多个变量的<strong>联合不等式</strong> [3, 43]。</li><li><strong>区域 / 差分约束矩阵（Zones / <em>Difference Bound Matrices</em> — DBMs）：</strong> 存储形如 $x - y \le c$ 的约束（并借助人为引入的零变量 $v_0 = 0$ 表示单个变量边界 $x \le c$、$-x \le c$）[43]。借助最短路径算法（Floyd–Warshall），复杂度为 $O(n^3)$。</li><li><strong>八角形域（Octagons，Miné）：</strong> 将区域推广至所有符号组合 $\pm x \pm y \le c$ [3, 43]。在 $(x, y)$ 平面上，它们构成最多 8 条边的多边形（倾角为 $0^\circ, 90^\circ, +45^\circ, -45^\circ$）。复杂度为 $O(n^3)$（编码为 $2n \times 2n$ 规模的 DBM）。</li><li><strong>凸多面体（Convex Polyhedra，Cousot &amp; Halbwachs, 1978）：</strong> 存储带有<strong>任意</strong>整数/有理数系数的线性不等式合取：$\sum_{i=1}^n a_i x_i \le c$（例如 $2x + 3y - z \le 12$）[3, 43]。可捕获任意精确线性关系，但最坏情况下时间与内存开销均为指数级。</li></ul>
+<h3>3. 协同组合</h3>
+<ul><li><strong>约简乘积（<em>Reduced Product</em>, $A_1 \times_\rho A_2$）：</strong> 将两个互补域（例如区间域与同余域）结合起来，并通过一个<strong>约简算子 $\rho$</strong> 让两个域相互“对话”并互相收紧边界 [43]。</li></ul>
+<hr />
+<h2>1. 区间域与完整区间算术表</h2>
+<p>在区间格 $\mathcal{I} = \{\bot\} \cup \{ [l, u] \mid l \in \mathbb{Z} \cup \{-\infty\},\; u \in \mathbb{Z} \cup \{+\infty\},\; l \le u \}$ 中：</p>
+<ul><li><strong>偏序关系：</strong> $[l_1, u_1] \sqsubseteq^\sharp [l_2, u_2] \iff l_2 \le l_1 \land u_1 \le u_2$（<em>“区间 $[l_1, u_1]$ 落入 $[l_2, u_2]$ 内部”</em>）。如 $[2, 4] \sqsubseteq^\sharp [0, 10]$。</li><li><strong>上确界（<em>Join</em>, $\sqcup^\sharp$）：</strong> $[l_1, u_1] \sqcup^\sharp [l_2, u_2] = [\min(l_1, l_2),\; \max(u_1, u_2)]$。<ul><li><em>通俗读法：</em> <em>“取更小的下界和更大的上界。”</em> 如 $[1, 3] \sqcup^\sharp [7, 9] = [1, 9]$。</li></ul></li><li><strong>下确界（<em>Meet</em>, $\sqcap^\sharp$）：</strong> $[l_1, u_1] \sqcap^\sharp [l_2, u_2] = [\max(l_1, l_2),\; \min(u_1, u_2)]$（若 $\max(l_1, l_2) &gt; \min(u_1, u_2)$ 则返回 $\bot$）。<ul><li><em>通俗读法：</em> <em>“取两个区间的重叠部分。”</em> 如 $[0, 10] \sqcap^\sharp [4, 20] = [4, 10]$。</li></ul></li></ul>
+<h3>完整区间算术表（包含带零除法！）</h3>
+<p>设 $X = [a, b]$ 与 $Y = [c, d]$ 为非空整数区间。下表每条规则的设计均满足 <em>soundness</em> 条件（$F(\gamma(X), \gamma(Y)) \subseteq \gamma(X \text{ op}^\sharp Y)$）：</p>
+<table><thead><tr><th>运算</th><th>抽象公式</th><th>通俗读法</th><th>数值示例</th></tr></thead><tbody><tr><td><strong>加法（$+^\sharp$）</strong></td><td>$[a + c,\; b + d]$</td><td>下界加下界，上界加上界</td><td>$[1, 4] +^\sharp [-2, 5] = [-1, 9]$</td></tr><tr><td><strong>减法（$-^\sharp$）</strong></td><td>$[a - d,\; b - c]$</td><td>最小差值出现在 $a$ 最小而 $d$ 最大时；最大差值出现在 $b$ 最大而 $c$ 最小时！</td><td>$[1, 4] -^\sharp [2, 10] = [1-10,\; 4-2] = [-9, 2]$</td></tr><tr><td><strong>乘法（$\times^\sharp$）</strong></td><td>$[\min(P),\; \max(P)]$，其中 $P = \{ac, ad, bc, bd\}$</td><td>将 4 对端点两两相乘（因为负号会反转大小顺序！）并取最小与最大者</td><td>$[-2, 3] \times^\sharp [-4, 5] = [\min(8, -10, -12, 15),\; \max(\dots)] = [-12, 15]$</td></tr><tr><td><strong>除法（$/^\sharp$），$0 \notin [c, d]$</strong></td><td>$[\min(Q),\; \max(Q)]$，其中 $Q = \{\text{trunc}(a/c), \text{trunc}(a/d), \text{trunc}(b/c), \text{trunc}(b/d)\}$</td><td>因为 $0$ 不在除数中，对 4 对端点做除法（C 语言向零截断）</td><td>$[10, 20] /^\sharp [2, 5] = [10/5,\; 20/2] = [2, 10]$</td></tr><tr><td><strong>除法（$/^\sharp$），$[c, d] = [0, 0]$</strong></td><td><strong>必然告警</strong>（<code>Invalid</code>）；后续正常控制流 = $\bot$</td><td>除数必为零：每次执行都会发生除零！</td><td>$[10, 20] /^\sharp [0, 0] \implies \text{告警!} \to \bot$</td></tr><tr><td><strong>除法（$/^\sharp$），$0 \in [c, d]$ 且 $[c, d] \neq [0, 0]$</strong></td><td><strong>发出可能除零告警</strong>；在幸存的正常控制流中，将 $Y \setminus \{0\}$ 拆分为 $[c, -1]$ 与 $[1, d]$ 分别相除再做 $\sqcup^\sharp$！</td><td>除数<em>可能</em>为零（触发告警），但在<em>未</em>崩溃的执行中除数要么 $\le -1$ 要么 $\ge 1$</td><td>见下方分步计算！</td></tr></tbody></table>
+<p><strong>除数包含零的分步除法计算：</strong> 假设计算 $[10, 20] /^\sharp [-2, 5]$（采用 C 语言的向零截断整数除法）：</p>
+<ol><li>因为 $0 \in [-2, 5]$，分析器<strong>发出告警</strong>（<code>Unknown: possible division by zero</code>）。</li><li>为了继续分析除法<em>之后</em>的代码（假设程序未中止），我们从除数中剔除 <code>0</code>：$[-2, 5] \setminus \{0\} = [-2, -1] \cup [1, 5]$。</li><li>分别计算两个子情况：<ul><li>$[10, 20] /^\sharp [-2, -1] = [20 / (-1),\; 10 / (-2)] = [-20, -5]$</li><li>$[10, 20] /^\sharp [1, 5] = [10 / 5,\; 20 / 1] = [2, 20]$</li></ul></li><li>用 $\sqcup^\sharp$ 合并幸存结果：</li></ol>
+<div class="math-block">$$[-20, -5] \sqcup^\sharp [2, 20] = [-20, 20]$$</div>
+<p><em>(警惕经典错误：如果你不剔除 <code>0</code> 而直接只用端点 $-2$ 和 $5$ 相除，会得到 $[-10, 4]$——漏掉了 $20 / 1 = 20$ 与 $20 / (-1) = -20$，这是严重的 <strong>unsound</strong> 错误！)</em> 若除数的 <code>0</code> 位于端点，例如 $[0, 5]$，正子集为 $[1, 5]$，结果为 $[2, 20]$；若为 $[-2, 0]$，负子集为 $[-2, -1]$，结果为 $[-20, -5]$。</p>
+<hr />
+<h2>2. 区间域的盲区：两个分步示例</h2>
+<p>由于将每个变量放在孤立的盒子中，非关系型抽象域会丢失不同变量之间的所有关联 [3, 43]。</p>
+<h3>示例 1：相互抵消的相等变量（<code>y = x; z = x - y;</code>）</h3>
+<pre><code class="language-c">void f(int x) {
+    // 假设我们只知道 x in [0, 10]
+    int y = x;
+    int z = x - y;
+    int r = 100 / (z + 1); // 具体而言，z == 0 且 z + 1 == 1（100% 安全！）
+}</code></pre>
+<p>在<strong>区间域</strong>中逐行执行：</p>
+<ol><li>入口：$x \mapsto [0, 10]$。</li><li><code>int y = x;</code>：分析器将 <code>x</code> 的区间复制到 <code>y</code>：$x \mapsto [0, 10],\; y \mapsto [0, 10]$。<strong>但它忘了 <code>y == x</code>！</strong></li><li><code>int z = x - y;</code>：应用区间减法：</li></ol>
+<div class="math-block">$$z \mapsto [0, 10] -^\sharp [0, 10] = [0 - 10,\; 10 - 0] = [-10, 10]$$</div>
+<ol><li><code>z + 1</code>：$[-10, 10] +^\sharp [1, 1] = [-9, 11]$。</li><li><code>100 / (z + 1)</code>：因为 <strong><code>0</code> 落在 <code>[-9, 11]</code> 内</strong>，分析器触发除零<strong>假阳性告警</strong>——尽管数学上恒有 $z = x - x = 0$！</li></ol>
+<h3>示例 2：带符号界限的数组访问（<code>if (i &lt; n) a[i]</code>）</h3>
+<pre><code class="language-c">void acessa(int *a, int n, int i) {
+    // 我们只知道：a 指向长度为 n 的数组，
+    // n in [1, 100] 且 i in [0, 100]。
+    if (i &lt; n) {
+        a[i] = 42; // 现实中安全吗？是的（0 &lt;= i &lt; n）！
+    }
+}</code></pre>
+<p>在<strong>区间域</strong>中执行 <code>if (i &lt; n)</code> 分支内部：</p>
+<ol><li><code>if</code> 之前：$n \mapsto [1, 100],\; i \mapsto [0, 100]$。</li><li>用守卫 <code>i &lt; n</code>（即 $i \le n - 1$）过滤：<ul><li>已知 $n \le 100$，则 <code>i</code> 的最大可能值是多少？$i \le 99 \implies i \mapsto [0, 99]$。</li><li>已知 $i \ge 0$，则 <code>n</code> 的最小可能值是多少？$n \ge 1 \implies n \mapsto [1, 100]$。</li></ul></li><li>因此，<code>if</code> 内部的区间状态为：</li></ol>
+<div class="math-block">$$i \mapsto [0, 99], \qquad n \mapsto [1, 100]$$</div>
+<ol><li>随后分析器检查访问 <code>a[i]</code> 的安全条件：它需要证明矩形盒 $[0, 99] \times [1, 100]$ 中的<strong>所有</strong>点对 $(i, n)$ 都满足 $i &lt; n$。但点对 $(i = 99, n = 1)$ 落在这个矩形盒内部——且在该点处 $99 &lt; 1$ 为<strong>假</strong>！因此，区间域发出了越界访问（<em>out-of-bounds</em>）的<strong>假阳性告警</strong>！</li></ol>
+<hr />
+<h2>3. $(x, y)$ 平面上的几何视角：矩形盒、区域、八角形与多面体</h2>
+<p>为什么区间域恰好会在上述两个例子中失效？把变量 $(x, y)$（或 $(i, n)$）画在二维笛卡尔平面上，答案便一目了然 [3, 43]：</p>
+<pre><code class="language-text">平面 (i, n) 对应：0 &lt;= i &lt; n &lt;= 10  (真实合法状态的三角形区域)
+
+  n ^
+ 10 | * * * * * * * * * *      区间域 (矩形盒 [0,9] x [1,10]):
+    | . * * * * * * * * *      覆盖了整个矩形（包含右下角
+    | . . * * * * * * * *      不可能出现的角落 i=9, n=1！）
+    | . . . * * * * * * *
+    | . . . . * * * * * *      区域 / 八角形 (i - n &lt;= -1):
+  1 | . . . . . . . . . *      沿 45 度对角线斜切平面，
+    +---------------------&gt; i  彻底排除了所有 i &gt;= n 的点！
+      0 1 2 3 4 5 6 7 8 9
+      (* = 满足 i &lt; n 的真实点;  . = 被矩形盒额外包含的非法角落)</code></pre>
+<p>每一类数值抽象域都对应着一种允许用来包围真实点的几何形状 [3, 43]：</p>
+<div class="mermaid">
+flowchart TD
+    Signs["符号域: O(n) — 仅区分坐标轴正负半轴"] --&gt;|"沿坐标轴细化为上下界"| Intervals["区间域 [l, u]: O(n) — 轴对齐矩形 (Boxes)"]
+    Intervals --&gt;|"增加 +45 度斜切: x - y &lt;= c"| Zones["区域 / DBMs: O(n^3) — 0, 90, +45 度边构成的多边形"]
+    Zones --&gt;|"增加 -45 度斜切: x + y &lt;= c 与 -x - y &lt;= c"| Octagons["八角形域: O(n^3) — 最多 8 条边的多边形"]
+    Octagons --&gt;|"增加任意斜率 sum(a_i * x_i) &lt;= c"| Polyhedra["凸多面体: 指数级 — 任意凸多边形"]
+    Cong["同余域: x = a mod m"] --&gt;|"约简乘积"| Intervals
+</div>
+<h3>技术对比以及区域/八角形/多面体如何化解上述案例</h3>
+<table><thead><tr><th>抽象域</th><th>约束形式</th><th>复杂度</th><th>如何处理 <code>y = x</code> 与 <code>if (i &lt; n)</code></th><th>无法表达的关系</th></tr></thead><tbody><tr><td><strong>区间域（Intervals）</strong></td><td>$l \le x \le u$</td><td>$O(n)$</td><td>二者均失效（只能生成矩形盒）</td><td>任意两个变量之间的关联</td></tr><tr><td><strong>同余域（Congruences）</strong></td><td>$x \equiv a \pmod m$</td><td>$O(n)$</td><td>不捕获大小顺序（$&lt;$）；捕获奇偶性与对齐</td><td>不等式或上下界</td></tr><tr><td><strong>区域（Zones / DBMs）</strong></td><td>$x - y \le c$，$\pm x \le c$</td><td>$O(n^3)$</td><td><strong>两者都能解决！</strong> <code>y = x</code> 变为 $x - y \le 0 \land y - x \le 0$；<code>i &lt; n</code> 变为 $i - n \le -1$</td><td>求和约束 <code>x + y &lt;= 10</code>（$-45^\circ$ 倾角）</td></tr><tr><td><strong>八角形（Octagons）</strong></td><td>$\pm x \pm y \le c$</td><td>$O(n^3)$</td><td><strong>两者都能解决</strong>，且能捕获 <code>i + j &lt;= 10</code>（注：若 <code>n</code> 是第 3 个变量则无法表达 <code>i + j == n</code>）</td><td>非 $\pm 1$ 的系数，如 <code>y == 2 * x</code></td></tr><tr><td><strong>凸多面体（Convex Polyhedra）</strong></td><td>$\sum_i a_i x_i \le c$</td><td>指数级</td><td>解决上述两者<strong>以及</strong> <code>y == 2 * x</code>、<code>2i + j &lt;= 3n</code> 等</td><td>非线性约束，如 $x^2 + y^2 \le 1$ 或 $x \cdot y \le 10$</td></tr></tbody></table>
+<p><strong>八角形（或区域）如何逐步解决 <code>y = x; z = x - y</code> [3, 43]：</strong></p>
+<ol><li>之前：$0 \le x \le 10$。</li><li><code>y = x</code>：该域记录 $x - y \le 0$ 与 $y - x \le 0$。</li><li><code>z = x - y</code>：通过代入与差分图上的传递闭包（结合不等式推出 $z - x + y = 0$），立即推导出 $0 \le z \le 0$，即<strong>精确值 $z = 0$</strong>！<code>100 / (z + 1)</code> 处的假阳性告警彻底消失！</li></ol>
+<p><strong>如何将 $O(n^3)$ 的八角形域扩展至数千个变量？</strong> 工业级分析器（如 Astrée 与 Frama-C/Eva）绝不会为程序中的全部 5,000 个变量创建一张巨大的单一矩阵（$5000^3$ 根本不可行）。它们采用<strong>变量分组（<em>variable packing</em>）</strong>：自动识别在同一循环或表达式中共同出现的小规模变量簇（例如每组 4 到 15 个变量），并仅在每个包内部单独运行八角形分析 [11, 48]。</p>
+<hr />
+<h2>4. 约简乘积（<em>Reduced Product</em>）：区间 + 同余</h2>
+<p>考虑一个仅在 <code>[0, 10]</code> 内的奇数索引处访问的内存缓冲区：</p>
+<ul><li><strong>区间域</strong>告诉我们：$x \in [0, 10]$。</li><li><strong>同余域</strong>告诉我们：$x \equiv 1 \pmod 2$（即 $x$ 为奇数：$\{\dots, -1, 1, 3, 5, 7, 9, 11, \dots\}$）。</li></ul>
+<p>如果两个域彼此孤立（没有相互约简），假设代码随后测试 <code>if (x &lt;= 0)</code>：</p>
+<ul><li>区间域计算 $[0, 10] \sqcap^\sharp (-\infty, 0] = [0, 0]$。</li><li>同余域仍然知道 $x$ 是奇数。</li><li>如果没有通信，两者都无法发现该分支<strong>不可能到达</strong>（不存在既等于 <code>0</code> 又是奇数的整数！）。</li></ul>
+<p><strong>约简乘积</strong> $\mathcal{I} \times_\rho \mathcal{C}$ 施加如下约简算子 $\rho$ [43]：</p>
+<div class="math-block">$$\rho\big([l, u],\; a \bmod m\big) = \big([l', u'],\; a \bmod m\big)$$</div>
+<p>其中 $l' = \min \{ k \ge l \mid k \equiv a \pmod m \}$ 且 $u' = \max \{ k \le u \mid k \equiv a \pmod m \}$（若 $l' &gt; u'$ 则返回 $\bot$）。</p>
+<ul><li><strong>通俗读法：</strong> <em>“将左端点 $l$ 向上收缩到第一个满足同余 $a \bmod m$ 的数，并将右端点 $u$ 向下收缩到最后一个满足同余 $a \bmod m$ 的数。如果两端交叉（$l' &gt; u'$），则状态为空（$\bot$）。”</em></li><li><strong>直接数值示例：</strong><ul><li>$\rho([0, 10],\; 1 \bmod 2) = ([1, 9],\; 1 \bmod 2)$（0 与 10 是偶数，因此被削去！）。</li><li>在 <code>if (x &lt;= 0)</code> 之后：$\rho([0, 0],\; 1 \bmod 2)$ 算出 $l' = 1$（首个 $\ge 0$ 的奇数）与 $u' = -1$（末个 $\le 0$ 的奇数）。由于 $1 &gt; -1$，返回 <strong>$\bot$</strong>——从而证明 <code>if (x &lt;= 0)</code> 分支是死代码！</li></ul></li></ul>
+<p>在 <strong>Frama-C/Eva</strong> 中，基础抽象域（<code>cvalue</code>）在内部类型 <code>ival</code> 中原生实现了区间与同余之间的这种协同机制，用于精确追踪指针的字节对齐与 <code>struct</code> 偏移量 [11, 48]。</p>
+<hr />
+<h2>5. 常见陷阱与工程误区</h2>
+<ul><li><strong>实现区间除法时未绕零拆分：</strong> 当 $0 \in [c, d]$ 时试图直接使用 $[a/d, b/c]$，或者忽略 $c = -1, d = 1$ 的情况，会生成小于真实值的区间——这是一种隐蔽的 <em>unsoundness</em> 缺陷。务必检查是否有 $0 \in [c, d]$，并在合并前分别处理 $[-c', -1]$ 与 $[1, d']$。</li><li><strong>不加 <em>Packing</em> 全局开启凸多面体：</strong> 在包含 100 个变量的 C 模块上直接启用凸多面体可能会生成数百万个顶点或约束并耗尽内存 [3, 43]。请优先使用带有 <em>packing</em> 的 <code>gauges</code> 或 <code>octagon</code>，仅在极少数高度关键的小函数上启用多面体。</li><li><strong>指望八角形能解决 <code>y == 2 * x</code>：</strong> 八角形只能表达系数为 $\pm 1$ 的关系（$\pm x \pm y \le c$）。带比例因子的关系（<code>y == 2 * x</code>）需要<strong>多面体</strong>、<strong>Gauges</strong> 域（在 Eva/IKOS 中用于循环计数器），或借助 <strong>WP</strong> 进行演绎验证 [11, 41, 43]。</li></ul>
+<hr />
+<h2>6. 实践实验（第 22 周 — 第 1 部分）</h2>
+<ol><li><strong>区间域 vs. 八角形域技术对比 [43]：</strong> 分析下方 C 代码片段，逐步说明为何区间域会在 <code>a[i]</code> 处触发假阳性告警（假设符号上界 <code>n in [1, 1000]</code>），以及 $\{i, n\}$ 上的八角形域如何在循环内保持 $0 \le i$ 与 $i - n \le -1$：</li></ol>
+<pre><code class="language-c">   int busca_segura(int *a, int n, int target) {
+       int i = 0;
+       while (i &lt; n) {
+           if (a[i] == target) return i;
+           i++;
+       }
+       return -1;
+   }</code></pre>
+<ol><li><strong>用 Python 实现约简算子：</strong> 编写 <code>reduce_interval_congruence(l, u, a, m)</code>，正确处理 $m = 0$（常量 $x = a$）、$l = -\infty$、$u = +\infty$ 以及 $l' &gt; u'$ 时返回 <code>None</code>（$\bot$）。使用 <code>([0, 10], 1, 2)</code> $\to$ <code>([1, 9], 1, 2)</code> 与 <code>([0, 0], 1, 2)</code> $\to$ <code>None</code> 进行测试。</li></ol>
+<hr />
+<h2>参考文献</h2>
+<blockquote><p><em> <strong>[3]</strong> Theoretical Advances and Emerging Applications in Abstract Interpretation — Dagstuhl Report 23281 (<a href="https://drops.dagstuhl.de/storage/04dagstuhl-reports/volume13/issue07/23281/DagRep.13.7.66/DagRep.13.7.66.pdf">PDF</a>) </em> <strong>[11]</strong> A gentle introduction to C code verification using the Frama-C platform — Baptiste Pollien (<a href="https://baptiste-pollien.fr/uploads/frama-c_verification_process.pdf">PDF</a>) <em> <strong>[43]</strong> The Compiler Science Behind Abstract Interpretation — 以及基础教材 </em>Static Program Analysis<em> (Møller &amp; Schwartzbach) 与 </em>Principles of Abstract Interpretation<em> (P. Cousot) (<a href="https://systemscoder.substack.com/p/the-compiler-science-behind-abstract">Link</a>) </em> <strong>[48]</strong> Exploring Frama-C Resources by Verifying Space Software — INESC TEC (<a href="https://repositorio.inesctec.pt/bitstreams/3d8ad557-7cf0-4772-8ca9-e72b70a622e8/download">PDF</a>)</p></blockquote>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>上一篇：</strong> <a href="02-galois-connections-and-soundness.html">02 — 伽罗瓦连接与 Soundness 基本定理</a></li><li><strong>返回上级：</strong> <a href="README.html">关卡 11 索引</a></li><li><strong>下一篇：</strong> <a href="04-widening-narrowing-and-underapproximation.html">04 — 拓宽（Widening）、窄化（Narrowing）、状态划分与下近似</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

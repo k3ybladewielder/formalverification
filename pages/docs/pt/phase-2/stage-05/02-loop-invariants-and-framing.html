@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 — Invariantes de Ciclo Indutivos, Framing e Terminação — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-2/stage-05/02-loop-invariants-and-framing.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-2/stage-05/02-loop-invariants-and-framing.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-2/stage-05/02-loop-invariants-and-framing.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-2/stage-05/02-loop-invariants-and-framing.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>02 — Invariantes de Ciclo Indutivos, Framing e Terminação</h1>
+<p><a href="README.html">Índice do Estágio</a> | <a href="01-hoare-logic-and-wp-vcgen.html">Anterior: 01 — Lógica de Hoare, Weakest Precondition e VCGen</a> | <a href="03-dafny-and-systems-verifiers.html">Próximo: 03 — Dafny, Frama-C/WP (ACSL), Why3, KeY, Verus e Creusot</a></p>
+<hr />
+<p>Todo iniciante em verificação dedutiva passa pela mesma frustração na primeira semana: você escreve um <code>while</code> perfeitamente correto, roda o Dafny ou Frama-C, e o verificador recusa dizendo <strong><code>postcondition might not hold</code></strong>. Você olha para o código e pensa: <em>"Mas é óbvio que ao final do loop o array está somado!"</em></p>
+<p>O motivo dessa rejeição é simples: o solucionador SMT <strong>não executa</strong> o seu loop — ele sofre de <strong>amnésia proposital</strong> sobre tudo o que acontece dentro do ciclo, lembrando <strong>apenas</strong> do que você escrever explicitamente na cláusula <code>invariant</code>! Da mesma forma, se você chamar <code>copy_array(src, dst, n)</code>, o verificador esquece o que sabia sobre <code>src</code> a menos que você declare um <strong>axioma de frame</strong> (<code>modifies</code> / <code>assigns</code>) dizendo exatamente quais regiões de memória podem mudar [5, 32, 35].</p>
+<hr />
+<h2>Conceitos Fundamentais e Terminologia</h2>
+<ul><li><strong>Invariante de Ciclo ($I$):</strong> Fórmula lógica avaliada <strong>imediatamente antes</strong> de testar a condição do ciclo <code>while B</code> — logo precisa valer antes da 1.ª iteração, após o fim de cada iteração e no instante em que o ciclo termina.</li><li><strong>As Três Obrigações do Invariante:</strong> Para provar a pós-condição $Q$ a partir do estado pré-ciclo $P$, $I$ deve satisfazer [32]:<ol><li><strong>Inicialização (Caso Base):</strong> $P \longrightarrow I$ (vale antes de o loop começar).</li><li><strong>Preservação (Passo Indutivo):</strong> $\{I \land B\}\; \text{Corpo} \;\{I\}$ (se valia no início da iteração e entrou no corpo, continua valendo ao fim da iteração).</li><li><strong>Utilidade (Saída):</strong> $(I \land \neg B) \longrightarrow Q$ (quando o loop termina, $I$ junto com a negação da guarda implica o que queríamos provar!).</li></ol></li><li><strong>Axioma de Frame e <em>Framing</em> (<code>modifies</code> / <code>assigns</code>):</strong> Em verificação formal, o <strong>problema do frame</strong> é saber o que <em>não</em> mudou após uma ação. Cláusulas <code>modifies</code> (Dafny) e <code>assigns</code> (ACSL/Frama-C) listam explicitamente os campos ou endereços que uma função ou ciclo tem permissão de alterar — garantindo por construção que <strong>todo o resto da memória permanece igual</strong> (<code>x == old(x)</code>) [5, 35].</li><li><strong>Variável <em>Ghost</em> (<code>ghost var</code> / <code>ghost function</code>):</strong> Variável, parâmetro ou função pura que existe <strong>apenas para ajudar na especificação e na prova</strong> (por exemplo, manter um somatório auxiliar ou o multiconjunto original dos elementos). Durante a compilação para código executável, tudo que é <code>ghost</code> é <strong>totalmente apagado</strong>, com custo zero em tempo de execução [33].</li><li><strong>Variante de Terminação (<code>decreases</code> / <code>loop variant</code>):</strong> Expressão mapeando o estado do ciclo para um conjunto <strong>bem-fundado</strong> (tipicamente inteiros $\ge 0$ ou tuplas lexicográficas) que <strong>diminui estritamente</strong> a cada iteração, provando que o programa nunca entra em loop infinito [32, 33].</li><li><strong><code>fresh(p)</code>:</strong> Predicado garantindo que o objeto/array <code>p</code> foi recém-alocado dentro do método atual — logo não sofre <em>aliasing</em> com nenhum parâmetro de entrada.</li></ul>
+<hr />
+<h2>1. Como Construir um Invariante de Ciclo do Zero (Duas Técnicas Sistemáticas)</h2>
+<div class="mermaid">
+flowchart TD
+    PRE["Estado antes do ciclo (P)"] --&gt;|"1. Inicialização: P =&gt; I"| ENTRY{"Condição B?"}
+    ENTRY --&gt;|"Verdadeira (I AND B)"| BODY["Corpo do Ciclo + Decreases diminui?"]
+    BODY --&gt;|"2. Preservação: Corpo mantém I"| ENTRY
+    ENTRY --&gt;|"Falsa (I AND NOT B)"| EXIT["3. Utilidade: (I AND NOT B) =&gt; Q"]
+</div>
+<h3>Técnica A — Enfraquecer a Pós-Condição (Substituir Constante por Variável)</h3>
+<p>Pegue a pós-condição final $Q$ (que fala do array inteiro <code>0..a.Length</code>) e troque o limite final <code>a.Length</code> pelo contador corrente <code>i</code> do loop!</p>
+<p><strong>Exemplo completo 1: encontrar o valor máximo <code>m</code> de um array não-vazio <code>a</code></strong> (<code>requires a.Length &gt; 0</code>, <code>ensures forall k :: 0 &lt;= k &lt; a.Length ==&gt; m &gt;= a[k]</code> e <code>exists k :: 0 &lt;= k &lt; a.Length &amp;&amp; m == a[k]</code>):</p>
+<ul><li><strong>Tentativa 1 (Erro clássico — invariante fraco demais):</strong></li></ul>
+<pre><code class="language-dafny">  var m := a[0];
+  var i := 1;
+  while i &lt; a.Length
+    invariant 1 &lt;= i &lt;= a.Length
+  {
+    if a[i] &gt; m { m := a[i]; }
+    i := i + 1;
+  }</code></pre>
+<ul><li>Diagnóstico: Passa na Inicialização (<code>1 &lt;= 1 &lt;= a.Length</code>) e na Preservação, <strong>mas falha na Utilidade</strong>! Ao sair, o Z3 só sabe <code>i == a.Length</code> — esqueceu completamente quem é <code>m</code>!</li></ul>
+<ul><li><strong>Tentativa 2 (Aplicando Técnica A — substituir <code>a.Length</code> por <code>i</code>):</strong></li></ul>
+<pre><code class="language-dafny">  invariant 1 &lt;= i &lt;= a.Length
+  invariant forall k :: 0 &lt;= k &lt; i ==&gt; m &gt;= a[k]
+  invariant exists k :: 0 &lt;= k &lt; i &amp;&amp; m == a[k]</code></pre>
+<ul><li>Checando as 3 obrigações passo a passo:<ol><li><strong>Inicialização (<code>i = 1</code>, <code>m = a[0]</code>):</strong> para <code>0 &lt;= k &lt; 1</code>, o único índice é <code>k = 0</code>, e <code>m == a[0] &gt;= a[0]</code> $\implies$ <strong>OK!</strong></li><li><strong>Preservação (<code>i &lt; a.Length</code>):</strong> se <code>a[i] &gt; m</code>, fazemos <code>m := a[i]</code> (<code>m</code> continua maior ou igual a <code>a[0..i]</code> por transitividade e igual a <code>a[i]</code>). Ao incrementar <code>i := i + 1</code>, a faixa <code>0 &lt;= k &lt; i + 1</code> está coberta $\implies$ <strong>OK!</strong></li><li><strong>Utilidade (<code>!(i &lt; a.Length)</code> + <code>i &lt;= a.Length</code>):</strong> força <code>i == a.Length</code>, transformando <code>0 &lt;= k &lt; i</code> na pós-condição exata <code>0 &lt;= k &lt; a.Length</code> $\implies$ <strong>OK!</strong></li></ol></li></ul>
+<h3>Técnica B — Separar o Prefixo Processado do Restante</h3>
+<p>Quando o algoritmo processa um array ou escreve um prefixo e deixa o sufixo intacto (ou estreita pelas duas pontas <code>[0..lo)</code> e <code>[hi..n)</code>):</p>
+<ul><li><strong>Exemplo completo 2: Busca Linear (<code>0..i</code> já verificado, <code>i..n</code> restante):</strong><ul><li>Pós-condição se sair do loop sem achar <code>key</code>: <code>forall k :: 0 &lt;= k &lt; a.Length ==&gt; a[k] != key</code>.</li><li>Separamos: o <strong>prefixo já processado</strong> <code>0 &lt;= k &lt; i</code> não contém <code>key</code> (<code>forall k :: 0 &lt;= k &lt; i ==&gt; a[k] != key</code>), enquanto o <strong>restante</strong> <code>i &lt;= k &lt; a.Length</code> ainda será testado!</li><li>Ao sair com <code>i == a.Length</code>, o restante encolheu para tamanho zero e o prefixo processado virou o array inteiro!</li></ul></li></ul>
+<hr />
+<h2>2. O Problema do <em>Framing</em>: <code>modifies</code> (Dafny) vs. <code>assigns</code> + <code>\separated</code> (C/ACSL)</h2>
+<p>Considere primeiro em <strong>Dafny</strong> um método que zera um array <code>dst</code>:</p>
+<pre><code class="language-dafny">method ZeroArray(dst: array&lt;int&gt;)
+  modifies dst // &lt;--- AXIOMA DE FRAME: apenas dst pode mudar; nenhum outro objeto muda!
+  ensures forall k :: 0 &lt;= k &lt; dst.Length ==&gt; dst[k] == 0</code></pre>
+<p>Se você tiver outro array <code>src</code> com <code>src[0] == 42</code> no chamador e chamar <code>ZeroArray(dst)</code> (com <code>src != dst</code>), graças à cláusula <code>modifies dst</code>, o Dafny <strong>preserva automaticamente</strong> <code>src[0] == 42</code> após a chamada! Sem <code>modifies</code>, o Dafny nem sequer permite escrever em <code>dst[i] := 0</code>.</p>
+<p>Agora veja o mesmo cenário em <strong>C com Frama-C / WP + ACSL</strong> [35]:</p>
+<pre><code class="language-c">/*@
+  requires n &gt;= 0;
+  requires \valid_read(src + (0..n-1)) &amp;&amp; \valid(dst + (0..n-1));
+  requires \separated(src + (0..n-1), dst + (0..n-1));
+  assigns dst[0..n-1];
+  ensures \forall integer k; 0 &lt;= k &lt; n ==&gt; dst[k] == src[k];
+*/
+void copy_array(const int* src, int* dst, int n);</code></pre>
+<p>Por que tanto <code>assigns</code> quanto <code>\separated</code> são vitais em C [35]?</p>
+<ol><li><strong>Sem <code>assigns dst[0..n-1];</code>:</strong> O chamador perde qualquer garantia sobre todas as variáveis globais e demais arrays do programa (<em>havoc</em> total).</li><li><strong>Sem <code>\separated(src + (0..n-1), dst + (0..n-1))</code>:</strong> Em C <code>dst</code> poderia apontar para <code>src + 1</code>, fazendo a cópia sobrescrever <code>src[1]</code> antes de lê-lo! <code>\separated</code> proíbe <em>aliasing</em> entre os blocos.</li><li><strong>Em Rust (Verus/Creusot):</strong> <code>&amp;mut [i32]</code> garante separação exclusiva em tempo de compilação — eliminando <code>\valid</code> e <code>\separated</code> [5]!</li></ol>
+<hr />
+<h2>3. Variantes de Terminação (<code>decreases</code>) e Variáveis <em>Ghost</em></h2>
+<p>Para provar <strong>correção total</strong> ($[P]\, S \,[Q]$), todo ciclo precisa de uma métrica que cai em direção a zero [33]:</p>
+<ul><li><strong>Ciclo crescente:</strong> <code>while i &lt; a.Length decreases a.Length - i</code>.</li><li><strong>Duas pontas:</strong> <code>while lo &lt; hi decreases hi - lo</code>.</li><li><strong>Tuplas lexicográficas:</strong> <code>decreases m, n</code> (ou <code>m</code> diminui, ou <code>m</code> fica igual e <code>n</code> diminui).</li><li><strong>Frama-C / ACSL:</strong> <code>/*@ loop variant n - i; */</code> [35].</li></ul>
+<p>E quando precisamos comparar o estado final com algo que o programa não guarda em memória (como a soma matemática teórica ou uma cópia antiga dos elementos), usamos <strong>variáveis e funções <code>ghost</code></strong> — que guiam o SMT e somem na compilação!</p>
+<hr />
+<h2>4. Exemplo Completo em Dafny: <code>PrefixSums</code> com <code>ghost</code>, <code>fresh</code> e <code>decreases</code></h2>
+<pre><code class="language-dafny">// Funcao ghost pura: existe apenas para especificar a soma matematica (apagada em runtime!)
+ghost function Sum(s: seq&lt;int&gt;): int
+{
+  if |s| == 0 then 0 else Sum(s[..|s|-1]) + s[|s|-1]
+}
+
+method PrefixSums(a: array&lt;int&gt;) returns (p: array&lt;int&gt;)
+  ensures p.Length == a.Length + 1
+  ensures fresh(p) // Garante que p foi recem-alocado e nao faz aliasing com a
+  ensures forall k :: 0 &lt;= k &lt;= a.Length ==&gt; p[k] == Sum(a[..k])
+{
+  p := new int[a.Length + 1];
+  p[0] := 0;
+  var i := 0;
+  // Variavel ghost opcional para ilustrar rastreamento apenas em tempo de prova
+  ghost var processed := [];
+
+  while i &lt; a.Length
+    invariant 0 &lt;= i &lt;= a.Length
+    invariant processed == a[..i]
+    invariant forall k :: 0 &lt;= k &lt;= i ==&gt; p[k] == Sum(a[..k])
+    decreases a.Length - i
+  {
+    // Stepping stone: ajuda o Z3 a expandir Sum(a[..i+1]) a partir de Sum(a[..i])
+    assert a[..i+1][..i] == a[..i];
+    p[i + 1] := p[i] + a[i];
+    processed := processed + [a[i]];
+    i := i + 1;
+  }
+}</code></pre>
+<p>Execução e saída esperada:</p>
+<pre><code class="language-bash">$ dafny verify prefix_sums.dfy
+Dafny program verifier finished with 2 verified, 0 errors</code></pre>
+<hr />
+<h2>Armadilhas Comuns</h2>
+<ol><li><strong>Esquecer os limites <code>0 &lt;= i &lt;= a.Length</code> no invariante:</strong> Sem <code>0 &lt;= i &lt;= a.Length</code>, o Dafny rejeita <code>a[i]</code> dentro do loop e na saída <code>!(i &lt; a.Length)</code> só garante <code>i &gt;= a.Length</code> (não <code>i == a.Length</code>!).</li><li><strong>Esquecer o contador no <code>loop assigns</code> em C/ACSL:</strong> Escrever <code>loop assigns dst[0..n-1];</code> esquecendo <code>i</code> (<code>loop assigns i, dst[0..n-1];</code>) faz o Frama-C/WP falhar imediatamente [35].</li><li><strong>Ignorar o caso de borda <code>a.Length == 0</code>:</strong> Todo invariante precisa valer antes da 1.ª iteração e implicar a pós-condição mesmo se o corpo rodar 0 vezes.</li></ol>
+<hr />
+<h2>Roteiro de Laboratório</h2>
+<ol><li>Implemente e verifique em <strong>Dafny</strong> <code>FindMax(a: array&lt;int&gt;)</code> e <code>PrefixSums(a: array&lt;int&gt;)</code> com <code>fresh(p)</code> e <code>decreases</code> [33].</li><li>Quebre propositalmente <code>FindMax</code> removendo primeiro <code>0 &lt;= i &lt;= a.Length</code> e depois <code>exists k</code>, observando as mensagens <code>loop invariant might not be maintained</code> vs. <code>postcondition might not hold</code>.</li><li>Implemente <code>copy_array</code> em C com <strong>ACSL</strong> no <strong>Frama-C/WP</strong>, removendo <code>assigns</code> e depois <code>\separated</code> para observar exatamente quais obrigações falham [35].</li></ol>
+<hr />
+<h2>Referências</h2>
+<ul><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub (<a href="https://github.com/hohieuai/awesome-formal-verification">Repo</a>)</li><li><strong>[32]</strong> Deductive Software Verification — The KeY Book (Chapter 16 Tutorial) (<a href="https://formal.kastel.kit.edu/pschmitt/Chapter-16-Tutorial.pdf">PDF</a>)</li><li><strong>[33]</strong> Book Review: Program Proofs - Formal Methods Europe (<a href="https://www.fmeurope.org/2023/11/16/book-review-program-proofs/">Link</a>)</li><li><strong>[35]</strong> Introduction to C program proof with Frama-C and its WP plugin (Allan Blanchard) (<a href="https://allan-blanchard.fr/publis/frama-c-wp-tutorial-master-en.pdf">PDF</a>)</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

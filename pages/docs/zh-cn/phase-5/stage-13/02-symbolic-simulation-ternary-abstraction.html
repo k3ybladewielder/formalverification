@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 — 符号仿真与三值抽象 {0, 1, X} — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-5/stage-13/02-symbolic-simulation-ternary-abstraction.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-5/stage-13/02-symbolic-simulation-ternary-abstraction.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-5/stage-13/02-symbolic-simulation-ternary-abstraction.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-5/stage-13/02-symbolic-simulation-ternary-abstraction.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>02 — 符号仿真与三值抽象 <code>{0, 1, X}</code></h1>
+<p><a href="README.html">返回关卡 13 目录</a> | <a href="01-combinational-equivalence-and-miters.html">上一节：01 — 组合等价性验证（CEC）与 Miter 构造</a> | <a href="03-sequential-equivalence-concepts.html">下一节：03 — 时序等价性（SEC）与工具链边界</a></p>
+<hr />
+<p>在上一模块中，我们把电路的每一根信号线都视为精确的布尔变量（<code>0</code> 或 <code>1</code>）来证明等价性。然而，当我们需要验证处理器中的大型部件时——例如拥有 32 个 64 位寄存器的寄存器堆（共 2,048 比特状态）或一整块高速缓存（cache）——我们会面临两个极端困境 [4]：</p>
+<ol><li><strong>具体仿真（Concrete Simulation）</strong>（给每根线赋具体的 <code>0</code> 或 <code>1</code>）需要测试 $2^k$ 种组合。当 $k = 2,048$ 时，这在物理上完全不可能 [4]。</li><li><strong>纯符号仿真（Pure Symbolic Simulation）</strong>（给每根线赋不同的符号布尔变量 $a_1, a_2, \dots, a_{2048}$）虽然避免了运行 $2^{2048}$ 次测试，但会为成千上万个<strong>根本不影响当前操作</strong>的比特构造出庞大无比的布尔公式 [4]。</li></ol>
+<p>硬件形式化验证的经典解法——并由此催生了工业级方法 <strong>STE（<em>Symbolic Trajectory Evaluation</em>，符号轨迹求值）</strong>——是将感兴趣的信号线上的<strong>布尔符号变量</strong>与无关信号线上的第三个抽象值 <strong><code>X</code></strong>（“未知” / <em>don't care</em>）结合起来，并在 <strong>Kleene 三值代数</strong> $\{0, 1, X\}$ 上进行运算 [4]。</p>
+<hr />
+<h2>核心概念与术语表</h2>
+<h3>1. 具体仿真 vs. 符号仿真</h3>
+<ul><li><strong>具体仿真（二进制仿真）：</strong> 通过为每个输入指定固定的常数 <code>0</code> 或 <code>1</code> 来运行电路。每次执行仅能测试 $2^k$ 个可能输入空间中的<strong>一个孤立点</strong> [4]。</li><li><strong>符号仿真（Symbolic Simulation）：</strong> 不再传入具体的 <code>0</code> 或 <code>1</code>，而是将<strong>符号变量</strong>（$a, b, s, \dots$）赋予输入端，并沿着逻辑门传播代数/逻辑表达式。单次符号仿真即可同时等价代表数十亿乃至数万亿次具体执行 [4]。</li></ul>
+<h3>2. 三值抽象、Kleene 代数与 STE</h3>
+<ul><li><strong>三值抽象（$\mathcal{T} = \{0, 1, X\}$）：</strong> 在布尔集合 $\{0, 1\}$ 的基础上扩展第三个值 <strong><code>X</code></strong>（<em>unknown</em>），含义为“这根线在真实硬件中可能是 <code>0</code> 也可能是 <code>1</code>，而我们不想追踪它到底是哪一个” [4]。</li><li><strong>信息偏序（$\sqsubseteq_i$）：</strong> 根据我们对信号线确定程度的高低对三个值进行排序：<code>X</code> 蕴含的信息少于 <code>0</code> 也少于 <code>1</code>（$X \sqsubseteq_i 0$ 且 $X \sqsubseteq_i 1$），而 <code>0</code> 与 <code>1</code> 之间不可比较（两者均代表完全确定的信息）。</li><li><strong>Kleene 三值代数（强三值逻辑）：</strong> 精确规定了 <code>NOT</code>、<code>AND</code>、<code>OR</code>、<code>XOR</code> 与 <code>MUX</code> 门在输入端遇到 <code>X</code> 时的响应方式，并保证满足<strong>单调性（monotonicity）</strong>数学性质（将 <code>X</code> 替换为 <code>0</code> 或 <code>1</code> 绝不会推翻此前已经算出的 <code>0</code> 或 <code>1</code> 输出）[4]。</li><li><strong>相关性丢失（<em>X-Pessimism</em>）：</strong> 纯三值抽象将同一 <code>X</code> 的两次出现视为相互独立的现象（例如 $X \oplus X = X$ 而非 <code>0</code>），导致真实电路本应恒定输出常数的场合下却保守地给出了 <code>X</code> [4]。</li><li><strong><em>双轨（Dual-Rail）</em>编码：</strong> 在 SAT/SMT 求解器中同时表达 $\{0, 1, X\}$ 与布尔符号的技术，方法是用<strong>每根线两个布尔比特</strong>来编码：<code>(can_be_1, can_be_0)</code> [4]。</li><li><strong>STE（<em>Symbolic Trajectory Evaluation</em>，符号轨迹求值）：</strong> 由 Bryant 与 Seger 提出（在 Intel、IBM 与 Arm 广泛使用）的形式化技术，在有限时钟周期窗口内混合使用布尔符号值与 <code>X</code>，用于验证高速缓存、存储器与完整算术单元 [4]。</li></ul>
+<hr />
+<h2>1. 符号仿真：从具体常数到代数表达式</h2>
+<p>考虑一个带 1 位选择信号 $s$ 与两条 64 位数据总线 $\vec{A}$、$\vec{B}$ 的 $2:1$ 多路选择器（MUX）：</p>
+<div class="math-block">$$Y = \text{MUX}(s, \vec{A}, \vec{B}) = (\neg s \land \vec{A}) \lor (s \land \vec{B})$$</div>
+<blockquote><p><strong>如何用通俗语言阅读公式：</strong> “如果选择信号 $s$ 为 <code>0</code>（即 $\neg s = 1$），输出 $Y$ 复制 $\vec{A}$；如果 $s$ 为 <code>1</code>，输出 $Y$ 复制 $\vec{B}$。” * <strong>具体示例：</strong> 若 $s = 0$，$\vec{A} = \text{0xFF}$ 且 $\vec{B} = \text{0x12}$，则 $Y = (1 \land \text{0xFF}) \lor (0 \land \text{0x12}) = \text{0xFF}$。</p></blockquote>
+<p>在具体仿真中，测试 $(s, \vec{A}, \vec{B})$ 的所有组合需要 $2^{1 + 64 + 64} = 2^{129}$ 次运行。而在<strong>符号仿真</strong>中 [4]：</p>
+<ol><li>我们为 $\vec{A}$ 赋予符号变量 $\vec{a} = (a_0, \dots, a_{63})$，为 $\vec{B}$ 赋予 $\vec{b} = (b_0, \dots, b_{63})$。</li><li>固定选择信号 $s = 0$ 并传播表达式：$\neg 0 \land a_i = 1 \land a_i = a_i$，而 $0 \land b_i = 0$。</li><li>于是 $Y = \vec{a} \lor 0 = \vec{a}$。仅需<strong>一次符号执行</strong>，我们就证明了 $\text{MUX}(0, \vec{A}, \vec{B}) = \vec{A}$ 对全部 $2^{128}$ 对 64 位字长输入成立！</li></ol>
+<p>但请注意其中的浪费：如果 $\vec{B}$ 来自一个 64 位巨型乘法器的输出，再接入多路选择器，那么纯符号仿真仍然会在 $\vec{b}$ 上构建出整个乘法器的庞大公式，仅仅为了在最后把它乘以 <code>0</code> 丢弃 [4]。如果我们直接置 $\vec{B} = X$，传播过程就会完全跳过那个乘法器！</p>
+<hr />
+<h2>2. Kleene 三值代数（<code>{0, 1, X}</code>）完整真值表</h2>
+<p>在 Kleene 强三值代数中，仅当把 <code>X</code> 替换为 <code>{0, 1}</code> 的<strong>所有</strong>可能组合都得出完全相同的比特结果时，逻辑门才返回 <code>0</code> 或 <code>1</code>；否则返回 <code>X</code> [4]。</p>
+<p>以下是五个基本算子的完整真值表：<code>NOT</code>、<code>AND</code>、<code>OR</code>、<code>XOR</code> 与 <code>MUX</code>。</p>
+<h3><code>NOT</code>（$\neg a$）</h3>
+<table><thead><tr><th>$a$</th><th>$\neg a$</th><th>原因说明</th></tr></thead><tbody><tr><td><code>0</code></td><td><code>1</code></td><td>经典逻辑非</td></tr><tr><td><code>1</code></td><td><code>0</code></td><td>经典逻辑非</td></tr><tr><td><code>X</code></td><td><strong><code>X</code></strong></td><td>若 <code>X</code> 为 <code>0</code> 则得 <code>1</code>；若 <code>X</code> 为 <code>1</code> 则得 <code>0</code></td></tr></tbody></table>
+<h3><code>AND</code>（$a \land b$）</h3>
+<table><thead><tr><th><code>AND</code></th><th><code>0</code></th><th><code>1</code></th><th><code>X</code></th></tr></thead><tbody><tr><td><strong><code>0</code></strong></td><td><code>0</code></td><td><code>0</code></td><td><strong><code>0</code></strong></td></tr><tr><td><strong><code>1</code></strong></td><td><code>0</code></td><td><code>1</code></td><td><code>X</code></td></tr><tr><td><strong><code>X</code></strong></td><td><strong><code>0</code></strong></td><td><code>X</code></td><td><code>X</code></td></tr></tbody></table>
+<blockquote><p><strong>为什么 <code>0 AND X = 0</code>？</strong> 因为 <code>0 AND 0 = 0</code> 且 <code>0 AND 1 = 0</code>。无论 <code>X</code> 背后隐藏的真实比特是什么，结果永远是 <code>0</code>！我们称 <code>0</code> <strong>吸收（absorbs）</strong>了 <code>X</code> [4]。</p></blockquote>
+<h3><code>OR</code>（$a \lor b$）</h3>
+<table><thead><tr><th><code>OR</code></th><th><code>0</code></th><th><code>1</code></th><th><code>X</code></th></tr></thead><tbody><tr><td><strong><code>0</code></strong></td><td><code>0</code></td><td><code>1</code></td><td><code>X</code></td></tr><tr><td><strong><code>1</code></strong></td><td><code>1</code></td><td><code>1</code></td><td><strong><code>1</code></strong></td></tr><tr><td><strong><code>X</code></strong></td><td><code>X</code></td><td><strong><code>1</code></strong></td><td><code>X</code></td></tr></tbody></table>
+<blockquote><p><strong>为什么 <code>1 OR X = 1</code>？</strong> 因为 <code>1 OR 0 = 1</code> 且 <code>1 OR 1 = 1</code>：<code>1</code> 主导了 <code>OR</code> 门并吸收了 <code>X</code> [4]。</p></blockquote>
+<h3><code>XOR</code>（$a \oplus b$）</h3>
+<table><thead><tr><th><code>XOR</code></th><th><code>0</code></th><th><code>1</code></th><th><code>X</code></th></tr></thead><tbody><tr><td><strong><code>0</code></strong></td><td><code>0</code></td><td><code>1</code></td><td><code>X</code></td></tr><tr><td><strong><code>1</code></strong></td><td><code>1</code></td><td><code>0</code></td><td><code>X</code></td></tr><tr><td><strong><code>X</code></strong></td><td><code>X</code></td><td><code>X</code></td><td><strong><code>X</code></strong></td></tr></tbody></table>
+<blockquote><p><strong>为什么 <code>X XOR X = X</code>（而不是 <code>0</code>）？</strong> 因为纯三值代数不记录不同位置出现的 <code>X</code> 是否来自同一源头：第一个 <code>X</code> 可能代表信号线 <code>p</code>，第二个 <code>X</code> 可能代表另一根信号线 <code>q</code>。当 <code>(p=0, q=1)</code> 时 <code>0 XOR 1 = 1</code>；当 <code>(p=0, q=0)</code> 时 <code>0 XOR 0 = 0</code>。由于两种结果均有可能，真值表只能返回 <code>X</code>。</p></blockquote>
+<h3><code>MUX(sel, d0, d1)</code>（选择信号 <code>sel</code> 为 <code>0</code> 时选 <code>d0</code>，为 <code>1</code> 时选 <code>d1</code>）</h3>
+<table><thead><tr><th><code>sel</code></th><th><code>d0</code></th><th><code>d1</code></th><th><code>MUX(sel, d0, d1)</code></th><th>原因说明</th></tr></thead><tbody><tr><td><code>0</code></td><td><code>v</code></td><td><code>X</code></td><td><strong><code>v</code></strong></td><td><code>0</code> 吸收了未激活的 <code>d1</code> 分支（<code>v</code> 可为 <code>0</code>、<code>1</code> 或 <code>X</code>）</td></tr><tr><td><code>1</code></td><td><code>X</code></td><td><code>v</code></td><td><strong><code>v</code></strong></td><td><code>1</code> 吸收了未激活的 <code>d0</code> 分支</td></tr><tr><td><code>X</code></td><td><code>0</code></td><td><code>0</code></td><td><strong><code>0</code></strong>（理想）/ <code>X</code>（由门电路分解）</td><td>两个分支结果均为 <code>0</code>（见第 4 节关于 <em>X-pessimism</em> 的讨论！）</td></tr><tr><td><code>X</code></td><td><code>1</code></td><td><code>1</code></td><td><strong><code>1</code></strong>（理想）/ <code>X</code>（由门电路分解）</td><td>两个分支结果均为 <code>1</code></td></tr><tr><td><code>X</code></td><td><code>0</code></td><td><code>1</code></td><td><strong><code>X</code></strong></td><td>取决于 <code>sel</code> 是 <code>0</code> 还是 <code>1</code></td></tr></tbody></table>
+<hr />
+<h2>3. 单调性定理（抽象的 <em>Soundness</em> 可靠性保障）</h2>
+<p>我们在 $\mathcal{T} = \{0, 1, X\}$ 上定义信息偏序 $\sqsubseteq_i$：</p>
+<div class="math-block">$$X \sqsubseteq_i 0, \quad X \sqsubseteq_i 1, \quad \forall v \in \mathcal{T}.\; v \sqsubseteq_i v$$</div>
+<blockquote><p><strong>如何用通俗语言阅读公式：</strong> “<code>X</code> 比 <code>0</code> 包含更少的信息，也比 <code>1</code> 包含更少的信息；任何值都至少和它自身一样具有确定性。”</p></blockquote>
+<p>Kleene 代数中的所有算子关于 $\sqsubseteq_i$ 都是<strong>单调的（monotone）</strong>：</p>
+<div class="math-block">$$\vec{u} \sqsubseteq_i \vec{v} \implies f^{\mathcal{T}}(\vec{u}) \sqsubseteq_i f^{\mathcal{T}}(\vec{v})$$</div>
+<blockquote><p><strong>如何用通俗语言阅读公式：</strong> “如果我们把输入的 <code>X</code> 替换为具体的 <code>0</code> 或 <code>1</code>（从而将信息量从 $\vec{u}$ 提升到 $\vec{v}$），那么输出最多只能保持不变或变得更精确——<strong>绝不可能</strong>从 <code>0</code> 变成 <code>1</code>，也不可能从 <code>1</code> 变成 <code>0</code>。” * <strong>具体示例：</strong> 取 $\vec{u} = (0, X)$，有 <code>AND(0, X) = 0</code>。当把 $X$ 精化为 $1$（即 $\vec{v} = (0, 1)$）时，<code>AND(0, 1) = 0</code>，满足 $0 \sqsubseteq_i 0$。</p></blockquote>
+<div class="mermaid">
+flowchart TD
+    In1["激活输入 A = 符号变量 simb(a) 属于 {0, 1}"] --&gt; Gate1["被选中路径的逻辑"]
+    In2["未激活寄存器 B = X"] --&gt;|"三值抽象传播"| Gate2["次级旁路电路 -&gt; X"]
+    Gate1 --&gt; MUX["MUX(sel=0, In1, In2)"]
+    Gate2 --&gt; MUX
+    MUX --&gt;|"0 AND X = 0 (吸收)"| Out["输出 Y = simb(a) (不含 X!)"]
+    Out --&gt;|"单调性定理"| Proof["对 B 取任意具体值均成立的可靠证明"]
+</div>
+<p>这一性质给工程实践带来了直接红利 [4]：如果你把 99% 未被读取的寄存器设为 <code>X</code>，仅对激活路径上的信号线保留布尔符号，而最终观测到的输出<strong>完全不含 <code>X</code></strong>，那么<strong>根据单调性定理</strong>，这一证明在数学上对被忽略寄存器全部 $2^{2000}$ 种可能取值组合都严格有效（<em>sound</em>）！</p>
+<hr />
+<h2>4. 相关性丢失（<em>X-Pessimism</em>）vs. 符号仿真</h2>
+<p>虽然纯三值代数只要返回 <code>0</code> 或 <code>1</code> 就绝不会撒谎（<em>soundness</em>），但它是<strong>不完备的（incomplete）</strong>：有时即使真实电路必定输出固定常数，它也会保守地返回 <code>X</code> [4]。</p>
+<p>请看两个<strong>相关性丢失（<em>X-pessimism</em>）</strong>的经典例子：</p>
+<ol><li><strong><code>p XOR p</code>（或 <code>p OR ~p</code>）：</strong><ul><li>在<strong>纯三值抽象</strong>中，如果令 $p = X$，我们就丢失了左右两边来自<em>同一根</em>信号线的信息！因此 $X \oplus X = X$，且 $X \lor \neg X = X \lor X = X$。</li><li>在<strong>符号仿真</strong>中，我们把布尔符号 $p$ 赋给该信号线。此时 $p \oplus p$ 自动化简为 <code>0</code>，而 $p \lor \neg p$ 化简为 <code>1</code>！</li></ul></li><li><strong>拆解为逻辑门的 <code>MUX(X, 1, 1)</code>：</strong><ul><li>如果将 <code>MUX(s, d0, d1)</code> 实现为 <code>(~s &amp; d0) | (s &amp; d1)</code> 并传入 <code>s = X, d0 = 1, d1 = 1</code>，三值代数会算出 <code>(~X &amp; 1) | (X &amp; 1) = X | X = X</code>，因为它忘了 <code>s</code> 与 <code>~s</code> 不可能同时为 <code>0</code>！</li></ul></li></ol>
+<p><strong>工业界（STE）如何解决这一问题 [4]？</strong> 采用<strong><em>双轨（dual-rail）</em>编码</strong>：每根信号线携带一对布尔表达式 <code>(c1, c0)</code>（分别表示“能为 1 吗？”、“能为 0 吗？”）。这样一来，未激活的数据线保持为 <code>X = (True, True)</code>，而任何会引发相关重汇聚（reconvergence）的信号线（如 <code>sel</code> 或 <code>p</code>）都会被选择性地提升为布尔符号 <code>(p, Not(p))</code>！</p>
+<hr />
+<h2>5. 实战案例：基于 Python + Z3 的<em>双轨</em>三值符号仿真器</h2>
+<p>下面的代码实现了一个完整的 Python + <code>z3-solver</code> 仿真器，在<em>双轨</em>编码 <code>(c1, c0)</code> 上支持 <code>NOT</code>、<code>AND</code>、<code>OR</code>、<code>XOR</code> 与 <code>MUX</code> [4]。它演示了：</p>
+<ol><li>当 4 个 4 位寄存器中的 3 个未寻址寄存器全为 <code>X</code> 时，正确完成符号化寄存器读取；</li><li>纯三值抽象在 <code>X ^ X</code> 上出现的相关性丢失（给出 <code>X-PESSIMISM</code>），以及将该信号线提升为布尔符号 <code>p</code> 后问题的瞬间消解。</li></ol>
+<pre><code class="language-python">from z3 import Bool, And, Or, Not, Solver, unsat
+
+
+class TernaryVal:
+    """
+    {0, 1, X} 的符号化双轨（Dual-Rail）编码：
+    每根信号线是一个布尔序对 (can_be_1, can_be_0)：
+      - 具体 '0'   : (False, True)
+      - 具体 '1'   : (True,  False)
+      - 抽象 'X'   : (True,  True)   -&gt; 既可取 1 也可取 0
+      - 符号 b     : (b, Not(b))     -&gt; 精确的符号布尔值
+    """
+    def __init__(self, can_1, can_0):
+        self.c1 = can_1
+        self.c0 = can_0
+
+    @staticmethod
+    def const0():
+        return TernaryVal(False, True)
+
+    @staticmethod
+    def const1():
+        return TernaryVal(True, False)
+
+    @staticmethod
+    def unknown_x():
+        return TernaryVal(True, True)
+
+    @staticmethod
+    def symbolic_bool(name):
+        b = Bool(name)
+        return TernaryVal(b, Not(b))
+
+    def __invert__(self):
+        return TernaryVal(self.c0, self.c1)
+
+    def __and__(self, other):
+        # 能为 1 当且仅当两者皆能为 1；能为 0 当且仅当任一能为 0
+        return TernaryVal(And(self.c1, other.c1), Or(self.c0, other.c0))
+
+    def __or__(self, other):
+        # 能为 1 当且仅当任一能为 1；能为 0 当且仅当两者皆能为 0
+        return TernaryVal(Or(self.c1, other.c1), And(self.c0, other.c0))
+
+    def __xor__(self, other):
+        # 能为 1 当且仅当 (A=1 且 B=0) 或 (A=0 且 B=1)；能为 0 当且仅当 (A=1 且 B=1) 或 (A=0 且 B=0)
+        can_1 = Or(And(self.c1, other.c0), And(self.c0, other.c1))
+        can_0 = Or(And(self.c1, other.c1), And(self.c0, other.c0))
+        return TernaryVal(can_1, can_0)
+
+
+def mux2(sel, d0, d1):
+    """MUX(sel, d0, d1) = (~sel &amp; d0) | (sel &amp; d1)."""
+    return ((~sel) &amp; d0) | (sel &amp; d1)
+
+
+def mux4_word(addr_bits, words):
+    """使用 addr=[a1, a0] 从 4 个字（TernaryVal 列表）中选择一个。"""
+    w01 = [mux2(addr_bits[0], words[0][i], words[1][i]) for i in range(len(words[0]))]
+    w23 = [mux2(addr_bits[0], words[2][i], words[3][i]) for i in range(len(words[0]))]
+    return [mux2(addr_bits[1], w01[i], w23[i]) for i in range(len(words[0]))]
+
+
+def prove_word_equals(word_a, word_b, desc):
+    """通过 Z3 证明 word_a == word_b 且没有任何比特包含 X 歧义。"""
+    s = Solver()
+    disagrees = [
+        Or(And(a.c1, b.c0), And(a.c0, b.c1))
+        for a, b in zip(word_a, word_b)
+    ]
+    s.add(Or(*disagrees))
+    res = s.check()
+    print(f"{desc}: {'PROVED (UNSAT)' if res == unsat else 'FAILED / X-PESSIMISM (SAT)'}")
+
+
+if __name__ == "__main__":
+    # 1. 由 4 个 4 位寄存器构成的寄存器堆：需要读取寄存器 1 (addr = [1, 0])
+    # 只有 reg1 持有符号变量；reg0、reg2 与 reg3 完全抽象为 X！
+    reg1 = [TernaryVal.symbolic_bool(f"r1_{i}") for i in range(4)]
+    reg_x = [TernaryVal.unknown_x() for _ in range(4)]
+    regs = [reg_x, reg1, reg_x, reg_x]
+
+    addr = [TernaryVal.const1(), TernaryVal.const0()]  # bit0=1, bit1=0 -&gt; 索引 1
+    out_word = mux4_word(addr, regs)
+    prove_word_equals(out_word, reg1, "Case 1 (reg0, reg2, reg3 = X 时读取 reg1)")
+
+    # 2. X ^ X == 0 中的相关性丢失 (X-pessimism)
+    x_val = TernaryVal.unknown_x()
+    prove_word_equals([x_val ^ x_val], [TernaryVal.const0()], "Case 2a (纯 X 下的 X ^ X == 0)")
+
+    # 3. 将信号线提升为布尔符号 p 即可恢复精确的相关性
+    p_sym = TernaryVal.symbolic_bool("p")
+    prove_word_equals([p_sym ^ p_sym], [TernaryVal.const0()], "Case 2b (符号化 p 下的 p ^ p == 0)")</code></pre>
+<p>这一构造何其精妙：<code>Case 1</code> 针对 <code>reg1</code> 的所有取值组合以及被抽象为 <code>X</code> 的所有寄存器完成了精确读取证明；<code>Case 2a</code> 因 <code>X</code> 丢失与自身的相关性而触发 <em>X-pessimism</em> 失败；而 <code>Case 2b</code> 在将 <code>p</code> 提升为布尔符号后立刻证明 <code>UNSAT</code>。</p>
+<hr />
+<h2>6. 三值符号仿真中的常见陷阱</h2>
+<ol><li><strong>将 Kleene 的 <code>X</code> 与 Verilog RTL 的 <code>x</code> 混淆：</strong> 在标准 Verilog 仿真中，<code>if (x)</code> 或 <code>case (x)</code> 往往<em>乐观地（optimistically）</em>走入 <code>else</code>/<code>default</code> 分支，从而掩盖芯片中的真实缺陷。而在 <strong>Kleene 三值代数</strong>中，<code>X</code> 是一种保守的过近似（<em>sound</em>）：它绝不会漏掉真实缺陷，最多只会在 <em>X-pessimism</em> 时发出误报。</li><li><strong>将控制信号抽象为 <code>X</code>：</strong> 把时钟使能（<em>clock enable</em>）、复位（<em>reset</em>）或地址位设为 <code>X</code> 会导致 <code>X</code> 沿整个多路选择器树传播。STE 的实践准则是：让<strong>控制信号</strong>保持符号化或按情形固定，仅将未选中的<strong>数据通路</strong>抽象为 <code>X</code> [4]。</li></ol>
+<hr />
+<h2>实验练习（第 26 周 — 第 1 部分）</h2>
+<ol><li>运行上述<em>双轨</em>仿真器，并将寄存器堆扩展为 4 个 8 位字，同时在输出端增加条件 <code>XOR</code> 运算 [4]。</li><li>在符号层面证明：当选中地址 <code>[0, 1]</code> 时，即便寄存器 0、1 与 3 的全部 24 个比特均处于 <code>X</code> 状态，输出仍与寄存器 2 中的字完全一致 [4]。</li><li>测试 <code>mux2(TernaryVal.unknown_x(), TernaryVal.const1(), TernaryVal.const1())</code>，检验其为何会遭遇 <em>X-pessimism</em>，并在 <code>mux2</code> 中实现一条归一化规则或将 <code>sel</code> 提升为布尔符号来解决它。</li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[4]</strong> John Harrison, <em>Formal Verification</em>（剑桥讲义 —— 符号仿真、三值代数 <code>{0, 1, X}</code> 与符号轨迹求值 <em>Symbolic Trajectory Evaluation</em>）。</li></ul>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>返回上级：</strong> <a href="README.html">关卡 13 目录</a></li><li><strong>上一节：</strong> <a href="01-combinational-equivalence-and-miters.html">01 — 组合等价性验证（CEC）与 Miter 构造</a></li><li><strong>下一节：</strong> <a href="03-sequential-equivalence-concepts.html">03 — 时序等价性（SEC）与工具链边界</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 — Alive2：有界翻译验证实战 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-5/stage-14/03-alive2-bounded-translation-validation.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-5/stage-14/03-alive2-bounded-translation-validation.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-5/stage-14/03-alive2-bounded-translation-validation.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-5/stage-14/03-alive2-bounded-translation-validation.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>03 — Alive2：有界翻译验证实战</h1>
+<p><a href="README.html">返回关卡 14 目录</a> | <a href="02-llvm-ir-ub-undef-poison.html">上一节：02 — LLVM IR 语义：UB、<code>undef</code>、<code>poison</code> 与精化</a> | <a href="04-gpu-kernels-and-llm-transpilation.html">下一节：04 — 前沿扩展：GPU 内核与 LLM 辅助转译</a></p>
+<hr />
+<p>在模块 <code>02</code> 中我们看到，LLVM IR 的真实语义（<code>UB</code>、<code>undef</code>、<code>poison</code>、<code>freeze</code>）遍布陷阱，连经验丰富的 C++ 程序员也极易失手。单元测试无法解决这一问题，因为编译器漏洞往往只在极少数特定输入组合（例如 <code>%x = INT_MAX</code> 或 <code>%b = poison</code>）下才会触发[15, 16]。</p>
+<p>由 Nuno Lopes、John Regehr 及其合作者开发的 <strong>Alive2</strong> 将这套形式化语义封装成了一款一键式自动验证器[15, 16, 52]。Alive2 不尝试用 Rocq 去证明整个 LLVM 的 C++ 源代码，而是执行<strong>有界翻译验证（<em>Bounded Translation Validation</em>）</strong>：读取原始函数（<code>@src</code>）与优化后函数（<code>@tgt</code>），将可能存在的循环展开到有限步数，把内存与精化关系编码进 <strong>Z3</strong>，并在数秒之内给出结果——要么证明在界内等价成立，要么打印出直接击穿编译的精确反例[15, 16, 52]。</p>
+<hr />
+<h2>核心概念与术语表</h2>
+<h3>1. Alive2 的运行模式</h3>
+<ul><li><strong><code>alive-tv</code>（独立翻译验证器）：</strong> 命令行工具，接收两个 LLVM IR 文件（<code>src.ll</code> 与 <code>tgt.ll</code>），或单个包含 <code>@src</code> 与 <code>@tgt</code> 函数的 <code>.ll</code> 文件，自动验证 $P_{\text{tgt}} \sqsubseteq P_{\text{src}}$[15, 16]。</li><li><strong><code>opt -tv</code>（<code>opt -load-pass-plugin=... -passes=tv</code>）：</strong> 将 Alive2 作为插件加载进 LLVM 官方优化器 <code>opt</code> 中，实时拦截每一个 Pass（如 <code>instcombine</code>、<code>gvn</code> 或完整 <code>-O2</code> 流水线）并逐一校验（优化前、优化后）[15]。</li><li><strong><code>clang -tv</code>：</strong> 直接集成到 Clang 编译器中的模式（通过封装脚本或 <code>-fpass-plugin</code>），用于审计真实 C/C++ 项目的编译过程[15]。</li></ul>
+<h3>2. 有界范围与内存模型</h3>
+<ul><li><strong>有界循环展开（<em>Bounded Unrolling</em>）：</strong> 由于对任意无界次迭代的 <code>for</code>/<code>while</code> 循环判定等价性在一般情形下不可判定，Alive2 会将每个循环展开为可配置的有限次数（通过 <code>--src-unroll=N</code> 与 <code>--tgt-unroll=N</code> 参数），思想与有界模型检测（关卡 9）一脉相承[15, 52]。</li><li><strong>Alive2 的有限内存模型：</strong> 真实的编译器优化会消除冗余的 <code>load</code>/<code>store</code> 并进行指针提升。为了验证这类优化，Alive2 建模了一组有限的逻辑内存块（全局变量、栈上 <code>alloca</code> 分配以及堆上 <code>malloc</code>），在 SMT 数组中按字节追踪<strong>指针来源（<em>pointer provenance</em>——该指针属于哪块内存）</strong>、块大小、存活/已释放状态（<code>free</code>）、对齐要求与逐字节内容[15, 52]。</li></ul>
+<hr />
+<h2>1. Alive2 如何将内存、循环与精化编码进 Z3</h2>
+<p>当我们运行 <code>alive-tv</code> 时，其引擎分四个步骤将 <code>@src</code> / <code>@tgt</code> 函数对翻译为 SMT 公式[15, 16, 52]：</p>
+<div class="mermaid">
+flowchart LR
+    IR["LLVM IR: @src 与 @tgt (.ll)"] --&gt; Unroll["1. 循环有界展开 (Bounded)"]
+    Unroll --&gt; Sym["2. 编码: (val, np) + UB + 内存块"]
+    Sym --&gt; Ref["3. 精化条件取反: neg(Ptgt &lt;= Psrc)"]
+    Ref --&gt; Z3["4. SMT 求解器 (Z3)"]
+    Z3 --&gt;|"UNSAT"| OK["Transformation seems to be correct!"]
+    Z3 --&gt;|"SAT"| Bug["反例: 输入 + 内存状态 + poison / UB"]
+</div>
+<ol><li><strong>有界循环展开：</strong> 若函数含循环，Alive2 将循环体复制 $k$ 次，并假定超过 $k$ 次迭代的路径被边界条件阻断（即在界 $k$ 内未失效）。</li><li><strong>值与有限内存编码：</strong> 每个寄存器被编码为 <code>(val, np)</code>；每个指针被编码为 <code>(bid, offset)</code>（内存块编号 + 偏移量），从而使 Z3 能够精确检查 <code>load</code>/<code>store</code> 是否越界或在 <code>free</code> 之后访问（进而触发 <code>src_ub</code> / <code>tgt_ub</code>）。</li><li><strong>构造精化公式：</strong> Alive2 构造出我们在模块 <code>02</code> 中推导的公式：</li></ol>
+<div class="math-block">$$\Phi_{\text{ref}} \triangleq \neg \text{src\_ub} \implies \Big( \neg \text{tgt\_ub} \;\land\; \text{mem\_eq}(M_{\text{src}}, M_{\text{tgt}}) \;\land\; \big(\text{src\_np} \implies (\text{tgt\_np} \land \text{src\_val} = \text{tgt\_val})\big) \Big)$$</div>
+<blockquote><p><strong>如何用通俗语言阅读：</strong> “对于所有输入向量与初始内存状态，只要源版本不触发立即 UB，那么目标版本也不得触发 UB、最终内存必须一致，且当源返回值不是 <code>poison</code> 时目标返回值也必须与之相等。” * <strong>具体示例：</strong> 若 <code>@src</code> 向地址 <code>%p</code> 写入 <code>5</code> 并返回 <code>5</code>，而 <code>@tgt</code> 消除了冗余读取直接返回 <code>5</code>，那么 <code>mem_eq</code> 仍然要求向 <code>%p</code> 执行 <code>store 5</code> 的副作用出现在 <code>@tgt</code> 中，而 <code>src_val = tgt_val</code> 则确认两者返回值同为 <code>5</code>。</p></blockquote>
+<ol><li><strong>送入 Z3 取反求解（$\neg \Phi_{\text{ref}}$）：</strong> 正如关卡 13 中的 <em>miter</em> 电路一样，Alive2 请求 Z3 尝试满足 $\Phi_{\text{ref}}$ 的<strong>否定</strong>：<ul><li>若为 <strong>UNSAT</strong>：在界内不存在任何破坏精化的状态 $\to$ 输出 <code>Transformation seems to be correct!</code></li><li>若为 <strong>SAT</strong>：Z3 找到了一个推翻优化的具体模型，Alive2 随即将该模型反译为可读的 LLVM IR 值！</li></ul></li></ol>
+<hr />
+<h2>2. 四个可直接用 <code>alive-tv</code> 运行的完整 <code>.ll</code> 实例</h2>
+<p>以下提供 <strong>4 个完整示例</strong>，可直接保存为 <code>.ll</code> 文件并运行 <code>alive-tv</code>：包含 1 个合法优化与 3 个经典错误编译（含 <code>freeze</code> 修复版本）[15, 16]。</p>
+<h3>案例 1：合法优化（带 <code>nsw</code> 的强度削减 <em>Strength Reduction</em>）</h3>
+<p>保存为 <code>valid_strength.ll</code>：</p>
+<pre><code class="language-llvm">; valid_strength.ll — 将带 nsw 的 (x * 2) 替换为带 nsw 的 (x &lt;&lt; 1) 是合法的
+define i32 @src(i32 %x) {
+  %r = mul nsw i32 %x, 2
+  ret i32 %r
+}
+
+define i32 @tgt(i32 %x) {
+  %r = shl nsw i32 %x, 1
+  ret i32 %r
+}</code></pre>
+<p>运行命令与输出解析：</p>
+<pre><code class="language-bash">alive-tv valid_strength.ll</code></pre>
+<pre><code class="language-text">----------------------------------------
+define i32 @src(i32 %x) {
+  %r = mul nsw i32 %x, 2
+  ret i32 %r
+}
+=&gt;
+define i32 @tgt(i32 %x) {
+  %r = shl nsw i32 %x, 1
+  ret i32 %r
+}
+Transformation seems to be correct!</code></pre>
+<p><strong>为什么通过验证？</strong> 对于补码表示的所有 <code>i32</code> 整数，左移 1 位在数值上精确等价于乘以 2，并且发生有符号溢出的情形（<code>x &gt; INT_MAX/2</code> 或 <code>x &lt; INT_MIN/2</code>）在<strong>两条</strong>指令中均产生 <code>poison</code>。</p>
+<hr />
+<h3>案例 2：不当引入 <code>nsw</code> 导致的错误编译（<code>poison</code>）</h3>
+<p>保存为 <code>check_nsw.ll</code>：</p>
+<pre><code class="language-llvm">; check_nsw.ll — 在原本按模回绕的代码上擅自添加 nsw 是非法的
+define i32 @src(i32 %x) {
+  %r = add i32 %x, 1
+  ret i32 %r
+}
+
+define i32 @tgt(i32 %x) {
+  %r = add nsw i32 %x, 1
+  ret i32 %r
+}</code></pre>
+<p>运行命令与输出解析：</p>
+<pre><code class="language-bash">alive-tv check_nsw.ll</code></pre>
+<pre><code class="language-text">ERROR: Target is more poisonous than source
+
+Example:
+i32 %x = #x7fffffff (2147483647)
+
+Source value: #x80000000 (-2147483648)
+Target value: poison</code></pre>
+<p><strong>输出解读：</strong> Z3 选中了 <code>%x = 0x7fffffff</code>（<code>INT_MAX</code>）。在 <code>@src</code> 中，不带 <code>nsw</code> 的 <code>add</code> 执行模运算，返回 <code>INT_MIN</code>（<code>-2147483648</code>，<code>src_np = true</code>）。而在 <code>@tgt</code> 中，<code>add nsw</code> 发生有符号溢出并返回 <code>poison</code>（<code>tgt_np = false</code>），直接违反了精化条件！</p>
+<hr />
+<h3>案例 3：涉及 <code>select</code> 与 <code>and</code> 的经典错误编译（及 <code>freeze</code> 修复）</h3>
+<p>保存为 <code>select_to_and.ll</code>：</p>
+<pre><code class="language-llvm">; select_to_and.ll — LLVM 将 select 化简为 and 时出现的真实历史缺陷
+define i1 @src(i1 %a, i1 %b) {
+  %r = select i1 %a, i1 %b, i1 false
+  ret i1 %r
+}
+
+define i1 @tgt(i1 %a, i1 %b) {
+  %r = and i1 %a, %b
+  ret i1 %r
+}</code></pre>
+<p>运行命令与输出解析：</p>
+<pre><code class="language-bash">alive-tv select_to_and.ll</code></pre>
+<pre><code class="language-text">ERROR: Target is more poisonous than source
+
+Example:
+i1 %a = #x0 (0)
+i1 %b = poison
+
+Source value: #x0 (0)
+Target value: poison</code></pre>
+<p><strong>输出解读：</strong> 当 <code>%a = 0 (false)</code> 且 <code>%b = poison</code> 时，<code>select</code> 直接丢弃 <code>%b</code> 并返回 <code>0</code>；而 <code>and</code> 会传播来自 <code>%b</code> 的 <code>poison</code>，最终返回 <code>poison</code>！ 要修复该问题，请创建 <code>select_to_and_fixed.ll</code>，在执行 <code>and</code> 之前先冻结 <code>%b</code>：</p>
+<pre><code class="language-llvm">; select_to_and_fixed.ll — 使用 freeze 完成修复
+define i1 @src(i1 %a, i1 %b) {
+  %r = select i1 %a, i1 %b, i1 false
+  ret i1 %r
+}
+
+define i1 @tgt(i1 %a, i1 %b) {
+  %bf = freeze i1 %b
+  %r = and i1 %a, %bf
+  ret i1 %r
+}</code></pre>
+<p>运行 <code>alive-tv select_to_and_fixed.ll</code> 后，Z3 返回 <code>Transformation seems to be correct!</code>。</p>
+<hr />
+<h3>案例 4：投机除法导致的错误编译（引入立即 UB）</h3>
+<p>保存为 <code>hoist_div.ll</code>：</p>
+<pre><code class="language-llvm">; hoist_div.ll — 将 sdiv 外提到条件保护之外会引入立即 UB
+define i32 @src(i1 %cond, i32 %a, i32 %b) {
+entry:
+  br i1 %cond, label %then, label %else
+then:
+  %d = sdiv i32 %a, %b
+  ret i32 %d
+else:
+  ret i32 0
+}
+
+define i32 @tgt(i1 %cond, i32 %a, i32 %b) {
+entry:
+  %d = sdiv i32 %a, %b
+  %r = select i1 %cond, i32 %d, i32 0
+  ret i32 %r
+}</code></pre>
+<p>运行命令与输出解析：</p>
+<pre><code class="language-bash">alive-tv hoist_div.ll</code></pre>
+<pre><code class="language-text">ERROR: Target is more undefined than source
+
+Example:
+i1 %cond = #x0 (0)
+i32 %a = #x00000000 (0)
+i32 %b = #x00000000 (0)
+
+Source value: #x00000000 (0)
+Target value: UB triggered!</code></pre>
+<p><strong>输出解读：</strong> 当 <code>%cond = 0</code> 且 <code>%b = 0</code> 时，<code>@src</code> 跳转至 <code>%else</code> 并直接返回 <code>0</code>，自始至终未执行除以零（<code>src_ub = false</code>）。而 <code>@tgt</code> 在 <code>select</code> 之前就先执行了 <code>sdiv i32 %a, 0</code>，立刻触发了<strong>立即 UB</strong>（<code>tgt_ub = true</code>）！</p>
+<hr />
+<h2>3. 验证真实的 LLVM Pass：<code>opt -tv</code> 与 <code>clang -tv</code></h2>
+<p>除了比对手写 <code>.ll</code> 文件外，还可以将 Alive2 直接挂载到官方 LLVM 工具（<code>opt</code> 与 <code>clang</code>）内部，审计真实 C 代码上的优化行为[15]：</p>
+<pre><code class="language-bash"># 1. 将 C 编译为未优化的 LLVM IR，但避免加上阻止后续优化的 optnone 锁
+clang -O0 -Xclang -disable-O0-optnone -emit-llvm -S exemplo.c -o exemplo.ll
+
+# 2. 在 opt 中使用 Alive2 插件验证 InstCombine Pass
+opt -load-pass-plugin=/caminho/para/tv.so -passes="tv&lt;instcombine&gt;" exemplo.ll -o /dev/null
+
+# 3. 验证完整 -O2 流水线中的每一个 Pass，并将失败报告保存至目录
+opt -load-pass-plugin=/caminho/para/tv.so -passes="default&lt;O2&gt;" -tv-report-dir=./relatorios exemplo.ll -o exemplo_opt.ll
+
+# 4. 在 Clang 编译期间直接集成（视构建方式使用 clang-tv 封装或 -fpass-plugin）
+clang -O2 -fpass-plugin=/caminho/para/tv.so exemplo.c -c -o exemplo.o</code></pre>
+<p>一旦 <code>-O2</code> 流水线中的任意 Pass 引入语义分歧，插件 <code>tv.so</code> 就会捕获该 Pass 前后的 IR 对（Pass 前 IR，Pass 后 IR），调用 Z3 求解，并将一份可复现的 <code>.ll</code> 文件写入 <code>./relatorios</code> 目录，供你直接用 <code>alive-tv</code> 检查[15]。</p>
+<hr />
+<h2>4. 使用 Alive2 时的常见实践陷阱</h2>
+<ol><li><strong>忘记循环验证的<em>有界性（Bounded）</em>：</strong> 当 <code>alive-tv</code> 对包含 <code>for</code>/<code>while</code> 循环的函数返回 <code>Transformation seems to be correct!</code> 时，该证明仅在默认展开步数（例如不设 <code>--src-unroll</code>/<code>--tgt-unroll</code> 时仅展开 1 步或数步）内有效。若某个缺陷在第 10 次迭代才出现，就必须显式提高 <code>--src-unroll=10 --tgt-unroll=10</code>[15, 52]。</li><li><strong>将 Z3 超时误判为验证通过：</strong> 面对 64 位乘法或复杂内存函数时，Z3 可能触及超时限制（<code>--smt-to=...</code>），此时 <code>alive-tv</code> 会打印 <code>Unknown / Timeout</code>。<em>Timeout</em> 的含义是<strong>“未知”</strong>，绝不是等价性已获证明！</li><li><strong>用 <code>clang -O0</code> 编译时遗漏 <code>-disable-O0-optnone</code>：</strong> 默认情况下，<code>clang -O0</code> 会给 <code>.ll</code> 中的函数加上 <code>optnone</code> 属性。当你把这样的 <code>.ll</code> 交给 <code>opt</code> 时，LLVM 会跳过全部优化，导致 Alive2 只是在验证 <code>@src</code> 与它自己的一份一模一样的拷贝[15]。</li></ol>
+<hr />
+<h2>实验练习（第 27–28 周 — 第 1 部分）</h2>
+<p>按照第 27–28 周的学习路径[15, 16]：</p>
+<ol><li><strong>运行 <code>alive-tv</code>：</strong> 安装或编译 Alive2（或使用官方 Docker 镜像），运行上述全部 <code>.ll</code> 文件（<code>valid_strength.ll</code>、<code>check_nsw.ll</code>、<code>select_to_and.ll</code>、<code>select_to_and_fixed.ll</code>、<code>hoist_div.ll</code>），核对 Z3 给出的每一个反例[15, 16]。</li><li><strong>使用 <code>opt -tv</code> / <code>clang -tv</code> 审计 C 代码 Pass：</strong> 编写两个小型 C 函数（含位运算移位以及带溢出保护的加法），使用 <code>-Xclang -disable-O0-optnone</code> 生成 <code>.ll</code>，并用 <code>tv.so</code> 验证 <code>instcombine</code> 与 <code>-O2</code>[15]。</li><li><strong>错误编译案例研究：</strong> 从 Lopes &amp; Regehr 的论文与幻灯片[15, 16]中挑选至少 2 个历史真实错误编译案例，在 <code>.ll</code> 中复现，并记录其失效根因与修复方案。</li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[15]</strong> Nuno P. Lopes, Juneyoung Lee, Chung-Kil Hur, Zhengyang Liu, John Regehr, <em>Alive2: Bounded Translation Validation for LLVM</em>.</li><li><strong>[16]</strong> Nuno P. Lopes &amp; John Regehr, <em>Alive2 — LLVM Dev Meeting Slides</em>（<code>alive-tv</code> 示例与真实 LLVM 错误编译案例）。</li><li><strong>[52]</strong> Nuno P. Lopes et al., <em>Alive2: Bounded translation validation for LLVM</em>（里斯本大学论文版）。</li></ul>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>返回上级：</strong> <a href="README.html">关卡 14 目录</a></li><li><strong>上一节：</strong> <a href="02-llvm-ir-ub-undef-poison.html">02 — LLVM IR 语义：UB、<code>undef</code>、<code>poison</code> 与精化</a></li><li><strong>下一节：</strong> <a href="04-gpu-kernels-and-llm-transpilation.html">04 — 前沿扩展：GPU 内核与 LLM 辅助转译</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

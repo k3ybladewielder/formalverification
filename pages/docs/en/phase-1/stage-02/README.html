@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stage 02: First-Order Logic, Functional Programming &amp; Dependent Types — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-1/stage-02/README.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-1/stage-02/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-1/stage-02/README.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-1/stage-02/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>Stage 02: First-Order Logic, Functional Programming &amp; Dependent Types</h1>
+<p><a href="../../README.html">Back to Overview</a> | <a href="../../syllabus.html">Complete Syllabus</a></p>
+<hr />
+<h2>1. Why This Stage Matters</h2>
+<p>In Stage 01, we worked with individual Boolean variables ($p, q, r$). Yet almost no real software contract fits into standalone bits: how do you write <em>"for <strong>every</strong> user $u$ in the database, if $u$ is active, then there exists a valid token associated with $u$"</em> or <em>"the function <code>reverse(reverse(xs))</code> returns the original list <code>xs</code> for <strong>every</strong> list of arbitrary length"</em>?</p>
+<p>To talk about objects, functions, relations, and quantifiers ("for all", "there exists"), we must step up in mathematical expressiveness [1, 19]. <strong>Stage 02 (Weeks 3–4)</strong> builds this second half of the foundation along two complementary tracks that converge in modern tools:</p>
+<ol><li><strong>First-Order Logic (FOL) &amp; Unification:</strong> the <em>lingua franca</em> of program contracts (Dafny, Frama-C/ACSL), SMT solvers, and automated theorem provers (Vampire) [1, 19];</li><li><strong>Pure Functional Programming, Curry–Howard &amp; Proof Assistants:</strong> how pure programs and mathematical proofs are literally the same object viewed from two angles—culminating in installing and proving your first machine-checked theorems in <strong>Lean 4</strong> or <strong>Rocq</strong> [20, 24, 36].</li></ol>
+<h3>The Bridge Between Both Halves of Stage 02</h3>
+<ul><li>In <strong>Modules 01 and 02</strong>, we study <strong>automatable classical logic</strong> (FOL, Skolemization, Unification), which powers automated theorem provers and SMT engines.</li><li>In <strong>Modules 03 and 04</strong>, we uncover <strong>typed constructive logic</strong> (Curry–Howard, Dependent Types, Lean 4 / Rocq), where humans and compilers collaborate to prove properties over infinite structures such as natural numbers, lists, and entire compilers.</li></ul>
+<hr />
+<h2>2. Prerequisites &amp; Quick Leveling (Symbol Glossary)</h2>
+<p>In addition to the propositional connectives from Stage 01 ($\neg, \land, \lor, \rightarrow, \leftrightarrow, \top, \bot$), this stage introduces notation for objects, sets, quantifiers, and types. Consult this glossary whenever you encounter a new symbol:</p>
+<table><thead><tr><th>Symbol / Term</th><th>How to read this in plain English</th><th>Practical meaning in computing</th></tr></thead><tbody><tr><td>$\forall x.\, P(x)$</td><td>"For all $x$, $P(x)$ holds"</td><td>Universal quantifier: equivalent to an <code>assert</code> valid for <strong>any</strong> input <code>x</code>.</td></tr><tr><td>$\exists x.\, P(x)$</td><td>"There exists at least one $x$ such that $P(x)$"</td><td>Existential quantifier: asserts there is a "witness" <code>x</code> satisfying <code>P(x)</code>.</td></tr><tr><td>$x \in D$ and $A \subseteq B$</td><td>"$x$ belongs to $D$" and "$A$ is a subset of $B$"</td><td>Elements inside a domain set $D$ (such as <code>D = {1, 2, 3}</code> or <code>Int</code>).</td></tr><tr><td>$\mathcal{M} = (D, \mathcal{I})$</td><td>Tarski Structure / Interpretation</td><td>A universe of values $D$ paired with a dictionary $\mathcal{I}$ defining what each symbol means.</td></tr><tr><td>$\{x \mapsto t\}$</td><td>"Substitute $t$ for $x$"</td><td>Syntactic substitution map (like renaming or filling in function parameters).</td></tr><tr><td>$\sigma \circ \theta$</td><td>"Composition: $\theta$ then $\sigma$"</td><td>Applies substitution $\theta$ first, then applies $\sigma$ to the result.</td></tr><tr><td>$\Pi$ (<code>(x : A) -&gt; B x</code>)</td><td>Dependent product (Pi type)</td><td>Function whose <strong>return type</strong> depends on the <strong>value</strong> of input <code>x</code> (corresponds to $\forall$).</td></tr><tr><td>$\Sigma$ (<code>Σ x : A, B x</code>)</td><td>Dependent sum (Sigma type)</td><td>Pair <code>(x, proof)</code> carrying a value <code>x</code> together with a proof about <code>x</code> (corresponds to $\exists$).</td></tr><tr><td><code>⊢</code> (in the <em>Infoview</em>)</td><td>"Remains to prove" (<em>turnstile</em>)</td><td>Separates your available hypotheses (above) from the current goal (below/to the right).</td></tr><tr><td><code>:=</code> vs. <code>:</code></td><td>"Is defined as" vs. "Has type"</td><td><code>x : Nat := 3</code> reads "<code>x</code> has type <code>Nat</code> and is defined as <code>3</code>".</td></tr><tr><td><code>[]</code> and <code>x :: xs</code></td><td>"Empty list" and "<code>x</code> followed by <code>xs</code>"</td><td>The two inductive constructors of any list (<code>nil</code> and <code>cons</code>).</td></tr><tr><td><code>match x with</code></td><td>"Analyze the cases of <code>x</code>"</td><td>Exhaustively destructs an inductive type into its constructors.</td></tr><tr><td><strong>Structural Recursion</strong></td><td>Recursion on smaller sub-pieces</td><td>Function that calls itself only on strictly smaller parts (e.g., tail <code>xs</code> of <code>x :: xs</code>), guaranteeing termination.</td></tr></tbody></table>
+<hr />
+<h2>3. Conceptual Flow of Stage 02</h2>
+<div class="mermaid">
+flowchart LR
+    FOL["First-Order Logic + Equality (Module 01)"] --&gt;|"EUF vs. Theories (LIA)"| SMT["Foundation for Contracts &amp; SMT"]
+    FOL --&gt;|"PNF + Skolemization + MGU (Module 02)"| ATP["Foundation for ATP (Resolution / Superposition)"]
+    FP["Pure Total Functional Programming (Module 03)"] --&gt;|"Curry–Howard Isomorphism"| DTT["Dependent Types (Π, Σ, =)"]
+    DTT --&gt;|"Interactive Assistants (Module 04)"| ITP["Lean 4 / Rocq: Verified Code + Proofs"]
+</div>
+<hr />
+<h2>4. Topic Index</h2>
+<table><thead><tr><th>#</th><th>Module</th><th>Conceptual Focus</th><th>Impact on Formal Verification</th></tr></thead><tbody><tr><td><strong>01</strong></td><td><a href="01-first-order-logic-and-interpretations.html">First-Order Logic, Equality &amp; Interpretations</a></td><td>Terms, $\forall/\exists$, Tarski semantics, EUF vs. LIA, variable capture, PNF, and Skolemization</td><td>Semantic foundation of specifications (ACSL/Dafny), SMT-LIB, and automated provers</td></tr><tr><td><strong>02</strong></td><td><a href="02-unification-and-mgu.html">Unification Algorithm &amp; Most General Unifier (MGU)</a></td><td>Substitutions, Martelli–Montanari, clash, occurs check, and Python implementation</td><td>Core operation of ATP provers and type inference (Rust/OCaml/Lean)</td></tr><tr><td><strong>03</strong></td><td><a href="03-functional-programming-and-curry-howard.html">Pure Functional Programming &amp; Curry–Howard Isomorphism</a></td><td>Totality, inductive types, Propositions as Types ($\to, \land, \lor, \bot, \Pi, \Sigma$), and induction</td><td>Explains how a single type checker validates both code and mathematical proofs</td></tr><tr><td><strong>04</strong></td><td><a href="04-lean4-and-rocq-foundations.html">Practical Foundations in Lean 4 &amp; Rocq</a></td><td>Setup (<code>elan</code>/Rocq), reading the <em>Infoview</em>, tactics, error diagnosis, and Phase 1 solutions</td><td>Verified practical environment for the entire interactive layer of the curriculum</td></tr></tbody></table>
+<hr />
+<h2>5. What to Prepare Before Week 4</h2>
+<ul><li><strong>For Week 3 (Modules 01 and 02):</strong> just paper, pen, and Python 3.10+ to run and modify the Martelli–Montanari unification algorithm.</li><li><strong>For Week 4 (Modules 03 and 04):</strong> pick <strong>Lean 4</strong> (installed via <code>elan</code> + <code>lean4</code> extension in VS Code—recommended for <em>Infoview</em> ergonomics and its modern ecosystem) <strong>or</strong> <strong>Rocq Prover</strong> (via <code>opam</code> + VsCoq/CoqIDE, following <em>Software Foundations</em> [24]). Detailed installation steps are in Module 04.</li><li><strong>Reading Tip:</strong> whenever a formula has nested quantifiers ($\forall x \, \exists y$), test it mentally on a 3-number set ($D = \{1, 2, 3\}$) before moving to syntactic rules. That way you will never mix up quantifier order!</li><li><strong>Connection to Phase 2:</strong> everything you learn here—especially uninterpreted terms (EUF), MGU, and the tactics <code>intro</code>/<code>induction</code>/<code>rw</code>—will be used directly in Stages 03, 04, and 06.</li></ul>
+<hr />
+<h2>6. Step-by-Step Weekly Plan (Weeks 3 and 4)</h2>
+<ul><li><strong>Week 3 — First-Order Logic, Skolemization &amp; Unification (10–12 h):</strong><ol><li><strong>Days 1–3:</strong> Read <strong>Module 01</strong>, manually evaluate formulas with $\forall/\exists$ on the domain $D = \{1, 2, 3\}$, and practice step-by-step PNF + Skolemization conversion.</li><li><strong>Days 4–6:</strong> Read <strong>Module 02</strong>, trace Martelli–Montanari on success, <em>clash</em>, and <em>occurs check</em> cases, and implement/run the Python unifier (~75 lines).</li></ol></li><li><strong>Week 4 — Curry–Howard &amp; First Theorems in Lean 4 / Rocq (12–15 h):</strong><ol><li><strong>Days 1–2:</strong> Read <strong>Module 03</strong>, build $\lambda$-terms proving implications, conjunctions, and disjunctions without tactics yet, and understand why infinite recursion would break logic.</li><li><strong>Days 3–6:</strong> Follow the installation guide in <strong>Module 04</strong> (Lean 4 via <code>elan</code> + VS Code or Rocq via <code>opam</code>), master <code>intro</code>, <code>cases</code>, <code>induction</code>, <code>simp</code>, <code>rw</code>, <code>exact</code>, and <code>rfl</code>, and complete every exercise in the <strong>Phase 1 Milestone</strong> with zero <code>sorry</code> or <code>Admitted</code> [20, 24, 36].</li></ol></li></ul>
+<hr />
+<h2>7. Deliverable Checklist (Weeks 3 and 4 — Phase 1 Milestone)</h2>
+<ul><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>Semantics &amp; Skolemization:</strong> Evaluated quantified formulas over a finite domain $D = \{1,2,3\}$ and converted nested formulas to PNF + Skolem form [19].</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>Unification (Martelli–Montanari):</strong> Traced by hand and ran in Python pairs exhibiting success (MGU), <em>clash</em> failure, and <em>occurs check</em> failure.</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>Active Lean 4 or Rocq Environment:</strong> Toolchain installed and running in VS Code with <em>Infoview</em> / <em>Goal buffer</em> working cleanly.</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span><strong>Verified Phase 1 Practical Milestone (Zero <code>sorry</code>/<code>Admitted</code>):</strong> Proved propositional/FOL theorems, arithmetic properties over <code>Nat</code>, and inductive properties over <code>List</code> (including <code>reverse (reverse xs) = xs</code> with an auxiliary lemma) [20, 24, 36].</span></li></ul>
+<hr />
+<h2>Navigation</h2>
+<ul><li><strong>Previous Stage:</strong> <a href="../stage-01/README.html">← Stage 01: Propositional Logic, Circuits &amp; Decidability Limits</a></li><li><strong>Up:</strong> <a href="../../README.html">Overview</a> | <a href="../../syllabus.html">Complete Syllabus</a></li><li><strong>Start Reading:</strong> <a href="01-first-order-logic-and-interpretations.html">01 — First-Order Logic, Equality &amp; Interpretations</a></li><li><strong>Next Phase:</strong> <a href="../../phase-2/stage-03/README.html">Stage 03: SAT &amp; SMT Solvers →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

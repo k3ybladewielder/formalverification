@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Formal Verification Engineering — Complete Syllabus — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../docs/en/syllabus.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../pages/docs/pt/syllabus.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../pages/docs/en/syllabus.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../pages/docs/zh-cn/syllabus.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>Formal Verification Engineering — Complete Syllabus</h1>
+<p><a href="README.html">Back to Overview</a> | <a href="schedule.html">32-Week Execution Schedule</a></p>
+<p>This syllabus unifies <strong>16 theoretical and laboratory stages</strong> organized into <strong>6 Macro Phases</strong>, spanning from absolute zero in mathematical logic to automatic system synthesis and the Final Capstone Project, grounded in <a href="../../../.docs/Cronograma%20de%20Verifica%C3%A7%C3%A3o%20Formal.md">Cronograma de Verificação Formal</a>.</p>
+<hr />
+<h2>Phase 1: Logical Foundations, Decidability &amp; Dependent Types <em>(Weeks 1–4)</em></h2>
+<p><em>Focus: Establish the shared logical and mathematical vocabulary across all five verification areas and understand fundamental decidability limits.</em></p>
+<h3>Stage 01: Propositional Logic, Circuits &amp; Decidability Limits</h3>
+<ul><li><strong>Modules:</strong><ul><li><a href="phase-1/stage-01/01-propositional-syntax-semantics-and-cnf.html"><code>01</code> — Propositional Syntax, Semantics &amp; CNF (Tseitin)</a></li><li><a href="phase-1/stage-01/02-circuits-and-control-modeling.html"><code>02</code> — Propositional Modeling of Circuits &amp; Control</a></li><li><a href="phase-1/stage-01/03-propositional-resolution.html"><code>03</code> — Propositional Resolution Calculus</a></li><li><a href="phase-1/stage-01/04-decidability-and-verification-spectrum.html"><code>04</code> — Decidability Boundary &amp; Verification Spectrum</a></li></ul></li><li><strong>Study Deliverable:</strong> Encode a small combinational circuit into CNF (via Tseitin), derive manual resolution refutations, and produce a matrix classifying finite and infinite verification problems by decidability and applicable paradigm.</li></ul>
+<h3>Stage 02: First-Order Logic, Functional Programming &amp; Dependent Types</h3>
+<ul><li><strong>Modules:</strong><ul><li><a href="phase-1/stage-02/01-first-order-logic-and-interpretations.html"><code>01</code> — First-Order Logic, Equality &amp; Interpretations</a></li><li><a href="phase-1/stage-02/02-unification-and-mgu.html"><code>02</code> — Unification Algorithm &amp; Most General Unifier (MGU)</a></li><li><a href="phase-1/stage-02/03-functional-programming-and-curry-howard.html"><code>03</code> — Pure Functional Programming &amp; Curry–Howard Isomorphism</a></li><li><a href="phase-1/stage-02/04-lean4-and-rocq-foundations.html"><code>04</code> — Practical Foundations in Lean 4 &amp; Rocq</a></li></ul></li><li><strong>Study Deliverable:</strong> A verified module in <strong>Lean 4</strong> or <strong>Rocq</strong> containing basic logical theorems and inductive properties of pure functions over naturals and lists (with no <code>sorry</code> / <code>Admitted</code>).</li></ul>
+<hr />
+<h2>Phase 2: Deductive Methods &amp; Theorem Proving <em>(Weeks 5–12)</em></h2>
+<p><em>Focus: Master the complete deductive proving hierarchy—from SAT/SMT engines to automated theorem provers (ATPs), auto-active verifiers, and interactive proof assistants (ITPs).</em></p>
+<h3>Stage 03: SAT &amp; SMT Solvers</h3>
+<ul><li><strong>Modules:</strong><ul><li><a href="phase-2/stage-03/01-cdcl-and-modern-sat-solvers.html"><code>01</code> — CDCL Algorithm &amp; Modern SAT Solvers</a></li><li><a href="phase-2/stage-03/02-dpll-t-and-smt-theories.html"><code>02</code> — DPLL(T) Architecture &amp; Core SMT Theories</a></li><li><a href="phase-2/stage-03/03-smt-lib-z3-cvc5-bitwuzla.html"><code>03</code> — SMT-LIB Standard, Z3, cvc5 &amp; Bitwuzla in Practice</a></li><li><a href="phase-2/stage-03/04-quantifier-instantiation-and-stability.html"><code>04</code> — Quantifier Instantiation &amp; Scaling Fragility</a></li></ul></li><li><strong>Study Deliverable:</strong> Encode a combinatorial problem in CNF for <strong>CaDiCaL/MiniSat</strong>, verify arithmetic, 32-bit bit-vector, and array invariants in <strong>SMT-LIB</strong> with <strong>Z3</strong> and <strong>cvc5</strong>, and extract concrete counterexamples via the Python API.</li></ul>
+<h3>Stage 04: Automated Theorem Provers (ATP)</h3>
+<ul><li><strong>Modules:</strong><ul><li><a href="phase-2/stage-04/01-clausification-and-refutation.html"><code>01</code> — Clausification, Refutation &amp; Saturation Proving</a></li><li><a href="phase-2/stage-04/02-ordered-resolution-and-superposition.html"><code>02</code> — Ordered Resolution &amp; Superposition Calculus</a></li><li><a href="phase-2/stage-04/03-given-clause-vampire-e-prover.html"><code>03</code> — Given Clause Algorithm, Vampire (AVATAR/ALASCA) &amp; E Prover</a></li><li><a href="phase-2/stage-04/04-tptp-and-axiom-sanity-checks.html"><code>04</code> — TPTP Format &amp; Axiom Sanity Checks</a></li></ul></li><li><strong>Study Deliverable:</strong> Formalize and prove algebraic theorems in <strong>TPTP</strong> using <strong>Vampire</strong> and <strong>E Prover</strong>, running explicit sanity checks (verifying <code>$false</code> is not derivable and checking non-trivial finite models with <strong>Mace4</strong>).</li></ul>
+<h3>Stage 05: Deductive Program Verification (<em>Auto-Active</em>)</h3>
+<ul><li><strong>Modules:</strong><ul><li><a href="phase-2/stage-05/01-hoare-logic-and-wp-vcgen.html"><code>01</code> — Hoare Logic, Weakest Precondition &amp; VCGen</a></li><li><a href="phase-2/stage-05/02-loop-invariants-and-framing.html"><code>02</code> — Inductive Loop Invariants, Framing &amp; Termination</a></li><li><a href="phase-2/stage-05/03-dafny-and-systems-verifiers.html"><code>03</code> — Dafny, Frama-C/WP (ACSL), Why3, KeY, Verus &amp; Creusot</a></li><li><a href="phase-2/stage-05/04-proof-stabilization-and-lemmas.html"><code>04</code> — Proof Engineering &amp; Stabilization via Lemmas</a></li></ul></li><li><strong>Study Deliverable:</strong> Verify full algorithms over arrays (binary search, partitioning) in <strong>Dafny</strong> and C functions with pointers/memory in <strong>Frama-C/WP + ACSL</strong> (or Rust with <strong>Verus/Creusot</strong>).</li></ul>
+<h3>Stage 06: Interactive Theorem Provers (ITP)</h3>
+<ul><li><strong>Modules:</strong><ul><li><a href="phase-2/stage-06/01-trusted-kernel-and-lcf-architecture.html"><code>01</code> — LCF Architecture &amp; Small Trusted Kernel</a></li><li><a href="phase-2/stage-06/02-cic-vs-hol-type-theories.html"><code>02</code> — Calculus of Inductive Constructions (Rocq/Lean 4) vs. HOL &amp; Agda</a></li><li><a href="phase-2/stage-06/03-tactics-and-automation-bridges.html"><code>03</code> — Tactics, Embedded Automation &amp; ATP/SMT Bridges</a></li><li><a href="phase-2/stage-06/04-verified-sorting-and-data-structures.html"><code>04</code> — Practical Milestone: Verified Sorting &amp; Data Structures</a></li></ul></li><li><strong>Study Deliverable:</strong> Complete inductive proof in <strong>Rocq</strong> or <strong>Lean 4</strong> establishing functional correctness (<code>Sorted</code> + <code>Permutation</code>) of a classic sorting algorithm or functional data structure.</li></ul>
+<hr />
+<h2>Phase 3: Model Checking <em>(Weeks 13–20)</em></h2>
+<p><em>Focus: Explore automated state-space verification, temporal logics, and counterexample-driven debugging across concurrent protocols, source code, and real-time systems.</em></p>
+<h3>Stage 07: Transition Systems &amp; Temporal Logics (LTL &amp; CTL)</h3>
+<ul><li><strong>Modules:</strong><ul><li><a href="phase-3/stage-07/01-transition-systems-and-concurrency.html"><code>01</code> — Transition Systems &amp; Concurrency Models</a></li><li><a href="phase-3/stage-07/02-safety-liveness-and-fairness.html"><code>02</code> — Safety, Liveness &amp; Fairness Properties</a></li><li><a href="phase-3/stage-07/03-ltl-and-ctl-temporal-logics.html"><code>03</code> — Temporal Logics: LTL, CTL &amp; CTL*</a></li><li><a href="phase-3/stage-07/04-buchi-automata-and-ltl-checking.html"><code>04</code> — Büchi Automata &amp; Automata-Based LTL Model Checking</a></li></ul></li><li><strong>Study Deliverable:</strong> Manually model a mutual-exclusion protocol as a Transition System, translate requirements into LTL/CTL, and construct a Büchi product automaton to detect accepting cycles.</li></ul>
+<h3>Stage 08: Explicit-State Model Checking (TLA+ &amp; SPIN)</h3>
+<ul><li><strong>Modules:</strong><ul><li><a href="phase-3/stage-08/01-explicit-search-and-partial-order-reduction.html"><code>01</code> — Explicit Search &amp; Partial-Order Reduction (POR)</a></li><li><a href="phase-3/stage-08/02-tla-plus-and-tlc.html"><code>02</code> — Temporal Logic of Actions in TLA+ &amp; TLC Model Checker</a></li><li><a href="phase-3/stage-08/03-aws-distributed-systems-case-study.html"><code>03</code> — Industrial Case Study: Distributed Systems at AWS</a></li><li><a href="phase-3/stage-08/04-spin-promela-and-debugging.html"><code>04</code> — SPIN, Promela &amp; Counterexample Debugging</a></li></ul></li><li><strong>Study Deliverable:</strong> Specify a distributed/concurrent protocol in <strong>TLA+ (TLC)</strong> and a mutual-exclusion or leader-election protocol in <strong>SPIN (Promela)</strong>, injecting and fixing a deliberate concurrency bug using counterexamples.</li></ul>
+<h3>Stage 09: Symbolic Model Checking (BDDs &amp; BMC)</h3>
+<ul><li><strong>Modules:</strong><ul><li><a href="phase-3/stage-09/01-robdds-and-symbolic-ctl.html"><code>01</code> — Canonical ROBDDs &amp; Symbolic CTL Checking (NuSMV/nuXmv)</a></li><li><a href="phase-3/stage-09/02-bounded-model-checking-and-k-induction.html"><code>02</code> — Bounded Model Checking (BMC) &amp; k-Induction</a></li><li><a href="phase-3/stage-09/03-cbmc-jbmc-and-kani.html"><code>03</code> — Direct Code BMC: CBMC, JBMC &amp; Kani</a></li><li><a href="phase-3/stage-09/04-apalache-and-symbiyosys.html"><code>04</code> — Apalache (Symbolic TLA+) &amp; RTL Frontier with SymbiYosys</a></li></ul></li><li><strong>Study Deliverable:</strong> Symbolically verify CTL/LTL invariants in <strong>NuSMV/nuXmv</strong> and detect memory errors, overflows, and panics directly in C and Rust source code using <strong>CBMC</strong> and <strong>Kani</strong>.</li></ul>
+<h3>Stage 10: Software Model Checking (CEGAR), Real-Time, Hybrid &amp; Stochastic Systems</h3>
+<ul><li><strong>Modules:</strong><ul><li><a href="phase-3/stage-10/01-cegar-and-craig-interpolation.html"><code>01</code> — CEGAR Loop, Lazy Abstraction &amp; Craig Interpolation (CPAchecker)</a></li><li><a href="phase-3/stage-10/02-timed-automata-and-uppaal.html"><code>02</code> — Timed Automata, Zone Matrices (DBMs) &amp; UPPAAL</a></li><li><a href="phase-3/stage-10/03-hybrid-automata-and-conservatism.html"><code>03</code> — Hybrid Automata &amp; Conservative Hybridization</a></li><li><a href="phase-3/stage-10/04-probabilistic-and-statistical-mc.html"><code>04</code> — Probabilistic Systems &amp; Statistical Model Checking (SMC)</a></li></ul></li><li><strong>Study Deliverable:</strong> Verify C programs with <strong>CPAchecker</strong> inspecting Craig-interpolation refinements, and verify a real-time clock protocol in <strong>UPPAAL</strong>.</li></ul>
+<hr />
+<h2>Phase 4: Abstract Interpretation &amp; Scalable Static Analysis <em>(Weeks 21–24)</em></h2>
+<p><em>Focus: Master the mathematical theory of sound semantic approximations and operate industrial static analyzers with zero false negatives within model assumptions.</em></p>
+<h3>Stage 11: Semantic Approximation Theory &amp; Abstract Domains</h3>
+<ul><li><strong>Modules:</strong><ul><li><a href="phase-4/stage-11/01-complete-lattices-and-fixed-points.html"><code>01</code> — Complete Lattices, Fixed Points &amp; Collecting Semantics</a></li><li><a href="phase-4/stage-11/02-galois-connections-and-soundness.html"><code>02</code> — Galois Connections &amp; Soundness Theorem</a></li><li><a href="phase-4/stage-11/03-abstract-domains-spectrum.html"><code>03</code> — Spectrum of Abstract Domains: Non-Relational &amp; Relational</a></li><li><a href="phase-4/stage-11/04-widening-narrowing-and-underapproximation.html"><code>04</code> — Widening, Narrowing, Partitioning &amp; Under-Approximation</a></li></ul></li><li><strong>Study Deliverable:</strong> Implement a didactic static analyzer in Python over the Interval abstract domain with widening and narrowing, demonstrating loop termination and precision recovery.</li></ul>
+<h3>Stage 12: Industrial Static Analysis Tools (Frama-C/Eva, Infer &amp; IKOS)</h3>
+<ul><li><strong>Modules:</strong><ul><li><a href="phase-4/stage-12/01-frama-c-eva-architecture.html"><code>01</code> — Aerospace Context &amp; Frama-C/Eva Architecture</a></li><li><a href="phase-4/stage-12/02-eva-cli-rte-and-tuning.html"><code>02</code> — CLI Workflow, ACSL Stubs, RTE Plugin &amp; Eva Tuning</a></li><li><a href="phase-4/stage-12/03-hybrid-eva-and-wp.html"><code>03</code> — Hybrid Synergy: Eva + WP for Residual Alarms</a></li><li><a href="phase-4/stage-12/04-industrial-analyzers-infer-ikos.html"><code>04</code> — Large-Scale Analysis: Meta Infer, CodeContracts &amp; NASA IKOS</a></li></ul></li><li><strong>Study Deliverable:</strong> Sound analysis (zero false negatives within declared assumptions) of a critical C module using <strong>Frama-C (Eva + RTE + WP)</strong> alongside practical exploration of <strong>Infer</strong> or <strong>IKOS</strong>.</li></ul>
+<hr />
+<h2>Phase 5: Equivalence Checking <em>(Weeks 25–28)</em></h2>
+<p><em>Focus: Prove behavioral preservation between two representations of a system or program—from combinational circuits to optimizing compilers.</em></p>
+<h3>Stage 13: Combinational Equivalence, Symbolic Simulation &amp; Bridge to Software</h3>
+<ul><li><strong>Modules:</strong><ul><li><a href="phase-5/stage-13/01-combinational-equivalence-and-miters.html"><code>01</code> — Combinational Equivalence Checking (CEC) &amp; Miter Construction</a></li><li><a href="phase-5/stage-13/02-symbolic-simulation-ternary-abstraction.html"><code>02</code> — Symbolic Simulation &amp; Ternary Abstraction {0, 1, X}</a></li><li><a href="phase-5/stage-13/03-sequential-equivalence-concepts.html"><code>03</code> — Sequential Equivalence (SEC) &amp; Tooling Boundaries</a></li><li><a href="phase-5/stage-13/04-bridge-to-compiler-equivalence.html"><code>04</code> — Bridge to Software: From Boolean Equality to Refinement</a></li></ul></li><li><strong>Study Deliverable:</strong> Combinational equivalence checker (miter) in Python + Z3/CaDiCaL and a prototype ternary symbolic simulator <code>{0, 1, X}</code>.</li></ul>
+<h3>Stage 14: Translation Validation &amp; Verified Compilers (Alive2 &amp; CompCert)</h3>
+<ul><li><strong>Modules:</strong><ul><li><a href="phase-5/stage-14/01-certified-compilers-compcert-certicoq.html"><code>01</code> — Certified Compilation: CompCert &amp; CertiCoq Architecture</a></li><li><a href="phase-5/stage-14/02-llvm-ir-ub-undef-poison.html"><code>02</code> — LLVM IR Semantics: UB, undef, poison &amp; Refinement</a></li><li><a href="phase-5/stage-14/03-alive2-bounded-translation-validation.html"><code>03</code> — Alive2: Bounded Translation Validation in Practice</a></li><li><a href="phase-5/stage-14/04-gpu-kernels-and-llm-transpilation.html"><code>04</code> — Frontiers: GPU Kernels &amp; LLM-Assisted Transpilations</a></li></ul></li><li><strong>Study Deliverable:</strong> Automated validation of LLVM IR optimization passes using <strong><code>alive-tv</code></strong>, <code>opt -tv</code>, and <code>clang -tv</code>, including reproduction of documented miscompilations.</li></ul>
+<hr />
+<h2>Phase 6: Formal Synthesis &amp; Final Capstone Project <em>(Weeks 29–32)</em></h2>
+<p><em>Focus: Invert the traditional workflow by generating reactive controllers and code routines that are correct by construction, culminating in a multi-paradigm capstone project.</em></p>
+<h3>Stage 15: Reactive Synthesis (LTL, GR(1) &amp; Strix)</h3>
+<ul><li><strong>Modules:</strong><ul><li><a href="phase-6/stage-15/01-reactive-games-and-realizability.html"><code>01</code> — Infinite Two-Player Games &amp; Realizability</a></li><li><a href="phase-6/stage-15/02-ltl-synthesis-complexity-and-parity-games.html"><code>02</code> — General LTL Synthesis Complexity (2EXPTIME) &amp; Parity Games</a></li><li><a href="phase-6/stage-15/03-gr1-synthesis-and-spectra.html"><code>03</code> — GR(1) Fragment, μ-Calculus &amp; Spectra Specifications</a></li><li><a href="phase-6/stage-15/04-strix-owl-and-tsl.html"><code>04</code> — Modern General LTL Synthesis with Strix (Owl) &amp; TSL</a></li></ul></li><li><strong>Study Deliverable:</strong> Synthesize an assume-guarantee reactive controller in <strong>Spectra</strong> (including unrealizability diagnosis) and synthesize a general LTL specification via <strong>Strix</strong>.</li></ul>
+<h3>Stage 16: Program Synthesis (SyGuS) &amp; Final Capstone Project</h3>
+<ul><li><strong>Modules:</strong><ul><li><a href="phase-6/stage-16/01-sygus-formulation-and-cfgs.html"><code>01</code> — SyGuS Formulation: 2nd-Order Logic &amp; Grammars (CFGs)</a></li><li><a href="phase-6/stage-16/02-cegis-and-solution-fitting.html"><code>02</code> — CEGIS Inductive Loop &amp; Solution Fitting</a></li><li><a href="phase-6/stage-16/03-cvc5-sygus-and-rosette-sketching.html"><code>03</code> — cvc5 (SyGuS-IF), Rosette &amp; Formulation Impact (#10578)</a></li><li><a href="phase-6/stage-16/04-capstone-multi-paradigm-verification.html"><code>04</code> — Final Capstone Project: Multi-Paradigm Verification Pipeline</a></li></ul></li><li><strong>Study Deliverable / Capstone:</strong> Synthesize routines via <strong>cvc5 (SyGuS-IF)</strong> and <strong>Rosette</strong>, followed by the <strong>Final Capstone Project</strong> (Week 32) integrating concurrent specification (TLA+), C/Rust code verification (Frama-C + CBMC or Kani + Verus/Creusot), equivalence validation (Alive2) or auxiliary synthesis, and a full Assurance Case document.</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

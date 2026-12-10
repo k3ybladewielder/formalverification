@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 — Hybrid Synergy: Eva + WP for Residual Alarms — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-4/stage-12/03-hybrid-eva-and-wp.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-4/stage-12/03-hybrid-eva-and-wp.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-4/stage-12/03-hybrid-eva-and-wp.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-4/stage-12/03-hybrid-eva-and-wp.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>03 — Hybrid Synergy: Eva + WP for Residual Alarms</h1>
+<p><a href="README.html">Stage 12 Index</a> | <a href="02-eva-cli-rte-and-tuning.html">Previous: 02 — CLI Workflow, ACSL Stubs, RTE Plugin &amp; Eva Tuning</a> | <a href="04-industrial-analyzers-infer-ikos.html">Next: 04 — Large-Scale Analysis: Meta Infer, CodeContracts &amp; NASA IKOS</a></p>
+<hr />
+<p>In the previous module, we eliminated false alarms in Frama-C/Eva by tuning <code>-eva-slevel</code>, <code>-eva-partition-history</code>, and the relational domains <code>equality</code>, <code>gauges</code>, and <code>octagon</code>. Yet even after the best possible tuning, some alarms remain <strong><code>Unknown</code></strong> [11, 50].</p>
+<p>This happens because automatic numerical domains have a clear expressive boundary: they cannot see <strong>non-linear relations</strong> (such as $x \cdot (10 - x) \le 25$ or $x^2 + y^2$) or <strong>universal quantifiers over array elements</strong> ($\forall k.\; 0 \le k &lt; n \implies a[k] \ge 0$). Conversely, using deductive verification (<strong>WP</strong>) alone on a 100k-line C project would require writing <code>loop invariant</code> and <code>assigns</code> annotations manually on hundreds of loops! Frama-C's industrial solution combines both worlds: let <strong>Eva</strong> automatically clear ~95–99% of RTEs and invoke <strong>WP</strong> solely on <strong>residual alarms</strong> and functional contracts—strictly guaranteeing <strong>absence of circular dependencies</strong> in proofs [11, 50].</p>
+<hr />
+<h2>Core Concepts &amp; Terminology</h2>
+<h3>1. Boundary Between Abstract Interpretation and Deductive Proof</h3>
+<ul><li><strong>Residual Alarm:</strong> An RTE or ACSL assertion that remains <code>Unknown</code> after Eva tuning because the reason it holds requires non-linear algebra, quantifiers, or symbolic reasoning beyond intervals/octagons [11, 50].</li><li><strong>WP (<em>Weakest Precondition</em>) Plugin:</strong> Frama-C's <em>auto-active</em> deductive verification engine (studied in Phase 2, Stage 5) [5, 11, 35, 50]. Unlike Eva (which propagates numerical sets forward without human-written loop invariants), WP translates the C function and its ACSL contracts into First-Order Logic formulas (via the <strong>Why3</strong> platform) and asks SMT solvers (<strong>Alt-Ergo</strong>, <strong>Z3</strong>, <strong>cvc5</strong>) whether the negation of the property is unsatisfiable.</li><li><strong>Property Status Consolidation:</strong> The central Frama-C kernel mechanism that combines verdicts from multiple <em>plugins</em> into a single table [50]. If Eva proved 48 RTE assertions <code>Valid</code> and left 2 as <code>Unknown</code>, and WP proves those exact 2 <code>Valid</code>, the consolidated final report marks <strong>50/50 <code>Valid</code></strong>!</li><li><strong>Circular Dependency:</strong> A severe logical flaw where proving property $P_1$ (by plugin A) assumes property $P_2$ as true, while proving $P_2$ (by plugin B) assumes $P_1$. Because "A proves B and B proves A" lets you prove any falsehood ($P \implies P$ is a tautology!), the Frama-C kernel maintains a directed dependency graph and rejects/flags <em>unfounded cycles</em> [50].</li></ul>
+<hr />
+<h2>1. Why Neither Eva Nor WP Alone Suffices</h2>
+<table><thead><tr><th>Criterion</th><th>Frama-C/Eva Alone (Abstract Interpretation)</th><th>Frama-C/WP Alone (Deductive / SMT)</th><th>Hybrid Synergy (Eva $\rightarrow$ WP)</th></tr></thead><tbody><tr><td><strong>Human annotation effort</strong></td><td>Minimal (external <em>stubs</em> only)</td><td>High (<code>requires</code>, <code>ensures</code>, <code>assigns</code>, <code>loop invariant</code> on <strong>every</strong> function and loop)</td><td>Focused <strong>only</strong> on functions with residual alarms or functional contracts</td></tr><tr><td><strong>Legacy C code (<em>casts</em>, globals, bytes)</strong></td><td>Excellent via <code>cvalue</code> (bit-level memory) and interprocedural propagation</td><td>Struggles with global aliasing, <code>union</code>, and pointer-type <em>casts</em></td><td>Eva verifies low-level code; WP focuses on clean algorithmic functions</td></tr><tr><td><strong>Non-linear arithmetic / Quantifiers</strong></td><td>Weak (tends to <code>Unknown</code> on <code>x * y</code> or <code>\forall k</code>)</td><td>Strong (SMTs decide/prove polynomial algebra and quantified arrays)</td><td>WP closes the ~1–5% of complex obligations that escape Eva [11, 50]</td></tr><tr><td><strong>Scalability on 100k lines</strong></td><td>High (automatic with <code>slevel</code> and packing)</td><td>Low without a dedicated verification team</td><td><strong>Optimal:</strong> ~95–99% automatic in Eva + targeted proof in WP</td></tr></tbody></table>
+<hr />
+<h2>2. Step-by-Step Worked Example: Non-Linear Residual Alarm + WP Discharge</h2>
+<p>To see exactly where Eva stops and how WP takes over without circularity, consider the C function below (<code>src/hybrid_demo.c</code>): a lookup table <code>LUT[26]</code> whose index is computed by the quadratic expression <code>x * (10 - x)</code> for integer <code>x</code> in <code>[0, 10]</code>.</p>
+<p>Mathematically, on $[0, 10]$, the parabola $f(x) = x(10 - x) = 10x - x^2$ attains its minimum $0$ at the endpoints ($x=0$ or $x=10$) and its <strong>maximum value $25$</strong> right at the midpoint ($x = 5 \implies 5 \times 5 = 25$). Hence, <code>LUT[idx]</code> with <code>int LUT[26]</code> is <strong>100% safe</strong>!</p>
+<pre><code class="language-c">// src/hybrid_demo.c
+#include &lt;stdint.h&gt;
+
+static int LUT[26];
+
+/*@
+  assigns LUT[0..25];
+  ensures \forall integer k; 0 &lt;= k &lt; 26 ==&gt; 0 &lt;= LUT[k] &lt;= 1000;
+*/
+void init_lut(void) {
+    for (int k = 0; k &lt; 26; k++) {
+        LUT[k] = k * 40;
+    }
+}
+
+/*@
+  requires 0 &lt;= x &lt;= 10;
+  assigns \nothing;
+  ensures 0 &lt;= \result &lt;= 1000;
+*/
+int lookup_parabola(int x) {
+    int y = 10 - x;
+
+    // 1. Witness easily proved by Eva (optional, to illustrate Eva -&gt; WP):
+    /*@ assert eva_x_range: 0 &lt;= x &lt;= 10; */
+
+    // 2. Non-linear expression (product of two correlated variables):
+    int idx = x * y;
+
+    // 3. Safe access relying on non-linearity (x * (10 - x) &lt;= 25):
+    return LUT[idx];
+}
+
+int main(void) {
+    init_lut();
+    int total = 0;
+    for (int s = 0; s &lt;= 10; s++) {
+        total += lookup_parabola(s);
+    }
+    return total;
+}</code></pre>
+<h3>Step 1: Running RTE + Eva (<code>-eva-domains octagon</code>)</h3>
+<pre><code class="language-bash">frama-c src/hybrid_demo.c -rte \
+  -then -eva -eva-slevel 16 -eva-domains equality,octagon \
+  -save out/after_eva.sav</code></pre>
+<p><strong>What can Eva prove and what can it NOT prove?</strong></p>
+<ol><li>In <code>init_lut()</code>, with <code>-eva-slevel 16</code> or <code>octagon</code> (if <code>slevel &gt;= 26</code>, it unrolls completely), Eva proves all <code>LUT[k]</code> accesses and overflows <strong><code>Valid</code></strong>. However, it does <strong>not</strong> prove the quantified postcondition <code>ensures \forall integer k; 0 &lt;= k &lt; 26 ==&gt; ...</code> (which stays <code>Unknown</code> in Eva!).</li><li>In <code>lookup_parabola(int x)</code> (or when <code>x</code> comes from outside without per-point unrolling):<ul><li>Eva proves <code>eva_x_range: 0 &lt;= x &lt;= 10</code> <strong><code>Valid</code></strong>, computes <code>y in [0, 10]</code>, and Octagon knows perfectly that <code>x + y == 10</code>!</li><li>Yet when multiplying two variables <code>idx = x * y</code>, <strong>neither Intervals nor Octagons know the quadratic inequality</strong> $x(10-x) \le 25$! Interval multiplication returns $[0, 10] \times^\sharp [0, 10] = [0, 100]$!</li><li>Consequently, on the RTE-injected assertion <code>/*@ assert rte: index_bound: idx &lt; 26; */</code>, Eva sees <code>idx in [0, 100]</code> and emits the <strong>residual alarm <code>Unknown</code></strong>!</li></ul></li></ol>
+<h3>Step 2: Discharging the Residual Alarm and Postconditions in WP</h3>
+<p>Without rewriting <code>main</code> for WP, we load <code>out/after_eva.sav</code> and invoke <code>-wp</code> specifically on the target functions [11, 50]:</p>
+<pre><code class="language-bash">frama-c -load out/after_eva.sav \
+  -wp \
+  -wp-fct init_lut,lookup_parabola \
+  -wp-prover alt-ergo,z3,cvc5 \
+  -wp-timeout 10 \
+  -save out/after_eva_wp.sav \
+  -then -report</code></pre>
+<p><strong>How does WP solve it in milliseconds?</strong></p>
+<ul><li>For <code>lookup_parabola</code>, WP generates the SMT proof obligation:</li></ul>
+<div class="math-block">$$(0 \le x \le 10 \land y = 10 - x \land idx = x \cdot y) \implies 0 \le idx &lt; 26$$</div>
+<p>The SMT provers (<strong>Alt-Ergo</strong> / <strong>Z3</strong>) readily verify that the maximum of $x(10-x)$ over integers $[0, 10]$ is $25 &lt; 26$, marking <code>index_bound: idx &lt; 26</code> as <strong><code>Valid</code></strong>!</p>
+<ul><li>For <code>init_lut</code> (with <code>loop invariant 0 &lt;= k &lt;= 26; loop invariant \forall integer j; 0 &lt;= j &lt; k ==&gt; LUT[j] == j * 40; loop assigns k, LUT[0..25];</code>), WP proves the quantified postcondition <code>\forall integer k</code> and passes that guarantee back to the call in <code>lookup_parabola</code>, also closing <code>ensures 0 &lt;= \result &lt;= 1000</code> as <strong><code>Valid</code></strong>!</li><li>At the end, <strong><code>-report</code></strong> consolidates the results from <strong>both <em>plugins</strong></em> (<code>main</code> verified by Eva + <code>init_lut</code>/<code>lookup_parabola</code> closed by WP), reporting <strong>100% <code>Valid</code></strong>!</li></ul>
+<h3>Step 3: Understanding the Proof Obligations (VCs) Generated by WP</h3>
+<p>For readers who have not looked under the hood of WP [35, 50], the <em>plugin</em> translates <code>init_lut</code> (after adding <code>loop invariant</code> and <code>loop assigns</code>) into <strong>three independent proof obligations</strong> dispatched to Alt-Ergo / Z3:</p>
+<ol><li><strong>Loop initialization (<code>k = 0</code>):</strong> $(k = 0) \implies (0 \le k \le 26 \land \forall j.\; 0 \le j &lt; 0 \implies \dots)$—trivially true vacuously!</li><li><strong>Inductive preservation (<code>k -&gt; k + 1</code>):</strong> Assuming $0 \le k &lt; 26$ and that <code>LUT[0..k-1]</code> already holds <code>j * 40</code>, upon writing <code>LUT[k] = k * 40</code>, for every $j &lt; k + 1$, either $j &lt; k$ (holds by the prior invariant since <code>LUT[j]</code> was untouched!) or $j = k$ (holds by the assignment!).</li><li><strong>Loop exit (<code>k &gt;= 26</code>):</strong> $(0 \le k \le 26 \land k \ge 26) \implies k = 26$, so the universal invariant becomes precisely the postcondition <code>ensures \forall integer k; 0 &lt;= k &lt; 26 ==&gt; 0 &lt;= LUT[k] &lt;= 1000</code>!</li></ol>
+<p>Meanwhile, all simple loops and calls in <code>main</code> continue to be verified <strong>with zero lines of annotation</strong> by Eva!</p>
+<hr />
+<h2>3. Acyclic Eva $\to$ WP Witness Handoff</h2>
+<p>A powerful advanced pattern described in the Frama-C literature [50] is using <strong>Eva to assist WP</strong> without introducing circular dependencies.</p>
+<p>Suppose a function <code>process(int i)</code> receives a value computed by a complex hardware module (where WP cannot enter), yet <strong>Eva</strong> tracked the global dataflow from <code>main</code> and knows that at that point <code>0 &lt;= x &lt;= 100</code> always holds.</p>
+<ol><li>At the intermediate point we write: <code>/*@ assert eva_bound: 0 &lt;= x &lt;= 100; */</code>.</li><li><strong>Step 1 (Eva):</strong> Eva proves <code>eva_bound</code> <strong><code>Valid</code></strong> using only the preceding code (without relying on anything proved by WP!).</li><li><strong>Step 2 (WP):</strong> When analyzing the second half of the function, WP sees that <code>eva_bound</code> already has status <code>Valid</code> from Eva and can use it as a <strong>hypothesis</strong> to discharge a subsequent non-linear formula!</li></ol>
+<div class="mermaid">
+flowchart LR
+    Code["Code + Stubs + Assert eva_bound"] --&gt;|"Step 1: -eva"| Eva["Eva proves: eva_bound = Valid (independent of WP)"]
+    Eva --&gt;|"Acyclic edge (Eva -&gt; WP)"| WP["WP uses eva_bound as hypothesis to prove index_bound and ensures = Valid"]
+    WP --&gt;|"Step 3: -report"| Report["Acyclic Graph (DAG): 100% Valid Without Circularity"]
+</div>
+<p><strong>Explicit example of forbidden circularity (what NOT to do):</strong> Imagine two properties $P_A$ and $P_B$:</p>
+<ul><li>In the contract of <code>helper()</code>, we write <code>ensures P_B: \result &lt;= 10;</code>.</li><li><strong>Eva</strong> trusts that <code>ensures P_B</code> to prove an assertion <code>assert P_A</code> in the caller.</li><li>Yet when trying to prove <code>helper()</code> in <strong>WP</strong>, we put a <code>requires P_A;</code> that was only accepted in the caller because Eva relied on <code>P_B</code>! We now have the cycle $P_B \xrightarrow{\text{Eva}} P_A \xrightarrow{\text{WP}} P_B$: <strong>neither proved the base without assuming the other</strong>! The Frama-C kernel tracks the directed dependency graph and flags such cycles as <em>unfounded cycles</em>, preventing a false <code>Valid</code> proof [50]. The golden rule is to keep flow strictly one-way: <strong>Eva proves low-level numerical/memory facts $\rightarrow$ WP consumes those facts as hypotheses to close non-linear/functional properties</strong>.</li></ul>
+<hr />
+<h2>4. Essential CLI Options in the Eva + WP Synergy</h2>
+<ul><li><strong><code>-wp-fct fn1,fn2</code>:</strong> Restricts WP execution solely to functions that had residual alarms or functional contracts, saving minutes of SMT calls on functions already cleared by Eva [11, 50].</li><li><strong><code>-wp-prop=&quot;&lt;tag&gt;&quot;</code>:</strong> Filters exactly which obligations WP should target (for example, <code>-wp-prop=&quot;rte&quot;</code> to focus only on RTE-injected alarms, or <code>-wp-prop=&quot;-@valid&quot;</code> to skip everything already <code>Valid</code>).</li><li><strong><code>-wp-model Typed+var</code> / <code>-wp-rte</code>:</strong> Selects WP's memory model (<code>Typed</code> by default); avoid mixing <code>-wp-rte</code> with <code>-rte</code> already executed earlier so identical assertions are not duplicated.</li><li><strong><code>-then -report</code>:</strong> Prints the final consolidation per function and globally, breaking down how many properties were proved by Eva, how many by WP, and whether any <code>Unknown</code> or <code>Valid under hypotheses</code> remains [50].</li></ul>
+<h3>Example Consolidated Output (<code>-report</code>)</h3>
+<p>After running Step 1 (Eva) followed by Step 2 (WP) on <code>src/hybrid_demo.c</code>, the consolidated report prints an auditable summary similar to:</p>
+<pre><code class="language-text">[report] Computing properties status...
+--------------------------------------------------------------------------------
+--- Properties of Function 'init_lut'
+--------------------------------------------------------------------------------
+[  Valid  ] Post-condition (file src/hybrid_demo.c, line 8)
+            by Wp.typed.
+[  Valid  ] Assigns (file src/hybrid_demo.c, line 7)
+            by Wp.typed.
+[  Valid  ] Assertion 'rte,signed_overflow' (line 12)
+            by Eva.
+--------------------------------------------------------------------------------
+--- Properties of Function 'lookup_parabola'
+--------------------------------------------------------------------------------
+[  Valid  ] Assertion 'eva_x_range' (line 23)
+            by Eva.
+[  Valid  ] Assertion 'rte,index_bound' (line 29)
+            by Wp.typed.
+[  Valid  ] Post-condition (file src/hybrid_demo.c, line 18)
+            by Wp.typed.
+--------------------------------------------------------------------------------
+[report] Summary: 6 proved (Eva: 2, Wp.typed: 4), 0 unknown, 0 invalid.</code></pre>
+<p>Observe how responsibility is clearly traced per property: <strong>Eva</strong> proves the numerical and direct-access obligations (<code>by Eva</code>), while <strong>WP</strong> closes precisely the non-linear and quantified alarms (<code>by Wp.typed</code>), yielding <code>0 unknown</code> and <code>0 invalid</code> without redundancy [50].</p>
+<hr />
+<h2>5. Common Pitfalls &amp; Engineering Mistakes</h2>
+<ul><li><strong>Forgetting <code>assigns</code> and <code>loop assigns</code> When Invoking WP:</strong> Eva infers internally what each function and loop modifies whenever it sees the source code. <strong>WP</strong>, by contrast, is strictly modular: if <code>loop assigns</code> is missing on a loop inside <code>-wp-fct</code> or <code>assigns</code> is missing on a called function, WP assumes all of memory was clobbered and fails every proof [35, 50]!</li><li><strong>Memory-Model Conflict (<code>cvalue</code> vs. <code>Typed</code>):</strong> Eva (<code>cvalue</code>) models memory in raw bytes/bits, accepting <code>memcpy</code> and <code>uint8_t*</code> <em>casts</em> over <code>struct</code>s. WP defaults to the <code>Typed</code> model, which assumes strict typing without arbitrary <em>type punning</em> [11, 48, 50]. Isolate <em>drivers</em>/serialization inside <strong>Eva</strong>'s scope, and typed mathematical/algorithmic functions inside <strong>WP</strong>'s scope!</li><li><strong>Reading <code>-report</code> Without Checking <code>Valid under hypotheses</code>:</strong> Always verify whether any properties are marked <code>Valid under hypotheses</code> (e.g., dependent on unproved <code>requires</code> in <code>main</code> or missing <code>loop assigns</code>). A hybrid chain is closed only when every root in the report is consolidated [50].</li></ul>
+<hr />
+<h2>6. Hands-On Lab (Week 24 — Part 1)</h2>
+<ol><li><strong>Reproducing the Non-Linear Residual Alarm:</strong> Run Frama-C on <code>src/hybrid_demo.c</code> with <code>-rte -then -eva -eva-slevel 16 -eva-domains equality,octagon</code> and confirm that <code>index_bound: idx &lt; 26</code> receives <code>Unknown</code> in Eva (even with Octagons!).</li><li><strong>WP Discharge and <code>-report</code> Audit:</strong> Add the loop annotations to <code>init_lut</code>, run <code>-load out/after_eva.sav -wp -wp-fct init_lut,lookup_parabola -wp-prover alt-ergo,z3 -then -report</code>, and confirm the transition to 100% <code>Valid</code> with no circular-dependency warnings [11, 50].</li><li><strong>Selective Tag Filtering:</strong> Test <code>-wp-prop=&quot;rte&quot;</code> or <code>-wp-prop=&quot;-@valid&quot;</code> to dispatch to WP <strong>only</strong> the assertions still unresolved by Eva, measuring the drop in proof obligations sent to the SMT solver.</li></ol>
+<hr />
+<h2>References</h2>
+<blockquote><p><em> <strong>[5]</strong> hohieuai/awesome-formal-verification — GitHub (<a href="https://github.com/hohieuai/awesome-formal-verification">Link</a>) </em> <strong>[11]</strong> A gentle introduction to C code verification using the Frama-C platform — Baptiste Pollien (<a href="https://baptiste-pollien.fr/uploads/frama-c_verification_process.pdf">PDF</a>) <em> <strong>[35]</strong> Introduction to C program proof with Frama-C and its WP plugin — Allan Blanchard (<a href="https://allan-blanchard.fr/publis/frama-c-wp-tutorial-master-en.pdf">PDF</a>) </em> <strong>[48]</strong> Exploring Frama-C Resources by Verifying Space Software — INESC TEC (<a href="https://repositorio.inesctec.pt/bitstreams/3d8ad557-7cf0-4772-8ca9-e72b70a622e8/download">PDF</a>) * <strong>[50]</strong> Combined Static and Dynamic Analyses in Frama-C: An Overview — Nikolai Kosmatov (<a href="https://nikolai-kosmatov.eu/publications/tutorial_2018_03_20_costrv2018.pdf">PDF</a>)</p></blockquote>
+<hr />
+<h2>Navigation</h2>
+<ul><li><strong>Previous:</strong> <a href="02-eva-cli-rte-and-tuning.html">02 — CLI Workflow, ACSL Stubs, RTE Plugin &amp; Eva Tuning</a></li><li><strong>Up:</strong> <a href="README.html">Stage 12 Index</a></li><li><strong>Next:</strong> <a href="04-industrial-analyzers-infer-ikos.html">04 — Large-Scale Analysis: Meta Infer, CodeContracts &amp; NASA IKOS</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

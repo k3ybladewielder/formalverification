@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 — Semântica do LLVM IR: UB, undef, poison e Refinamento — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-5/stage-14/02-llvm-ir-ub-undef-poison.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-5/stage-14/02-llvm-ir-ub-undef-poison.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-5/stage-14/02-llvm-ir-ub-undef-poison.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-5/stage-14/02-llvm-ir-ub-undef-poison.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>02 — Semântica do LLVM IR: UB, <code>undef</code>, <code>poison</code> e Refinamento</h1>
+<p><a href="README.html">Índice do Estágio 14</a> | <a href="01-certified-compilers-compcert-certicoq.html">Anterior: 01 — Compilação Certificada: Arquitetura do CompCert e CertiCoq</a> | <a href="03-alive2-bounded-translation-validation.html">Próximo: 03 — Alive2: <em>Bounded Translation Validation</em> na Prática</a></p>
+<hr />
+<p>Se perguntarmos a um compilador moderno como o LLVM onde nascem seus bugs mais difíceis de achar (<em>miscompilations</em>), a resposta raramente está em uma conta aritmética errada. A maioria nasce da interação sutil entre três mecanismos da <strong>LLVM IR</strong>: <strong>Comportamento Indefinido imediato (UB)</strong>, valores não-determinísticos (<strong><code>undef</code></strong>) e valores de erro diferido (<strong><code>poison</code></strong>) [15, 16, 52].</p>
+<p>Uma reescrita algébrica que parece óbvia no papel — como trocar <code>select c, a, false</code> por <code>and c, a</code>, ou trocar <code>2 * x</code> por <code>x + x</code> — pode ser <strong>matematicamente inválida</strong> se quebrar as regras exatas de propagação de <code>undef</code> e <code>poison</code> [15, 16]. Este módulo explica do zero a <strong>LLVM IR em formato SSA</strong> e constrói, linha por linha, a semântica completa que o <strong>Alive2</strong> utiliza para capturar esses bugs [15, 16, 52].</p>
+<hr />
+<h2>Conceitos e Terminologia</h2>
+<h3>1. Fundamentos de LLVM IR e SSA</h3>
+<ul><li><strong>LLVM IR (<em>Intermediate Representation</em>):</strong> Linguagem intermediária tipada usada pelo ecossistema LLVM (Clang para C/C++, <code>rustc</code> para Rust, Swift, Zig). Ela fica no meio do caminho entre linguagens de alto nível e código assembly de máquina, parecendo um "assembly portátil com infinitos registradores virtuais".</li><li><strong>Formato SSA (<em>Static Single Assignment</em>):</strong> Propriedade estrutural da LLVM IR em que <strong>cada registrador virtual (<code>%x</code>, <code>%r</code>, <code>%tmp</code>) recebe um valor em exatamente uma única instrução no texto do programa</strong>. Nunca escrevemos <code>%x = %x + 1</code>; escrevemos <code>%x1 = add i32 %x0, 1</code>. Quando dois caminhos de um <code>if/else</code> convergem, uma instrução especial chamada <strong><code>phi</code></strong> escolhe qual registrador usar conforme o bloco de origem.</li><li><strong>Tipos Inteiros (<code>i1</code>, <code>i32</code>, <code>i64</code>):</strong> <code>i1</code> representa um booleano de 1 bit (<code>true</code>/<code>1</code> ou <code>false</code>/<code>0</code>); <code>i32</code> representa uma palavra de 32 bits em complemento a 2 (sem distinção de tipo entre com sinal e sem sinal — quem define o sinal é a instrução, ex.: <code>sdiv</code> com sinal vs. <code>udiv</code> sem sinal).</li></ul>
+<h3>2. Os Três Níveis de Indefinição no LLVM IR + <code>freeze</code></h3>
+<ul><li><strong>UB Imediato (<em>Immediate Undefined Behavior</em>):</strong> Ação cuja própria execução anula qualquer obrigação sobre o comportamento do programa inteiro (ex.: divisão por zero <code>sdiv i32 %x, 0</code>, leitura/escrita em ponteiro nulo ou inválido, ou desvio condicional <code>br i1 poison, ...</code>) [15, 16]. Se $P_{\text{src}}$ atinge UB imediato, qualquer $P_{\text{tgt}}$ é válido [15, 16].</li><li><strong><code>undef</code> (Valor Não-Determinístico Independente):</strong> Modela um conjunto arbitrário de bits do tipo (por exemplo, o conteúdo desconhecido de uma variável local na pilha ainda não inicializada). <strong>Armadilha crucial:</strong> um mesmo registrador ou constante <code>undef</code> <strong>pode devolver um número diferente em cada leitura independente</strong>! [15, 16]</li><li><strong><code>poison</code> (Valor de Erro Diferido):</strong> Valor especial criado quando uma instrução viola uma flag de otimização (como <code>nsw</code>, <code>nuw</code>, <code>exact</code> ou deslocamento $\ge$ largura de bits) <strong>sem disparar UB imediato</strong> [15, 16]. Em vez de travar o programa na hora, o <code>poison</code> fica quieto no registrador virtual e <strong>viaja</strong> através de contas aritméticas/lógicas até chegar a uma operação observável (como <code>br</code>, divisão ou acesso à memória), momento em que explode em <strong>UB imediato</strong> [15, 16].</li><li><strong><code>freeze %x</code> (Congelamento de Valor):</strong> Instrução introduzida especificamente no LLVM para domar <code>undef</code> e <code>poison</code>. Se <code>%x</code> for um inteiro normal <code>5</code>, <code>freeze %x</code> devolve <code>5</code>; se <code>%x</code> for <code>poison</code> ou <code>undef</code>, <code>freeze %x</code> escolhe <strong>um único valor concreto arbitrário</strong> (ex.: <code>42</code>) e <strong>trava</strong> esse valor para todas as leituras futuras daquele registrador, eliminando o <code>poison</code> e impedindo leituras inconsistentes [15, 16].</li><li><strong>Flags <code>nsw</code>, <code>nuw</code>, <code>exact</code>:</strong><ul><li><code>nsw</code> (<em>No Signed Wrap</em>): promete que a operação não teve <em>overflow</em> com sinal; se tiver, o resultado vira <strong><code>poison</code></strong>.</li><li><code>nuw</code> (<em>No Unsigned Wrap</em>): promete ausência de <em>overflow</em> sem sinal; se tiver, vira <strong><code>poison</code></strong>.</li><li><code>exact</code>: em divisões (<code>sdiv exact</code>) ou deslocamentos à direita (<code>lshr exact</code>), promete resto zero / apenas bits zero descartados; se violado, vira <strong><code>poison</code></strong>.</li></ul></li></ul>
+<hr />
+<h2>1. Passo a Passo: UB Imediato vs. <code>undef</code> vs. <code>poison</code> vs. <code>freeze</code></h2>
+<p>Para nunca mais confundir esses quatro conceitos, analise os exemplos comentados linha a linha abaixo.</p>
+<h3>Exemplo 1: Por que <code>poison</code> NÃO causa UB imediato (O Caso da Especulação / LICM)</h3>
+<p>Suponha este código C dentro de um laço ou condicional:</p>
+<pre><code class="language-c">int exemplo_licm(int cond, int x) {
+    int y = 0;
+    if (cond) {
+        y = x + 1; // em C, signed overflow aqui seria UB se cond != 0
+    }
+    return cond ? y : 0;
+}</code></pre>
+<p>Abaixo, vemos o LLVM IR <strong>após</strong> o compilador otimizar usando <strong>movimentação especulativa de código (<em>LICM / Hoisting</em>)</strong>, puxando a soma <code>add nsw</code> para <em>antes</em> do desvio <code>br</code> [16]:</p>
+<pre><code class="language-llvm">define i32 @exemplo_spec(i1 %cond, i32 %x) {
+entry:
+  %inc = add nsw i32 %x, 1               ; Linha 1: executa SEMPRE! Se x = INT_MAX, %inc = poison (NAO UB!)
+  br i1 %cond, label %then, label %else  ; Linha 2: testa %cond (NAO depende de %inc)
+then:
+  ret i32 %inc                           ; Linha 3: se %cond = true, usa %inc (aqui x nao podia ser INT_MAX no fonte)
+else:
+  ret i32 0                              ; Linha 4: se %cond = false, %inc e DESCARTADO! Sem UB!
+}</code></pre>
+<p>Rastreando duas entradas possíveis passo a passo:</p>
+<ul><li><strong>Entrada 1 (<code>%cond = true</code>, <code>%x = 10</code>):</strong> Linha 1 calcula <code>%inc = 11</code>; Linha 2 desvia para <code>%then</code>; Linha 3 retorna <code>11</code>. Tudo bem definido.</li><li><strong>Entrada 2 (<code>%cond = false</code>, <code>%x = INT_MAX</code>):</strong> No código C original, <code>if (cond)</code> era falso, então <code>x + 1</code> nunca executava (<strong>zero UB!</strong>). Na versão otimizada em LLVM IR, a Linha 1 <em>executa antes do <code>if</code></em> e calcula <code>INT_MAX + 1</code> com <code>nsw</code>. Se <code>add nsw</code> disparasse <strong>UB imediato</strong>, a otimização teria inventado UB onde não havia! Como <code>add nsw</code> produz apenas <strong><code>poison</code></strong> (um erro diferido silencioso dentro de <code>%inc</code>), a Linha 2 desvia para <code>%else</code>, a Linha 4 retorna <code>0</code> e o <code>poison</code> morre sem nunca tocar em <code>br</code>, <code>sdiv</code>, <code>store</code> ou <code>ret</code> [15, 16]!</li></ul>
+<h3>Exemplo 2: O Perigo das Múltiplas Leituras de <code>undef</code> (<code>2 * x</code> vs. <code>x + x</code> e <code>x ^ x</code> vs. <code>0</code>)</h3>
+<p>Veja estas funções em LLVM IR [15, 16]:</p>
+<pre><code class="language-llvm">; P_src: multiplica %x por 2
+define i32 @mul2(i32 %x) {
+  %r = mul i32 %x, 2               ; Le %x UMA unica vez e multiplica por 2 -&gt; resultado SEMPRE PAR!
+  ret i32 %r
+}
+
+; P_tgt: tenta "otimizar" trocando multiplicacao por soma
+define i32 @add_self(i32 %x) {
+  %r = add i32 %x, %x              ; Le %x DUAS vezes!
+  ret i32 %r
+}</code></pre>
+<p>Para qualquer inteiro comum (<code>%x = 5</code>), ambas retornam <code>10</code>. Agora passe <strong><code>%x = undef</code></strong>:</p>
+<ul><li>Em <code>@mul2(undef)</code>: <code>undef</code> é lido uma única vez (digamos <code>3</code>), logo <code>3 * 2 = 6</code>. <strong>Todo resultado possível é par!</strong></li><li>Em <code>@add_self(undef)</code>: como cada uso de <code>undef</code> é independente, a primeira leitura de <code>%x</code> pode devolver <code>1</code> e a segunda leitura pode devolver <code>2</code>! Resultado: <code>1 + 2 = 3</code> (<strong>ímpar!</strong>).</li><li>Como <code>@add_self(undef)</code> pode retornar <code>3</code> e <code>@mul2(undef)</code> nunca pode retornar <code>3</code>, <strong><code>@add_self</code> NÃO refina <code>@mul2</code></strong>! (Já a transformação oposta, <code>add %x, %x</code> $\rightsquigarrow$ <code>mul %x, 2</code>, <strong>é válida</strong>, pois $\{\text{pares}\} \subseteq \mathbb{Z}_{2^{32}}$!)</li><li><strong>O mesmo vale para <code>xor i32 %x, %x</code> $\rightsquigarrow$ <code>0</code> vs. o inverso:</strong> Se <code>@src</code> retorna <code>0</code> e <code>@tgt</code> calcula <code>xor i32 %x, %x</code>, quando <code>%x = undef</code> a primeira leitura pode dar <code>0x00000001</code> e a segunda <code>0x00000002</code>, retornando <code>3</code> em vez de <code>0</code>!</li><li><strong>Como corrigir com <code>freeze</code>?</strong> Se escrevermos <code>%xf = freeze i32 %x; %r = add i32 %xf, %xf</code>, o <code>freeze</code> fixa um único valor concreto para <code>%xf</code> antes das duas leituras, garantindo resultado sempre par (e <code>xor %xf, %xf</code> sempre <code>0</code>)!</li></ul>
+<h3>Exemplo 3: Quando <code>poison</code> Viaja até Virar UB vs. <code>select</code> (e Como <code>freeze</code> Salva)</h3>
+<p>Compare duas instruções em LLVM IR sobre o booleano <code>i1</code>:</p>
+<pre><code class="language-llvm">; P_src: usa select (nao propaga poison do ramo nao escolhido)
+define i1 @usa_select(i1 %c, i1 %a) {
+  %r = select i1 %c, i1 %a, i1 false  ; Linha 1: se %c = false e %a = poison, retorna false (limpo!)
+  ret i1 %r                           ; Linha 2: retorna false
+}
+
+; P_tgt_bug: tenta simplificar para AND bit a bit
+define i1 @usa_and(i1 %c, i1 %a) {
+  %r = and i1 %c, %a                  ; Linha 1: se %c = false e %a = poison, retorna POISON!
+  ret i1 %r                           ; Linha 2: retorna poison (mais venenoso que a fonte!)
+}
+
+; P_tgt_ok: congela %a antes do AND
+define i1 @usa_and_freeze(i1 %c, i1 %a) {
+  %af = freeze i1 %a                  ; Linha 1: se %a = poison, trava num bit fixo (0 ou 1)
+  %r = and i1 %c, %af                 ; Linha 2: and false, (0 ou 1) = false sempre!
+  ret i1 %r                           ; Linha 3: retorna false (100% equivalente!)
+}</code></pre>
+<p>Agora imagine que o chamador faz <code>br i1 %r, label %A, label %B</code> logo após chamar essa função:</p>
+<ul><li>No <code>@usa_select(false, poison)</code>: <code>%r</code> vale <code>false</code>, logo o programa desvia limpo para <code>%B</code>.</li><li>No <code>@usa_and(false, poison)</code>: <code>%r</code> vale <strong><code>poison</code></strong>, logo <code>br i1 poison</code> dispara <strong>UB imediato</strong> [15, 16]!</li><li>No <code>@usa_and_freeze(false, poison)</code>: <code>freeze</code> impede que <code>poison</code> atravesse o <code>and</code>, garantindo retorno <code>false</code> e preservando o refinamento $P_{\text{tgt}} \sqsubseteq P_{\text{src}}$!</li></ul>
+<h3>Exemplo 4: Diferença Final Entre <code>undef</code> e <code>poison</code> na Prática</h3>
+<p>Suponha que queremos otimizar <code>select i1 %c, i32 %x, i32 undef</code> $\rightsquigarrow$ <code>%x</code> (isto é, <em>"se no ramo <code>false</code> o valor era indefinido, posso simplesmente retornar <code>%x</code> sempre?"</em>):</p>
+<ul><li>Se <code>%x</code> for <code>5</code> e <code>%c = false</code>, <code>undef</code> podia escolher <code>5</code> mesmo — então parece certo!</li><li>E se <code>%x = poison</code> e <code>%c = false</code>? Aí <code>select false, poison, undef</code> retorna <strong><code>undef</code></strong>, enquanto retornar <code>%x</code> direto devolve <strong><code>poison</code></strong>! Como <code>poison</code> é <em>mais indefinido</em> que <code>undef</code>, <strong><code>poison</code> NÃO refina <code>undef</code></strong>! Esse bug sutil explica por que a comunidade LLVM passou anos migrando <code>undef</code> para <code>poison</code> + <code>freeze</code> [15, 16].</li></ul>
+<hr />
+<h2>2. Fluxo de Propagação de <code>poison</code> e Tabela Completa de Refinamento</h2>
+<div class="mermaid">
+flowchart TD
+    Op["Violacao de Flag (ex: add nsw INT_MAX, 1)"] --&gt;|"Gera"| Poison["Valor poison"]
+    Poison --&gt;|"Aritmetica / Bitwise / icmp (add, and, xor)"| Prop["Propaga poison na saida"]
+    Poison --&gt;|"Instrucao select cond, a, b"| Sel{"Onde esta o poison?"}
+    Sel --&gt;|"cond = poison"| Prop
+    Sel --&gt;|"cond = true, b = poison"| Clean["Retorna a (NAO propaga poison de b!)"]
+    Poison --&gt;|"Instrucao freeze %x"| Frozen["Congela em bit concreto arbitrario (sem poison)"]
+    Poison --&gt;|"Ponto Observavel (br, sdiv por 0/poison, store/load ponteiro poison)"| UB["Dispara UB Imediato"]
+</div>
+<p>A tabela abaixo resume as regras de refinamento de valores e instruções no modelo formal do Alive2 [15, 16, 52]:</p>
+<table><thead><tr><th>Valor / Caso em $P_{\text{src}}$</th><th>O que é válido em $P_{\text{tgt}}$ ($P_{\text{tgt}} \sqsubseteq P_{\text{src}}$)?</th><th>Por quê?</th></tr></thead><tbody><tr><td>$v_{\text{src}} = \text{UB imediato}$</td><td><strong>Qualquer coisa</strong> (valor concreto, <code>undef</code>, <code>poison</code> ou UB)</td><td>UB na fonte dá licença total ao compilador</td></tr><tr><td>$v_{\text{src}} = \text{poison}$</td><td><strong>Qualquer coisa sem UB novo</strong> (qualquer inteiro, <code>undef</code> ou <code>poison</code>)</td><td><code>poison</code> é o elemento máximo de indefinição de valor</td></tr><tr><td>$v_{\text{src}} = \text{undef}$</td><td>Qualquer inteiro concreto (ex.: <code>0</code>, <code>42</code>) ou <code>undef</code> (<strong>NÃO</strong> <code>poison</code>!)</td><td><code>poison</code> é <em>mais indefinido</em> que <code>undef</code>, logo não refina <code>undef</code></td></tr><tr><td>$v_{\text{src}} = 7$ (concreto)</td><td><strong>Exatamente <code>7</code></strong> (e sem UB novo)</td><td>Valores definidos exigem igualdade exata</td></tr><tr><td><code>add nsw</code> $\rightsquigarrow$ <code>add</code></td><td><strong>Válido!</strong></td><td>Remove uma possibilidade de <code>poison</code>, tornando o alvo mais definido</td></tr><tr><td><code>add</code> $\rightsquigarrow$ <code>add nsw</code></td><td><strong>Inválido!</strong> (sem provar ausência de <em>overflow</em>)</td><td>Introduz <code>poison</code> onde antes havia soma modular definida</td></tr><tr><td><code>select c, a, false</code> $\rightsquigarrow$ <code>and c, a</code></td><td><strong>Inválido!</strong></td><td>Quando <code>c = false</code> e <code>a = poison</code>, <code>select</code> dá <code>false</code> mas <code>and</code> dá <code>poison</code></td></tr><tr><td><code>select c, a, false</code> $\rightsquigarrow$ <code>and c, (freeze a)</code></td><td><strong>Válido!</strong></td><td><code>freeze</code> impede o vazamento de <code>poison</code></td></tr></tbody></table>
+<hr />
+<h2>3. A Fórmula de Refinamento em Z3 no Alive2</h2>
+<p>No motor SMT do Alive2 [15, 52], todo valor inteiro de $w$ bits é codificado como um par <code>(val, np)</code>:</p>
+<ul><li><code>val</code>: um vetor de bits <code>BitVec(w)</code> (ex.: 32 bits);</li><li><code>np</code>: um booleano (<em>not poison</em>) que vale <code>true</code> se o valor for definido e <code>false</code> se o valor for <code>poison</code>.</li></ul>
+<p>Além disso, cada função acumula uma condição booleana <code>src_ub</code> e <code>tgt_ub</code> indicando se o fluxo atingiu alguma instrução de <strong>UB imediato</strong>. O Alive2 pergunta ao Z3 se a seguinte condição é válida para <strong>toda</strong> entrada $\vec{x}$, memória inicial $M$ e escolhas não-determinísticas [15, 52]:</p>
+<div class="math-block">$$\neg \text{src\_ub} \implies \Big( \neg \text{tgt\_ub} \;\land\; \text{mem\_eq}(M_{\text{src}}, M_{\text{tgt}}) \;\land\; \big(\text{src\_np} \implies (\text{tgt\_np} \land \text{src\_val} = \text{tgt\_val})\big) \Big)$$</div>
+<blockquote><p><strong>Como ler em português:</strong> "Se a função fonte <strong>não</strong> disparou UB imediato ($\neg \text{src\_ub}$), então: (1) a função alvo <strong>também não</strong> pode disparar UB imediato ($\neg \text{tgt\_ub}$), <strong>E</strong> (2) a memória final observável das duas deve coincidir, <strong>E</strong> (3) se a saída da fonte <strong>não</strong> era <code>poison</code> ($\text{src\_np}$), então a saída do alvo também <strong>não</strong> pode ser <code>poison</code> ($\text{tgt\_np}$) e os dois valores em bits têm de ser iguais ($\text{src\_val} = \text{tgt\_val}$)." <em> <strong>Exemplo concreto:</strong> No caso <code>@usa_select</code> vs. <code>@usa_and</code> com <code>%c = false, %a = poison</code>: $\text{src\_ub} = \text{false}$, $\text{src\_np} = \text{true}$ (pois <code>select</code> retornou <code>false</code>), mas $\text{tgt\_np} = \text{false}$ (pois <code>and</code> retornou <code>poison</code>)! A implicação falha, e o Z3 denuncia a </em>miscompilation*!</p></blockquote>
+<h3>Protótipo em Python + Z3 da Codificação <code>(val, np)</code> do Alive2</h3>
+<p>Para tornar essa fórmula palpável, o pequeno script abaixo implementa valores <code>(val, np)</code> de 1 bit no Z3 e reproduz exatamente a detecção do bug <code>select</code> $\rightsquigarrow$ <code>and</code> e sua correção com <code>freeze</code>:</p>
+<pre><code class="language-python">from z3 import Bool, And, Or, Not, Implies, If, Solver, unsat, sat
+
+def verify_select_to_and(use_freeze=False):
+    # Entrada %c e %a como pares (val, np) de 1 bit + bit livre para freeze
+    c_val, c_np = Bool("c_val"), Bool("c_np")
+    a_val, a_np = Bool("a_val"), Bool("a_np")
+    freeze_choice = Bool("freeze_choice")
+
+    # P_src: select i1 %c, i1 %a, false
+    # Se %c for poison (not c_np), resultado e poison; se c_val=True, copia a; senao, (False, True)
+    src_np = And(c_np, If(c_val, a_np, True))
+    src_val = If(c_val, a_val, False)
+
+    # P_tgt: and i1 %c, (%a ou freeze(%a))
+    if use_freeze:
+        eff_a_val = If(a_np, a_val, freeze_choice)
+        eff_a_np = True
+    else:
+        eff_a_val, eff_a_np = a_val, a_np
+
+    # No LLVM IR, 'and' propaga poison de qualquer operando!
+    tgt_np = And(c_np, eff_a_np)
+    tgt_val = And(c_val, eff_a_val)
+
+    # Refinamento: se src nao e poison, tgt nao pode ser poison e valores devem bater
+    ref_ok = Implies(src_np, And(tgt_np, src_val == tgt_val))
+
+    s = Solver()
+    s.add(Not(ref_ok))
+    res = s.check()
+    print(f"use_freeze={use_freeze}:", "UNSAT (Valido!)" if res == unsat else f"SAT (Bug!): {s.model()}")
+
+if __name__ == "__main__":
+    verify_select_to_and(use_freeze=False)
+    verify_select_to_and(use_freeze=True)</code></pre>
+<hr />
+<h2>4. Armadilhas Comuns na Leitura de LLVM IR</h2>
+<ol><li><strong>Achar que <code>add</code> sem flags tem UB de <em>overflow</em>:</strong> Diferente de C, em LLVM IR <code>add i32 %a, %b</code> <strong>sem</strong> <code>nsw</code>/<code>nuw</code> é sempre aritmética modular (faz <em>wrap</em> silencioso em $2^{32}$ sem gerar <code>poison</code> nem UB). Só <code>nsw</code>/<code>nuw</code> criam <code>poison</code>; já <code>sdiv</code> sem flags já dispara <strong>UB imediato</strong> quando o divisor é <code>0</code> ou no caso <code>INT_MIN / -1</code> [15, 16].</li><li><strong>Esquecer que <code>ret poison</code> Não Dispara UB Sozinho, Mas Falha Refinamento:</strong> Retornar <code>poison</code> não é UB imediato dentro da função, mas se a função fonte retornou <code>0</code> (<code>src_np = true</code>) e o alvo retornou <code>poison</code> (<code>tgt_np = false</code>), o alvo é rejeitado por ser <em>more poisonous than source</em>.</li><li><strong>Confundir <code>undef</code> Passado em Argumento vs. <code>freeze</code>:</strong> Usar a mesma variável <code>%x</code> duas vezes em <code>xor i32 %x, %x</code> não garante <code>0</code> se <code>%x</code> puder ser <code>undef</code>! No LLVM moderno, o <code>undef</code> vem sendo gradualmente substituído por <code>poison</code> + <code>freeze</code> exatamente para eliminar essa fonte histórica de bugs [15, 16].</li></ol>
+<hr />
+<h2>Laboratório (Semana 27 — Parte 1)</h2>
+<ol><li>Escrever dois pequenos ficheiros <code>.ll</code> em LLVM IR contendo:<ul><li>Par A: <code>select i1 %c, i1 %a, i1 false</code> $\rightsquigarrow$ <code>and i1 %c, %a</code> (inválido por vazamento de <code>poison</code>) [15, 16];</li><li>Par B: <code>select i1 %c, i1 %a, i1 false</code> $\rightsquigarrow$ <code>%af = freeze i1 %a; and i1 %c, %af</code> (válido!).</li></ul></li><li>Traçar à mão na fórmula $\neg \text{src\_ub} \implies (\dots)$ qual atribuição de <code>(%c, %a)</code> torna <code>src_np = true</code> e <code>tgt_np = false</code> no Par A, e por que o <code>freeze</code> garante <code>tgt_np = true</code> no Par B [15, 52].</li></ol>
+<hr />
+<h2>Referências</h2>
+<ul><li><strong>[15]</strong> Nuno P. Lopes et al., <em>Alive2: Bounded Translation Validation for LLVM</em>.</li><li><strong>[16]</strong> Nuno P. Lopes &amp; John Regehr, <em>Alive2 — LLVM Dev Meeting Slides</em> (<code>undef</code>, <code>poison</code>, UB, <code>freeze</code> e refinamento).</li><li><strong>[52]</strong> Nuno P. Lopes et al., <em>Alive2: Bounded translation validation for LLVM</em> (Publicação Universidade de Lisboa).</li></ul>
+<hr />
+<h2>Navegação</h2>
+<ul><li><strong>Acima:</strong> <a href="README.html">Índice do Estágio 14</a></li><li><strong>Anterior:</strong> <a href="01-certified-compilers-compcert-certicoq.html">01 — Compilação Certificada: Arquitetura do CompCert e CertiCoq</a></li><li><strong>Próximo:</strong> <a href="03-alive2-bounded-translation-validation.html">03 — Alive2: <em>Bounded Translation Validation</em> na Prática</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

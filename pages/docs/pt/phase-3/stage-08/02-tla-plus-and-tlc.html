@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 — Especificação Temporal de Ações em TLA+ e Verificador TLC — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-3/stage-08/02-tla-plus-and-tlc.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-08/02-tla-plus-and-tlc.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-08/02-tla-plus-and-tlc.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-08/02-tla-plus-and-tlc.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>02 — Especificação Temporal de Ações em TLA+ e Verificador TLC</h1>
+<p><a href="README.html">Índice do Estágio 08</a> | <a href="01-explicit-search-and-partial-order-reduction.html">Anterior: 01 — Busca Explícita e Redução por Ordem Parcial</a> | <a href="03-aws-distributed-systems-case-study.html">Próximo: 03 — Estudo de Caso Industrial na AWS</a></p>
+<hr />
+<p>Quando projetamos um algoritmo distribuído — como replicação de dados entre servidores, eleição de líder ou transações em múltiplos bancos — escrever o protocolo diretamente em Java, Go ou C++ mistura a lógica matemática essencial do algoritmo com milhares de linhas de <em>sockets</em>, JSON, <em>threads</em> e <em>timeouts</em>. Se houver uma falha sutil de projeto (por exemplo, um nó que reinicia e lê uma mensagem atrasada de antes da queda), o erro fica enterrado no código e só aparece em produção.</p>
+<p><strong>TLA+</strong> (<em>Temporal Logic of Actions</em>), criada por Leslie Lamport, resolve isso separando o <strong>desenho matemático do algoritmo</strong> da sua implementação [5]. Em vez de programar com ponteiros e filas imperativas, você escreve fórmulas simples sobre conjuntos e funções matemáticas — e o verificador explícito <strong>TLC</strong> explora todas as execuções possíveis de uma instância finita, entregando uma trilha passo a passo se qualquer invariante ou promessa de progresso falhar [5].</p>
+<hr />
+<h2>Conceitos e Terminologia</h2>
+<h3>1. Notação e Semântica do TLA+ Explicadas do Zero</h3>
+<ul><li><strong>Variáveis (<code>VARIABLES x, y</code>):</strong> Os nomes que compõem o estado do sistema. Como TLA+ é baseado em teoria dos conjuntos (ZFC) e <strong>não tem tipos estáticos</strong> (uma variável pode guardar um inteiro num passo e um conjunto noutro, se você não restringir), escrevemos sempre um invariante de tipo chamado <code>TypeOK</code> [5].</li><li><strong>Variável sem plica (<code>x</code>) vs. com plica (<code>x&#x27;</code>):</strong> Numa fórmula de transição (chamada <strong>Ação</strong>), <code>x</code> significa <strong>"o valor de <code>x</code> no estado atual"</strong>, enquanto <code>x&#x27;</code> (<em>x prime</em>) significa <strong>"o valor de <code>x</code> no próximo estado"</strong> [5].<ul><li><em>Como ler <code>x&#x27; = x + 1</code> em português:</em> <strong>"O novo valor de <code>x</code> no próximo passo será igual ao valor atual de <code>x</code> mais 1."</strong> (Atenção: isto é uma equação matemática <code>==</code>, <em>não</em> uma atribuição imperativa!)</li></ul></li><li><strong><code>UNCHANGED &lt;&lt;v1, v2&gt;&gt;</code>:</strong> Significa exatamente <code>v1&#x27; = v1 /\ v2&#x27; = v2</code>. Em TLA+, se uma ação não disser o que acontece com <code>v2&#x27;</code>, a lógica permite que <code>v2&#x27;</code> vire <em>qualquer coisa do universo</em> (um elefante ou <code>-999</code>)! Por isso toda ação explicita <code>UNCHANGED</code> para as variáveis que não modificou [5].</li><li><strong>Operadores Lógicos e de Conjuntos em TLA+:</strong><ul><li><code>/\</code> significa <strong>E</strong> ($\land$); <code>\/</code> significa <strong>OU</strong> ($\lor$); <code>~</code> significa <strong>NÃO</strong> ($\neg$).</li><li><code>\A r \in RM : P(r)</code> lê-se <strong>"Para todo <code>r</code> pertencente ao conjunto <code>RM</code>, vale <code>P(r)</code>"</strong> ($\forall$).</li><li><code>\E r \in RM : P(r)</code> lê-se <strong>"Existe pelo menos um <code>r</code> em <code>RM</code> tal que <code>P(r)</code>"</strong> ($\exists$).</li><li><code>[r \in RM |-&gt; &quot;working&quot;]</code> define uma <strong>função/dicionário</strong> que mapeia cada chave <code>r</code> de <code>RM</code> para <code>&quot;working&quot;</code>.</li><li><code>[rmState EXCEPT ![r] = &quot;prepared&quot;]</code> significa <strong>"uma nova função idêntica a <code>rmState</code>, exceto na chave <code>r</code>, que agora vale <code>&quot;prepared&quot;</code>"</strong> [5].</li></ul></li><li><strong>Passo de Gaguejo (<em>Stuttering Step</em>) e <code>[Next]_vars</code>:</strong> A expressão <code>[Next]_vars</code> é definida como <code>Next \/ (vars&#x27; = vars)</code>, ou seja: <em>"ou acontece uma ação válida de <code>Next</code>, ou todas as variáveis ficam paradas (<code>vars&#x27; = vars</code>)"</em> [5]. Permitir que o sistema dê passos "sem fazer nada" parece estranho à primeira vista, mas é o segredo que permite comparar uma especificação abstrata de 50 linhas com uma implementação detalhada de 500 linhas (<strong>refinamento</strong>): passos internos da implementação são vistos no nível abstrato como passos de <em>stuttering</em>!</li><li><strong>Forma Canónica (<code>Spec</code>):</strong> Toda especificação TLA+ segue a receita:</li></ul>
+<div class="math-block">$$\text{Spec} \triangleq \text{Init} \land \Box[\text{Next}]_{\text{vars}} \land \text{Fairness}$$</div>
+<p><em>Como ler em português:</em> <strong>"O sistema começa num estado satisfazendo <code>Init</code>, e em todos os passos futuros ($\Box$) ou executa <code>Next</code> ou fica parado (<code>vars&#x27; = vars</code>), respeitando as regras de justiça <code>Fairness</code>."</strong> [5]</p>
+<h3>2. Verificação no TLC</h3>
+<ul><li><strong><code>INVARIANT</code>:</strong> Condição de estado (sem <code>&#x27;</code>) que deve valer em <strong>todos</strong> os estados alcançáveis ($\Box I$) — usada para <em>safety</em> e <code>TypeOK</code> [5].</li><li><strong><code>PROPERTY</code>:</strong> Fórmula temporal completa (como <code>&lt;&gt;P</code>, "eventualmente <code>P</code>", ou <code>P ~&gt; Q</code>, "sempre que <code>P</code>, eventualmente <code>Q</code>") ou outra especificação TLA+ para provar <strong>refinamento</strong> [5].</li></ul>
+<hr />
+<h2>1. Especificação Completa e Comentada Linha a Linha: <em>Two-Phase Commit</em> (2PC)</h2>
+<p>O protocolo <strong>Two-Phase Commit (2PC)</strong> coordena vários bancos de dados (<em>Resource Managers</em>, <code>RM</code>) através de um Coordenador (<em>Transaction Manager</em>, <code>TM</code>) para que uma transação distribuída ou <strong>confirme (<code>committed</code>) em todos</strong> os bancos, ou <strong>aborte (<code>aborted</code>) em todos</strong> — nunca metade confirmado e metade abortado!</p>
+<pre><code class="language-tla">---------------------------- MODULE TwoPhase ----------------------------
+EXTENDS Integers, FiniteSets   \* Importa aritmética inteira e conjuntos finitos
+
+CONSTANT RM                    \* Conjunto de nós, ex: {r1, r2, r3} (definido no .cfg)
+VARIABLES rmState, tmState, tmPrepared, msgs
+
+vars == &lt;&lt;rmState, tmState, tmPrepared, msgs&gt;&gt;   \* Tupla com todas as variáveis
+
+\* Conjunto de todas as mensagens possíveis que podem circular na rede
+Message ==
+    [type : {"Prepared"}, rm : RM] \cup [type : {"Commit", "Abort"}]
+
+\* Invariante de Tipos: garante que nenhuma variável recebe lixo
+TypeOK ==
+    /\ rmState \in [RM -&gt; {"working", "prepared", "committed", "aborted"}]
+    /\ tmState \in {"init", "done"}
+    /\ tmPrepared \subseteq RM
+    /\ msgs \subseteq Message
+
+\* Estado Inicial: todos os RMs trabalhando, TM no início, rede vazia
+Init ==
+    /\ rmState = [r \in RM |-&gt; "working"]
+    /\ tmState = "init"
+    /\ tmPrepared = {}
+    /\ msgs = {}
+
+\* Ação 1: TM recebe voto "Prepared" de um nó r e regista r em tmPrepared
+TMRcvPrepared(r) ==
+    /\ tmState = "init"                              \* Pré-condição: TM ainda não decidiu
+    /\ [type |-&gt; "Prepared", rm |-&gt; r] \in msgs      \* Mensagem já chegou à rede
+    /\ tmPrepared' = tmPrepared \cup {r}             \* Adiciona r ao conjunto de preparados
+    /\ UNCHANGED &lt;&lt;rmState, tmState, msgs&gt;&gt;          \* Outras variáveis não mudam
+
+\* Ação 2: TM decide confirmar (só quando TODOS os RMs em RM prepararam!)
+TMCommit ==
+    /\ tmState = "init"
+    /\ tmPrepared = RM                               \* GUARDA CRÍTICA: todos votaram sim
+    /\ tmState' = "done"
+    /\ msgs' = msgs \cup {[type |-&gt; "Commit"]}       \* Difunde "Commit" na rede
+    /\ UNCHANGED &lt;&lt;rmState, tmPrepared&gt;&gt;
+
+\* Ação 3: TM pode abortar a qualquer momento antes de decidir
+TMAbort ==
+    /\ tmState = "init"
+    /\ tmState' = "done"
+    /\ msgs' = msgs \cup {[type |-&gt; "Abort"]}        \* Difunde "Abort" na rede
+    /\ UNCHANGED &lt;&lt;rmState, tmPrepared&gt;&gt;
+
+\* Ação 4: RM r prepara localmente e envia mensagem "Prepared"
+RMPrepare(r) ==
+    /\ rmState[r] = "working"
+    /\ rmState' = [rmState EXCEPT ![r] = "prepared"]
+    /\ msgs' = msgs \cup {[type |-&gt; "Prepared", rm |-&gt; r]}
+    /\ UNCHANGED &lt;&lt;tmState, tmPrepared&gt;&gt;
+
+\* Ação 5: RM r decide abortar espontaneamente ANTES de preparar
+RMChooseToAbort(r) ==
+    /\ rmState[r] = "working"
+    /\ rmState' = [rmState EXCEPT ![r] = "aborted"]
+    /\ UNCHANGED &lt;&lt;tmState, tmPrepared, msgs&gt;&gt;
+
+\* Ação 6 e 7: RM r recebe decisão final da rede ("Commit" ou "Abort")
+RMRcvCommitMsg(r) ==
+    /\ [type |-&gt; "Commit"] \in msgs
+    /\ rmState' = [rmState EXCEPT ![r] = "committed"]
+    /\ UNCHANGED &lt;&lt;tmState, tmPrepared, msgs&gt;&gt;
+
+RMRcvAbortMsg(r) ==
+    /\ [type |-&gt; "Abort"] \in msgs
+    /\ rmState' = [rmState EXCEPT ![r] = "aborted"]
+    /\ UNCHANGED &lt;&lt;tmState, tmPrepared, msgs&gt;&gt;
+
+\* Passo de transição geral: ou TM age, ou algum RM age
+Next ==
+    \/ TMCommit \/ TMAbort
+    \/ \E r \in RM :
+        TMRcvPrepared(r) \/ RMPrepare(r) \/ RMChooseToAbort(r)
+        \/ RMRcvCommitMsg(r) \/ RMRcvAbortMsg(r)
+
+\* INCONSCIÊNCIA ZERO: Nunca um RM está committed e outro aborted!
+Consistent ==
+    \A r1, r2 \in RM :
+        ~(rmState[r1] = "committed" /\ rmState[r2] = "aborted")
+
+\* Justiça Fraca nas ações de progresso (necessária para liveness, não para Consistent)
+Fairness ==
+    /\ WF_vars(TMCommit)
+    /\ \A r \in RM : WF_vars(TMRcvPrepared(r)) /\ WF_vars(RMRcvCommitMsg(r))
+
+Spec == Init /\ [][Next]_vars /\ Fairness
+=========================================================================</code></pre>
+<p>Repare num truque poderoso de modelagem na linha 12–13 e 40: em TLA+, a rede <code>msgs</code> é um <strong>conjunto matemático crescente</strong>. Como um conjunto não tem ordem nem limite, modelar <code>msgs&#x27; = msgs \cup {m}</code> e testar <code>m \in msgs</code> captura <strong>automaticamente</strong> mensagens fora de ordem, atrasos arbitrários e entrega duplicada — em 3 linhas de matemática!</p>
+<hr />
+<h2>2. Configurando o TLC e Lendo uma Saída Real de Contraexemplo</h2>
+<p>O verificador <strong>TLC</strong> precisa de valores concretos e finitos para <code>CONSTANT RM</code>, informados no arquivo <code>TwoPhase.cfg</code>:</p>
+<pre><code class="language-text">SPECIFICATION Spec
+CONSTANTS
+    RM = {r1, r2}
+INVARIANT
+    TypeOK
+    Consistent</code></pre>
+<h3>2.1 Injetando um Bug e Lendo a Trilha de Erro do TLC</h3>
+<p>Suponha que um engenheiro distraído comete um erro na linha 36 e remove a guarda <code>tmPrepared = RM</code> de <code>TMCommit</code> (ou altera <code>RMChooseToAbort</code> para permitir abortar mesmo quando <code>rmState[r] = &quot;prepared&quot;</code>). Ao rodar <code>tlc2.TLC -deadlock TwoPhase.tla</code>, o TLC faz uma busca BFS e imprime <strong>exatamente a sequência mínima de estados até ao bug</strong>:</p>
+<pre><code class="language-text">Error: Invariant Consistent is violated.
+Error: The behavior up to this point is:
+State 1: &lt;Initial predicate&gt;
+/\ rmState = (r1 :&gt; "working" @@ r2 :&gt; "working")
+/\ tmState = "init"
+/\ tmPrepared = {}
+/\ msgs = {}
+
+State 2: &lt;RMPrepare(r1) line 43, col 5 to line 46, col 42 of module TwoPhase&gt;
+/\ rmState = (r1 :&gt; "prepared" @@ r2 :&gt; "working")
+/\ tmState = "init"
+/\ tmPrepared = {}
+/\ msgs = {[type |-&gt; "Prepared", rm |-&gt; r1]}
+
+State 3: &lt;RMChooseToAbort(r2) line 49, col 5 to line 51, col 48 of module TwoPhase&gt;
+/\ rmState = (r1 :&gt; "prepared" @@ r2 :&gt; "aborted")
+/\ tmState = "init"
+/\ tmPrepared = {}
+/\ msgs = {[type |-&gt; "Prepared", rm |-&gt; r1]}
+
+State 4: &lt;TMCommit line 35, col 5 to line 39, col 40 of module TwoPhase&gt;
+/\ rmState = (r1 :&gt; "prepared" @@ r2 :&gt; "aborted")
+/\ tmState = "done"
+/\ tmPrepared = {}
+/\ msgs = {[type |-&gt; "Prepared", rm |-&gt; r1], [type |-&gt; "Commit"]}
+
+State 5: &lt;RMRcvCommitMsg(r1) line 54, col 5 to line 56, col 48 of module TwoPhase&gt;
+/\ rmState = (r1 :&gt; "committed" @@ r2 :&gt; "aborted")
+/\ tmState = "done"
+/\ tmPrepared = {}
+/\ msgs = {[type |-&gt; "Prepared", rm |-&gt; r1], [type |-&gt; "Commit"]}</code></pre>
+<p><strong>Como ler essa saída:</strong></p>
+<ol><li><strong><code>State 1</code> (<code>Init</code>):</strong> ambos <code>r1</code> e <code>r2</code> começam em <code>&quot;working&quot;</code>.</li><li><strong><code>State 2</code> (<code>RMPrepare(r1)</code>):</strong> <code>r1</code> prepara e envia <code>&quot;Prepared&quot;</code>.</li><li><strong><code>State 3</code> (<code>RMChooseToAbort(r2)</code>):</strong> <code>r2</code> decide abortar unilateralmente enquanto ainda estava <code>&quot;working&quot;</code>.</li><li><strong><code>State 4</code> (<code>TMCommit</code> sem a guarda!):</strong> O coordenador falha em checar <code>tmPrepared = RM</code> e envia <code>&quot;Commit&quot;</code> mesmo sem <code>r2</code> ter preparado!</li><li><strong><code>State 5</code> (<code>RMRcvCommitMsg(r1)</code>):</strong> <code>r1</code> torna-se <code>&quot;committed&quot;</code> enquanto <code>r2</code> já está <code>&quot;aborted&quot;</code>, violando <code>Consistent</code> em 5 passos!</li></ol>
+<p>Ao restaurar <code>tmPrepared = RM</code> em <code>TMCommit</code> (e usar <code>-deadlock</code> pois quando todos chegam em <code>&quot;committed&quot;</code>/<code>&quot;aborted&quot;</code> a transação terminou legitimamente), o TLC explora todos os estados alcançáveis para <code>RM = {r1, r2, r3}</code> e reporta: <code>Model checking completed. No error has been found.</code></p>
+<hr />
+<h2>3. PlusCal e Verificação de Refinamento</h2>
+<ul><li><strong>PlusCal:</strong> Para algoritmos com memória partilhada e ponteiros de execução (<code>while</code>, <code>await</code>, <code>process</code>), escrever fluxos de controle manualmente com <code>pc</code> em TLA+ puro é verboso. O <strong>PlusCal</strong> oferece sintaxe parecida com código imperativo que o compilador traduz automaticamente para <code>Init</code> e <code>Next</code> em TLA+ puro [5].</li><li><strong>Refinamento (<code>INSTANCE</code>):</strong> Se você tiver uma especificação simples e atómica de transação (<code>TCommit.tla</code>, onde todos mudam juntos num único passo sem rede nem coordenador), pode adicionar <code>TC == INSTANCE TCommit</code> em <code>TwoPhase.tla</code> e pedir ao TLC <code>PROPERTY TC!Spec</code>. O TLC provará que <strong>todo</strong> traço do 2PC com mensagens é um comportamento válido de <code>TCommit</code> [5]!</li></ul>
+<hr />
+<h2>4. Armadilhas Críticas</h2>
+<ol><li><strong>Esquecer <code>UNCHANGED</code> numa ação:</strong> Toda variável omitida numa ação fica livre para assumir qualquer valor, causando erros do TLC (<code>Successor state is not completely specified</code>) ou comportamentos absurdos.</li><li><strong>Alarme Falso de <code>Deadlock reached</code> em Protocolos que Terminam:</strong> Por padrão, o TLC assume que o sistema deve rodar para sempre. Quando uma transação 2PC termina legitimamente, nenhuma ação está mais habilitada e o TLC acusa <em>deadlock</em>. Use <code>-deadlock</code> apenas depois de confirmar que parar naquele estado é o esperado, ou adicione uma ação explícita <code>Terminating == (\A r \in RM : rmState[r] \in {&quot;committed&quot;, &quot;aborted&quot;}) /\ UNCHANGED vars</code>!</li><li><strong>Escrever <code>WF_vars(Next)</code> em vez de <code>WF_vars(Acao)</code>:</strong> Aplicar justiça fraca sobre toda a disjunção <code>Next</code> exige apenas que <em>alguma</em> ação ocorra, permitindo que um nó gire em falso enquanto outro morre de inanição. Sempre coloque <code>WF</code>/<code>SF</code> por ação individual [5, 38].</li><li><strong>Omitir <code>TypeOK</code>:</strong> Sem <code>TypeOK</code> na lista de <code>INVARIANT</code>, um erro de digitação como <code>&quot;commited&quot;</code> (com um <code>t</code>) nunca dispara erro de tipo em TLA+ e faz invariantes passarem silenciosamente!</li></ol>
+<hr />
+<h2>5. Roteiro de Laboratório (Semana 15 — Parte 2)</h2>
+<p>Baseado no roteiro da Semana 15 [5]:</p>
+<ol><li><strong>Ambiente TLA+:</strong><ul><li>Instale a extensão oficial <strong>TLA+</strong> no VS Code (ou TLA+ Toolbox) junto com Java JDK 11+.</li></ul></li><li><strong>Verificação e Injeção de Falhas no <code>TwoPhase.tla</code>:</strong><ul><li>Crie <code>TwoPhase.tla</code> e <code>TwoPhase.cfg</code> com <code>RM = {r1, r2, r3}</code>.</li><li>Rode o TLC primeiro <strong>sem</strong> <code>-deadlock</code> para observar o alerta quando a transação conclui; depois adicione a ação <code>Terminating</code> (ou <code>-deadlock</code>) e confirme <code>0 errors</code>.</li><li><strong>Experimento 1 (Safety):</strong> Remova <code>tmPrepared = RM</code> de <code>TMCommit</code> e leia cada estado do contraexemplo impresso pelo TLC.</li><li><strong>Experimento 2 (Liveness):</strong> Adicione a propriedade <code>AllCommitIfNoAbort == (\A r \in RM : rmState[r] # &quot;aborted&quot;) ~&gt; (\A r \in RM : rmState[r] = &quot;committed&quot;)</code> e compare o resultado com e sem o bloco <code>Fairness</code>.</li></ul></li></ol>
+<hr />
+<h2>Referências</h2>
+<ul><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub (recursos de TLA+, TLC e <em>Specifying Systems</em> de Leslie Lamport).</li><li><strong>[38]</strong> Christel Baier &amp; Joost-Pieter Katoen, <em>Principles of Model Checking</em>, MIT Press (Cap. 3: <em>Fairness</em>).</li></ul>
+<hr />
+<h2>Navegação</h2>
+<ul><li><strong>Topo:</strong> <a href="README.html">Índice do Estágio 08</a></li><li><strong>Anterior:</strong> <a href="01-explicit-search-and-partial-order-reduction.html">01 — Busca Explícita e Redução por Ordem Parcial (POR)</a></li><li><strong>Próximo:</strong> <a href="03-aws-distributed-systems-case-study.html">03 — Estudo de Caso Industrial: Sistemas Distribuídos na AWS</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

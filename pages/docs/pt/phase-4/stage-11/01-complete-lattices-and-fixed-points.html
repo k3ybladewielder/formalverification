@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01 — Reticulados Completos, Pontos Fixos e Semântica Coletora — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-4/stage-11/01-complete-lattices-and-fixed-points.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-4/stage-11/01-complete-lattices-and-fixed-points.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-4/stage-11/01-complete-lattices-and-fixed-points.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-4/stage-11/01-complete-lattices-and-fixed-points.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>01 — Reticulados Completos, Pontos Fixos e Semântica Coletora</h1>
+<p><a href="README.html">Índice do Estágio 11</a> | <a href="02-galois-connections-and-soundness.html">Próximo: 02 — Conexões de Galois e Teorema de Soundness</a></p>
+<hr />
+<p>Imagine que você recebeu uma função em C com apenas duas entradas <code>int a, b</code> e precisa garantir que ela <strong>nunca</strong> divide por zero nem acessa um vetor fora dos limites. Por que o compilador ou analisador estático não pode simplesmente "executar o programa para todas as entradas" e observar o que acontece?</p>
+<p>Há três razões diretas:</p>
+<ol><li><strong>Explosão combinatória:</strong> Mesmo duas variáveis <code>int</code> de 32 bits possuem $2^{32} \times 2^{32} = 2^{64} \approx 1{,}84 \times 10^{19}$ pares de entrada. A 1 bilhão de testes por segundo, levaria <strong>mais de 584 anos</strong> testar uma única função trivial!</li><li><strong>Entradas e laços potencialmente infinitos:</strong> Se o programa lê um <em>stream</em> da rede, um sensor contínuo ou um <code>while (cond())</code>, o número de caminhos possíveis é infinito.</li><li><strong>Execução única só vê um caminho por vez:</strong> Rodar o programa com <code>a = 5, b = 2</code> testa um único ponto; não diz nada sobre <code>a = -1, b = 0</code>.</li></ol>
+<p>A ideia central da <strong>Interpretação Abstrata</strong> [3, 43] é trocar a pergunta <em>"o que acontece nesta execução concreta?"</em> por <em>"o que acontece quando executamos o programa sobre <strong>conjuntos abstratos de valores</strong>?"</em>. Em vez de calcular <code>x = 2 + 3 = 5</code>, o analisador calcula algo como <code>x ∈ (&gt;0) + (&gt;0) = (&gt;0)</code> ou <code>x ∈ [1, 5] + [2, 10] = [3, 15]</code>, resumindo <strong>infinitos valores concretos em uma única representação finita</strong>. Para que esse raciocínio sobre conjuntos funcione sem contradições e sempre produza uma resposta bem definida para desvios (<code>if/else</code>) e laços (<code>while</code>), precisamos de uma estrutura matemática precisa: o <strong>reticulado completo</strong> e os <strong>teoremas de ponto fixo</strong> [1, 3, 43].</p>
+<hr />
+<h2>Conceitos Fundamentais e Terminologia</h2>
+<h3>1. Relações de Ordem, Diagramas de Hasse e Reticulados</h3>
+<ul><li><strong>Ordem Parcial ($\sqsubseteq$) e Conjunto Parcialmente Ordenado (<em>Poset</em>, $(L, \sqsubseteq)$):</strong> Uma relação binária $\sqsubseteq$ sobre um conjunto $L$ que permite comparar elementos quanto à "precisão" ou "inclusão" [3, 43].<ul><li><strong>Como ler em português:</strong> $x \sqsubseteq y$ lê-se <em>"$x$ está contido em $y$"</em> ou <em>"$x$ é pelo menos tão preciso (restritivo) quanto $y$"</em> (ou <em>"$y$ sobreaproxima $x$"</em>).</li><li>Para ser ordem parcial, $\sqsubseteq$ deve cumprir três regras:<ol><li><strong>Reflexividade:</strong> $\forall x \in L.\; x \sqsubseteq x$ (<em>"todo elemento está contido em si mesmo"</em>; ex.: $[2, 5] \sqsubseteq [2, 5]$).</li><li><strong>Antissimetria:</strong> $\forall x, y \in L.\; (x \sqsubseteq y \land y \sqsubseteq x) \implies x = y$ (<em>"se $x$ está contido em $y$ e $y$ em $x$, eles são iguais"</em>).</li><li><strong>Transitividades:</strong> $\forall x, y, z \in L.\; (x \sqsubseteq y \land y \sqsubseteq z) \implies x \sqsubseteq z$ (<em>"se $[2,3] \sqsubseteq [1,4]$ e $[1,4] \sqsubseteq [0,10]$, então $[2,3] \sqsubseteq [0,10]$"</em>).</li></ol></li><li>Chama-se <em>parcial</em> porque nem todos os pares são comparáveis: por exemplo, $[1, 3]$ e $[2, 5]$ não têm relação $\sqsubseteq$ entre si (nenhum contém o outro).</li></ul></li><li><strong>Diagrama de Hasse:</strong> Um desenho em grafo que representa um <em>poset</em> finito colocando elementos menores em baixo e maiores em cima, desenhando setas (ou arestas) apenas entre vizinhos diretos (omitindo setas reflexivas e transitivas para não poluir o desenho).</li><li><strong>Cota Superior e Supremo (<em>Join</em>, $\sqcup$):</strong> Dado um subconjunto $S \subseteq L$, um elemento $u \in L$ é uma <strong>cota superior</strong> de $S$ se $\forall s \in S.\; s \sqsubseteq u$ (<em>"cobre todos os elementos de $S$"</em>). O <strong>supremo</strong> (menor cota superior, escrito $\bigsqcup S$, ou $x \sqcup y$ para dois elementos) é a <strong>menor</strong> (mais precisa) cota superior possível.<ul><li><strong>Como ler em português:</strong> $x \sqcup y$ lê-se <em>"$x$ join $y$"</em> — é a <strong>fusão mais precisa</strong> que cobre tanto $x$ quanto $y$ (usada quando dois caminhos de um <code>if/else</code> se juntam novamente).</li><li><strong>Exemplo numérico imediato:</strong> Em intervalos inteiros, $[1, 3] \sqcup [5, 7] = [1, 7]$ (note que $[0, 10]$ também cobre ambos, mas $[1, 7]$ é a <em>menor</em> cota superior).</li></ul></li><li><strong>Cota Inferior e Ínfimo (<em>Meet</em>, $\sqcap$):</strong> Dado $S \subseteq L$, um elemento $l \in L$ é uma <strong>cota inferior</strong> se $\forall s \in S.\; l \sqsubseteq s$. O <strong>ínfimo</strong> (maior cota inferior, escrito $\bigsqcup$ invertido $\bigsqcap S$, ou $x \sqcap y$ para dois elementos) é a <strong>maior</strong> cota inferior possível.<ul><li><strong>Como ler em português:</strong> $x \sqcap y$ lê-se <em>"$x$ meet $y$"</em> — é a <strong>interseção / combinação das restrições</strong> de $x$ e $y$ (usada quando filtramos um estado por uma guarda booleana como <code>if (x &lt; 5)</code>).</li><li><strong>Exemplo numérico imediato:</strong> $[0, 10] \sqcap [4, 20] = [4, 10]$; já $[0, 3] \sqcap [5, 10] = \bot$ (não há nenhum número em comum).</li></ul></li><li><strong>Bottom ($\bot$) e Top ($\top$):</strong><ul><li><strong>$\bot$ (<em>Bottom</em> / elemento mínimo):</strong> Representa o conjunto vazio de estados concretos ($\emptyset$) — isto é, <strong>código inalcançável</strong> ou contradição lógica (ex.: após <code>if (x &gt; 5 &amp;&amp; x &lt; 2)</code>). Vale $\bot \sqsubseteq x$ para todo $x \in L$.</li><li><strong>$\top$ (<em>Top</em> / elemento máximo):</strong> Representa o conjunto total ($\Sigma$) — isto é, <strong>ausência total de informação</strong> ("a variável pode assumir <em>qualquer valor possível</em>"). Vale $x \sqsubseteq \top$ para todo $x \in L$.</li></ul></li><li><strong>Reticulado Completo $(L, \sqsubseteq, \sqcup, \sqcap, \bot, \top)$:</strong> Um <em>poset</em> onde <strong>todo</strong> subconjunto $S \subseteq L$ (finito ou infinito, inclusive $S = \emptyset$ e $S = L$) possui um supremo $\bigsqcup S$ e um ínfimo $\bigsqcap S$ dentro de $L$ [3, 43]. Em particular, todo reticulado completo possui automaticamente $\bot = \bigsqcup \emptyset = \bigsqcap L$ e $\top = \bigsqcap \emptyset = \bigsqcup L$.</li><li><strong>Condição de Cadeia Ascendente (ACC):</strong> Dizemos que um reticulado satisfaz a ACC se toda cadeia crescente $x_0 \sqsubseteq x_1 \sqsubseteq x_2 \sqsubseteq \dots$ acaba parando de crescer após um número finito de passos ($\exists k.\; x_k = x_{k+1} = \dots$). Reticulados finitos sempre têm ACC; o reticulado de Intervalos $\mathbb{Z}$ <strong>não</strong> tem ACC ($[0,0] \sqsubset [0,1] \sqsubset [0,2] \sqsubset \dots$ cresce para sempre).</li></ul>
+<h3>2. Semântica Coletora, Monotonicidade e Pontos Fixos</h3>
+<ul><li><strong>Estado Concreto ($\sigma \in \Sigma$) e Grafo de Fluxo de Controlo (CFG):</strong> Um <strong>estado concreto</strong> $\sigma : \text{Var} \to \mathbb{V}$ é uma fotografia instantânea da memória (ex.: $\sigma = \{ x \mapsto 2, y \mapsto -5 \}$). Um <strong>CFG</strong> representa o programa como nós $p_0, p_1, \dots, p_k$ (pontos do programa, ou <em>locations</em> $\text{Loc}$) conectados por arestas rotuladas com instruções (<code>x := x + 1</code>) ou guardas (<code>assume(x &lt; 3)</code>).</li><li><strong>Semântica Coletora Concreta ($\mathcal{C} = \mathcal{P}(\Sigma)$):</strong> Em vez de seguir uma única execução, associamos a cada ponto $p$ do CFG o <strong>conjunto de todos os estados concretos alcançáveis em $p$</strong> a partir de alguma entrada inicial válida [3, 43]. O símbolo $\mathcal{P}(\Sigma)$ denota o conjunto de todos os subconjuntos de $\Sigma$ (ordenado por $\subseteq$, com $\sqcup = \cup$, $\sqcap = \cap$, $\bot = \emptyset$ e $\top = \Sigma$).</li><li><strong>Função Monótona ($F : L \to L$):</strong> Uma função que preserva a ordem:</li></ul>
+<div class="math-block">$$\forall x, y \in L.\quad x \sqsubseteq y \implies F(x) \sqsubseteq F(y)$$</div>
+<ul><li><strong>Como ler em português:</strong> <em>"Se eu der um conjunto de entradas maior (ou menos preciso) para a instrução $F$, a saída de $F$ também será maior (ou menos precisa) — nunca menor!"</em></li><li><strong>Exemplo numérico imediato:</strong> Para $F_{\text{+1}}(S) = \{ v + 1 \mid v \in S \}$, se $S_1 = \{1, 2\} \subseteq S_2 = \{1, 2, 5\}$, então $F_{\text{+1}}(S_1) = \{2, 3\} \subseteq \{2, 3, 6\} = F_{\text{+1}}(S_2)$.</li></ul>
+<ul><li><strong>Continuidade de Scott:</strong> $F$ é Scott-contínua se preserva supremos de cadeias crescentes: $F\big(\bigsqcup_{n \ge 0} x_n\big) = \bigsqcup_{n \ge 0} F(x_n)$. Para instruções comuns de programas determinísticos ou com não-determinismo finito em $\mathcal{P}(\Sigma)$, isso sempre vale.</li><li><strong>Pré-ponto Fixo, Ponto Fixo e Pós-ponto Fixo:</strong><ul><li><strong>Ponto fixo:</strong> $F(x) = x$ (<em>"aplicar mais uma iteração do programa não descobre nenhum estado novo"</em>).</li><li><strong>Pré-ponto fixo:</strong> $x \sqsubseteq F(x)$ (<em>"a próxima iteração ainda cobre ou expande $x$"</em>).</li><li><strong>Pós-ponto fixo:</strong> $F(x) \sqsubseteq x$ (<em>"aplicar uma iteração sobre $x$ cai dentro do próprio $x$"</em> — isto é, <strong>$x$ é um invariante indutivo fechado!</strong>) [3, 43].</li></ul></li></ul>
+<hr />
+<h2>1. Construindo um Reticulado do Zero: O Domínio de Sinais</h2>
+<p>Para sair da teoria abstrata e enxergar um reticulado com os próprios olhos, vamos construir o <strong>Reticulado de Sinais</strong> $S$ para uma variável inteira $x \in \mathbb{Z}$. Queremos responder a perguntas simples como <em>"esta variável pode ser zero?"</em> ou <em>"esta variável é garantidamente não-negativa?"</em>.</p>
+<p>Começamos pelos três sinais básicos disjuntos:</p>
+<ul><li><strong><code>&lt;0</code></strong> (estritamente negativo: $\{\dots, -3, -2, -1\}$)</li><li><strong><code>=0</code></strong> (exatamente zero: $\{0\}$)</li><li><strong><code>&gt;0</code></strong> (estritamente positivo: $\{1, 2, 3, \dots\}$)</li></ul>
+<p>O problema é: o que acontece quando juntamos dois caminhos de um <code>if/else</code>, onde em um ramo $x$ é <code>&lt;0</code> e no outro $x$ é <code>=0</code>? Se só tivéssemos esses três rótulos, seríamos obrigados a pular direto para $\top$ ("qualquer inteiro"), perdendo a informação de que $x$ nunca é positivo! Para poder representar combinações exatas desses três blocos, adicionamos suas uniões parciais e o elemento vazio, formando <strong>8 elementos</strong>:</p>
+<div class="math-block">$$S = \{\bot,\; &lt;0,\; =0,\; &gt;0,\; \le 0,\; \ge 0,\; \neq 0,\; \top\}$$</div>
+<p>Onde cada elemento representa o seguinte conjunto concreto de inteiros:</p>
+<ul><li>$\bot \leftrightarrow \emptyset$ (nenhum valor / inalcançável)</li><li><code>&lt;0</code> $\leftrightarrow \{z \in \mathbb{Z} \mid z &lt; 0\}$</li><li><code>=0</code> $\leftrightarrow \{0\}$</li><li><code>&gt;0</code> $\leftrightarrow \{z \in \mathbb{Z} \mid z &gt; 0\}$</li><li><code>&lt;=0</code> $\leftrightarrow \{z \in \mathbb{Z} \mid z \le 0\} = (&lt;0) \cup (=0)$</li><li><code>&gt;=0</code> $\leftrightarrow \{z \in \mathbb{Z} \mid z \ge 0\} = (&gt;0) \cup (=0)$</li><li><code>!=0</code> $\leftrightarrow \{z \in \mathbb{Z} \mid z \neq 0\} = (&lt;0) \cup (&gt;0)$</li><li>$\top \leftrightarrow \mathbb{Z}$ (todos os inteiros)</li></ul>
+<h3>Diagrama de Hasse do Reticulado de Sinais</h3>
+<p>A ordem parcial $a \sqsubseteq b$ significa simplesmente que o conjunto representado por $a$ está contido no conjunto representado por $b$. Desenhando de baixo ($\bot$) para cima ($\top$), obtemos um cubo tridimensional (pois existem $2^3 = 8$ subconjuntos formados a partir dos 3 átomos <code>{&lt;0, =0, &gt;0}</code>):</p>
+<div class="mermaid">
+flowchart BT
+    Bot["bot (vazio)"] --&gt; Neg["&amp;lt;0"]
+    Bot --&gt; Zero["=0"]
+    Bot --&gt; Pos["&amp;gt;0"]
+    Neg --&gt; Le0["&amp;lt;=0"]
+    Zero --&gt; Le0
+    Zero --&gt; Ge0["&amp;gt;=0"]
+    Neg --&gt; Ne0["!=0"]
+    Pos --&gt; Ne0
+    Pos --&gt; Ge0
+    Le0 --&gt; Top["top (qualquer Z)"]
+    Ne0 --&gt; Top
+    Ge0 --&gt; Top
+</div>
+<h3>Calculando $\sqcup$ (<em>Join</em>) e $\sqcap$ (<em>Meet</em>) no Diagrama de Hasse</h3>
+<p>No diagrama de Hasse, encontrar $x \sqcup y$ significa subir a partir de $x$ e $y$ até o <strong>primeiro nó em comum</strong> acima de ambos; encontrar $x \sqcap y$ significa descer até o <strong>primeiro nó em comum</strong> abaixo de ambos:</p>
+<ul><li><strong>$(&lt;0) \sqcup (=0)$:</strong> Subindo a partir de <code>&lt;0</code> e <code>=0</code>, o primeiro ancestral comum é <strong><code>&lt;=0</code></strong>.</li><li><strong>$(&lt;0) \sqcup (&gt;0)$:</strong> O primeiro ancestral comum acima de <code>&lt;0</code> e <code>&gt;0</code> é <strong><code>!=0</code></strong>.</li><li><strong>$(&lt;=0) \sqcup (&gt;0)$:</strong> Como <code>&lt;=0</code> já inclui <code>&lt;0</code> e <code>=0</code>, juntá-lo com <code>&gt;0</code> cobre todos os inteiros, subindo para <strong>$\top$</strong>.</li><li><strong>$(&lt;=0) \sqcap (&gt;=0)$:</strong> Descendo de <code>&lt;=0</code> e <code>&gt;=0</code>, o maior elemento abaixo de ambos é <strong><code>=0</code></strong> (o único número simultaneamente $\le 0$ e $\ge 0$ é $0$).</li><li><strong>$(&lt;0) \sqcap (&gt;0)$:</strong> Descendo de <code>&lt;0</code> e <code>&gt;0</code>, não há nada em comum além de <strong>$\bot$</strong> (contradição: nenhum número é negativo e positivo ao mesmo tempo).</li></ul>
+<p>Como o conjunto $S$ tem apenas 8 elementos e possui $\sqcup$ e $\sqcap$ para todos os pares (e logo para qualquer subconjunto), $(S, \sqsubseteq, \sqcup, \sqcap, \bot, \top)$ é um <strong>reticulado completo</strong> e satisfaz trivialmente a <strong>ACC</strong> (qualquer cadeia estritamente crescente tem no máximo 4 degraus: $\bot \sqsubset (&lt;0) \sqsubset (\le 0) \sqsubset \top$) [43].</p>
+<hr />
+<h2>2. Do Programa em CFG à Equação de Ponto Fixo</h2>
+<p>Considere um programa imperativo representado pelo seu Grafo de Fluxo de Controlo (CFG), com nós $V = \{p_0, p_1, \dots, p_k\}$ ($p_0$ é a entrada) e arestas rotuladas por comandos elementares ou guardas (<code>x := x + 1</code>, <code>assume(x &lt; 3)</code>).</p>
+<p>Em um único ponto $p$ do programa, a <strong>semântica coletora concreta</strong> vive no reticulado completo booleano:</p>
+<div class="math-block">$$(\mathcal{P}(\Sigma), \subseteq, \cup, \cap, \emptyset, \Sigma)$$</div>
+<p>Para todo o programa com $k+1$ pontos, o domínio concreto é o <strong>produto cartesiano ponto a ponto</strong> $C = (\text{Loc} \to \mathcal{P}(\Sigma)) \cong \mathcal{P}(\Sigma)^{k+1}$, onde comparamos dois mapas de estados verificando ponto a ponto: $X \sqsubseteq Y \iff \forall p \in \text{Loc}.\; X(p) \subseteq Y(p)$ [43].</p>
+<p>Cada aresta $e = (q \xrightarrow{op} p)$ define um transformador concreto $\llbracket op \rrbracket : \mathcal{P}(\Sigma) \to \mathcal{P}(\Sigma)$:</p>
+<ul><li><strong>Atribuição:</strong> $\llbracket x := E \rrbracket(S) = \{ \sigma[x \mapsto \llbracket E \rrbracket\sigma] \mid \sigma \in S \}$.<ul><li><strong>Como ler em português:</strong> <em>"Para cada estado possível $\sigma$ em $S$, avalie a expressão $E$ e produza um novo estado idêntico a $\sigma$, exceto pelo valor de $x$ atualizado."</em></li><li><strong>Exemplo numérico imediato:</strong> Se $S = \{\{x \mapsto 0\}, \{x \mapsto 1\}\}$, então $\llbracket x := x + 1 \rrbracket(S) = \{\{x \mapsto 1\}, \{x \mapsto 2\}\}$.</li></ul></li><li><strong>Guarda condicional:</strong> $\llbracket \text{assume}(B) \rrbracket(S) = \{ \sigma \in S \mid \llbracket B \rrbracket\sigma = \text{true} \}$.<ul><li><strong>Como ler em português:</strong> <em>"Mantenha apenas os estados de $S$ nos quais a condição booleana $B$ é verdadeira; descarte os demais."</em></li><li><strong>Exemplo numérico imediato:</strong> Se $S = \{\{x \mapsto 2\}, \{x \mapsto 3\}\}$, então $\llbracket \text{assume}(x &lt; 3) \rrbracket(S) = \{\{x \mapsto 2\}\}$.</li></ul></li></ul>
+<p>Reunindo todas as arestas que chegam em cada ponto $p$, o vetor exato de estados alcançáveis $X \in C$ deve satisfazer o sistema de equações simultâneas:</p>
+<div class="math-block">$$X(p_0) = \Sigma_{\text{init}} \cup \bigcup_{(q \xrightarrow{op} p_0) \in E} \llbracket op \rrbracket(X(q)) \qquad\text{e}\qquad X(p_j) = \bigcup_{(q \xrightarrow{op} p_j) \in E} \llbracket op \rrbracket(X(q)) \quad (j \neq 0)$$</div>
+<ul><li><strong>Como ler em português:</strong> <em>"Os estados alcançáveis no ponto $p_j$ são a união de todos os estados que chegam pelas arestas entrantes em $p_j$, após transformar cada conjunto pela instrução da respectiva aresta."</em></li></ul>
+<p>Agrupando todas as equações do CFG num único operador global $F : C \to C$, o conjunto exato de estados alcançáveis a partir de $\Sigma_{\text{init}}$ em $0, 1, 2, \dots$ passos é exatamente a menor solução de $X = F(X)$ — o <strong>menor ponto fixo</strong> $\text{lfp } F$ [3, 43].</p>
+<hr />
+<h2>3. Teoremas de Knaster–Tarski e de Kleene</h2>
+<p>Como ter certeza de que $\text{lfp } F$ sempre existe e de como podemos encontrá-lo? Dois teoremas clássicos respondem a isso [3, 43].</p>
+<h3>3.1 Teorema do Ponto Fixo de Knaster–Tarski (1928 / 1955)</h3>
+<p>Seja $(L, \sqsubseteq, \sqcup, \sqcap, \bot, \top)$ um <strong>reticulado completo</strong> e $F : L \to L$ uma função <strong>monótona</strong>. Então:</p>
+<ol><li>O conjunto dos pontos fixos de $F$, $\text{Fix}(F) = \{ x \in L \mid F(x) = x \}$, é não-vazio.</li><li>O <strong>menor ponto fixo</strong> existe e é igual ao ínfimo de todos os <strong>pós-pontos fixos</strong>:</li></ol>
+<div class="math-block">$$\text{lfp } F = \bigsqcap \{ x \in L \mid F(x) \sqsubseteq x \}$$</div>
+<ul><li><strong>Como ler em português:</strong> <em>"Se você reunir todos os candidatos $x$ que são fechados sob um passo do programa ($F(x) \sqsubseteq x$, ou seja, aplicar o programa em $x$ não gera nada fora de $x$), a interseção (ínfimo) de todos eles é exatamente a menor solução $\text{lfp } F$."</em></li><li><strong>Exemplo numérico imediato:</strong> No reticulado $(L = \{0, 1, 2, 3, 4\}, \le)$, seja $F(x) = \max(1, x)$ quando $x &lt; 3$ e $F(x) = x$ quando $x \ge 3$ (função monótona!). Os pós-pontos fixos ($F(x) \le x$) são $\{1, 2, 3, 4\}$, pois $F(0)=1 \not\le 0$, mas $F(1)=1 \le 1$, $F(2)=2 \le 2$, etc. O ínfimo (mínimo) de $\{1, 2, 3, 4\}$ é $1$, logo $\text{lfp } F = 1$.</li></ul>
+<blockquote class="alert alert-note"><p><strong>NOTE</strong> — <strong>Por que Knaster–Tarski é o pilar da verificação:</strong> Como $\text{lfp } F$ é o <em>ínfimo</em> (menor) de todos os pós-pontos fixos, <strong>qualquer</strong> pós-ponto fixo $x$ ($F(x) \sqsubseteq x$) satisfaz automaticamente $\text{lfp } F \sqsubseteq x$! Na prática, se um analisador estático acha <em>algum</em> pós-ponto fixo $x$ que não contém divisão por zero, então o conjunto real $\text{lfp } F$ também não contém divisão por zero — mesmo sem achar o ponto fixo mínimo exato [3, 43].</p></blockquote>
+<h3>3.2 Teorema de Iteração de Kleene</h3>
+<p>Knaster–Tarski prova que $\text{lfp } F$ existe, mas não diz como calculá-lo passo a passo. Se $F : L \to L$ for adicionalmente <strong>Scott-contínua</strong>, o Teorema de Kleene fornece a receita iterativa construtiva a partir do elemento vazio $\bot$ [3, 43]:</p>
+<div class="math-block">$$\bot \sqsubseteq F(\bot) \sqsubseteq F^2(\bot) \sqsubseteq \dots \sqsubseteq F^n(\bot) \sqsubseteq \dots \qquad \text{e} \qquad \text{lfp } F = \bigsqcup_{n \ge 0} F^n(\bot)$$</div>
+<ul><li><strong>Como ler em português:</strong> <em>"Comece com tudo vazio ($\bot$). Aplique o operador do programa $F$ repetidamente: $F^1(\bot), F^2(\bot), F^3(\bot), \dots$. Essa sequência nunca encolhe (é crescente) e a união de todos os passos converge para o menor ponto fixo $\text{lfp } F$."</em></li></ul>
+<hr />
+<h2>4. Exemplo Trabalhado Passo a Passo: Iteração Manual de Kleene no CFG</h2>
+<p>Considere o seguinte programa em C e seu Grafo de Fluxo de Controlo com 4 pontos ($p_0, p_1, p_2, p_3$):</p>
+<pre><code class="language-c">// p0: entrada (suponha estados iniciais Sigma_init = { x |-&gt; v : v em Z })
+int x = 0;
+// p1: cabecalho do laco
+while (x &lt; 3) {
+    // p2: corpo do laco
+    x = x + 1;
+}
+// p3: saida do laco</code></pre>
+<div class="mermaid">
+flowchart TD
+    P0["p0 (Entrada)"] --&gt;|"x := 0"| P1["p1 (Cabecalho do Laco)"]
+    P1 --&gt;|"assume(x &amp;lt; 3)"| P2["p2 (Corpo)"]
+    P2 --&gt;|"x := x + 1"| P1
+    P1 --&gt;|"assume(x &amp;gt;= 3)"| P3["p3 (Saida)"]
+</div>
+<p>Escrevemos o operador global $F(X)$ sobre os conjuntos de valores de <code>x</code> em $(p_0, p_1, p_2, p_3)$:</p>
+<ul><li>$X_{\text{novo}}(p_0) = \mathbb{Z}$ (estados arbitrários possíveis na entrada da função)</li><li>$X_{\text{novo}}(p_1) = \{0 \mid X(p_0) \neq \emptyset\} \cup \{v + 1 \mid v \in X(p_2)\}$</li><li>$X_{\text{novo}}(p_2) = \{v \in X(p_1) \mid v &lt; 3\}$</li><li>$X_{\text{novo}}(p_3) = \{v \in X(p_1) \mid v \ge 3\}$</li></ul>
+<p>Agora executamos <strong>manualmente</strong> a iteração de Kleene $X_0 = \bot = (\emptyset, \emptyset, \emptyset, \emptyset)$ e $X_{n+1} = F(X_n)$ passo a passo:</p>
+<table><thead><tr><th>Iteração $n$</th><th>$p_0$ (Entrada)</th><th>$p_1$ (Cabeçalho)</th><th>$p_2$ (Corpo <code>x &lt; 3</code>)</th><th>$p_3$ (Saída <code>x &gt;= 3</code>)</th><th>O que aconteceu neste passo?</th></tr></thead><tbody><tr><td>$n = 0$ ($F^0(\bot)$)</td><td>$\emptyset$</td><td>$\emptyset$</td><td>$\emptyset$</td><td>$\emptyset$</td><td>Estado inicial vazio em todos os pontos</td></tr><tr><td>$n = 1$ ($F^1(\bot)$)</td><td>$\mathbb{Z}$</td><td>$\emptyset$</td><td>$\emptyset$</td><td>$\emptyset$</td><td>$\Sigma_{\text{init}}$ entra em $p_0$</td></tr><tr><td>$n = 2$ ($F^2(\bot)$)</td><td>$\mathbb{Z}$</td><td>$\{0\}$</td><td>$\emptyset$</td><td>$\emptyset$</td><td>Aresta <code>x := 0</code> propaga $p_0 \to p_1$</td></tr><tr><td>$n = 3$ ($F^3(\bot)$)</td><td>$\mathbb{Z}$</td><td>$\{0\}$</td><td>$\{0\}$</td><td>$\emptyset$</td><td>Em $p_1$, <code>0 &lt; 3</code> é verdade $\to$ entra em $p_2$; <code>0 &gt;= 3</code> é falso</td></tr><tr><td>$n = 4$ ($F^4(\bot)$)</td><td>$\mathbb{Z}$</td><td>$\{0, 1\}$</td><td>$\{0\}$</td><td>$\emptyset$</td><td>Corpo <code>x := x + 1</code> envia $\{1\}$ de volta para $p_1$ ($\{0\} \cup \{1\}$)</td></tr><tr><td>$n = 5$ ($F^5(\bot)$)</td><td>$\mathbb{Z}$</td><td>$\{0, 1\}$</td><td>$\{0, 1\}$</td><td>$\emptyset$</td><td><code>1 &lt; 3</code> é verdade $\to$ entra em $p_2$</td></tr><tr><td>$n = 6$ ($F^6(\bot)$)</td><td>$\mathbb{Z}$</td><td>$\{0, 1, 2\}$</td><td>$\{0, 1\}$</td><td>$\emptyset$</td><td><code>x := x + 1</code> envia $\{2\}$ de volta para $p_1$</td></tr><tr><td>$n = 7$ ($F^7(\bot)$)</td><td>$\mathbb{Z}$</td><td>$\{0, 1, 2\}$</td><td>$\{0, 1, 2\}$</td><td>$\emptyset$</td><td><code>2 &lt; 3</code> é verdade $\to$ entra em $p_2$</td></tr><tr><td>$n = 8$ ($F^8(\bot)$)</td><td>$\mathbb{Z}$</td><td>$\{0, 1, 2, 3\}$</td><td>$\{0, 1, 2\}$</td><td>$\emptyset$</td><td><code>x := x + 1</code> envia $\{3\}$ de volta para $p_1$</td></tr><tr><td>$n = 9$ ($F^9(\bot)$)</td><td>$\mathbb{Z}$</td><td>$\{0, 1, 2, 3\}$</td><td>$\{0, 1, 2\}$</td><td>$\{3\}$</td><td>Em $p_1$, <code>3 &lt; 3</code> é falso (não entra em $p_2$), mas <code>3 &gt;= 3</code> chega a $p_3$!</td></tr><tr><td>$n = 10$ ($F^{10}(\bot)$)</td><td>$\mathbb{Z}$</td><td>$\{0, 1, 2, 3\}$</td><td>$\{0, 1, 2\}$</td><td>$\{3\}$</td><td><strong>$F^{10}(\bot) = F^9(\bot)$: estabilizou! Encontramos $\text{lfp } F$!</strong></td></tr></tbody></table>
+<p>Observe como a iteração descobriu rigorosamente que na saída $p_3$ vale $x \in \{3\}$, no corpo $p_2$ vale $x \in \{0, 1, 2\}$ e no cabeçalho $p_1$ vale $x \in \{0, 1, 2, 3\}$.</p>
+<hr />
+<h2>5. Por que a Semântica Coletora Concreta é Incomputável?</h2>
+<p>Se a iteração de Kleene em $\mathcal{P}(\Sigma)$ funcionou tão bem para <code>while (x &lt; 3)</code>, por que os analisadores estáticos não a utilizam diretamente em código real? Existem <strong>duas barreiras intransponíveis</strong> [1, 3, 43]:</p>
+<ol><li><strong>Cadeias Ascendentes Infinitas ($\mathcal{P}(\Sigma)$ não satisfaz ACC):</strong> Troque a guarda <code>x &lt; 3</code> por um laço dependente de entrada (<code>while (x &lt; n)</code>) ou um laço de eventos (<code>while (1) { x = x + 1; }</code>). A iteração concreta gera:</li></ol>
+<div class="math-block">$$F^2(\bot)(p_1) = \{0\} \subset \{0, 1\} \subset \{0, 1, 2\} \subset \dots \subset \{0, 1, \dots, k\} \subset \dots$$</div>
+<p>A iteração de Kleene no domínio concreto <strong>nunca termina</strong>! Mesmo para um laço limitado por <code>while (x &lt; 1000000000)</code>, ela consumiria bilhões de passos e gigabytes de memória apenas para contar <code>x</code>.</p>
+<ol><li><strong>Indecidibilidade Fundamental (Problema da Parada e Teorema de Rice):</strong> Se existisse um algoritmo capaz de computar exatamente $\text{lfp } F(p)$ para qualquer programa, poderíamos perguntar se o ponto de saída $p_{\text{exit}}$ tem $\text{lfp } F(p_{\text{exit}}) \neq \emptyset$ — decidindo exatamente o <strong>Problema da Parada</strong> de Turing [1]. Pelo <strong>Teorema de Rice</strong>, <strong>toda propriedade semântica não-trivial sobre o comportamento de programas arbitrários é indecidível</strong> [1].</li></ol>
+<p>É exatamente por isso que abandonamos o cálculo exato em $\mathcal{P}(\Sigma)$ e passamos a calcular um <strong>pós-ponto fixo aproximado</strong> num <strong>domínio abstrato</strong> $(A, \sqsubseteq^\sharp)$ ligado ao mundo concreto por uma <strong>Conexão de Galois</strong> — tema do próximo módulo [3, 43].</p>
+<hr />
+<h2>6. Armadilhas Comuns e Erros de Engenharia</h2>
+<ul><li><strong>Confundir "Ponto Fixo" com "Maior Ponto Fixo" ($\text{gfp } F$):</strong> Na análise para a frente (estados alcançáveis), começamos de $\bot$ (vazio) para obter o <strong>menor</strong> ponto fixo ($\text{lfp } F$). Se você começar em $\top$ ("tudo é possível") e aplicar $F$ de cima para baixo, obterá o <em>maior</em> ponto fixo ($\text{gfp } F$), que preserva estados inalcançáveis que se autossustentam em laços mortos (ex.: <code>if (false) { while (true) x = x; }</code> manteria <code>x = top</code>!) [3, 43].</li><li><strong>Escrever Transformadores Não-Monótonos:</strong> Se o código de um analisador implementar uma heurística onde ampliar o conjunto de entrada faz o analisador devolver um conjunto <em>menor</em> na saída (violando $x \sqsubseteq y \implies F(x) \sqsubseteq F(y)$), os Teoremas de Knaster–Tarski e Kleene falham, causando oscilação infinita ou perda de <em>soundness</em>.</li><li><strong>Achar que é Obrigatório Encontrar $\text{lfp } F$ Exato:</strong> Pelo Teorema de Knaster–Tarski, <strong>qualquer</strong> pós-ponto fixo $x$ ($F(x) \sqsubseteq x$) já é uma sobreaproximação <em>sound</em> de $\text{lfp } F$. O trabalho de refinamento e <em>narrowing</em> serve para reduzir falsos alarmes, não para tornar a prova válida [3, 43].</li></ul>
+<hr />
+<h2>7. Laboratório Prático (Semana 21 — Parte 1)</h2>
+<p>Como preparação prática para o analisador em Python da Semana 21 [43]:</p>
+<ol><li><strong>Construção e Álgebra no Reticulado de Sinais:</strong> Usando o diagrama de Hasse da Seção 1, preencha uma tabela $8 \times 8$ completa para $x \sqcup y$ e $x \sqcap y$, verificando que ambos são associativos, comutativos e idempotentes ($x \sqcup x = x$).</li><li><strong>Simulação de Kleene em Python:</strong> Escreva um script curto usando <code>frozenset</code> de inteiros para os 4 pontos $(p_0, p_1, p_2, p_3)$ do CFG da Seção 4 com <code>while (x &lt; 5)</code> e imprima $F^n(\bot)$ passo a passo até estabilizar. Em seguida, remova a condição <code>x &lt; 5</code> (<code>while (1)</code>) e observe a cadeia crescente divergir indefinidamente.</li></ol>
+<hr />
+<h2>Referências</h2>
+<blockquote><p><em> <strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI (<a href="https://is.muni.cz/el/fi/jaro2018/IA159/um/01_intro.pdf?stahnout=1;dk%3DeqQQqZ1V">PDF</a>) </em> <strong>[3]</strong> Theoretical Advances and Emerging Applications in Abstract Interpretation — Dagstuhl Report 23281 (<a href="https://drops.dagstuhl.de/storage/04dagstuhl-reports/volume13/issue07/23281/DagRep.13.7.66/DagRep.13.7.66.pdf">PDF</a>) <em> <strong>[43]</strong> The Compiler Science Behind Abstract Interpretation — e textos base </em>Static Program Analysis<em> (Møller &amp; Schwartzbach) e </em>Principles of Abstract Interpretation* (P. Cousot) (<a href="https://systemscoder.substack.com/p/the-compiler-science-behind-abstract">Link</a>)</p></blockquote>
+<hr />
+<h2>Navegação</h2>
+<ul><li><strong>Acima:</strong> <a href="README.html">Índice do Estágio 11</a></li><li><strong>Próximo:</strong> <a href="02-galois-connections-and-soundness.html">02 — Conexões de Galois e Teorema de Soundness</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

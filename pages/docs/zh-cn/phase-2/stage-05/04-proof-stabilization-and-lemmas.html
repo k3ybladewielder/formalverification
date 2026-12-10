@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04 — 证明工程与引理稳定性控制 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-2/stage-05/04-proof-stabilization-and-lemmas.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-2/stage-05/04-proof-stabilization-and-lemmas.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-2/stage-05/04-proof-stabilization-and-lemmas.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-2/stage-05/04-proof-stabilization-and-lemmas.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>04 — 证明工程与引理稳定性控制</h1>
+<p><a href="README.html">关卡目录</a> | <a href="03-dafny-and-systems-verifiers.html">上一篇：03 — Dafny、Frama-C/WP（ACSL）、Why3、KeY、Verus 与 Creusot</a> | <a href="../stage-06/README.html">下一关卡：06 — 交互式定理证明器（ITP） →</a></p>
+<hr />
+<p>在 Dafny、Verus 或 Frama-C/WP 项目起步阶段，20 行的小函数往往不到 1 秒就能通过验证。但当项目膨胀到 500 或 2000 行、包含 15 个递归谓词和多层嵌套不变式时，<em>auto-active</em> 验证最大的噩梦便随之而来：<strong>数学上完全正确的证明开始在 Z3 中超时</strong> [26]！</p>
+<p>更糟糕的是，如果团队同事在稍慢的笔记本电脑或不同的 CI 服务器上运行同一份代码，证明可能在你的机器上通过、却在 CI 上失败（即<strong>证明脆弱性 / <em>proof brittleness</strong></em>）。这是因为文件中每一个“打开的”谓词和每一个量词都会涌入<strong>同一条</strong>验证条件（VC），用成千上万次无关的实例化污染 SMT 求解器的 <em>E-graph</em> [6, 26]。本模块将系统总结把脆弱证明转化为模块化、确定性证明的工程技术。</p>
+<hr />
+<h2>核心概念与术语</h2>
+<ul><li><strong>SMT 上下文爆炸 / 污染：</strong> 大量展开的函数定义、公理以及互不相关的量词堆积在同一条 VC 中。上下文越庞大，<em>E-matching</em> 级联匹配的项就越多，导致搜索时间呈指数级飙升 [6, 26]。</li><li><strong>引理（<code>lemma</code>）：</strong> 带有前置条件（<code>requires</code>）与后置条件（<code>ensures</code>）的纯 <em>ghost</em> 函数或方法，用于以隔离方式独立证明某条辅助数学性质。当主代码调用该引理时，SMT <strong>只能看见</strong>其紧凑的 <code>ensures</code> 结论——完全忽略引理内部使用的所有中间步骤与量词 [26, 33]。</li><li><strong>垫脚石（<em>Stepping Stones</em>，中间 <code>assert</code>）：</strong> 在方法体中插入的小型断言，将跨度过大的逻辑跳跃拆分为两步小跳，精确提供 <em>E-graph</em> 触发下一步推理所需的项。</li><li><strong>局部作用域 <code>assert P by { ... }</code>：</strong> 一种受限块结构，其中编写的临时提示（<code>reveal</code>、引理调用、辅助 <code>assert</code>）全部<strong>被封闭在花括号 <code>{ ... }</code> 内部</strong>；只有最终证得的事实 <code>P</code> 会向外暴露给方法的其余部分 [26]。</li><li><strong>等式演算块（<code>calc</code>）：</strong> Dafny 中的结构化块，逐步串联等式或不等式链（$A == B == C$），并在各自隔离的作用域内证明每一步过渡 [33]。</li><li><strong>不透明性（<code>opaque</code> / <code>{:opaque}</code> 与 <code>reveal</code>）：</strong> Dafny 与 Verus 的特性，将谓词或递归函数体对 SMT 封闭为“黑箱”（未解释符号）。仅当显式写下 <code>reveal Nome();</code> 时，其内部定义才会被展开 [26]。</li><li><strong>资源预算（<code>rlimit</code> / <code>--resource-limit</code>）：</strong> Z3 内部“计算步数”的确定性度量（而非挂钟秒数！）。它能确保同一证明在任何 CPU 上要么稳定通过要么稳定失败，从而使 CI 完全可复现。</li><li><strong><code>-wp-split</code>（Frama-C）：</strong> 将由 <code>A &amp;&amp; B &amp;&amp; C</code> 组成的大型后置条件拆分为独立 VC（<code>goal 1</code>、<code>goal 2</code>、<code>goal 3</code>）的选项，使 Z3 得以解决一部分而 Alt-Ergo 解决另一部分 [35]。</li></ul>
+<hr />
+<h2>1. 诊断工作流：真实代码缺陷 vs. 自动化失效</h2>
+<p>当验证失败或超时时，<strong>切勿</strong>盲目猜测插入随机 <code>assert</code>，也不要一味把 <code>--verification-time-limit</code> 翻倍。请遵循下方决策树 [26]：</p>
+<div class="mermaid">
+flowchart TD
+    FAIL["验证失败或超时"] --&gt; Q1{"SMT 是否报告 Timeout / rlimit？"}
+    Q1 --&gt;|"是"| POL["上下文污染 / Matching Loop"]
+    Q1 --&gt;|"否（assert/ensures 明确报错）"| Q2["通过中间 assert 进行二分排查"]
+    Q2 --&gt;|"即使代入具体用例 assert 仍失败"| BUG["代码存在真实 Bug 或契约本身有误！"]
+    Q2 --&gt;|"分步全通过但最后一步失败"| GAP["存在归纳缺口或隐藏事实 -&gt; 提取引理"]
+    POL --&gt; FIX["应用 opaque/reveal + assert by + 拆分函数"]
+    GAP --&gt; FIX
+</div>
+<h3>按 <code>assert</code> 进行逻辑二分排查（分步操作）</h3>
+<p>假设一个方法的后置条件为 $A \land B \land C$，在 <code>ensures</code> 处报错但原因不明：</p>
+<ol><li>在 <code>return</code> 之前插入：</li></ol>
+<pre><code class="language-dafny">   assert A;
+   assert B;
+   assert C;</code></pre>
+<ol><li>若 <code>assert A</code> 通过而 <code>assert B</code> 失败，问题就被精确隔离到了 $B$。</li><li>在上方紧邻处测试一个具体用例（或用 <code>assert</code> 检查中间前提），以区分 $B$ 本身为假（代码有缺陷！）还是 SMT 仅仅丢失了逻辑衔接。</li><li>若 $A$、$B$、$C$ 各自单独都能通过，但合在一起就耗时过长，则说明存在上下文污染——此时应动用<strong>引理</strong>、<strong><code>calc</code></strong> 与<strong>不透明性（<code>opaque</code>）</strong> [26]。</li></ol>
+<hr />
+<h2>2. 实战案例分步演练：借助引理、<code>calc</code> 与 <code>opaque</code> 稳定化证明</h2>
+<p>考虑一个有序优先队列，我们需要证明拼接两个有序块 <code>a</code> 与 <code>b</code>（且满足 <code>a[|a|-1] &lt;= b[0]</code>）后依然保持有序性以及不变式 <code>ValidState</code>。</p>
+<h3>原始问题：上下文污染</h3>
+<p>如果在主方法 <code>AppendBlock</code> 中同时敞开 <code>ValidState</code>、<code>SortedSeq</code> 以及另外 3 个谓词，Z3 会在每次切片拼接（<code>a + b</code>）时同时展开所有 <code>forall</code>，生成数百万次虚假实例化，从而耗尽 <code>rlimit</code>！</p>
+<h3>第 1 步 — 将序列推理隔离进专门的 <code>lemma</code></h3>
+<p>我们将拼接有序性的证明抽离至 <code>LemmaConcatSorted</code> [26, 33]：</p>
+<pre><code class="language-dafny">predicate SortedSeq(s: seq&lt;int&gt;)
+{
+  forall i, j :: 0 &lt;= i &lt; j &lt; |s| ==&gt; s[i] &lt;= s[j]
+}
+
+// Lema isolado: o metodo chamador NAO enxerga o 'forall' interno nem os if/else!
+lemma LemmaConcatSorted(a: seq&lt;int&gt;, b: seq&lt;int&gt;)
+  requires SortedSeq(a) &amp;&amp; SortedSeq(b)
+  requires |a| == 0 || |b| == 0 || a[|a|-1] &lt;= b[0]
+  ensures SortedSeq(a + b)
+{
+  var c := a + b;
+  forall i, j | 0 &lt;= i &lt; j &lt; |c|
+    ensures c[i] &lt;= c[j]
+  {
+    if j &lt; |a| {
+      assert c[i] == a[i] &amp;&amp; c[j] == a[j];
+    } else if i &gt;= |a| {
+      assert c[i] == b[i - |a|] &amp;&amp; c[j] == b[j - |a|];
+    } else {
+      // Passo explícito em cadeia conectando a[i] &lt;= a[ultimo] &lt;= b[0] &lt;= b[j - |a|]
+      calc &lt;= {
+        c[i];
+        == a[i];
+        &lt;= a[|a|-1];
+        &lt;= b[0];
+        &lt;= b[j - |a|];
+        == c[j];
+      }
+    }
+  }
+}</code></pre>
+<p>注意上面 <strong><code>calc &lt;=</code></strong> 块的用法：它一步一步地引导 SMT 沿着不等式链推进，避免了 Z3 盲目尝试组合 <code>a</code> 与 <code>b</code> 的全部索引！</p>
+<h3>第 2 步 — 用 <code>opaque</code> 隐藏繁重谓词，并用 <code>assert ... by { ... }</code> 隔离作用域</h3>
+<p>我们将 <code>ValidState</code> 标记为 <strong><code>opaque</code></strong>（旧版 Dafny 中写作 <code>{:opaque}</code>），并仅在局部作用域 <code>by { ... }</code> 内揭开其定义 [26]：</p>
+<pre><code class="language-dafny">opaque predicate ValidState(s: seq&lt;int&gt;, limit: int)
+{
+  |s| &lt;= limit &amp;&amp; SortedSeq(s) &amp;&amp; (forall i :: 0 &lt;= i &lt; |s| ==&gt; s[i] &gt;= 0)
+}
+
+method AppendBlock(s: seq&lt;int&gt;, tail: seq&lt;int&gt;, limit: int) returns (res: seq&lt;int&gt;)
+  requires ValidState(s, limit) &amp;&amp; ValidState(tail, limit)
+  requires |s| + |tail| &lt;= limit
+  requires |s| == 0 || |tail| == 0 || s[|s|-1] &lt;= tail[0]
+  ensures ValidState(res, limit)
+{
+  res := s + tail;
+  // Tudo dentro de "by { ... }" morre ao fechar as chaves: o resto do metodo fica limpo!
+  assert ValidState(res, limit) by {
+    reveal ValidState();
+    LemmaConcatSorted(s, tail);
+  }
+}</code></pre>
+<hr />
+<h2>3. Frama-C / WP（C + ACSL）中的稳定化与 <code>rlimit</code> 度量</h2>
+<p>同样的工程哲学也适用于 <strong>Frama-C/WP</strong>：利用 ACSL 中的 <strong><code>lemma</code></strong> 以及目标拆分选项 <strong><code>-wp-split</code></strong> [35]：</p>
+<pre><code class="language-c">/*@
+  lemma sum_step:
+    \forall integer n; n &gt;= 0 ==&gt; ((n + 1) * (n + 2)) / 2 == (n * (n + 1)) / 2 + (n + 1);
+*/</code></pre>
+<pre><code class="language-bash"># Dafny: limitar recurso deterministico e exportar consumo por VC em CSV
+dafny verify --resource-limit 1000000 --log-format csv append_block.dfy
+
+# Frama-C/WP: dividir conjuncoes grandes em sub-goals e rodar multiplos provadores
+frama-c -wp -wp-split -wp-timeout 5 -wp-prover alt-ergo,z3,cvc5 modulo.c</code></pre>
+<p>模块化重构前后的典型资源消耗对比 [26]：</p>
+<pre><code class="language-text"># Antes (1 metodo monolitico com predicados abertos):
+AppendAndValidate: TIMEOUT (resource count &gt; 10,000,000)
+
+# Depois (ValidState opaque + LemmaConcatSorted + calc + assert by):
+LemmaConcatSorted: verified (resource count: 14,200)
+AppendBlock:       verified (resource count:  9,850)</code></pre>
+<p>资源消耗下降超过 <strong>400 倍</strong>，彻底消除了 CI 中的随机抖动 [26]！</p>
+<hr />
+<h2>常见陷阱</h2>
+<ol><li><strong>把调大全局超时当作默认解决方案：</strong> 传入 <code>--verification-time-limit 120</code> 只是掩盖了上下文污染问题；只需重命名一个变量，证明就可能同样突破 120 秒（蝴蝶效应）[6, 26]。</li><li><strong>在 <code>by { ... }</code> 内遗留临时 <code>assume</code>：</strong> 在二分排查调试时，有些工程师会临时用 <code>assume</code> 跳过某一段。每次交付前务必全局审计代码，确保不存在任何 <code>assume</code>！</li><li><strong>150 行的单体巨型函数：</strong> 如果一个函数包含 4 个顺序循环，请将每个阶段提取为一个带有干净 <code>requires</code>/<code>ensures</code> 的辅助方法。</li></ol>
+<hr />
+<h2>实验指导（第 10 周 — 最终部分）</h2>
+<ol><li>选取第 9/10 周完成验证的一个函数（例如 <code>BinarySearch</code>、分区或有序序列归并），通过嵌套 3–4 个带量词的开放谓词<strong>刻意诱发</strong>不稳定性或缓慢超时 [26]。</li><li>依次应用以下步骤：<ul><li>通过 <code>assert</code> 二分排查准确定位消耗最多预算的子目标；</li><li>提取包含 <code>calc</code> 块与 <code>assert ... by { ... }</code> 的<strong>辅助引理（<code>lemma</code>）</strong> [26, 33]；</li><li>使用 <code>opaque</code> / <code>reveal</code> 隐藏繁重谓词（或在 Frama-C/WP 中使用 <code>-wp-split</code>）[26, 35]。</li></ul></li><li>通过 <code>--log-format csv</code> 对比重构前后的 <code>resource count</code>，并记录稳定性收益。</li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub (<a href="https://github.com/hohieuai/awesome-formal-verification">Repo</a>)</li><li><strong>[6]</strong> AVATAR Modulo Theories - EasyChair (<a href="https://easychair.org/publications/paper/7/open">Paper</a>)</li><li><strong>[26]</strong> Proof Engineering in Logika: Synergistically Integrating Automated (<a href="https://loonwerks.com/publications/pdf/hallerstede2025fmics.pdf">PDF</a>)</li><li><strong>[33]</strong> Book Review: Program Proofs - Formal Methods Europe (<a href="https://www.fmeurope.org/2023/11/16/book-review-program-proofs/">Link</a>)</li><li><strong>[35]</strong> Introduction to C program proof with Frama-C and its WP plugin (Allan Blanchard) (<a href="https://allan-blanchard.fr/publis/frama-c-wp-tutorial-master-en.pdf">PDF</a>)</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

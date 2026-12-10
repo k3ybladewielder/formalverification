@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04 — Autómatos de Büchi e Verificação LTL Baseada em Autómatos — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-3/stage-07/04-buchi-automata-and-ltl-checking.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-07/04-buchi-automata-and-ltl-checking.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-07/04-buchi-automata-and-ltl-checking.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-07/04-buchi-automata-and-ltl-checking.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>04 — Autómatos de Büchi e Verificação LTL Baseada em Autómatos</h1>
+<p><a href="README.html">Índice do Estágio 07</a> | <a href="03-ltl-and-ctl-temporal-logics.html">Anterior: 03 — Lógicas Temporais LTL, CTL e CTL*</a> | <a href="../stage-08/README.html">Próximo Estágio: Estágio 08 →</a></p>
+<hr />
+<p>Em compiladores, você já conhece autómatos finitos (NFA/DFA) que leem uma palavra <strong>finita</strong> (como <code>&quot;if&quot;</code> ou <code>&quot;123&quot;</code>) e respondem se aceitam ao chegar ao fim da string. Mas um protocolo de rede ou sistema operativo <strong>nunca chega ao fim</strong> — os seus traços são palavras <strong>infinitas</strong> ($\omega$-palavras)! Como pode um algoritmo, rodando em tempo finito e memória finita, verificar se <em>nenhum</em> traço infinito de um Sistema de Transição $TS$ viola uma fórmula LTL $\varphi$?</p>
+<p>A solução elegante — criada por Moshe Vardi e Pierre Wolper em 1986 e usada no coração de verificadores industriais como <strong>SPIN</strong> e <strong>NuSMV</strong> — transforma lógica temporal em teoria de grafos em três movimentos: (1) <strong>nega</strong> a propriedade ($\neg\varphi$, procurando um bug); (2) traduz $\neg\varphi$ num <strong>Autómato de Büchi Não-Determinístico (NBA)</strong> que aceita exatamente os traços que violam $\varphi$; e (3) cruza o sistema $TS$ com esse autómato procurando um <strong>ciclo alcançável (lasso)</strong> que passe por um estado de aceitação [8, 38].</p>
+<hr />
+<h2>Conceitos e Terminologia</h2>
+<h3>1. Palavras Infinitas e Autómatos de Büchi</h3>
+<ul><li><strong>$\omega$-Palavra (Palavra Infinita):</strong> Uma sequência infinita $w = A_0 A_1 A_2 \dots \in \Sigma^\omega$ sobre um alfabeto finito $\Sigma$ (em verificação de modelos, o alfabeto é $\Sigma = 2^{AP}$, ou seja, os possíveis rótulos $L(s)$ dos estados) [38]. O símbolo grego $\omega$ ("ómega") representa o primeiro infinito enumerável ($\mathbb{N}$).</li><li><strong>Autómato de Büchi Não-Determinístico (NBA):</strong> Uma 5-tupla $\mathcal{A} = (Q, \Sigma, \delta, Q_0, F)$ idêntica na estrutura a um NFA clássico ($Q$ = estados, $\Sigma$ = alfabeto, $\delta$ = função de transição, $Q_0$ = iniciais, $F$ = aceitação), diferindo <strong>apenas na regra do que significa aceitar uma palavra infinita</strong> [38].</li><li><strong>Condição de Aceitação de Büchi:</strong> Como uma $\omega$-palavra nunca termina, não existe "último estado". Em vez disso, uma execução infinita $\rho = q_0 q_1 q_2 \dots$ é <strong>aceite</strong> se e somente se visita algum estado de $F$ <strong>infinitas vezes</strong> ($\text{Inf}(\rho) \cap F \neq \emptyset$) [38]. <em>(Cuidado: visitar $F$ uma vez ou cem vezes e depois sair de $F$ para sempre <strong>não</strong> aceita!)</em></li><li><strong>Autómato de Büchi Generalizado (GNBA):</strong> Variante com vários conjuntos de aceitação $\mathcal{F} = \{F_1, F_2, \dots, F_k\}$, onde uma execução precisa visitar <strong>cada</strong> $F_i$ infinitas vezes. Facilita a tradução automática de fórmulas LTL grandes e converte-se num NBA comum usando um contador cíclico de $1$ a $k$ [38].</li></ul>
+<h3>2. Produto e Algoritmos de Busca de Ciclos</h3>
+<ul><li><strong>Produto Síncrono ($TS \otimes \mathcal{A}_{\neg\varphi}$):</strong> Um grafo combinado cujos estados são pares $\langle s, q \rangle$ (estado atual do sistema + estado atual do autómato observando o rótulo $L(s)$), que avançam <strong>juntos no mesmo passo</strong> [38].</li><li><strong>Teste de Vazio (<em>Emptiness Check</em>):</strong> Perguntar se o produto aceita alguma palavra. Se o conjunto de palavras aceitas for <strong>vazio</strong>, nenhum traço do sistema viola $\varphi$ ($TS \models \varphi$); se não for vazio, o algoritmo devolve um <strong>lasso</strong> contraexemplo [38].</li><li><strong>Nested Depth-First Search (NDFS):</strong> Algoritmo engenhoso de Courcoubetis et al. que encontra ciclos de aceitação usando duas buscas em profundidade (azul e vermelha) e apenas 2 bits extras de memória por estado [38].</li><li><strong>Componentes Fortemente Conexas (SCCs) / Tarjan:</strong> Algoritmo alternativo que particiona o grafo em subgrafos onde todo nó alcança todo nó, procurando uma SCC não-trivial que contenha um estado de aceitação [38].</li></ul>
+<hr />
+<h2>1. O Pipeline Completo de Verificação LTL</h2>
+<p>Queremos provar $TS \models \varphi$, isto é, $\text{Traces}(TS) \subseteq \text{Words}(\varphi)$. Pela teoria de conjuntos, isso equivale a provar que a interseção entre os traços do sistema e os traços que <strong>violam</strong> $\varphi$ é vazia:</p>
+<div class="math-block">$$TS \models \varphi \iff \text{Traces}(TS) \cap \text{Words}(\neg\varphi) = \emptyset$$</div>
+<p><strong>Como ler em português:</strong> <em>"O sistema $TS$ satisfaz a fórmula $\varphi$ se e somente se não existe nenhum traço do sistema que seja também um traço da negação $\neg\varphi$."</em></p>
+<div class="mermaid">
+flowchart LR
+    PHI["Fórmula LTL φ"] --&gt;|"Nega"| NEG["¬φ (O que queremos provar impossível)"]
+    NEG --&gt;|"Vardi-Wolper / Tableau"| NBA["Autómato de Büchi A_¬φ"]
+    TS["Sistema de Transição TS"] --&gt; PROD["Produto Síncrono TS ⊗ A_¬φ"]
+    NBA --&gt; PROD
+    PROD --&gt;|"NDFS ou Tarjan SCC"| CHECK{"Existe ciclo alcançável passando por F?"}
+    CHECK --&gt;|"Não (Linguagem Vazia)"| OK["TS |= φ (Verificado!)"]
+    CHECK --&gt;|"Sim"| LASSO["Contraexemplo: Prefixo + Ciclo (Lasso)"]
+</div>
+<h3>1.1 Como Funciona a Tradução Automática de LTL para NBA (Vardi–Wolper / GPVW)?</h3>
+<p>Quando o SPIN ou o NuSMV traduzem uma fórmula LTL arbitrária $\psi = \neg\varphi$ para um autómato, eles não adivinham estados no olho — usam um algoritmo sistemático em 3 passos [8, 38]:</p>
+<ol><li><strong>Forma Normal Negativa (NNF):</strong> Empurram todas as negações <code>¬</code> para dentro até ficarem apenas na frente das proposições atómicas (<code>¬p</code>), usando $\neg\Box p \equiv \Diamond\neg p$, $\neg\Diamond p \equiv \Box\neg p$ e $\neg(p \, U \, q) \equiv \neg q \, R \, \neg p$.</li><li><strong>Expansão Temporal (Presente vs. Próximo):</strong> Aplicam as identidades $p \, U \, q \equiv q \lor (p \land \bigcirc(p \, U \, q))$ e $p \, R \, q \equiv q \land (p \lor \bigcirc(p \, R \, q))$ para dividir cada estado do <strong>GNBA</strong> em dois conjuntos: o que tem de valer <strong>agora</strong> ($L(s)$) e as promessas $\bigcirc(\dots)$ que têm de valer no <strong>próximo passo</strong>.</li><li><strong>Conjunto de Aceitação Anti-Adiamento:</strong> Considere o perigo da fórmula $\Diamond q \equiv \top \, U \, q$ ("$q$ acontece eventualmente"): pela expansão $\Diamond q \equiv q \lor \bigcirc(\Diamond q)$, um autómato burro poderia ficar escolhendo o ramo $\bigcirc(\Diamond q)$ para sempre ($q_0 \to q_0 \to q_0 \dots$) adiando $q$ eternamente sem nunca cumpri-lo! Para proibir essa trapaça, o algoritmo cria um conjunto de aceitação de Büchi $F_{\psi_1 U \psi_2}$ contendo apenas os estados onde <strong>ou</strong> $\psi_1 \, U \, \psi_2$ não é exigida <strong>ou</strong> $\psi_2$ já foi satisfeita naquele passo — forçando o ciclo a realmente cumprir toda promessa <code>Until</code> infinitas vezes [38]!</li></ol>
+<hr />
+<h2>2. Passo a Passo: Construindo o NBA para $\neg(\Box\Diamond p) \equiv \Diamond\Box\neg p$</h2>
+<p>Suponha que queremos verificar a propriedade de recorrência $\varphi = \Box \Diamond p$ (<em>"sempre eventualmente $p$ ocorre"</em>, isto é, "$p$ acontece infinitas vezes").</p>
+<ol><li><strong>Negar a fórmula:</strong></li></ol>
+<div class="math-block">$$\neg\varphi = \neg(\Box \Diamond p) \equiv \Diamond \Box \neg p$$</div>
+<p><strong>Como ler em português:</strong> <em>"A partir de algum instante futuro, $p$ nunca mais volta a ser verdadeiro."</em></p>
+<ol><li><strong>Construir o NBA $\mathcal{A}_{\Diamond\Box\neg p}$:</strong><ul><li>Alfabeto: $\Sigma = 2^{\{p\}} = \{ \emptyset, \{p\} \}$ (onde $\emptyset$ significa $\neg p$ e $\{p\}$ significa $p$).</li><li>Estados: $Q = \{q_0, q_1\}$, inicial $Q_0 = \{q_0\}$, aceitação $F = \{q_1\}$ (desenhado com círculo duplo).</li><li>Transições:<ul><li>$q_0 \xrightarrow{\top} q_0$ (aceita qualquer letra, <code>{p}</code> ou <code>∅</code>): <em>"Ainda estou na fase inicial antes de $\neg p$ estabilizar; fico esperando em $q_0$."</em></li><li>$q_0 \xrightarrow{\neg p} q_1$ (só com <code>∅</code>): <em>"Adivinho não-deterministicamente que $\Box\neg p$ começou AGORA! Salto para $q_1$."</em></li><li>$q_1 \xrightarrow{\neg p} q_1$ (só com <code>∅</code>): <em>"Continuo em $q_1 \in F$ enquanto $p$ continuar falso. Se $p$ aparecer, morro (sem saída)!"</em></li></ul></li></ul></li></ol>
+<div class="mermaid">
+flowchart LR
+    INIT((" ")) --&gt; Q0(("q0"))
+    Q0 --&gt;|"qualquer (p ou ¬p)"| Q0
+    Q0 --&gt;|"¬p"| Q1((("q1 ∈ F")))
+    Q1 --&gt;|"¬p"| Q1
+</div>
+<p><strong>Por que o não-determinismo em $q_0$ é obrigatório?</strong> Se uma palavra começa com $\neg p$, o autómato não consegue saber olhando só o primeiro passo se aquele $\neg p$ já é o começo definitivo de $\Box\neg p$ ou se ainda haverá um $p$ lá na frente! Por isso $q_0$ tem duas escolhas para $\neg p$: permanecer em $q_0$ ou arriscar ir para $q_1$. Sabe-se que nenhum Autómato de Büchi <em>Determinístico</em> (DBA) consegue reconhecer $\Diamond\Box\neg p$ [38]!</p>
+<hr />
+<h2>3. Passo a Passo: Produto Síncrono $TS \otimes \mathcal{A}_{\neg\varphi}$ e Deteção do <em>Lasso</em></h2>
+<p>Agora vamos executar o algoritmo inteiro na mão sobre um sistema concreto de 3 estados!</p>
+<h3>Passo 1: Definir o $TS$ de 3 estados</h3>
+<p>Considere $TS$ com $S = \{s_0, s_1, s_2\}$, estado inicial $I = \{s_0\}$, proposição $AP = \{p\}$:</p>
+<ul><li>Rótulos: $L(s_0) = \{p\}$ (vale $p$), $L(s_1) = \emptyset$ (vale $\neg p$), $L(s_2) = \emptyset$ (vale $\neg p$).</li><li>Transições de $TS$: $s_0 \to s_1$, $s_1 \to s_0$, $s_1 \to s_2$, e $s_2 \to s_2$.</li></ul>
+<p>Intuitivamente, $TS \models \Box\Diamond p$ é verdadeiro? <strong>Não!</strong> Porque embora exista o caminho bom $(s_0 s_1)^\omega$ onde $p$ ocorre infinitas vezes, existe também o caminho mau $s_0 \to s_1 \to s_2 \to s_2 \to \dots$, onde $p$ nunca mais acontece!</p>
+<h3>Passo 2: Regras formais do Produto Síncrono $TS \otimes \mathcal{A}$</h3>
+<p>Usando a convenção padrão de Baier &amp; Katoen [38] (onde a transição do autómato consome o rótulo do estado que está entrando no sistema):</p>
+<ul><li><strong>Estados iniciais do produto:</strong> Um par $\langle s_0, q \rangle$ é inicial se $s_0 \in I$ e existe $q_{\text{init}} \in Q_0$ tal que $q_{\text{init}} \xrightarrow{L(s_0)} q$.<ul><li>Como $s_0 \in I$ tem $L(s_0) = \{p\}$ e $Q_0 = \{q_0\}$, a única transição de $q_0$ que aceita $\{p\}$ é $q_0 \xrightarrow{\top} q_0$.</li><li>Logo, o único estado inicial do produto é <strong><code>&lt;s0, q0&gt;</code></strong>.</li></ul></li><li><strong>Transições do produto:</strong> $\langle s, q \rangle \to \langle s', q' \rangle$ se $s \to s'$ em $TS$ <strong>e</strong> $q \xrightarrow{L(s')} q'$ em $\mathcal{A}$.</li><li><strong>Estados de aceitação do produto:</strong> $F_\otimes = \{ \langle s, q \rangle \mid q \in F \} = \{ \langle s, q_1 \rangle \mid s \in S \}$.</li></ul>
+<h3>Passo 3: Tabela Completa do Produto Alcançável $TS \otimes \mathcal{A}_{\Diamond\Box\neg p}$</h3>
+<table><thead><tr><th>Estado do Produto</th><th>Inicial?</th><th>Aceitação ($\in F_\otimes$)?</th><th>Sucessores válidos ($s \to s'$ e $q \xrightarrow{L(s')} q'$)</th><th>Observação</th></tr></thead><tbody><tr><td><strong><code>&lt;s0, q0&gt;</code></strong></td><td><strong>Sim</strong></td><td>Não</td><td><code>&lt;s1, q0&gt;</code>, <code>&lt;s1, q1&gt;</code></td><td><code>s1</code> tem $\neg p$, logo <code>q0</code> pode ficar em <code>q0</code> ou apostar em <code>q1</code></td></tr><tr><td><strong><code>&lt;s1, q0&gt;</code></strong></td><td>Não</td><td>Não</td><td><code>&lt;s0, q0&gt;</code>, <code>&lt;s2, q0&gt;</code>, <code>&lt;s2, q1&gt;</code></td><td><code>s0</code> ($p$) só mantém <code>q0</code>; <code>s2</code> ($\neg p$) vai a <code>q0</code> ou <code>q1</code></td></tr><tr><td><strong><code>&lt;s1, q1&gt;</code></strong></td><td>Não</td><td><strong>Sim ($q_1 \in F$)</strong></td><td><code>&lt;s2, q1&gt;</code> <em>(ramo para <code>s0</code> morre!)</em></td><td><code>q1</code> exige $\neg p$; <code>s0</code> tem $p$, logo transição <code>&lt;s1, q1&gt; -&gt; &lt;s0, ...&gt;</code> não existe!</td></tr><tr><td><strong><code>&lt;s2, q0&gt;</code></strong></td><td>Não</td><td>Não</td><td><code>&lt;s2, q0&gt;</code>, <code>&lt;s2, q1&gt;</code></td><td><code>s2</code> ($\neg p$) fica preso em <code>s2</code></td></tr><tr><td><strong><code>&lt;s2, q1&gt;</code></strong></td><td>Não</td><td><strong>Sim ($q_1 \in F$)</strong></td><td><strong><code>&lt;s2, q1&gt;</code></strong></td><td><strong>Autolaço de aceitação!</strong></td></tr></tbody></table>
+<h3>Passo 4: Executar o Nested DFS (NDFS) Passo a Passo</h3>
+<p>Como o algoritmo NDFS encontra automaticamente esse ciclo de aceitação sem enumerar caminhos infinitos [38]? Acompanhe o estado das cores (<code>blue</code> = visitado na 1.ª DFS, <code>red</code> = visitado na 2.ª DFS) e da pilha ativa:</p>
+<table><thead><tr><th>Etapa</th><th>Ação do NDFS</th><th>Pilha Azul Ativa</th><th>Estado de Aceitação Disparado?</th><th>Resultado</th></tr></thead><tbody><tr><td><strong>1</strong></td><td>Entra em <code>&lt;s0, q0&gt;</code> (<code>blue</code>), depois <code>&lt;s1, q0&gt;</code> (<code>blue</code>)</td><td><code>[&lt;s0,q0&gt;, &lt;s1,q0&gt;]</code></td><td>Não</td><td>Vê <code>&lt;s0,q0&gt;</code> já <code>blue</code> (ignora), segue para <code>&lt;s2, q0&gt;</code></td></tr><tr><td><strong>2</strong></td><td>Entra em <code>&lt;s2, q0&gt;</code> (<code>blue</code>), segue para <code>&lt;s2, q1&gt;</code> (<code>blue</code>)</td><td><code>[..., &lt;s2,q0&gt;, &lt;s2,q1&gt;]</code></td><td>—</td><td><code>&lt;s2, q1&gt;</code> só tem sucessor <code>&lt;s2, q1&gt;</code> (já <code>blue</code> e na pilha!)</td></tr><tr><td><strong>3</strong></td><td><strong>Fecha <code>&lt;s2, q1&gt;</code> em pós-ordem!</strong> Como <code>&lt;s2, q1&gt;</code> $\in F_\otimes$, inicia <strong>DFS Vermelha</strong> a partir de <code>&lt;s2, q1&gt;</code></td><td><code>[..., &lt;s2,q0&gt;]</code></td><td><strong>Sim (<code>&lt;s2, q1&gt;</code> $\in F_\otimes$)!</strong></td><td>DFS Vermelha explora <code>&lt;s2, q1&gt; -&gt; &lt;s2, q1&gt;</code> e reencontra a origem <code>&lt;s2, q1&gt;</code>!</td></tr><tr><td><strong>4</strong></td><td><strong>Ciclo de Aceitação Confirmado!</strong></td><td>—</td><td>—</td><td>Para imediatamente e reconstrói o <strong>lasso</strong>: <code>s0 -&gt; s1 -&gt; (s2)^ω</code></td></tr></tbody></table>
+<ul><li><strong>Contraexemplo (<em>Lasso</em>) Devolvido:</strong><ul><li><strong>Prefixo finito:</strong> <code>s0</code> $\to$ <code>s1</code> $\to$ <code>s2</code></li><li><strong>Ciclo infinito:</strong> <code>(</code> <code>s2</code> $)^\omega$</li><li>Traço violador: $\{p\}, \emptyset, \emptyset, \emptyset, \dots \models \Diamond\Box\neg p$, provando que $TS \not\models \Box\Diamond p$!</li></ul></li></ul>
+<h3>3.1 Segundo Exemplo Prático: NBA para $\neg\Box(\text{req} \to \Diamond\text{ack})$</h3>
+<p>No laboratório, você precisará também do NBA da negação de resposta garantida:</p>
+<div class="math-block">$$\neg\Box(\text{req} \to \Diamond\text{ack}) \equiv \Diamond(\text{req} \land \Box\neg\text{ack})$$</div>
+<ul><li><strong>Como ler em português:</strong> <em>"Em algum momento acontece <code>req</code>, e a partir desse exato estado <code>ack</code> nunca mais acontece para sempre!"</em></li><li><strong>NBA com 2 estados:</strong> $Q = \{q_0, q_1\}$, $Q_0 = \{q_0\}$, $F = \{q_1\}$:<ul><li>$q_0 \xrightarrow{\top} q_0$ (espera até o <code>req</code> que ficará sem resposta).</li><li>$q_0 \xrightarrow{\text{req} \land \neg\text{ack}} q_1$ (<code>req</code> ocorreu e <code>ack</code> não ocorreu neste passo — dispara o erro!).</li><li>$q_1 \xrightarrow{\neg\text{ack}} q_1$ (permanece aceitando em $q_1 \in F$ enquanto <code>ack</code> nunca aparecer!). Note que se <code>req</code> e <code>ack</code> ocorrerem juntos no mesmo estado, a seta $q_0 \to q_1$ não dispara porque <code>req -&gt; &lt;&gt;ack</code> foi satisfeita imediatamente!</li></ul></li></ul>
+<hr />
+<h2>4. Comparação: NDFS vs. Algoritmo de Tarjan (SCCs)</h2>
+<table><thead><tr><th>Critério</th><th>Nested DFS (NDFS)</th><th>Tarjan (Componentes Fortemente Conexas)</th></tr></thead><tbody><tr><td><strong>Memória extra por estado</strong></td><td>Apenas 2 bits (<code>blue</code>, <code>red</code>) [38]</td><td>Requer dois inteiros (<code>index</code>, <code>lowlink</code>) + pilha de SCCs</td></tr><tr><td><strong>Execução <em>On-the-Fly</strong></em></td><td>Excelente: constrói estados sob demanda e para no primeiro <em>lasso</em> (base do <strong>SPIN</strong>) [1, 38]</td><td>Também <em>on-the-fly</em>, especialmente bom em GNBAs</td></tr><tr><td><strong>Justiça Múltipla ($F_1, \dots, F_k$)</strong></td><td>Exige contador cíclico multiplicando estados por $k$</td><td>Verifica diretamente se uma SCC não-trivial intersecta todos os $F_i$!</td></tr></tbody></table>
+<hr />
+<h2>5. Armadilhas Críticas</h2>
+<ol><li><strong>Explosão da Fórmula LTL ($2^{O(|\varphi|)}$):</strong> O tamanho do NBA $\mathcal{A}_{\neg\varphi}$ pode crescer exponencialmente com o número de operadores da fórmula [38]. Colocar 20 cláusulas de <em>fairness</em> dentro da fórmula LTL em vez de usar o suporte nativo de justiça do verificador pode explodir a tradução antes mesmo da busca começar!</li><li><strong>Misturar Convenções de Rótulo no Produto:</strong> Na convenção de Baier &amp; Katoen [38], $\mathcal{A}$ lê $L(s')$ ao entrar no estado de destino; em <em>never claims</em> do SPIN, lê $L(s)$ no estado de origem. Misturar as duas desloca o operador <code>X</code> (<em>Next</em>) em um passo!</li><li><strong>Achar que Todo Ciclo no Produto é um Bug:</strong> O ciclo <code>&lt;s0, q0&gt;</code> $\to$ <code>&lt;s1, q0&gt;</code> $\to$ <code>&lt;s0, q0&gt;</code> existe no nosso exemplo acima, mas <strong>não</strong> passa por nenhum estado com $q_1 \in F$. Esse ciclo representa justamente uma execução boa (<code>(s0 s1)^ω</code>) que <strong>não</strong> viola $\Box\Diamond p$!</li></ol>
+<hr />
+<h2>6. Roteiro de Laboratório (Semana 14 — Parte 2)</h2>
+<p>Implemente no papel (e opcionalmente em Python) o entregável final do Estágio 07 [8, 38]:</p>
+<ol><li><strong>Construção de NBAs:</strong><ul><li>Reproduza passo a passo o NBA $\mathcal{A}_{\Diamond\Box\neg p}$ e construa também o NBA para a negação de resposta garantida: $\neg \Box(\text{req} \to \Diamond \text{ack}) \equiv \Diamond(\text{req} \land \Box \neg \text{ack})$.</li></ul></li><li><strong>Produto e Rastreio NDFS:</strong><ul><li>Refaça a tabela de transições do produto $TS \otimes \mathcal{A}_{\Diamond\Box\neg p}$ usando a convenção de Baier &amp; Katoen e trace a pilha das buscas Azul e Vermelha do NDFS passo a passo até imprimir o <em>lasso</em> $s_0 \to s_1 \to (s_2)^\omega$ [38].</li></ul></li></ol>
+<hr />
+<h2>Referências</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI.</li><li><strong>[8]</strong> GR(1) synthesis for LTL specification patterns - SciSpace.</li><li><strong>[38]</strong> Christel Baier &amp; Joost-Pieter Katoen, <em>Principles of Model Checking</em>, MIT Press (Cap. 4: <em>Regular Properties</em> e Cap. 5: <em>Linear Temporal Logic</em>).</li></ul>
+<hr />
+<h2>Navegação</h2>
+<ul><li><strong>Topo:</strong> <a href="README.html">Índice do Estágio 07</a></li><li><strong>Anterior:</strong> <a href="03-ltl-and-ctl-temporal-logics.html">03 — Lógicas Temporais LTL, CTL e CTL*</a></li><li><strong>Próximo Estágio:</strong> <a href="../stage-08/README.html">Estágio 08: Explicit-State Model Checking (TLA+ e SPIN) →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

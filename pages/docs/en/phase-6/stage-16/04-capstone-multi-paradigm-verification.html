@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04 — Final Capstone Project: Multi-Paradigm Verification Pipeline — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-6/stage-16/04-capstone-multi-paradigm-verification.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-6/stage-16/04-capstone-multi-paradigm-verification.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-6/stage-16/04-capstone-multi-paradigm-verification.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-6/stage-16/04-capstone-multi-paradigm-verification.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>04 — Final Capstone Project: Multi-Paradigm Verification Pipeline</h1>
+<p><a href="README.html">Stage 16 Index</a> | <a href="03-cvc5-sygus-and-rosette-sketching.html">Previous: 03 — cvc5 (SyGuS-IF), Rosette &amp; Formulation Impact (<code>#10578</code>)</a></p>
+<hr />
+<p>In Week 32, all five major areas studied across the curriculum—<strong>Deductive Methods</strong> (Phase 2), <strong>Model Checking</strong> (Phase 3), <strong>Abstract Interpretation</strong> (Phase 4), <strong>Equivalence Checking</strong> (Phase 5), and <strong>Formal Synthesis</strong> (Phase 6)—converge in a <strong>Final Capstone Project</strong> [41]. No single paradigm proves a real system end to end: <em>model checkers</em> verify abstract concurrent protocols, static analyzers eliminate memory defects in real code, equivalence checkers safeguard compilation, and synthesis generates critical routines free of human errors [1, 5, 41]. This guide provides a complete step-by-step architecture to execute the <em>Capstone</em>, build your <strong><em>Assurance Case</strong></em> and <strong>TCB</strong>, and plan your post-Week 32 specialization.</p>
+<h2>Core Concepts &amp; Terminology</h2>
+<h3>1. Integration, Assurance Case, and Trusted Computing Base (TCB)</h3>
+<ul><li><strong>Multi-Paradigm Verification:</strong> Disciplined chaining of distinct formal tools over the <strong>same critical component</strong>, where the output of one stage (e.g., protocol invariant) informs the contracts of the next stage (e.g., pre/postconditions in C or Rust) [1, 5, 41].</li><li><strong><em>Assurance Case</em>:</strong> Auditable technical report explicitly linking every claimed critical requirement to the produced formal evidence (files, exact commands, and clean logs), the adopted assumptions (<em>stubs</em>, <code>--unwind</code> bounds), and the boundaries of the proof [41].</li><li><strong>Trusted Computing Base (TCB):</strong> The minimal set of components you <strong>must trust without having proved them</strong> within the project—for example, the correctness of the solvers/verifiers themselves (Z3, cvc5, Frama-C), the formal C/Rust memory model, the compiler (when not validated by CompCert or Alive2), the operating system, and the physical hardware [5, 15]. The smaller and more explicit the TCB, the more trustworthy the engineering!</li></ul>
+<hr />
+<h2>1. Recommended Targets &amp; Worked Example Architecture (SPSC <em>Ring Buffer</em>)</h2>
+<p>Following the format of advanced capstone projects [41], select <strong>a single tightly scoped critical component</strong>:</p>
+<ol><li><strong>Option (a) — SPSC (<em>Single-Producer Single-Consumer</em>) <em>Ring Buffer</em> or Embedded <em>Lock-Free</em> Protocol:</strong> overflow-free modular indices, invariant <code>count &lt;= CAP</code>, and absence of <em>deadlock</em> / races.</li><li><strong>Option (b) — Safe Binary Network Packet Validator / <em>Parser</em>:</strong> safe header reading with zero <em>out-of-bounds</em> accesses or <em>integer overflow</em>.</li><li><strong>Option (c) — Safe Data Structure (Fixed-Block Allocator or Balanced Tree):</strong> pointer/<em>ownership</em> integrity and capacity preservation.</li></ol>
+<p>To make this guide 100% self-contained, we walk through all <strong>4 steps</strong> applied to a concrete instance of Option (a): an <strong>SPSC <em>Ring Buffer</em> of power-of-2 capacity (<code>CAP = 8</code>)</strong>.</p>
+<div class="mermaid">
+flowchart TD
+    Target["Target: SPSC Ring Buffer (CAP = 8) or Packet Validator"] --&gt; S1["Step 1 - Protocol (Phase 3): TLA+ (TLC/Apalache) or UPPAAL"]
+    S1 --&gt;|"Invariants and Deadlock-Freedom Proved"| Choice{"Step 2 Language?"}
+
+    Choice --&gt;|"C Track"| C1["Frama-C/Eva + RTE (Zero UB/Overflow)"]
+    C1 --&gt; C2["Frama-C/WP (ACSL Functional Correctness)"]
+    C2 --&gt; C3["CBMC --unwinding-assertions (Bit-blasting)"]
+
+    Choice --&gt;|"Rust Track"| R1["Kani (Zero panics and unsafe UB)"]
+    R1 --&gt; R2["Verus or Creusot (Deductive Functional Proof)"]
+
+    C3 --&gt; S3{"Step 3 - Equivalence or Synthesis"}
+    R2 --&gt; S3
+
+    S3 --&gt;|"Equivalence (Phase 5)"| A2["Alive2 (alive-tv): Ptgt &lt;= Psrc in LLVM IR"]
+    S3 --&gt;|"Synthesis (Phase 6)"| Syn["cvc5 (SyGuS-IF): Branchless Index Routine"]
+
+    A2 --&gt; S4["Step 4 - Assurance Case and TCB Inventory"]
+    Syn --&gt; S4
+</div>
+<hr />
+<h2>2. Step-by-Step Guide to the 4 Stages (Example: SPSC <em>Ring Buffer</em>)</h2>
+<h3>Step 1: High-Level Specification in TLA+ (Phase 3)</h3>
+<p>Before writing C or Rust code, we model pointers <code>head</code>, <code>tail</code>, and the logical queue <code>q</code> in <code>RingBuffer.tla</code> to ensure producer and consumer never corrupt queue bounds (<code>0 &lt;= Len(q) &lt;= CAP</code>) and never deadlock [5]:</p>
+<pre><code class="language-tla">---- MODULE RingBuffer ----
+EXTENDS Integers, Sequences
+CONSTANT CAP \* e.g., 8 in RingBuffer.cfg
+
+VARIABLES head, tail, q
+vars == &lt;&lt;head, tail, q&gt;&gt;
+
+TypeOK ==
+  /\ head \in 0..(CAP - 1)
+  /\ tail \in 0..(CAP - 1)
+  /\ q \in Seq(0..255)
+  /\ Len(q) &lt;= CAP
+
+Init == head = 0 /\ tail = 0 /\ q = &lt;&lt;&gt;&gt;
+
+Push(v) ==
+  /\ Len(q) &lt; CAP
+  /\ q' = Append(q, v)
+  /\ tail' = (tail + 1) % CAP
+  /\ head' = head
+
+Pop ==
+  /\ Len(q) &gt; 0
+  /\ q' = Tail(q)
+  /\ head' = (head + 1) % CAP
+  /\ tail' = tail
+
+Next == (\E v \in 0..255 : Push(v)) \/ Pop
+Spec == Init /\ [][Next]_vars
+====</code></pre>
+<p>In <code>RingBuffer.cfg</code>, we check <code>INVARIANT TypeOK</code> via <strong>TLC</strong> (<code>tlc2.TLC RingBuffer.tla</code>) or <strong>Apalache</strong>, confirming zero violations and no unexpected states. <em>(If your target involves real-time deadlines with continuous clocks, replace TLA+ with <strong>UPPAAL</strong> [12]).</em></p>
+<hr />
+<h3>Step 2: Code-Level Verification (Phases 2 and 4)</h3>
+<p>Choose either the <strong>C Track</strong> or the <strong>Rust Track</strong> to implement the component following the Step 1 model:</p>
+<h4>C Track (<code>ring_buffer.c</code> with Frama-C/Eva + WP + CBMC)</h4>
+<p>We write the C structure with <strong>ACSL</strong> contracts mirroring <code>TypeOK</code> and <code>Push</code>/<code>Pop</code>:</p>
+<pre><code class="language-c">#include &lt;stdint.h&gt;
+#include &lt;stdbool.h&gt;
+
+#define CAP 8U
+#define MASK (CAP - 1U)
+
+typedef struct {
+    uint8_t buf[CAP];
+    uint32_t head;
+    uint32_t tail;
+    uint32_t count;
+} RingBuffer;
+
+/*@ predicate valid_rb(RingBuffer *rb) =
+      \valid(rb) &amp;&amp; rb-&gt;head &lt; CAP &amp;&amp; rb-&gt;tail &lt; CAP &amp;&amp; rb-&gt;count &lt;= CAP;
+*/
+
+/*@ requires valid_rb(rb);
+    assigns rb-&gt;buf[rb-&gt;tail], rb-&gt;tail, rb-&gt;count;
+    ensures valid_rb(rb);
+    ensures \old(rb-&gt;count) == CAP ==&gt; (!\result &amp;&amp; rb-&gt;count == CAP);
+    ensures \old(rb-&gt;count) &lt; CAP  ==&gt; (\result &amp;&amp; rb-&gt;count == \old(rb-&gt;count) + 1);
+*/
+bool rb_push(RingBuffer *rb, uint8_t val) {
+    if (rb-&gt;count &gt;= CAP) return false;
+    rb-&gt;buf[rb-&gt;tail] = val;
+    rb-&gt;tail = (rb-&gt;tail + 1U) &amp; MASK; // Branchless modular index!
+    rb-&gt;count++;
+    return true;
+}</code></pre>
+<p>We run the three complementary layers of the C Track [5, 11, 35]:</p>
+<pre><code class="language-bash"># 1. Abstract Interpretation (Phase 4): proves absence of RTE (overflow, out-of-bounds, null ptr)
+frama-c -rte -eva -eva-slevel 16 ring_buffer.c
+
+# 2. Deductive Methods (Phase 2): proves the ACSL functional contract (valid_rb and exact count)
+frama-c -wp -wp-rte ring_buffer.c
+
+# 3. Bit-level Bounded Model Checking (Phase 3): checks test harness with unwinding assertions
+cbmc ring_buffer.c --function harness_rb --unwind 16 --unwinding-assertions --bounds-check --unsigned-overflow-check</code></pre>
+<h4>Rust Track (<code>ring_buffer.rs</code> with Kani + Verus)</h4>
+<p>If you choose Rust, write a <em>proof harness</em> for <strong>Kani</strong> (checking absence of <code>panic!</code>, overflow, and UB inside <code>unsafe</code> blocks with symbolic inputs <code>kani::any()</code>) and prove functional correctness deductively in <strong>Verus</strong> (or <strong>Creusot</strong>) [5]:</p>
+<pre><code class="language-rust">#[cfg(kani)]
+#[kani::proof]
+fn verify_push_preserves_invariant() {
+    let mut rb = RingBuffer { buf: [0; 8], head: kani::any(), tail: kani::any(), count: kani::any() };
+    kani::assume(rb.head &lt; 8 &amp;&amp; rb.tail &lt; 8 &amp;&amp; rb.count &lt;= 8);
+    let old_count = rb.count;
+    let ok = rb.push(kani::any());
+    assert!(rb.head &lt; 8 &amp;&amp; rb.tail &lt; 8 &amp;&amp; rb.count &lt;= 8);
+    assert!((old_count == 8) == !ok);
+}</code></pre>
+<p>Command: <code>cargo kani --harness verify_push_preserves_invariant</code> (and <code>verus ring_buffer.rs</code> for an unbounded deductive proof).</p>
+<hr />
+<h3>Step 3: Compiler Equivalence (Phase 5) or Helper Synthesis (Phase 6)</h3>
+<ul><li><strong>Via Equivalence (<code>alive-tv</code> / Alive2):</strong> We validate that replacing the expensive modulo operator <code>% 8</code> with bitmasking <code>&amp; 7</code> in the LLVM IR update of <code>tail</code> is an exact refinement ($P_{\text{tgt}} \sqsubseteq P_{\text{src}}$) without introducing <code>poison</code> or <code>UB</code> [15, 16]:</li></ul>
+<pre><code class="language-llvm">  ; Save as wrap_opt.ll and run: alive-tv wrap_opt.ll
+  define i32 @src(i32 %tail) {
+    %masked_in = and i32 %tail, 7
+    %next = add nuw nsw i32 %masked_in, 1
+    %res = urem i32 %next, 8
+    ret i32 %res
+  }
+  define i32 @tgt(i32 %tail) {
+    %masked_in = and i32 %tail, 7
+    %next = add nuw nsw i32 %masked_in, 1
+    %res = and i32 %next, 7
+    ret i32 %res
+  }</code></pre>
+<p>Running <code>alive-tv wrap_opt.ll</code>, Z3 confirms <code>Transformation seems to be correct!</code> ($P_{\text{tgt}} \sqsubseteq P_{\text{src}}$) [15, 16].</p>
+<ul><li><strong>Via Synthesis (<code>cvc5 --lang=sygus2</code> / Rosette):</strong> Alternatively, we use <code>cvc5</code> to <strong>synthesize</strong> the branchless routine <code>next_idx(idx)</code> from its relational specification in <code>BV</code> (<code>(=&gt; (bvult idx #x08) (= (next_idx idx) (bvurem (bvadd idx #x01) #x08)))</code> restricted to <code>bvadd</code> and <code>bvand</code>), embedding the synthesized expression <code>(bvand (bvadd idx #x01) #x07)</code> into the C/Rust code [7, 59]!</li></ul>
+<hr />
+<h3>Step 4: Complete <em>Assurance Case</em> &amp; TCB Template</h3>
+<p>Document the final project by filling out the four mandatory sections below [15, 41]:</p>
+<ol><li><strong>Property $\to$ Formal Evidence Map (What was proved?):</strong><ul><li><em>Capacity invariant (<code>0 &lt;= count &lt;= 8</code>) and deadlock-freedom:</em> Exhaustively proved in the abstract model by <strong>TLC</strong> (<code>RingBuffer.tla</code>, $N$ distinct states explored, 0 errors).</li><li><em>Absence of UB / overflows / out-of-bounds array accesses:</em> Proved in C by <strong>Frama-C/Eva</strong> (<code>-rte -eva</code>, 0 alarms) and at the bit level by <strong>CBMC</strong> (<code>--unwinding-assertions</code> passed up to 16 operations).</li><li><em>Functional correctness of <code>rb_push</code>:</em> Proved deductively by <strong>Frama-C/WP</strong> (all proof obligations discharged via Alt-Ergo/Z3).</li><li><em>Equivalence <code>% 8</code> $\leftrightarrow$ <code>&amp; 7</code>:</em> Proved by <strong>Alive2</strong> (<code>alive-tv</code>, valid refinement without <code>poison</code>).</li></ul></li><li><strong>Explicit Assumptions and Bounds:</strong><ul><li>TLA+ model assumes atomic SPSC execution order (no multi-core lock-free memory reordering without C11 memory barriers).</li><li>CBMC covered sequences of up to <code>16</code> operations (<code>--unwind 16</code>); Frama-C/WP assumed a valid <code>rb</code> pointer in the precondition (<code>\valid(rb)</code>).</li></ul></li><li><strong>Abstract Model $\leftrightarrow$ Code Correspondence:</strong><ul><li>Variable <code>Len(q)</code> in <code>RingBuffer.tla</code> corresponds directly to <code>rb-&gt;count</code> in <code>ring_buffer.c</code>; actions <code>Push</code> and <code>Pop</code> correspond to functions <code>rb_push</code> and <code>rb_pop</code>.</li></ul></li><li><strong>Trusted Computing Base (TCB) Inventory:</strong><ul><li>Remaining trusted without proof in this project: the final C compiler (<code>gcc</code>/<code>clang</code> machine codegen outside the snippet checked by Alive2), x86/ARM hardware semantics, the tool binaries themselves (TLC, Frama-C, Alt-Ergo, Z3, CBMC, Alive2), and caller preconditions on <code>rb_push</code>.</li></ul></li></ol>
+<hr />
+<h2>3. Post-Week 32 Specialization Tracks</h2>
+<p>With the <em>Capstone</em> complete, the table below guides your next professional or academic step across each of the five pillars [5]:</p>
+<table><thead><tr><th>Major Area</th><th>Typical Automation</th><th>Nature of Assurance &amp; Limits</th><th>Post-Week 32 Specialization Track</th></tr></thead><tbody><tr><td><strong>Deductive Methods</strong></td><td>Semi-automatic (<em>auto-active</em> / interactive)</td><td>Deep functional correctness; requires human invariants, lemmas, or tactics [1]</td><td>Verified Rust (<strong>Verus</strong>, <strong>Creusot</strong>, <strong>Aeneas</strong>), <em>smart contracts</em> (<strong>Certora</strong>, <strong>Kontrol</strong>), or proofs in <strong>Lean 4</strong> / <strong>Rocq</strong> [5]</td></tr><tr><td><strong>Model Checking</strong></td><td>Fully automatic</td><td>Exact counterexamples; limited by state-space explosion or bound $k$ in BMC [1]</td><td>Distributed systems (<strong>TLA+</strong> + <strong>Apalache</strong>), C/Rust CI/CD verification (<strong>CBMC</strong>, <strong>Kani</strong>, <strong>CPAchecker</strong>) [5]</td></tr><tr><td><strong>Abstract Interpretation</strong></td><td>Fully automatic</td><td><em>Sound</em> (zero false negatives in model); accepts false positives from overapproximation [2]</td><td>Analyzer development over LLVM/OCaml (<strong>Frama-C</strong>, <strong>IKOS</strong>) and advanced relational domains [3]</td></tr><tr><td><strong>Equivalence Checking</strong></td><td>Automatic (CEC/Alive2) to interactive (CompCert)</td><td>Guarantees behavioral preservation or refinement without needing a full functional spec [4]</td><td>Compiler optimizers (<strong>Alive2</strong>), certified compilation (<strong>CompCert</strong>), GPU kernels, and transpilations [15]</td></tr><tr><td><strong>Formal Synthesis</strong></td><td>Automatic (spec + grammar/sketch)</td><td>Code or controller correct by construction; limited by combinatorial explosion [7]</td><td>Data-aware reactive synthesis (<strong>TSL</strong> / <strong>Strix</strong>), <em>sketching</em> (<strong>Rosette</strong> / <strong>cvc5</strong>), and oracles for LLM-generated code [5]</td></tr></tbody></table>
+<hr />
+<h2>4. Conferences, Competitions, and the AI Frontier</h2>
+<p>To stay current with the state of the art after finishing the curriculum [5]:</p>
+<ul><li><strong>International Conferences:</strong> <strong>CAV</strong> (<em>Computer Aided Verification</em>), <strong>TACAS</strong> (<em>Tools and Algorithms for the Construction and Analysis of Systems</em>), <strong>FM</strong> (<em>Formal Methods</em>), <strong>NFM</strong> (<em>NASA Formal Methods</em>), <strong>ITP</strong> (<em>Interactive Theorem Proving</em>), <strong>CPP</strong> (<em>Certified Programs and Proofs</em>), <strong>CADE</strong> / <strong>SAT</strong>, and <strong>FMCAD</strong> (<em>Formal Methods in Computer-Aided Design</em>).</li><li><strong>Annual Competitions (for benchmarks and leading tools):</strong> <strong>SV-COMP</strong> (software verification), <strong>SMT-COMP</strong> (<code>Z3</code>, <code>cvc5</code>, <code>Bitwuzla</code>), <strong>SAT Competition</strong> (<code>Kissat</code>, <code>CaDiCaL</code>), <strong>CASC</strong> (<code>Vampire</code>, <code>E Prover</code>), and <strong>SYNTCOMP</strong> (<code>Strix</code>, reactive synthesis).</li><li><strong>The AI + Symbolic Reasoning Frontier:</strong> Projects like <strong>AlphaProof</strong> in <strong>Lean 4</strong> (neural search filtered by a formal kernel that never accepts an invalid proof) and the use of <strong>formal verification / <em>translation validation</em> as a deterministic oracle</strong> for LLM-generated or transpiled code (e.g., C $\to$ Rust validated by Kani/Alive2) show that mastering these five areas is one of the most durable skills in safety-critical computing today [5, 15, 23].</li></ul>
+<hr />
+<h2>References</h2>
+<ul><li><strong>[1]</strong> <em>IA159 Formal Verification Methods - Introduction</em> — IS MUNI — <a href="https://is.muni.cz/el/fi/jaro2018/IA159/um/01_intro.pdf?stahnout=1;dk%3DeqQQqZ1V">PDF</a></li><li><strong>[2]</strong> <em>CS5232: Formal Specification and Design Techniques</em> (Ilya Sergey) — <a href="https://ilyasergey.net/CS5232/_static/slides/01-Intro.pdf">Slides PDF</a></li><li><strong>[3]</strong> <em>Theoretical Advances and Emerging Applications in Abstract Interpretation (Dagstuhl Report 23281)</em> — <a href="https://drops.dagstuhl.de/storage/04dagstuhl-reports/volume13/issue07/23281/DagRep.13.7.66/DagRep.13.7.66.pdf">PDF</a></li><li><strong>[4]</strong> <em>Formal verification</em> (University of Cambridge / John Harrison) — <a href="https://www.cl.cam.ac.uk/~jrh13/papers/mark10.pdf">PDF</a></li><li><strong>[5]</strong> <code>hohieuai/awesome-formal-verification</code> — <a href="https://github.com/hohieuai/awesome-formal-verification">GitHub</a></li><li><strong>[7]</strong> <em>A Procedure for SyGuS Solution Fitting via Matching and Rewrite</em> — <a href="https://repositum.tuwien.at/bitstream/20.500.12708/188826/1/Mohamed-2023-A%20Procedure%20for%20SyGuS%20Solution%20Fitting%20via%20Matching%20and%20Rewr...-vor.pdf">TU Wien Repositum</a></li><li><strong>[11]</strong> <em>A gentle introduction to C code verification using the Frama-C platform</em> — <a href="https://baptiste-pollien.fr/uploads/frama-c_verification_process.pdf">PDF</a></li><li><strong>[12]</strong> <em>UPPAAL Lec 02 1 Timed Automata</em> — <a href="https://www.youtube.com/watch?v=D2CbYaHjplY">YouTube</a></li><li><strong>[15]</strong> <em>Alive2: bounded translation validation for LLVM</em> — <a href="https://www.researchgate.net/publication/352535806_Alive2_bounded_translation_validation_for_LLVM">ResearchGate</a></li><li><strong>[16]</strong> <em>Alive2 - LLVM Dev Meeting Slides</em> (Lopes &amp; Regehr) — <a href="https://llvm.org/devmtg/2019-10/slides/Lopes-Regehr-Alive2.pdf">PDF</a></li><li><strong>[23]</strong> <em>Lean 4 &amp; Proof Assistants 2026 — mathlib / Rocq</em> — <a href="https://ttlab.hopto.org/blog/culture/2026-05-16-lean-4-proof-assistants-2026-mathlib-rocq-agda-isabelle-fstar-alphaproof-aimo-deep-dive?lang=en">Article</a></li><li><strong>[33]</strong> <em>Book Review: Program Proofs</em> (K. Rustan M. Leino / Dafny) — <a href="https://www.fmeurope.org/2023/11/16/book-review-program-proofs/">Formal Methods Europe</a></li><li><strong>[35]</strong> <em>Introduction to C program proof with Frama-C and its WP plugin</em> (Allan Blanchard) — <a href="https://allan-blanchard.fr/publis/frama-c-wp-tutorial-master-en.pdf">PDF</a></li><li><strong>[41]</strong> <em>CS615: Formal Specification and Verification of Programs</em> (IIT Bombay) — <a href="https://www.cse.iitb.ac.in/~supratik/courses/cs615/">Course</a></li><li><strong>[59]</strong> <em>Syntax-Guided Synthesis in an SMT Solver</em> (Andrew Reynolds) — <a href="http://homepage.divms.uiowa.edu/~ajreynol/pres-sygus2023.pdf">Slides PDF</a></li></ul>
+<hr />
+<h2>Navigation</h2>
+<ul><li><strong>Up:</strong> <a href="README.html">Stage 16: Program Synthesis &amp; Capstone</a></li><li><strong>Previous:</strong> <a href="03-cvc5-sygus-and-rosette-sketching.html">03 — cvc5 (SyGuS-IF), Rosette &amp; Formulation Impact (<code>#10578</code>)</a></li><li><strong>Curriculum Completion:</strong> <a href="../../syllabus.html">Complete Syllabus</a> | <a href="../../README.html">Overview</a> | <a href="../../schedule.html">32-Week Schedule</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

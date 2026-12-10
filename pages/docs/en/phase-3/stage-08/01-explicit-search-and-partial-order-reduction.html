@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01 — Explicit Search &amp; Partial-Order Reduction (POR) — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-3/stage-08/01-explicit-search-and-partial-order-reduction.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-08/01-explicit-search-and-partial-order-reduction.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-08/01-explicit-search-and-partial-order-reduction.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-08/01-explicit-search-and-partial-order-reduction.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>01 — Explicit Search &amp; Partial-Order Reduction (POR)</h1>
+<p><a href="README.html">Stage 08 Index</a> | <a href="02-tla-plus-and-tlc.html">Next: 02 — Temporal Logic of Actions in TLA+ &amp; TLC Model Checker</a></p>
+<hr />
+<p>Imagine 10 <em>threads</em> initializing their own private local variables (each executes only 3 independent steps before reaching a shared barrier). How many interleaved execution sequences can the scheduler form before the barrier? The combinatorial formula is $\frac{(10 \times 3)!}{(3!)^{10}} \approx \mathbf{2.3 \times 10^{24}}$ sequences—and the cube of intermediate states has $4^{10} = \mathbf{1{,}048{,}576}$ distinct states! For just 20 <em>threads</em> with 1 local step each, there are already $2^{20} = 1{,}048{,}576$ states and $20! \approx 2.4 \times 10^{18}$ paths—all for instructions that <strong>do not interact with one another</strong>!</p>
+<p>A naive explicit checker that stores every state in a hash table in RAM quickly drowns in this combinatorial explosion. To make explicit-state verification practical for real systems, tools such as <strong>SPIN</strong> and <strong>TLC</strong> combine smart graph-traversal strategies (BFS, DFS, <em>on-the-fly</em>) with mathematical techniques that prune redundant paths without missing any bugs: <strong>Partial-Order Reduction (POR)</strong>, <strong>symmetry reduction</strong>, and <strong>Bitstate Hashing</strong> [1, 13, 38].</p>
+<hr />
+<h2>Concepts and Terminology</h2>
+<h3>1. State-Graph Traversal Strategies</h3>
+<ul><li><strong>Breadth-First Search (BFS):</strong> Explores the graph in waves by distance from $I$ (all states 1 step away, then 2 steps, then 3...). It offers a huge debugging advantage: it guarantees finding the <strong>shortest possible counterexample</strong> for any <em>safety</em> violation (invariants and <em>deadlocks</em>) [1, 38]. Its drawback is having to keep the entire current frontier queue in RAM.</li><li><strong>Depth-First Search (DFS):</strong> Dives deep along a single path until hitting an already-visited state or a sink, only then backtracking. It can produce long counterexamples for <em>safety</em>, yet it is mandatory for checking <strong>LTL / <em>liveness</strong></em> via the <strong>NDFS</strong> algorithm (Stage 07, Module 04) [1, 38].</li><li><strong>On-the-Fly Verification:</strong> Instead of building and storing the entire multi-million-state graph before checking the property, the checker generates successors <strong>on demand</strong> during the search itself. If a bug exists 7 steps from the initial state, the checker stops at step 7 in milliseconds, even if the full system would have billions of states [1, 38].</li></ul>
+<h3>2. State-Space Reduction Techniques</h3>
+<ul><li><strong>Enabled Actions ($\text{enabled}(s)$):</strong> The set of all actions executable from state $s$.</li><li><strong>Partial-Order Reduction (POR):</strong> Rather than expanding <em>every</em> action in $\text{enabled}(s)$, POR selects only a safe subset called an <strong><em>ample set</strong></em> ($\text{ample}(s) \subseteq \text{enabled}(s)$) and temporarily postpones the remaining independent concurrent actions [13, 38].</li><li><strong>Independence of Actions:</strong> Two actions $\alpha$ and $\beta$ are independent when: (1) executing $\alpha$ never enables nor disables $\beta$ (and vice versa); and (2) executing $\alpha;\beta$ or $\beta;\alpha$ from the same state leads to <strong>the exact same target state</strong> (commutativity) [38].</li><li><strong>Invisibility (<em>Stuttering</em>):</strong> An action $\alpha$ is <strong>invisible</strong> with respect to the property's atomic propositions $AP$ when, for every transition $s \xrightarrow{\alpha} s'$, the state labels are identical: $L(s) = L(s')$ [38]. (Consecutive steps with the same label are called <em>stuttering</em>.)</li><li><strong>Symmetry Reduction:</strong> When we have $N$ identical replicas (e.g., servers <code>{s1, s2, s3}</code> in a protocol), permuting the names <code>s1</code> and <code>s2</code> produces equivalent states. Symmetry reduction maps all permutations to a single <strong>canonical state</strong>, shrinking the graph by up to $N!$ [1, 13].</li><li><strong>Bitstate Hashing (<em>Supertrace</em>):</strong> Gerard Holzmann's idea in SPIN for when RAM runs out: instead of storing the full state vector (hundreds of bytes) in a hash table, it sets just 2 bits in a massive bit array (like a Bloom filter). It can explore hundreds of millions of states in fixed memory, though it is <strong>not 100% complete</strong> if hash collisions occur [1].</li></ul>
+<hr />
+<h2>1. BFS vs. DFS in Tool Practice</h2>
+<table><thead><tr><th>Property Type</th><th>Strategy Used</th><th>What the Checker Returns on Failure</th><th>Where It Appears</th></tr></thead><tbody><tr><td><strong>Invariants and <em>Deadlock</strong></em> (<em>Safety</em>)</td><td><strong>BFS</strong></td><td><strong>Shortest possible counterexample</strong> in step count [1, 38]</td><td>Default in <strong>TLC</strong>; optional <code>-DBFS</code> in <strong>SPIN</strong></td></tr><tr><td><strong>General LTL Formulas</strong> (<em>Liveness</em>)</td><td><strong>DFS + NDFS</strong></td><td>A <strong>lasso</strong> (prefix + cycle), not necessarily minimal [38]</td><td>Default in <strong>SPIN</strong> (<code>./pan -a</code>); TLC uses an SCC-based algorithm</td></tr><tr><td><strong>Systems Larger Than RAM</strong></td><td><strong>Bitstate / Hash-Compact</strong></td><td>Error trace if found; no proof if it passes</td><td><code>-DBITSTATE</code> mode in <strong>SPIN</strong> [1]</td></tr></tbody></table>
+<h3>1.1 Concrete Example: Why BFS Finds 2 Steps Where DFS May Return 100 Steps</h3>
+<p>Consider a graph where initial state $s_0$ has two branches:</p>
+<ul><li><strong>Branch A (left):</strong> enters a long chain $s_0 \to a_1 \to a_2 \to \dots \to a_{99} \to \text{error}$ (100 steps!).</li><li><strong>Branch B (right):</strong> reaches the same error in just 2 steps: $s_0 \to b_1 \to \text{error}$.</li></ul>
+<p>If we run <strong>DFS</strong> (which happens to explore Branch A first), the checker dives 100 levels deep and prints a giant <strong>100-step</strong> counterexample—hard to read! By contrast, <strong>BFS</strong> expands all neighbors at distance 1 ($\{a_1, b_1\}$), then all at distance 2 ($\{a_2, \text{error}\}$), and immediately returns the minimal counterexample <strong><code>s0 -&gt; b1 -&gt; error</code> (2 steps)</strong>! On the other hand, if depth 10 holds 5 million wide states with no error and you need to hunt for infinite LTL cycles, DFS + NDFS uses far less stack RAM [1, 38].</p>
+<hr />
+<h2>2. Step-by-Step Demonstration: How POR Avoids $2^n$ Interleavings</h2>
+<p>Consider $n$ concurrent processes $P_1, P_2, \dots, P_n$, where each process $P_i$ executes a single local action <code>inc_i</code> incrementing its private variable $x_i := x_i + 1$ (initially $x_1 = \dots = x_n = 0$), and at the end we only check a property over the sum or final state once all finish (e.g., <code>AG (all_done -&gt; x_1 + ... + x_n == n)</code>).</p>
+<h3>Step 1: Without POR ($2^n$ Explosion)</h3>
+<p>Let us compute the exact counts for <strong>$n = 3$</strong> processes ($x_1, x_2, x_3 \in \{0, 1\}$):</p>
+<ul><li><strong>Level 0 (initial):</strong> 1 state <code>(0, 0, 0)</code>.</li><li><strong>Level 1:</strong> any of the 3 can run $\implies$ 3 states: <code>(1,0,0)</code>, <code>(0,1,0)</code>, <code>(0,0,1)</code>.</li><li><strong>Level 2:</strong> each pair can complete in two orders $\implies$ 3 states: <code>(1,1,0)</code>, <code>(1,0,1)</code>, <code>(0,1,1)</code>.</li><li><strong>Level 3 (final):</strong> 1 state <code>(1,1,1)</code>.</li><li><strong>Total states:</strong> $1 + 3 + 3 + 1 = \mathbf{2^3 = 8}$ states, and $3! = \mathbf{6}$ distinct paths all reaching <code>(1,1,1)</code>!</li><li>For $n = 20$ independent processes, that becomes <strong>$2^{20} = 1{,}048{,}576$ states</strong> and <strong>$20! \approx 2.43 \times 10^{18}$ paths</strong>!</li></ul>
+<h3>Step 2: Applying POR with <em>Ample Sets</em></h3>
+<p>Examine the three actions <code>inc_1</code>, <code>inc_2</code>, <code>inc_3</code>:</p>
+<ol><li><strong>Are they independent?</strong> Yes! <code>inc_1</code> reads/writes only <code>x_1</code> and <code>pc_1</code>; it neither enables nor disables <code>inc_2</code>, and executing <code>inc_1; inc_2</code> or <code>inc_2; inc_1</code> yields the exact same state <code>(1, 1, 0)</code>.</li><li><strong>Are they invisible?</strong> For the proposition <code>all_done</code> (or any property that ignores intermediate values of <code>x_1</code> before everyone finishes), while <code>inc_1</code> and <code>inc_2</code> run, the state label stays identical!</li><li><strong>Checking Peled's C0–C3 conditions at state <code>(0, 0, 0)</code>:</strong><ul><li><strong>C0:</strong> $\text{ample} = \{\text{inc\_1}\} \neq \emptyset$ (ok!).</li><li><strong>C1:</strong> No action in other processes (<code>inc_2</code>, <code>inc_3</code>) modifies <code>x_1</code> or <code>pc_1</code> before <code>inc_1</code> runs (ok!).</li><li><strong>C2:</strong> <code>inc_1</code> does not change <code>all_done</code> (invisible, ok!).</li><li><strong>C3:</strong> <code>inc_1</code> advances to <code>(1, 0, 0)</code>, closing no cycle (ok!).</li></ul></li><li><strong>Reduced expansion with POR:</strong><ul><li>At <code>(0,0,0)</code>: pick $\text{ample} = \{\text{inc\_1}\}$ $\implies$ generates only <code>(1,0,0)</code>!</li><li>At <code>(1,0,0)</code>: pick $\text{ample} = \{\text{inc\_2}\}$ $\implies$ generates only <code>(1,1,0)</code>!</li><li>At <code>(1,1,0)</code>: pick $\text{ample} = \{\text{inc\_3}\}$ $\implies$ generates only <code>(1,1,1)</code>!</li></ul></li></ol>
+<ul><li><strong>Total states with POR:</strong> $n + 1 = \mathbf{4}$ states (for $n = 20$: just <strong>21 states</strong> instead of <strong>1,048,576</strong>!) and <strong>1 single path</strong>!</li></ul>
+<h3>Step 3: When POR CANNOT Prune (Shared-Variable Counterexample)</h3>
+<p>Now suppose <code>P_1</code> sets <code>x := 1</code> and <code>P_2</code> sets <code>x := 2</code> on the <strong>same shared variable <code>x</code></strong> (and we want to verify that <code>x == 1</code> is never true at the end).</p>
+<ul><li>Here <code>P_1</code> and <code>P_2</code> <strong>do not commute</strong>: <code>P_1; P_2</code> ends with <code>x = 2</code>, whereas <code>P_2; P_1</code> ends with <code>x = 1</code>!</li><li>Condition <strong>C1</strong> detects that <code>P_2</code> is <em>dependent</em> on <code>P_1</code> (both write <code>x</code>), forbids pruning <code>P_2</code>, and forces the checker to explore both orders, guaranteeing the race on <code>x</code> is never hidden!</li></ul>
+<div class="mermaid">
+flowchart TD
+    S000["(0, 0, 0)"] --&gt;|"inc_1 [AMPLE]"| S100["(1, 0, 0)"]
+    S000 -.-&gt;|"inc_2 (POR pruned)"| S010["(0, 1, 0)"]
+    S000 -.-&gt;|"inc_3 (POR pruned)"| S001["(0, 0, 1)"]
+    S100 --&gt;|"inc_2 [AMPLE]"| S110["(1, 1, 0)"]
+    S100 -.-&gt;|"inc_3 (POR pruned)"| S101["(1, 0, 1)"]
+    S010 -.-&gt; S110
+    S010 -.-&gt; S011["(0, 1, 1)"]
+    S001 -.-&gt; S101
+    S001 -.-&gt; S011
+    S110 --&gt;|"inc_3 [AMPLE]"| S111["(1, 1, 1)"]
+    S101 -.-&gt; S111
+    S011 -.-&gt; S111
+</div>
+<hr />
+<h2>3. Peled's 4 Conditions (C0–C3) — Why Is POR Sound?</h2>
+<p>We cannot simply pick an arbitrary subset $\text{ample}(s)$ at random, or we might prune away the exact path containing the bug! Doron Peled proved that if $\text{ample}(s) \subseteq \text{enabled}(s)$ satisfies <strong>four conditions (C0–C3)</strong>, the reduced graph preserves <strong>100% of $\text{LTL}_{\setminus \bigcirc}$ properties</strong> (that is, every LTL formula without the <code>X</code> <em>Next</em> operator) [38]:</p>
+<ol><li><strong>C0 (Non-Emptiness):</strong> $\text{ample}(s) = \emptyset \iff \text{enabled}(s) = \emptyset$.<ul><li><em>Why?</em> So we never fabricate a false <em>deadlock</em> in a state that still had enabled actions.</li></ul></li><li><strong>C1 (Dependency):</strong> On any future path in the full graph starting at $s$, no action dependent on any action in $\text{ample}(s)$ can occur before an action from $\text{ample}(s)$ executes.<ul><li><em>Why?</em> If Process 2 could interfere with the variable used by $\text{ample}(s)$ before $\text{ample}(s)$ runs, then order matters and we <strong>cannot</strong> postpone Process 2!</li></ul></li><li><strong>C2 (Invisibility):</strong> If $\text{ample}(s) \subsetneq \text{enabled}(s)$ (reduction took place), then every action in $\text{ample}(s)$ is <strong>invisible</strong> ($L(s) = L(s')$).<ul><li><em>Why?</em> If $\alpha$ and $\beta$ changed different visible labels ($p$ and $q$), order $\alpha;\beta$ would observe $\{p\}$ before $\{p,q\}$, whereas $\beta;\alpha$ would observe $\{q\}$ before $\{p,q\}$—altering formulas like <code>p U q</code>!</li></ul></li><li><strong>C3 (Cycle Condition — <em>Ignoration Problem</em>):</strong> Along any cycle in the reduced graph, there cannot be an action $\beta$ that remained enabled throughout the cycle yet was never selected!<ul><li><em>Concrete example of why C3 is vital:</em> Suppose $P_1$ is in a local infinite loop <code>while(true) { skip; }</code> (action <code>loop_1</code>, invisible and independent of $P_2$) while $P_2$ is ready to execute <code>error := true</code> (visible). If at $s_0$ we picked $\text{ample}(s_0) = \{\text{loop\_1}\}$, transition <code>loop_1</code> would return directly to $s_0$! The reduced graph would get stuck in $s_0 \to s_0$ and <strong>never expand $P_2$</strong>, hiding the <code>error := true</code> bug! Condition C3 forbids closing a cycle on the active DFS stack while postponed actions remain—forcing full expansion of <code>enabled(s0)</code> and exposing <code>error := true</code> [38].</li></ul></li></ol>
+<blockquote class="alert alert-note"><p><strong>NOTE</strong> — <strong>Why does the <code>X</code> (<em>Next</em>) operator break POR?</strong> Because <code>X p</code> counts exact 1-step distances along a path, repeated invisible steps (<em>stuttering</em>) shift the index at which $p$ occurs. That is why <strong>SPIN</strong> warns and automatically disables POR if it detects <code>X</code> in your LTL formula [1, 38].</p></blockquote>
+<hr />
+<h2>4. Symmetry Reduction and <em>Bitstate Hashing</em> (<em>Supertrace</em>)</h2>
+<h3>4.1 Concrete Example of Symmetry Reduction ($3! = 6\times$ Smaller)</h3>
+<p>Suppose 3 identical replica nodes $\{n_1, n_2, n_3\}$ run a leader-election protocol where each node is in state <code>Idle</code>, <code>Candidate</code>, or <code>Leader</code>. Consider two distinct global states in memory:</p>
+<ul><li>State $A$: <code>(n1 = Leader, n2 = Idle, n3 = Candidate)</code></li><li>State $B$: <code>(n1 = Candidate, n2 = Leader, n3 = Idle)</code></li></ul>
+<p>Because the nodes are completely symmetric in the protocol, $B$ is merely a <strong>name permutation</strong> of $A$ ($n_1 \mapsto n_2, n_2 \mapsto n_3, n_3 \mapsto n_1$). For $N$ symmetric nodes there are up to $N!$ equivalent permutations ($3! = 6$; for $N=5$, $5! = 120$!). Symmetry reduction maps all permutations to a single sorted <strong>canonical representative</strong> (e.g., storing only the sorted state tuple), collapsing 6 states into 1—and combines cleanly with POR [1, 13]!</p>
+<h3>4.2 When RAM Runs Out: <em>Bitstate Hashing</em> (<em>Supertrace</em>)</h3>
+<p>For massive models where neither POR nor symmetry fits in available RAM, <strong>SPIN</strong> offers <code>-DBITSTATE</code>:</p>
+<ul><li><strong>Default exact mode:</strong> stores the complete state vector (e.g., 100 bytes/state $\implies$ 10 GB holds $\sim 10^8$ states).</li><li><strong>Bitstate mode:</strong> uses two independent hash functions $(h_1(s), h_2(s))$ to flip just <strong>2 bits</strong> in a giant bit array (e.g., 1 GB = $8 \times 10^9$ bits!). If $s$ hashes to 2 bits already set to <code>1</code>, it is assumed visited. This increases reachability coverage by ~400x in fixed RAM, at the cost of potentially skipping states on hash collisions (an <em>over-approximation</em> of visited states $\implies$ <strong>incomplete search</strong>) [1].</li></ul>
+<hr />
+<h2>5. Critical Pitfalls</h2>
+<ol><li><strong>Using <code>X</code> (Next) in LTL with POR:</strong> Always prefer stuttering-invariant patterns (<code>G</code>, <code>F</code>, <code>U</code>, <code>W</code>) over <code>X</code>, so you do not disable POR and blow up the checker [38].</li><li><strong>Blindly trusting <em>Bitstate Hashing</em>:</strong> If <code>./pan</code> compiled with <code>-DBITSTATE</code> reports <code>errors: 0</code> while the hash factor is low (many likely collisions), you only ran a partial bug hunt, <strong>not</strong> a complete proof [1].</li><li><strong>Breaking Symmetry in TLC:</strong> When declaring <code>SYMMETRY</code> in TLC over a set of nodes, never use operators that impose a hidden name-dependent asymmetric order (such as comparing IDs with <code>&lt;</code> or converting to strings), as that invalidates the reduction.</li></ol>
+<hr />
+<h2>6. Lab Guide (Week 15 — Part 1)</h2>
+<ol><li><strong>Explosion vs. POR Calculation:</strong><ul><li>Consider 4 processes each executing 2 independent local private instructions (<code>a_i</code>, <code>b_i</code>) followed by a synchronous barrier. Compute: (a) how many full interleaving sequences exist before the barrier ($\frac{8!}{(2!)^4}$); (b) how many distinct states exist before the barrier ($3^4$); and (c) how many states are explored under ideal POR ($1 + 4 \times 2 = 9$).</li></ul></li><li><strong>Mental Test of Rule C3:</strong><ul><li>Draw the full graph and the reduced graph of the $P_1 \parallel P_2$ system from Section 3 (<code>loop_1</code> vs. <code>error := true</code>) and mark the exact state where the DFS-stack cycle check triggers full expansion under rule C3 [38].</li></ul></li></ol>
+<hr />
+<h2>References</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI.</li><li><strong>[13]</strong> Principles of model checking - Semantic Scholar (Baier &amp; Katoen).</li><li><strong>[38]</strong> Christel Baier &amp; Joost-Pieter Katoen, <em>Principles of Model Checking</em>, MIT Press (Ch. 8: <em>Partial Order Reduction</em>).</li></ul>
+<hr />
+<h2>Navigation</h2>
+<ul><li><strong>Top:</strong> <a href="README.html">Stage 08 Index</a></li><li><strong>Next:</strong> <a href="02-tla-plus-and-tlc.html">02 — Temporal Logic of Actions in TLA+ &amp; TLC Model Checker</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

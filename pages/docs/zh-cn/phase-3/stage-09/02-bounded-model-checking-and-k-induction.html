@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 — 有界模型检测（BMC）与 k-归纳法 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-3/stage-09/02-bounded-model-checking-and-k-induction.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-09/02-bounded-model-checking-and-k-induction.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-09/02-bounded-model-checking-and-k-induction.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-09/02-bounded-model-checking-and-k-induction.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>02 — 有界模型检测（BMC）与 k-归纳法</h1>
+<p><a href="README.html">返回关卡 09 目录</a> | <a href="01-robdds-and-symbolic-ctl.html">上一节：01 — 规范 ROBDD 与符号化 CTL 检测</a> | <a href="03-cbmc-jbmc-and-kani.html">下一节：03 — 源码级 BMC：CBMC、JBMC 与 Kani</a></p>
+<hr />
+<p>尽管 ROBDD 在数字控制器领域取得了巨大成功，但到了 20 世纪 90 年代末期，人们清楚地认识到它在面对算术电路（乘法器、宽位比较器、哈希函数）时会彻底失效——无论采用何种变量排序，BDD 规模都会呈指数爆炸。与此同时，现代 <strong>SAT</strong> 求解器（CDCL）与 <strong>SMT</strong> 求解器（如 Z3）已经能够在数秒内求解包含数十万个变量的公式。</p>
+<p>1999 年，Armin Biere、Alessandro Cimatti、Edmund Clarke 与 Yunshan Zhu 提出了一个极其务实的范式转向：<strong>有界模型检测（Bounded Model Checking, BMC）</strong> [5, 38]。BMC 不再试图一口气构建通往无穷远的所有可达状态，而是向 SAT/SMT 求解器提出一个高度聚焦的问题：<em>“将系统从初始状态起展开恰好 $k$ 步，是否存在一条破坏性质的执行？”</em> 而为了重新获得<strong>针对无穷多步证明安全性</strong>的能力，我们将 BMC 与 <strong>$k$-归纳法（$k$-Induction）</strong> 结合起来 [5, 38]。</p>
+<hr />
+<h2>核心概念与术语</h2>
+<h3>1. 有界验证（<em>Bounded</em>）</h3>
+<ul><li><strong>展开至深度 $k$（<em>Unrolling</em>）：</strong> 创建 $k+1$ 份独立的状态变量拷贝——$s_0, s_1, s_2, \dots, s_k$——并通过迁移关系 $T(s_i, s_{i+1})$ 逐拍串联起来 [38]。</li><li><strong>BMC 公式（$\Phi_k$）：</strong> 一条完全不含时序算子的单一逻辑公式，其可满足性（SAT）精确等价于<em>“存在一条长度不超过 $k$ 步的反例”</em> [38]。</li><li><strong>有界不完备性：</strong> 若 $\Phi_k$ 为 <strong>SAT</strong>，求解器会直接给出 $s_0, \dots, s_k$ 的精确赋值，缺陷 <strong>100% 真实存在</strong>。但若 $\Phi_k$ 为 <strong>UNSAT</strong>，我们仅证明了<em>前 $k$ 步内没有错误</em>——在第 $k+1$ 步才触发的缺陷依然可能存在！[1, 38]</li></ul>
+<h3>2. 从缺陷猎杀走向无界证明</h3>
+<ul><li><strong>完备性阈值（<em>Completeness Threshold</em>, $\mathcal{CT}$）：</strong> 一个临界数字 $M$（例如有限图的<strong>递推直径</strong>——即不重复状态的最长简单路径长度），只要直至 $k = \mathcal{CT}$ 都未发现故障，那么在任何深度下都不存在故障 [38]。（但在实际中，计算精确的 $\mathcal{CT}$ 往往和验证整个系统一样困难！）</li><li><strong>$k$-归纳法（<em>$k$-Induction</em>，Sheeran et al., 2000）：</strong> 将 BMC 转化为面向<strong>所有</strong>步数（$t \ge 0$）完备证明的实用技术：把证明拆分为一个<strong>基础步（Base Case）</strong>（$k$ 步 BMC）和一个跨任意 $k$ 步的<strong>归纳步（Inductive Step）</strong> [5, 38]。</li><li><strong>归纳反例（CTI — <em>Counterexample to Induction</em>）：</strong> 一个本身不可达的状态，它能在连续 $k$ 步内满足性质 $P$ 却在下一步违反 $P$，从而导致即便真实系统完全安全、归纳步仍会失败！</li><li><strong>简单路径约束（<em>Simple Path Constraint</em>）：</strong> 额外施加限制，要求 $s_0, s_1, \dots, s_k$ 彼此互不相同（$s_i \neq s_j$），防止不可达环路在有限系统中欺骗 $k$-归纳法 [38]。</li></ul>
+<hr />
+<h2>1. 数学形式化与 $k = 0, 1, 2$ 的显式展开</h2>
+<p>给定由初始谓词 $I(s)$、迁移关系 $T(s, s')$ 与目标安全不变式 $P(s)$ 描述的系统，深度为 $k$ 的 BMC 公式为 [38]：</p>
+<div class="math-block">$$\Phi_k \triangleq I(s_0) \;\land\; \left(\bigwedge_{i=0}^{k-1} T(s_i, s_{i+1})\right) \;\land\; \left(\bigvee_{i=0}^{k} \neg P(s_i)\right)$$</div>
+<p><strong>自然语言读法：</strong> <em>“系统从合法初始状态 $s_0$ 出发，连续走过 $k$ 步合法迁移（$s_0 \to s_1 \to \dots \to s_k$），<strong>并且</strong>在这些状态中的至少一个（$s_0$ 或 $s_1$ 或 $\dots$ 或 $s_k$）上性质 $P$ 不成立（$\neg P$）。”</em></p>
+<h3>1.1 逐步实战示例：$\Phi_0, \Phi_1, \Phi_2$</h3>
+<p>考虑一个 2 比特计数器（$x \in \{0, 1, 2, 3\}$），其中：</p>
+<ul><li>初始状态：$I(x) \triangleq (x = 0)$</li><li>迁移关系（带缺陷的递增）：$T(x, x') \triangleq \big(x &lt; 2 \to x' = x + 1\big) \land \big(x = 2 \to x' = 3\big) \land \big(x = 3 \to x' = 3\big)$（或简单记为 $x' = (x + 1) \bmod 4$）</li><li>期望性质：$P(x) \triangleq (x \neq 2)$，即 $\neg P(x) \triangleq (x = 2)$。</li></ul>
+<p>我们显式展开 $k = 0, 1, 2$ 的 $\Phi_k$：</p>
+<ol><li><strong>当 $k = 0$（0 步——仅检查初始状态）：</strong></li></ol>
+<div class="math-block">$$\Phi_0 \equiv I(x_0) \land \neg P(x_0) \equiv (x_0 = 0) \land (x_0 = 2)$$</div>
+<ul><li>SAT/SMT 结果：<strong>UNSAT</strong>！（$x_0$ 不可能同时等于 <code>0</code> 和 <code>2</code>。）</li></ul>
+<ol><li><strong>当 $k = 1$（1 步）：</strong></li></ol>
+<div class="math-block">$$\Phi_1 \equiv I(x_0) \land T(x_0, x_1) \land \big(\neg P(x_0) \lor \neg P(x_1)\big)$$</div>
+<p>代入 $T(x_0, x_1) \equiv (x_1 = (x_0 + 1) \bmod 4)$：</p>
+<div class="math-block">$$\Phi_1 \equiv (x_0 = 0) \land (x_1 = 1) \land (x_0 = 2 \lor x_1 = 2)$$</div>
+<ul><li>SAT/SMT 结果：<strong>UNSAT</strong>！（1 步内只能到达 $x_1 = 1 \neq 2$。）</li></ul>
+<ol><li><strong>当 $k = 2$（2 步）：</strong></li></ol>
+<div class="math-block">$$\Phi_2 \equiv I(x_0) \land T(x_0, x_1) \land T(x_1, x_2) \land \big(\neg P(x_0) \lor \neg P(x_1) \lor \neg P(x_2)\big)$$</div>
+<p>代入：$x_0 = 0 \implies x_1 = 1 \implies x_2 = 2$，恰好满足 $\neg P(x_2)$！</p>
+<ul><li>SAT/SMT 结果：<strong>SAT！</strong> 求解器返回具体赋值 <strong><code>x_0 = 0, x_1 = 1, x_2 = 2</code></strong>，这正是<strong>最短反例</strong>（长度为 2）！[38]</li></ul>
+<h3>1.2 BMC 如何利用 <em>Loop-Back</em> 编码 <em>Liveness</em>（LTL）</h3>
+<p>如果我们想用 BMC 检验像 $\Box\Diamond p$ 这样的无穷性质（即搜寻一条违反它的、满足 $\Diamond\Box\neg p$ 的 <em>lasso</em>）该怎么办？只需额外要求最后一个状态 $s_k$ 回到某个先前的状态 $s_l$（$0 \le l \le k$）：</p>
+<div class="math-block">$$\text{Loop}_k \triangleq \bigvee_{l=0}^{k} (s_k = s_l)$$</div>
+<p>例如当 $k = 3$ 时，我们寻找路径 $s_0 \to s_1 \to s_2 \to s_3$ 使得 $s_3 = s_1$（从而闭合环路 $s_1 \to s_2 \to s_1 \to \dots$），且环内<strong>所有</strong>状态（$s_1, s_2$）都满足 $\neg p$。如果 Z3 判定该公式为 SAT，求解器就会直接交出精确的 <em>lasso</em> $s_0 \to (s_1 \to s_2)^\omega$ [38]！</p>
+<h3>1.3 可运行的 Python 原型（<code>z3-solver</code>）</h3>
+<p>看看整套 BMC（$\Phi_k$）与 $k$-归纳法（$\text{Step}_k$）公式如何在 Z3 中浓缩为 20 行 Python 代码：</p>
+<pre><code class="language-python">from z3 import Int, And, Or, Not, Solver, sat
+
+def trans(x, x_next):
+    # Contador seguro 0 -&gt; 1 -&gt; 2 -&gt; 0, mais componente inalcançável 4 -&gt; 5 -&gt; 6 -&gt; 7
+    return Or(
+        And(x == 0, x_next == 1), And(x == 1, x_next == 2), And(x == 2, x_next == 0),
+        And(x == 4, x_next == 5), And(x == 5, x_next == 6), And(x == 6, x_next == 7),
+        And(x == 7, x_next == 7),
+    )
+
+def prop(x):
+    return x != 7
+
+# Indução-k com caminhos simples para k = 1..5
+for k in range(1, 6):
+    s = Solver()
+    xs = [Int(f"x_{i}") for i in range(k + 1)]
+    for x in xs:
+        s.add(x &gt;= 0, x &lt;= 7)
+    for i in range(k):
+        s.add(prop(xs[i]), trans(xs[i], xs[i + 1]))
+    # Restrição de caminhos simples (todos os estados distintos!)
+    for i in range(k + 1):
+        for j in range(i + 1, k + 1):
+            s.add(xs[i] != xs[j])
+    s.add(Not(prop(xs[k])))
+    print(f"Step_{k}:", "SAT (CTI)" if s.check() == sat else "UNSAT (PROVADO!)")</code></pre>
+<p>运行该脚本时，你会看到 <code>Step_1</code>、<code>Step_2</code> 与 <code>Step_3</code> 均返回 <code>SAT (CTI)</code>（对应 <code>4-&gt;5-&gt;6-&gt;7</code>），而恰好在 <strong><code>Step_4</code></strong> 返回 <strong><code>UNSAT (PROVADO!)</code></strong>，从而证明 <code>x != 7</code> 对无穷多步均成立！</p>
+<hr />
+<h2>2. $k$-归纳法：如何无步数上限地证明安全性</h2>
+<p>现在假设上例中的计数器修正为仅计数 <strong><code>0 -&gt; 1 -&gt; 2 -&gt; 0</code></strong>（在 2 比特状态机的迁移表中虽然存在 <code>3 -&gt; 3</code> 的迁移，但状态 <code>3</code> 从 <code>0</code> 出发永远不可达——让我们选用一个更加直观清晰的例子！）。</p>
+<p>考虑具有如下定义的 2 比特状态机（$x \in \{0, 1, 2, 3\}$）：</p>
+<ul><li>初始状态：$I(x) \triangleq (x = 0)$</li><li>迁移关系：<code>0 -&gt; 1</code>，<code>1 -&gt; 0</code>，<code>2 -&gt; 3</code>，<code>3 -&gt; 3</code>（请注意：连通分量 <code>{2, 3}</code> 从 <code>0</code> 出发完全<strong>不可达</strong>！）。</li><li>待证不变式：$P(x) \triangleq (x \neq 3)$。</li></ul>
+<p>就算我们把 BMC 跑到 $k = 100$，$\Phi_k$ 永远都是 <strong>UNSAT</strong>——但纯 BMC 永远无法保证第 $k = 101$ 步！让我们应用 <strong>$k$-归纳法</strong> [5, 38]：</p>
+<div class="mermaid">
+flowchart TD
+    START["不变式 P, 系统 (I, T), 从 k = 1 开始"] --&gt; BASE["1. 基础步 (BMC): I(s0) ∧ T(s0..sk-1) ∧ ¬(P(s0) ∧ ... ∧ P(sk-1))"]
+    BASE --&gt;|"SAT"| BUG["发现真实反例!"]
+    BASE --&gt;|"UNSAT"| STEP["2. 归纳步: (∧ P(si) ∧ T(si,si+1)) ∧ SimplePaths ∧ ¬P(sk)"]
+    STEP --&gt;|"UNSAT"| PROVED["证明完成: 对所有 t &gt;= 0, P 均成立!"]
+    STEP --&gt;|"SAT (发现 CTI!)"| INC["递增 k &lt;- k + 1 (或加强不变式 P)"]
+</div>
+<h3>2.1 为何 $k = 1$ 在未加强不变式时会失败（CTI 逐步拆解！）</h3>
+<p>在 $k = 1$ 时，我们检验两条公式：</p>
+<ol><li><strong>基础步（$\text{Base}_1$）：</strong> $I(x_0) \land \neg P(x_0) \equiv (x_0 = 0) \land (x_0 = 3) \implies$ <strong>UNSAT</strong>（通过！）。</li><li><strong>归纳步（$\text{Step}_1$）：</strong> <em>“从<strong>任意</strong>满足 $P(x_0)$ 的状态 $x_0$ 出发（不要求满足 $I(x_0)$！），能否走 1 步到达 $x_1$ 并破坏 $P(x_1)$？”</em></li></ol>
+<div class="math-block">$$\text{Step}_1 \equiv P(x_0) \land T(x_0, x_1) \land \neg P(x_1) \equiv (x_0 \neq 3) \land T(x_0, x_1) \land (x_1 = 3)$$</div>
+<ul><li><strong>SMT 求解器回答什么？</strong> <strong>SAT！</strong> 它选出了 <strong><code>x_0 = 2</code></strong> 与 <strong><code>x_1 = 3</code></strong>！</li><li>仔细看：<code>x_0 = 2</code> 满足 $P(2)$（$2 \neq 3$），存在合法迁移 <code>2 -&gt; 3</code>，且 <code>x_1 = 3</code> 违反了 $P(3)$！因此 <code>x_0 = 2</code> 就是一个<strong>归纳反例（CTI）</strong>！它<strong>并不是</strong>系统的真实缺陷（因为 <code>2</code> 从 <code>0</code> 出发不可达），但 $k=1$ 的归纳步并不知情！</li></ul>
+<h3>2.2 如何解决 $k$-归纳法的失败？</h3>
+<p>有三条经典途径：</p>
+<ol><li><strong>结合简单路径约束（<em>Simple Paths</em>）增大 $k$：</strong><ul><li>我们在此例中尝试 <strong>$k = 2$</strong>！现在要求连续 2 步中 $P$ 在 $x_0$ 与 $x_1$ 上均成立，所有状态 $x_0, x_1, x_2$ 互不相同（$x_0 \neq x_1 \land x_0 \neq x_2 \land x_1 \neq x_2$），且 $x_2 = 3$。</li><li>哪些状态能到达 <code>3</code>？只有 <code>2 -&gt; 3</code> 或 <code>3 -&gt; 3</code>。由于 $P(x_1)$ 禁止了 $x_1 = 3$，必须有 $x_1 = 2$。然而<strong>没有任何</strong>不同于 <code>2</code> 和 <code>3</code> 的状态能迁移到 <code>2</code>！因此不存在合法的 $x_0$ 能前往 $x_1 = 2$！</li><li>$\text{Step}_2$ 的结果：<strong>UNSAT！</strong> 性质 $P(x) \triangleq (x \neq 3)$ 在无穷多步上获得 <strong>100% 证明</strong>！</li></ul></li><li><strong>手工加强不变式：</strong> 如果我们不直接证明偏弱的 $x \neq 3$，而是把它加强为 $P'(x) \triangleq (x = 0 \lor x = 1)$（这是一个<strong>归纳不变式</strong>！），那么在 $k = 1$ 时就能直接成功，因为无论 <code>2</code> 还是 <code>3</code> 都不满足 $P'(x_0)$！</li><li><strong>IC3 / PDR（自动加强不变式）：</strong> 在更大型的系统中，把 $k$ 增大到最长简单路径可能会发生爆炸；<strong>IC3/PDR</strong> 算法（见模块 01）能够自动发现类似 <code>x != 2</code> 的引理来阻塞 CTI，从而将归纳深度保持在 $k = 1$ [1]。</li></ol>
+<hr />
+<h2>3. 对比：BDD vs. BMC vs. $k$-归纳法 / IC3</h2>
+<table><thead><tr><th>维度</th><th>BDD（NuSMV）</th><th>纯 BMC（SAT/SMT）</th><th>$k$-归纳法 / IC3</th></tr></thead><tbody><tr><td><strong>核心优势</strong></td><td>针对控制模型提供完备 CTL 与 <em>liveness</em> 证明 [38]</td><td>即便含算术逻辑也能超高速捕获深层缺陷 [5, 38]</td><td>无需 BDD 即可提供无穷深度的完备 <em>safety</em> 证明 [1, 5]</td></tr><tr><td><strong>主要短板</strong></td><td>对变量序敏感；在乘法器上爆炸 [38]</td><td>仅验证至第 $k$ 步（单独使用不完备！）[1, 38]</td><td>未加强不变式时，$k$-归纳可能需要极大的 $k$</td></tr><tr><td><strong>代表工具</strong></td><td>NuSMV、nuXmv</td><td>CBMC、JBMC、Kani、Apalache [5]</td><td>SymbiYosys、nuXmv（<code>ic3</code>）[1, 5]</td></tr></tbody></table>
+<hr />
+<h2>4. 关键陷阱</h2>
+<ol><li><strong>在没有完备性阈值的情况下看到 BMC 返回 UNSAT 就宣布“代码安全”：</strong> <code>BMC UNSAT at k=15</code> <strong>并不是</strong>无缺陷证明——它仅意味着前 15 步内没有故障 [1, 38]。唯有当 $k \ge \mathcal{CT}$ 或通过归纳步时才构成完备证明！</li><li><strong>遗漏简单路径约束（$\bigwedge_{i&lt;j} s_i \neq s_j$）：</strong> 试想在上例中不可达状态 <code>2</code> 除了 <code>2 -&gt; 3</code> 外还有一条自环 <code>2 -&gt; 2</code>。如果没有简单路径约束，求解器就可以对<em>任意</em> $k = 1, 2, 3, \dots, 1000$ 不断重复 <code>2 -&gt; 2 -&gt; ... -&gt; 2 -&gt; 3</code>，导致即便只有 4 个状态的系统，$k$-归纳法也<strong>永远无法终止</strong>！</li><li><strong>混淆模型的 $k$ 步与高层调用次数：</strong> 如果一个分布式算法光交换一条消息就需要 5 个内部步骤，那么 $k=10$ 实际上只覆盖了 2 条消息！</li></ol>
+<hr />
+<h2>5. 实验指导（第 18 周 — 第一部分）</h2>
+<p>直接使用 Python 与 <code>z3-solver</code> 动手实验 [5, 38]：</p>
+<ol><li><strong>在 Z3 中实现 BMC（$\Phi_0, \Phi_1, \Phi_2$）原型：</strong><ul><li>建模计数器 <code>0 -&gt; 1 -&gt; 2 -&gt; 0</code> 以及不可达分量 <code>4 -&gt; 5 -&gt; 6 -&gt; 7</code>（3 比特，$x \in 0..7$），目标性质 $P(x) \triangleq (x \neq 7)$。</li><li>在 Z3 中运行 $k = 0, 1, \dots, 6$ 的 BMC 循环，确认 $\Phi_k$ 始终为 UNSAT。</li></ul></li><li><strong>在 $k$-归纳法中测试 CTI 与简单路径约束：</strong><ul><li>在 Z3 中实现<strong>不带</strong> $x_i \neq x_j$ 的 $\text{Step}_k$（并在不可达子图中加入 <code>4 -&gt; 4</code>），观察 CTI 如何无限重复状态 <code>4</code>。</li><li>启用简单路径约束（对所有 $i &lt; j$ 添加 $x_i \neq x_j$），确认精确在 $k = 4$ 时 $\text{Step}_k$ 变为 <strong>UNSAT</strong>，从而永久证明 $x \neq 7$！</li></ul></li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI.</li><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub.</li><li><strong>[38]</strong> Christel Baier &amp; Joost-Pieter Katoen, <em>Principles of Model Checking</em>, MIT Press（第 6 章 — <em>Bounded Model Checking</em>）。</li></ul>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>顶部：</strong> <a href="README.html">返回关卡 09 目录</a></li><li><strong>上一节：</strong> <a href="01-robdds-and-symbolic-ctl.html">01 — 规范 ROBDD 与符号化 CTL 检测（NuSMV/nuXmv）</a></li><li><strong>下一节：</strong> <a href="03-cbmc-jbmc-and-kani.html">03 — 源码级 BMC：CBMC、JBMC 与 Kani</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

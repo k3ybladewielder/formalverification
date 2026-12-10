@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 — Programação Funcional Pura e Isomorfismo de Curry–Howard — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-1/stage-02/03-functional-programming-and-curry-howard.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-1/stage-02/03-functional-programming-and-curry-howard.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-1/stage-02/03-functional-programming-and-curry-howard.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-1/stage-02/03-functional-programming-and-curry-howard.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>03 — Programação Funcional Pura e Isomorfismo de Curry–Howard</h1>
+<p><a href="README.html">Índice do Estágio</a> | <a href="02-unification-and-mgu.html">Anterior: 02 — Algoritmo de Unificação e MGU</a> | <a href="04-lean4-and-rocq-foundations.html">Próximo: 04 — Fundamentos Práticos em Lean 4 e Rocq</a></p>
+<hr />
+<p>Imagine que você escreveu uma função <code>ordenar(xs)</code> e quer provar que ela nunca perde nem duplica elementos. No modelo tradicional, você escreve <code>ordenar</code> em C ou Python, e depois precisa traduzir a função manualmente para outro idioma em uma ferramenta externa de lógica — correndo o risco de que a tradução lógica não corresponda exatamente ao código real!</p>
+<p>Mas existe uma abordagem usada por ferramentas como <strong>Lean 4</strong> e <strong>Rocq</strong> onde <strong>o mesmo idioma</strong> expressa tanto o algoritmo executável quanto a prova matemática [20, 24]! Como é possível que funções, tuplas e <code>match</code> sejam literalmente teoremas lógicos? A chave é o <strong>Isomorfismo de Curry–Howard</strong>: <strong>Proposições são Tipos</strong> e <strong>Provas são Programas puros e totais que habitam esses tipos</strong> [20].</p>
+<hr />
+<h2>Conceitos e Terminologia</h2>
+<ul><li><strong>Função Pura:</strong> função sem efeitos colaterais (não altera variáveis globais, não grava arquivos, não lê rede) e que possui <strong>transparência referencial</strong>: chamada com os mesmos argumentos, devolve sempre o mesmo valor, podendo ser substituída pelo seu resultado em qualquer expressão.</li><li><strong>Função Total:</strong> função pura que <strong>sempre termina</strong> em passos finitos para <em>toda</em> entrada válida do seu tipo (sem <code>while True</code>, sem recursão infinita, sem exceções).</li><li><strong>Tipo Indutivo:</strong> um tipo definido listando exatamente todos os seus <strong>construtores</strong> (as únicas maneiras legais de criar um valor daquele tipo). Exemplo: <code>Nat</code> tem dois construtores: <code>zero</code> (o zero) e <code>succ (k : Nat)</code> (o sucessor $k + 1$).</li><li><strong>Recursão Estrutural:</strong> estilo de recursão onde toda chamada recursiva opera sobre uma sub-peça estritamente menor extraída de um construtor (por exemplo, chamar <code>f k</code> dentro do ramo <code>succ k</code>, ou <code>f xs</code> dentro de <code>x :: xs</code>). Como todo dado finito tem profundidade finita, a recursão estrutural <strong>termina sempre</strong>.</li><li><strong>Cobertura Exaustiva e Positividade Estrita:</strong> todo <code>match</code> deve cobrir <strong>todos</strong> os construtores do tipo, e nenhum tipo indutivo pode receber a si mesmo em posição negativa (como <code>inductive Bad | mk : (Bad → False) → Bad</code>), evitando paradoxos lógicos.</li><li><strong>Tipo Dependente:</strong> um tipo parametrizado por um <strong>valor</strong> concreto (não apenas por outro tipo). Exemplo: <code>Vec α n</code> é o tipo das listas de comprimento <em>exato</em> <code>n : Nat</code>.</li><li><strong>Tipo $\Pi$ (Produto Dependente):</strong> escrito <code>(x : A) → B x</code> em Lean ou <code>forall x : A, B x</code> em Rocq. É o tipo das funções cujo tipo de retorno <code>B x</code> depende do valor <code>x</code> recebido — correspondendo a $\forall x : A.\, B(x)$ [20].</li><li><strong>Tipo $\Sigma$ (Soma Dependente):</strong> escrito <code>Σ x : A, B x</code> (ou <code>{ x : A // B x }</code>). É um par dependente <code>⟨w, hw⟩</code> contendo um objeto testemunha <code>w : A</code> junto com uma prova <code>hw : B w</code> — correspondendo a $\exists x : A.\, B(x)$ [20].</li></ul>
+<hr />
+<h2>1. Por que Pureza e Totalidade são Obrigatórias? (O Paradoxo do Loop)</h2>
+<p>Antes de mapear lógica para tipos, veja o que acontece se tentarmos usar uma linguagem comum (como Python, Java ou Haskell com recursão ilimitada) como provador de teoremas:</p>
+<pre><code class="language-text">-- Se uma linguagem logica permitisse recursao sem prova de terminacao:
+def prova_falsa () : False :=
+  prova_falsa ()   -- Nunca termina, mas satisfaz o tipo de retorno "False"!</code></pre>
+<p>Se o verificador aceitasse <code>prova_falsa</code> como um valor válido do tipo <code>False</code> ($\bot$, o absurdo), qualquer afirmação falsa do universo (<code>1 == 2</code>, "não há overflow") passaria a ser "provável"! Além disso, se variáveis pudessem sofrer mutação global entre a linha 1 e a linha 2 da prova, uma premissa provada na linha 1 poderia deixar de ser verdade na linha 2!</p>
+<p>Por isso, o núcleo (<em>kernel</em>) do Lean 4 e do Rocq impõe rigorosamente [20, 24]:</p>
+<ol><li><strong>Imutabilidade e Pureza</strong> (valores não mudam);</li><li><strong>Verificação de Terminação</strong> (toda recursão decresce estruturalmente ou por medida bem fundada);</li><li><strong>Cobertura Exaustiva</strong> (nenhum caso do <code>match</code> pode ficar descoberto).</li></ol>
+<hr />
+<h2>2. Construindo Curry–Howard do Zero (Conectivo por Conectivo)</h2>
+<p>Pense assim: <strong>uma proposição $P$ é um contrato (um tipo); provar $P$ é construir e entregar ao compilador um objeto válido cujo tipo seja $P$</strong>. Se é impossível fabricar qualquer objeto desse tipo (o tipo está <em>vazio</em>), a proposição não é provável!</p>
+<h3>1. Implicação ($A \rightarrow B$) = Função (<code>A → B</code>)</h3>
+<p>O que prova <em>"se $A$, então $B$"?</em> Uma <strong>função</strong> que aceita qualquer prova <code>ha : A</code> como entrada e fabrica uma prova de <code>B</code> como saída!</p>
+<pre><code class="language-lean">-- Modus Ponens: se voce tem (A -&gt; B) e tem A, entao voce tem B
+def modus_ponens (A B : Prop) (f : A → B) (ha : A) : B :=
+  f ha
+
+-- Transitividade: se A -&gt; B e B -&gt; C, entao A -&gt; C (composicao de funcoes!)
+def impl_trans (A B C : Prop) (f : A → B) (g : B → C) : A → C :=
+  fun ha =&gt; g (f ha)</code></pre>
+<p><strong>Como ler em português:</strong> "Para provar $A \rightarrow C$, assuma que recebemos uma prova <code>ha</code> de $A$; aplicamos <code>f</code> para obter $B$, e aplicamos <code>g</code> para devolver $C$."</p>
+<h3>2. Conjunção ($A \land B$) = Par / Produto (<code>And A B</code> ou <code>Prod A B</code>)</h3>
+<p>Para provar "$A$ <strong>e</strong> $B$", você entrega um <strong>par</strong> <code>⟨ha, hb⟩</code> contendo as duas provas! E para <em>consumir</em> um par <code>h : A ∧ B</code>, extrai <code>h.left : A</code> ou <code>h.right : B</code>:</p>
+<pre><code class="language-lean">-- Currying lógico: provar (A ∧ B → C) → (A → B → C)
+def curry_logic (A B C : Prop) (f : A ∧ B → C) : A → B → C :=
+  fun ha hb =&gt; f ⟨ha, hb⟩</code></pre>
+<p><strong>Passo a passo de como o <em>type-checker</em> confere <code>curry_logic</code>:</strong></p>
+<ol><li>O alvo após receber <code>f : A ∧ B → C</code> pede um valor de tipo <code>A → (B → C)</code>.</li><li><code>fun ha =&gt; ...</code> introduz <code>ha : A</code>, reduzindo o alvo para <code>B → C</code>.</li><li><code>fun hb =&gt; ...</code> introduz <code>hb : B</code>, reduzindo o alvo para <code>C</code>.</li><li><code>⟨ha, hb⟩</code> constrói um par de tipo <code>A ∧ B</code>; aplicando <code>f</code>, obtemos exatamente <code>C</code>. Conferido!</li></ol>
+<p>Em <strong>Rocq</strong>, a mesma ideia usa <code>fun</code> e <code>conj</code> (<code>conj ha hb</code> no lugar de <code>⟨ha, hb⟩</code>):</p>
+<pre><code class="language-coq">Definition curry_logic (A B C : Prop) (f : A /\ B -&gt; C) : A -&gt; B -&gt; C :=
+  fun ha hb =&gt; f (conj ha hb).</code></pre>
+<h3>3. Disjunção ($A \lor B$) = Tipo Soma / <code>Either</code> (<code>Or A B</code>)</h3>
+<p>Para provar "$A$ <strong>ou</strong> $B$", escolhemos um lado e empacotamos com sua etiqueta: <code>Or.inl ha</code> (veio da esquerda) ou <code>Or.inr hb</code> (veio da direita). Para <em>usar</em> uma hipótese <code>h : A ∨ B</code>, fazemos um <code>match</code> tratando os dois ramos:</p>
+<pre><code class="language-lean">-- Comutatividade de OU: se temos (A ∨ B), devolvemos (B ∨ A)
+def or_swap (A B : Prop) (h : A ∨ B) : B ∨ A :=
+  match h with
+  | Or.inl ha =&gt; Or.inr ha   -- Se veio A da esquerda, colocamos na direita de (B ∨ A)
+  | Or.inr hb =&gt; Or.inl hb   -- Se veio B da direita, colocamos na esquerda de (B ∨ A)</code></pre>
+<h3>4. Verdade ($\top$), Falsidade ($\bot$) e Negação ($\neg A$)</h3>
+<ul><li><strong>$\top$ (<code>True</code> / <code>Unit</code>):</strong> tipo com <strong>1 construtor</strong> (<code>True.intro</code> / <code>()</code>). Sempre habitado.</li><li><strong>$\bot$ (<code>False</code> / <code>Empty</code>):</strong> um <code>enum</code> com <strong>0 construtores</strong>! Não existe nenhuma maneira de construir um valor <code>False</code> do nada. Porém, se alguém te entregar um <code>h : False</code> impossível, <code>False.elim h</code> (ou <code>match h with</code> com 0 ramos!) produz qualquer tipo <code>C</code> (<em>Ex Falso Quodlibet</em>).</li><li><strong>Negação ($\neg A \triangleq A \rightarrow \text{False}$):</strong> dizer "não $A$" é fornecer uma função que transforma qualquer suposta prova de $A$ numa contradição <code>False</code>!</li></ul>
+<pre><code class="language-lean">-- Não-contradição: P ∧ ¬P → False
+def absurd_pair (P : Prop) (h : P ∧ (P → False)) : False :=
+  h.right h.left   -- Aplica a funcao (P -&gt; False) na prova de P!</code></pre>
+<h3>5. Quantificadores ($\forall$ e $\exists$) = Tipos $\Pi$ e $\Sigma$</h3>
+<ul><li><strong>Universal ($\forall x : A, P(x)$) $\equiv$ Tipo $\Pi$ (<code>(x : A) → P x</code>):</strong> função que para <em>qualquer</em> valor <code>x : A</code> fabrica uma prova específica de <code>P x</code>.</li><li><strong>Existencial ($\exists x : A, P(x)$) $\equiv$ Tipo $\Sigma$ (<code>Σ x : A, P x</code> / <code>Exists</code>):</strong> par contendo a <strong>testemunha</strong> concreta <code>w</code> e a prova de <code>P w</code>. Por exemplo, para provar $\exists x : \mathbb{N}.\; x + 3 = 5$, entregamos o par <code>⟨2, rfl⟩</code>!</li></ul>
+<pre><code class="language-lean">  -- Exemplo concreto de Tipo Sigma (Existencial construtivo):
+  def existe_solucao : ∃ x : Nat, x + 3 = 5 := ⟨2, rfl⟩
+
+  -- E para usar uma prova existencial h : ∃ x, P x, abrimos a testemunha com match/let:
+  def usar_existe {α : Type} {P Q : α → Prop}
+      (h : ∃ x, P x) (f : ∀ x, P x → ∃ y, Q y) : ∃ y, Q y :=
+    let ⟨w, hw⟩ := h
+    f w hw</code></pre>
+<table><thead><tr><th>Lógica Matemática</th><th>Teoria de Tipos Dependentes</th><th>Exemplo de Termo / Prova</th></tr></thead><tbody><tr><td>Proposição $P$</td><td>Tipo $P$ (em <code>Prop</code> ou <code>Type</code>)</td><td>Qualquer termo bem tipado <code>h : P</code></td></tr><tr><td>Verdade ($\top$) / Falsidade ($\bot$)</td><td><code>True</code> (1 construtor) / <code>False</code> (0 construtores)</td><td><code>True.intro</code> / eliminação com 0 ramos</td></tr><tr><td>$A \rightarrow B$ e $\neg A$</td><td><code>A → B</code> e <code>A → False</code></td><td><code>fun ha =&gt; ...</code></td></tr><tr><td>$A \land B$ e $A \lor B$</td><td><code>And A B</code> (par) e <code>Or A B</code> (<code>Either</code>)</td><td><code>⟨ha, hb⟩</code> e <code>Or.inl ha</code> / <code>Or.inr hb</code></td></tr><tr><td>$\forall x : A, P(x)$ / $\exists x : A, P(x)$</td><td>Tipo $\Pi$: <code>(x : A) → P x</code> / Tipo $\Sigma$: <code>⟨w, hw⟩</code></td><td>Função dependente / Par testemunha + prova</td></tr></tbody></table>
+<h3>Leis de De Morgan Construtivas: O Que Vale Sem Terceiro Excluído?</h3>
+<p>Na lógica clássica, $\neg\neg A \rightarrow A$ (dupla negação) e $A \lor \neg A$ (terceiro excluído) são sempre aceitos. Já em Curry–Howard puro (<strong>lógica construtiva</strong>), para habitar <code>A ∨ (A → False)</code> você precisa entregar <strong>ou</strong> uma prova real de <code>A</code>, <strong>ou</strong> uma prova real de <code>¬A</code> — ninguém pode "adivinhar" qual dos dois é verdadeiro para um problema em aberto! Veja o que é provável construtivamente com termos puros:</p>
+<ul><li><strong>$\neg(A \lor B) \rightarrow (\neg A \land \neg B)$ (Válido!):</strong> se assumir <code>A ∨ B</code> leva a <code>False</code>, então assumir só <code>A</code> (empacotando em <code>Or.inl</code>) também leva a <code>False</code>, e o mesmo para <code>B</code>:</li></ul>
+<pre><code class="language-lean">  def de_morgan_1 (A B : Prop) (h : (A ∨ B) → False) : (A → False) ∧ (B → False) :=
+    ⟨fun ha =&gt; h (Or.inl ha), fun hb =&gt; h (Or.inr hb)⟩</code></pre>
+<ul><li><strong>$(\neg A \lor \neg B) \rightarrow \neg(A \land B)$ (Válido!):</strong> se você sabe que <code>A</code> é falso ou <code>B</code> é falso, então nunca podem ser verdadeiros juntos:</li></ul>
+<pre><code class="language-lean">  def de_morgan_2 (A B : Prop) (h : (A → False) ∨ (B → False)) : (A ∧ B) → False :=
+    fun ⟨ha, hb⟩ =&gt; match h with
+      | Or.inl hna =&gt; hna ha
+      | Or.inr hnb =&gt; hnb hb</code></pre>
+<ul><li><strong>Mas atenção:</strong> a volta $\neg(A \land B) \rightarrow (\neg A \lor \neg B)$ e a eliminação da dupla negação $\neg\neg A \rightarrow A$ <strong>não</strong> possuem termo construtivo puro (em Lean/Rocq, elas exigem importar o axioma clássico <code>Classical.em</code>!).</li></ul>
+<div class="mermaid">
+flowchart LR
+    Code["Código Funcional Puro + Tipos Indutivos"] --&gt;|"Mesmo Tipo = Proposição"| Prop["Teorema Lógico (Π, Σ, →, ∧, ∨)"]
+    Proof["Função Total / Recursão Estrutural"] --&gt;|"Verificador de Tipos (Kernel)"| Valid["Prova Matemática Verificada!"]
+</div>
+<hr />
+<h2>3. Tipos Dependentes na Prática e Indução como Recursão</h2>
+<h3>Prevenindo <em>Buffer Overflow</em> em Tempo de Compilação (<code>Vec α n</code>)</h3>
+<p>Em C ou Python, um array carrega apenas o ponteiro/dados, e o tamanho <code>n</code> fica solto em outra variável inteira — basta um erro de índice (<code>off-by-one</code>) para ler lixo de memória ou causar <code>IndexError</code> em produção. Em teoria de tipos dependentes, podemos definir o tipo <strong><code>Vec α n</code></strong> dos vetores de comprimento <strong>exatamente <code>n</code></strong>, indexado por um número natural:</p>
+<pre><code class="language-lean">-- Vec α n só possui dois construtores:
+--   nil  : vetor vazio, de comprimento exato 0
+--   cons : cola um elemento (a : α) na frente de um (Vec α k), gerando (Vec α (k + 1))
+inductive Vec (α : Type) : Nat → Type where
+  | nil  : Vec α 0
+  | cons : {k : Nat} → α → Vec α k → Vec α (k + 1)
+
+-- A função safeHead SÓ aceita vetores com comprimento &gt;= 1 (n + 1)!
+def safeHead {α : Type} {n : Nat} : Vec α (n + 1) → α
+  | Vec.cons x _ =&gt; x   -- O caso Vec.nil é IMPOSSÍVEL aqui; o compilador nem pede!</code></pre>
+<p>Se alguém tentar chamar <code>safeHead Vec.nil</code>, o código <strong>rejeita na compilação</strong> antes de existir qualquer executável! Não há necessidade de <code>if (len == 0) throw ...</code> em tempo de execução.</p>
+<h3>Indução Matemática sobre Naturais = Recursão Dependente</h3>
+<p>Como provamos propriedades sobre <strong>todos</strong> os infinitos naturais <code>Nat</code>? Pelo isomorfismo de Curry–Howard, <strong>indução matemática é literalmente recursão estrutural dependente</strong> [20, 24]! Compare lado a lado a função recursiva que soma naturais e a prova por indução sobre <code>Nat</code>:</p>
+<pre><code class="language-lean">-- LADO A: Funcao recursiva normal que soma dois naturais (retorna Nat)
+def myAdd : Nat → Nat → Nat
+  | 0, m =&gt; m
+  | k + 1, m =&gt; (myAdd k m) + 1
+
+-- LADO B: Prova por inducao (myAdd n 0 = n) é uma funcao recursiva dependente em n!
+theorem myAdd_zero (n : Nat) : myAdd n 0 = n :=
+  match n with
+  | 0 =&gt; rfl                                -- Caso Base: tipo (myAdd 0 0 = 0)
+  | k + 1 =&gt;                                -- Passo Indutivo:
+      let ih : myAdd k 0 = k := myAdd_zero k -- Chamada recursiva em k = Hipotese Indutiva!
+      congrArg Nat.succ ih                   -- Se (myAdd k 0 = k), entao (myAdd k 0 + 1 = k + 1)</code></pre>
+<p>Olhe para <code>let ih := myAdd_zero k</code>: a "hipótese indutiva" da matemática escolar é, na verdade, <strong>apenas a chamada recursiva da prova no número menor <code>k</code></strong>! E como <code>k</code> é menor que <code>k + 1</code>, o compilador sabe que a recursão termina e valida o teorema para todos os infinitos naturais [20, 24].</p>
+<h3>Indução sobre Listas (<code>List α</code>) = Recursão Estrutural em <code>nil</code> e <code>cons</code></h3>
+<p>O mesmo princípio se estende a <strong>qualquer</strong> estrutura de dados indutiva (listas, árvores binárias, ASTs de compiladores)! Veja uma função de comprimento de lista e a prova correspondente de que <code>myLength (myAppend xs ys) = myLength xs + myLength ys</code>:</p>
+<pre><code class="language-lean">def myAppend {α : Type} : List α → List α → List α
+  | [], ys =&gt; ys
+  | x :: xs, ys =&gt; x :: myAppend xs ys
+
+def myLength {α : Type} : List α → Nat
+  | [] =&gt; 0
+  | _ :: xs =&gt; myLength xs + 1
+
+-- Prova funcional pura (sem taticas): mesma estrutura match [] / x :: xs!
+theorem myLength_append {α : Type} (xs ys : List α) :
+    myLength (myAppend xs ys) = myLength xs + myLength ys :=
+  match xs with
+  | [] =&gt;
+      -- myLength (myAppend [] ys) = myLength ys = 0 + myLength ys
+      (Nat.zero_add (myLength ys)).symm
+  | _ :: xs' =&gt;
+      -- Chamada recursiva na cauda xs' gera a hipotese indutiva ih!
+      let ih := myLength_append xs' ys
+      -- Soma +1 dos dois lados e ajusta associatividade aritmetica
+      Eq.trans (congrArg Nat.succ ih) (Nat.succ_add (myLength xs') (myLength ys)).symm</code></pre>
+<p>Escrever esses termos puros à mão mostra exatamente o que acontece "por baixo do capô": não há mágica. Porém, ajustar manualmente detalhes aritméticos como <code>Nat.succ_add</code> e <code>.symm</code> cansa rápido — e é por isso que no <strong>Módulo 04</strong> passaremos a usar o <strong>Modo de Táticas</strong> (<code>induction</code>, <code>simp</code>, <code>rw</code>), deixando o assistente de provas construir esses termos $\lambda$ automaticamente para nós!</p>
+<hr />
+<h2>Roteiro de Laboratório</h2>
+<ol><li>Escreva à mão (sem táticas, apenas com funções <code>fun</code> e pares <code>⟨..., ...⟩</code>) termos que provam:<ul><li><code>(A → B) → (B → C) → (A → C)</code></li><li><code>(A → B → C) → (A ∧ B → C)</code> <em>(uncurrying)</em></li><li><code>P ∨ Q → (P → R) → (Q → R) → R</code> <em>(eliminação da disjunção)</em></li></ul></li><li>Explique em um parágrafo por que uma função <code>def loop : False := loop</code> destruiria a consistência de um assistente de provas e por que <code>match</code> com recursão estrutural evita esse problema.</li></ol>
+<hr />
+<h2>Referências</h2>
+<ul><li><strong>[20]</strong> <em>Theorem Proving in Lean 4</em> (Capítulos 2 e 3: <em>Dependent Type Theory</em> e <em>Propositions and Proofs</em>).</li><li><strong>[24]</strong> Benjamin C. Pierce et al. — <em>Software Foundations</em>, Vol. 1: <em>Logical Foundations</em>.</li><li><strong>[36]</strong> David Thrane Christiansen — <em>Functional Programming in Lean</em>.</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

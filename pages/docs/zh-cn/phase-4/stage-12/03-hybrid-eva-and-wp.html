@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 — 混合协同：Eva + WP 消除残留告警 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-4/stage-12/03-hybrid-eva-and-wp.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-4/stage-12/03-hybrid-eva-and-wp.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-4/stage-12/03-hybrid-eva-and-wp.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-4/stage-12/03-hybrid-eva-and-wp.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>03 — 混合协同：Eva + WP 消除残留告警</h1>
+<p><a href="README.html">关卡 12 索引</a> | <a href="02-eva-cli-rte-and-tuning.html">上一篇：02 — CLI 工作流、ACSL 桩函数、RTE 插件与 Eva 调优</a> | <a href="04-industrial-analyzers-infer-ikos.html">下一篇：04 — 大规模工业分析器：Meta Infer、CodeContracts 与 NASA IKOS</a></p>
+<hr />
+<p>在上一模块中，我们通过调优 <code>-eva-slevel</code>、<code>-eva-partition-history</code> 以及关系型抽象域 <code>equality</code>、<code>gauges</code> 与 <code>octagon</code>，在 Frama-C/Eva 中消除了假阳性告警。然而，即便经过最精细的调优，某些告警依然可能停留在 <strong><code>Unknown</code></strong> 状态 [11, 50]。</p>
+<p>这是因为自动数值抽象域存在一条清晰的表达力边界：它们看不见<strong>非线性关系</strong>（例如 $x \cdot (10 - x) \le 25$ 或 $x^2 + y^2$），也无法直接表达<strong>针对数组元素的全称量词</strong>（$\forall k.\; 0 \le k &lt; n \implies a[k] \ge 0$）。反过来，如果在一个 10 万行 C 项目中仅使用演绎验证（<strong>WP</strong>），工程师就不得不在成百上千个循环上手工编写 <code>loop invariant</code> 与 <code>assigns</code>！Frama-C 的工业级解法是将两个世界结合起来：让 <strong>Eva</strong> 自动扫清约 95–99% 的 RTE，而仅针对<strong>残留告警</strong>与功能性契约启动 <strong>WP</strong>——同时严格保证证明之间<strong>不存在循环依赖</strong> [11, 50]。</p>
+<hr />
+<h2>核心概念与术语</h2>
+<h3>1. 抽象解释与演绎证明的分界线</h3>
+<ul><li><strong>残留告警（Residual Alarm）：</strong> 经过 Eva 调优后状态仍为 <code>Unknown</code> 的 RTE 或 ACSL 断言，其成立原因往往需要非线性代数、全称量词或超出区间/八角形域能力的符号推理 [11, 50]。</li><li><strong>WP 插件（<em>Weakest Precondition</em>）：</strong> Frama-C 的 <em>auto-active</em> 演绎验证引擎（已在第二阶段关卡 05 中学习）[5, 11, 35, 50]。与 Eva（无需人工循环不变式即可前向传播数值集合）不同，WP 会将 C 函数及其 ACSL 契约翻译为一阶逻辑公式（经由 <strong>Why3</strong> 平台），并询问 SMT 求解器（<strong>Alt-Ergo</strong>、<strong>Z3</strong>、<strong>cvc5</strong>）目标性质的否定式是否不可满足。</li><li><strong>性质状态汇总（<em>Property Status Consolidation</em>）：</strong> Frama-C 内核中的核心机制，将多个插件的验证裁决合并到一张统一表格中 [50]。如果 Eva 证明了 48 条 RTE 断言为 <code>Valid</code> 而留下 2 条 <code>Unknown</code>，随后 WP 恰好将这 2 条证明为 <code>Valid</code>，那么最终汇总报告便显示 <strong>50/50 <code>Valid</code></strong>！</li><li><strong>循环依赖（<em>Circular Dependency</em>）：</strong> 一种严重的逻辑错误：插件 A 对性质 $P_1$ 的证明假设了 $P_2$ 为真，而插件 B 对性质 $P_2$ 的证明又反过来假设了 $P_1$。由于“A 证明 B 且 B 证明 A”可以证明任何谬论（$P \implies P$ 是重言式！），Frama-C 内核会维护一张有向依赖图，并拒绝或标记此类无基础循环（<em>unfounded cycles</em>）[50]。</li></ul>
+<hr />
+<h2>1. 为何单靠 Eva 或单靠 WP 都不够？</h2>
+<table><thead><tr><th>评判维度</th><th>仅 Frama-C/Eva（抽象解释）</th><th>仅 Frama-C/WP（演绎 / SMT）</th><th>混合协同（Eva $\rightarrow$ WP）</th></tr></thead><tbody><tr><td><strong>人工注解工作量</strong></td><td>极低（仅需外部函数 <em>stubs</em>）</td><td>很高（<strong>每个</strong>函数与循环均需 <code>requires</code>、<code>ensures</code>、<code>assigns</code>、<code>loop invariant</code>）</td><td>仅聚焦于存在残留告警或功能性契约的函数</td></tr><tr><td><strong>遗留 C 代码（强转、全局量、字节操作）</strong></td><td>极佳（基于位级内存 <code>cvalue</code> 与过程间传播）</td><td>受限于全局别名、联合体 <code>union</code> 与跨类型指针强转</td><td>由 Eva 验证底层代码；WP 专注于干净的算法函数</td></tr><tr><td><strong>非线性算术 / 量词</strong></td><td>较弱（遇到 <code>x * y</code> 或 <code>\forall k</code> 易报 <code>Unknown</code>）</td><td>极强（SMT 求解器擅长多项式代数与量化数组推理）</td><td>WP 负责闭合那 1–5% 逃逸出 Eva 能力边界的复杂证明义务 [11, 50]</td></tr><tr><td><strong>10 万行级可扩展性</strong></td><td>高（借助 <code>slevel</code> 与变量分组自动扩展）</td><td>若无专门证明团队则难以扩展</td><td><strong>最佳平衡：</strong> ~95–99% 由 Eva 全自动完成 + 定点调用 WP 补全</td></tr></tbody></table>
+<hr />
+<h2>2. 完整分步示例：非线性残留告警 + WP 消解</h2>
+<p>为了看清 Eva 究竟停在哪里、WP 又是如何在无循环依赖的前提下接力完成证明的，考虑如下 C 程序（<code>src/hybrid_demo.c</code>）：一个查找表 <code>LUT[26]</code>，其索引由二次表达式 <code>x * (10 - x)</code> 计算得出（整数 <code>x</code> 在 <code>[0, 10]</code> 之间）。</p>
+<p>从数学上看，在 $[0, 10]$ 上，抛物线 $f(x) = x(10 - x) = 10x - x^2$ 在两端（$x=0$ 或 $x=10$）取得最小值 $0$，并在正中（$x = 5 \implies 5 \times 5 = 25$）取得<strong>最大值 $25$</strong>。因此，针对 <code>int lut[26]</code> 访问 <code>lut[idx]</code> <strong>100% 安全</strong>！</p>
+<pre><code class="language-c">// src/hybrid_demo.c
+#include &lt;stdint.h&gt;
+
+static int LUT[26];
+
+/*@
+  assigns LUT[0..25];
+  ensures \forall integer k; 0 &lt;= k &lt; 26 ==&gt; 0 &lt;= LUT[k] &lt;= 1000;
+*/
+void init_lut(void) {
+    for (int k = 0; k &lt; 26; k++) {
+        LUT[k] = k * 40;
+    }
+}
+
+/*@
+  requires 0 &lt;= x &lt;= 10;
+  assigns \nothing;
+  ensures 0 &lt;= \result &lt;= 1000;
+*/
+int lookup_parabola(int x) {
+    int y = 10 - x;
+
+    // 1. Eva 可轻松证明的证据断言（用于说明 Eva -&gt; WP 传递）：
+    /*@ assert eva_x_range: 0 &lt;= x &lt;= 10; */
+
+    // 2. 非线性表达式（两个相关变量的乘积）：
+    int idx = x * y;
+
+    // 3. 依赖于该非线性界限 (x * (10 - x) &lt;= 25) 的安全访问：
+    return LUT[idx];
+}
+
+int main(void) {
+    init_lut();
+    int total = 0;
+    for (int s = 0; s &lt;= 10; s++) {
+        total += lookup_parabola(s);
+    }
+    return total;
+}</code></pre>
+<h3>第 1 步：运行 RTE + Eva（<code>-eva-domains octagon</code>）</h3>
+<pre><code class="language-bash">frama-c src/hybrid_demo.c -rte \
+  -then -eva -eva-slevel 16 -eva-domains equality,octagon \
+  -save out/after_eva.sav</code></pre>
+<p><strong>Eva 能证明什么，又不能证明什么？</strong></p>
+<ol><li>在 <code>init_lut()</code> 中，借助 <code>-eva-slevel 16</code> 或 <code>octagon</code>（若 <code>slevel &gt;= 26</code> 则可全展开），Eva 将所有 <code>LUT[k]</code> 访问与溢出检查均证为 <strong><code>Valid</code></strong>。但它<strong>无法</strong>证明量化后置条件 <code>ensures \forall integer k; 0 &lt;= k &lt; 26 ==&gt; ...</code>（在 Eva 中仍为 <code>Unknown</code>！）。</li><li>在 <code>lookup_parabola(int x)</code> 中（或当 <code>x</code> 来自外部而无法逐点全展开时）：<ul><li>Eva 将 <code>eva_x_range: 0 &lt;= x &lt;= 10</code> 证为 <strong><code>Valid</code></strong>，算出 <code>y in [0, 10]</code>，且八角形域也完全知道 <code>x + y == 10</code>！</li><li>然而，当两个变量相乘 <code>idx = x * y</code> 时，<strong>无论是区间域还是八角形域都不知道二次不等式</strong> $x(10-x) \le 25$！区间乘法直接给出 $[0, 10] \times^\sharp [0, 10] = [0, 100]$！</li><li>于是，面对 RTE 注入的断言 <code>/*@ assert rte: index_bound: idx &lt; 26; */</code>，Eva 看到 <code>idx in [0, 100]</code>，遂发出<strong>残留告警 <code>Unknown</code></strong>！</li></ul></li></ol>
+<h3>第 2 步：利用 WP 消解残留告警与后置条件</h3>
+<p>无需为 WP 重写 <code>main</code>，我们直接加载 <code>out/after_eva.sav</code> 并仅在目标函数上启动 <code>-wp</code> [11, 50]：</p>
+<pre><code class="language-bash">frama-c -load out/after_eva.sav \
+  -wp \
+  -wp-fct init_lut,lookup_parabola \
+  -wp-prover alt-ergo,z3,cvc5 \
+  -wp-timeout 10 \
+  -save out/after_eva_wp.sav \
+  -then -report</code></pre>
+<p><strong>WP 如何在毫秒内解决该问题？</strong></p>
+<ul><li>对于 <code>lookup_parabola</code>，WP 生成如下 SMT 证明义务：</li></ul>
+<div class="math-block">$$(0 \le x \le 10 \land y = 10 - x \land idx = x \cdot y) \implies 0 \le idx &lt; 26$$</div>
+<p>SMT 证明器（<strong>Alt-Ergo</strong> / <strong>Z3</strong>）能够轻松验证整数区间 $[0, 10]$ 上 $x(10-x)$ 的最大值为 $25 &lt; 26$，从而将 <code>index_bound: idx &lt; 26</code> 标记为 <strong><code>Valid</code></strong>！</p>
+<ul><li>对于 <code>init_lut</code>（加上 <code>loop invariant 0 &lt;= k &lt;= 26; loop invariant \forall integer j; 0 &lt;= j &lt; k ==&gt; LUT[j] == j * 40; loop assigns k, LUT[0..25];</code>），WP 证明了量化后置条件 <code>\forall integer k</code>，并将该保证传回 <code>lookup_parabola</code> 的调用处，顺带将 <code>ensures 0 &lt;= \result &lt;= 1000</code> 也闭合为 <strong><code>Valid</code></strong>！</li><li>最后，<strong><code>-report</code></strong> 将<strong>两个插件</strong>的验证结果汇总到一起（<code>main</code> 由 Eva 验证 + <code>init_lut</code>/<code>lookup_parabola</code> 由 WP 闭合），呈现 <strong>100% <code>Valid</code></strong>！</li></ul>
+<h3>第 3 步：剖析 WP 在示例中生成的证明义务（VCs）</h3>
+<p>对于尚未深入了解 WP 内部原理的读者 [35, 50]，添加 <code>loop invariant</code> 与 <code>loop assigns</code> 之后，WP 会将 <code>init_lut</code> 翻译为<strong>三条相互独立的证明义务（Verification Conditions, VCs）</strong>并发送给 Alt-Ergo / Z3：</p>
+<ol><li><strong>循环初始化（<code>k = 0</code>）：</strong> $(k = 0) \implies (0 \le k \le 26 \land \forall j.\; 0 \le j &lt; 0 \implies \dots)$——由于前件为空范围，平凡成立（vacuously true）！</li><li><strong>归纳保持（<code>k -&gt; k + 1</code>）：</strong> 假设 $0 \le k &lt; 26$ 且 <code>LUT[0..k-1]</code> 已存有 <code>j * 40</code>，在执行赋值 <code>LUT[k] = k * 40</code> 后，对于所有 $j &lt; k + 1$，要么 $j &lt; k$（由前一轮不变式保证，因为 <code>LUT[j]</code> 未被修改！），要么 $j = k$（由当前赋值直接保证！）。</li><li><strong>循环退出（<code>k &gt;= 26</code>）：</strong> $(0 \le k \le 26 \land k \ge 26) \implies k = 26$，于是全称不变式正好等价于后置条件 <code>ensures \forall integer k; 0 &lt;= k &lt; 26 ==&gt; 0 &lt;= LUT[k] &lt;= 1000</code>！</li></ol>
+<p>与此同时，<code>main</code> 中的所有常规循环与函数调用仍旧由 Eva <strong>零人工注解</strong>自动完成验证！</p>
+<hr />
+<h2>3. 无循环依赖的证据传递（Eva $\to$ WP）</h2>
+<p>Frama-C 文献中描述了一种非常强大的工程模式：在不引入循环依赖的前提下，让 <strong>Eva 协助 WP</strong> [50]。</p>
+<p>假设函数 <code>process(int i)</code> 接收一个由复杂硬件底层模块计算出的值（WP 难以直接穿透分析该底层模块），但 <strong>Eva</strong> 从 <code>main</code> 追踪全局数据流后，已经确信到达该点时恒有 <code>0 &lt;= x &lt;= 100</code>。</p>
+<ol><li>我们在中间位置写下断言：<code>/*@ assert eva_bound: 0 &lt;= x &lt;= 100; */</code>。</li><li><strong>第 1 步（Eva）：</strong> Eva 仅凭前方代码就将 <code>eva_bound</code> 证为 <strong><code>Valid</code></strong>（完全不依赖 WP 证明的任何结论！）。</li><li><strong>第 2 步（WP）：</strong> 当分析函数的后半部分时，WP 看到 <code>eva_bound</code> 已被 Eva 标记为 <code>Valid</code>，便可安全地将其作为<strong>已知前提假设</strong>来消解后续的非线性公式！</li></ol>
+<div class="mermaid">
+flowchart LR
+    Code["代码 + Stubs + Assert eva_bound"] --&gt;|"第 1 步: -eva"| Eva["Eva 证明: eva_bound = Valid (不依赖 WP)"]
+    Eva --&gt;|"无环有向边 (Eva -&gt; WP)"| WP["WP 将 eva_bound 作为假设, 证出 index_bound 与 ensures = Valid"]
+    WP --&gt;|"第 3 步: -report"| Report["有向无环图 (DAG): 100% Valid 且无循环依赖"]
+</div>
+<p><strong>严禁的循环依赖反例（切勿这样做）：</strong> 设想两条性质 $P_A$ 与 $P_B$：</p>
+<ul><li>在 <code>helper()</code> 的契约中写下 <code>ensures P_B: \result &lt;= 10;</code>。</li><li><strong>Eva</strong> 信任该 <code>ensures P_B</code>，进而证明了调用方中的一条断言 <code>assert P_A</code>。</li><li>然而在用 <strong>WP</strong> 证明 <code>helper()</code> 时，我们却依赖了一项仅因 Eva 使用了 <code>P_B</code> 才在调用方成立的 <code>requires P_A;</code>！ 这就形成了环路 $P_B \xrightarrow{\text{Eva}} P_A \xrightarrow{\text{WP}} P_B$：<strong>双方都没有独立地把根基证出来</strong>！Frama-C 内核会追踪依赖有向图，并将此类环路标记为未巩固（<em>unfounded cycles</em>），阻止虚假的 <code>Valid</code> 汇总 [50]。黄金法则是严格保持单向流动：<strong>Eva 证明底层数值与内存事实 $\rightarrow$ WP 将这些事实作为前提去闭合非线性与功能性契约</strong>。</li></ul>
+<hr />
+<h2>4. Eva + WP 协同中的关键 CLI 选项</h2>
+<ul><li><strong><code>-wp-fct fn1,fn2</code>：</strong> 将 WP 的运行范围限制在存在残留告警或功能性契约的函数上，避免在已经被 Eva 证明干净的函数上浪费数分钟的 SMT 求解时间 [11, 50]。</li><li><strong><code>-wp-prop=&quot;&lt;tag&gt;&quot;</code>：</strong> 精确筛选交由 WP 求解的证明义务（例如 <code>-wp-prop=&quot;rte&quot;</code> 仅聚焦 RTE 注入的告警，或 <code>-wp-prop=&quot;-@valid&quot;</code> 跳过已经 <code>Valid</code> 的性质）。</li><li><strong><code>-wp-model Typed+var</code> / <code>-wp-rte</code>：</strong> 设置 WP 的内存模型（默认为 <code>Typed</code>）；如果先前已经运行过 <code>-rte</code>，请避免再叠用 <code>-wp-rte</code>，以免重复生成相同断言。</li><li><strong><code>-then -report</code>：</strong> 按函数与全局输出最终汇总报告，清晰列出多少性质由 Eva 证明、多少由 WP 证明，以及是否仍存在 <code>Unknown</code> 或 <code>Valid under hypotheses</code> [50]。</li></ul>
+<h3>汇总报告输出示例（<code>-report</code>）</h3>
+<p>在 <code>src/hybrid_demo.c</code> 上依次执行第 1 步（Eva）与第 2 步（WP）后，汇总报告呈现出如下可审计摘要：</p>
+<pre><code class="language-text">[report] Computing properties status...
+--------------------------------------------------------------------------------
+--- Properties of Function 'init_lut'
+--------------------------------------------------------------------------------
+[  Valid  ] Post-condition (file src/hybrid_demo.c, line 8)
+            by Wp.typed.
+[  Valid  ] Assigns (file src/hybrid_demo.c, line 7)
+            by Wp.typed.
+[  Valid  ] Assertion 'rte,signed_overflow' (line 12)
+            by Eva.
+--------------------------------------------------------------------------------
+--- Properties of Function 'lookup_parabola'
+--------------------------------------------------------------------------------
+[  Valid  ] Assertion 'eva_x_range' (line 23)
+            by Eva.
+[  Valid  ] Assertion 'rte,index_bound' (line 29)
+            by Wp.typed.
+[  Valid  ] Post-condition (file src/hybrid_demo.c, line 18)
+            by Wp.typed.
+--------------------------------------------------------------------------------
+[report] Summary: 6 proved (Eva: 2, Wp.typed: 4), 0 unknown, 0 invalid.</code></pre>
+<p>可以看到每条性质的证明归属极其清晰：<strong>Eva</strong> 负责数值范围与常规访问检查（<code>by Eva</code>），而 <strong>WP</strong> 精准闭合非线性与全称量化义务（<code>by Wp.typed</code>），最终无任何冗余地达到 <code>0 unknown</code> 与 <code>0 invalid</code> [50]。</p>
+<hr />
+<h2>5. 常见陷阱与工程误区</h2>
+<ul><li><strong>调用 WP 时遗漏 <code>assigns</code> 与 <code>loop assigns</code>：</strong> 当拥有源码时，Eva 会在内部自动推断函数与循环修改了哪些内存。而 <strong>WP</strong> 是严格模块化的：如果 <code>-wp-fct</code> 内的循环缺少 <code>loop assigns</code>，或者被调函数缺少 <code>assigns</code>，WP 会假设整个内存都遭到破坏，从而导致所有证明全部失败 [35, 50]！</li><li><strong>内存模型冲突（<code>cvalue</code> vs. <code>Typed</code>）：</strong> Eva（<code>cvalue</code>）按原始字节/比特建模内存，支持 <code>memcpy</code> 与 <code>uint8_t*</code> 对 <code>struct</code> 的强转。WP 默认采用 <code>Typed</code> 模型，要求强类型假设且不支持随意的 <em>type punning</em> [11, 48, 50]。请将底层驱动/序列化代码隔离在 <strong>Eva</strong> 专属范围内，而将强类型的数学与算法函数交由 <strong>WP</strong> 验证！</li><li><strong>阅读 <code>-report</code> 时忽视 <code>Valid under hypotheses</code>：</strong> 务必检查报告中是否存在 <code>Valid under hypotheses</code>（例如依赖于未在 <code>main</code> 中证出的 <code>requires</code> 或缺失 <code>loop assigns</code>）。只有当依赖图的所有根节点都已巩固闭合时，混合验证链才算真正完成 [50]。</li></ul>
+<hr />
+<h2>6. 实践实验（第 24 周 — 第 1 部分）</h2>
+<ol><li><strong>复现非线性残留告警：</strong> 使用 <code>-rte -then -eva -eva-slevel 16 -eva-domains equality,octagon</code> 在 Frama-C 中运行 <code>src/hybrid_demo.c</code>，确认 <code>index_bound: idx &lt; 26</code> 在 Eva 中（即使启用八角形域！）仍处于 <code>Unknown</code> 状态。</li><li><strong>WP 消解与 <code>-report</code> 审计：</strong> 为 <code>init_lut</code> 补充循环不变式注解，运行 <code>-load out/after_eva.sav -wp -wp-fct init_lut,lookup_parabola -wp-prover alt-ergo,z3 -then -report</code>，确认所有性质转为 100% <code>Valid</code> 且无任何循环依赖警告 [11, 50]。</li><li><strong>按 Tag 过滤义务：</strong> 测试 <code>-wp-prop=&quot;rte&quot;</code> 或 <code>-wp-prop=&quot;-@valid&quot;</code>，仅将 Eva 尚未解决的断言派发给 WP，测量发送至 SMT 求解器的证明义务数量减少了多少。</li></ol>
+<hr />
+<h2>参考文献</h2>
+<blockquote><p><em> <strong>[5]</strong> hohieuai/awesome-formal-verification — GitHub (<a href="https://github.com/hohieuai/awesome-formal-verification">Link</a>) </em> <strong>[11]</strong> A gentle introduction to C code verification using the Frama-C platform — Baptiste Pollien (<a href="https://baptiste-pollien.fr/uploads/frama-c_verification_process.pdf">PDF</a>) <em> <strong>[35]</strong> Introduction to C program proof with Frama-C and its WP plugin — Allan Blanchard (<a href="https://allan-blanchard.fr/publis/frama-c-wp-tutorial-master-en.pdf">PDF</a>) </em> <strong>[48]</strong> Exploring Frama-C Resources by Verifying Space Software — INESC TEC (<a href="https://repositorio.inesctec.pt/bitstreams/3d8ad557-7cf0-4772-8ca9-e72b70a622e8/download">PDF</a>) * <strong>[50]</strong> Combined Static and Dynamic Analyses in Frama-C: An Overview — Nikolai Kosmatov (<a href="https://nikolai-kosmatov.eu/publications/tutorial_2018_03_20_costrv2018.pdf">PDF</a>)</p></blockquote>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>上一篇：</strong> <a href="02-eva-cli-rte-and-tuning.html">02 — CLI 工作流、ACSL 桩函数、RTE 插件与 Eva 调优</a></li><li><strong>返回上级：</strong> <a href="README.html">关卡 12 索引</a></li><li><strong>下一篇：</strong> <a href="04-industrial-analyzers-infer-ikos.html">04 — 大规模工业分析器：Meta Infer、CodeContracts 与 NASA IKOS</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

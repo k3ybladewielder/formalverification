@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04 — Decidability Boundary &amp; Verification Spectrum — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-1/stage-01/04-decidability-and-verification-spectrum.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-1/stage-01/04-decidability-and-verification-spectrum.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-1/stage-01/04-decidability-and-verification-spectrum.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-1/stage-01/04-decidability-and-verification-spectrum.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>04 — Decidability Boundary &amp; Verification Spectrum</h1>
+<p><a href="README.html">Stage Index</a> | <a href="03-propositional-resolution.html">Previous: 03 — Propositional Resolution Calculus</a> | <a href="../stage-02/README.html">Next Stage: 02 — FOL and Dependent Types →</a></p>
+<hr />
+<p>If we already have the Tseitin transformation (Module 01), translation of <code>if/else</code> code into logic (Module 02), and a complete resolution calculus (Module 03), every beginner asks the inevitable question: <strong>why isn't there a single magic button in the IDE that analyzes any C, Rust, or Python program, finishes in seconds, and states with 100% certainty "zero bugs" or "there is a bug on line 42"?</strong></p>
+<p>The answer is neither a lack of engineering investment nor a temporary limitation of today's tools. It is an <strong>absolute mathematical barrier</strong> of computation theory, discovered by Alan Turing in 1936 before the first electronic computers even existed [1]. Understanding this boundary is what separates someone who runs formal tools blindly from an engineer who knows which paradigm fits each real-world problem [1, 2, 4].</p>
+<hr />
+<h2>Concepts &amp; Terminology</h2>
+<ul><li><strong>Decision Problem:</strong> any computational question whose final answer is strictly <strong>"YES"</strong> or <strong>"NO"</strong> (for example: <em>"is this CNF formula satisfiable?"</em> or <em>"does this program enter an infinite loop?"</em>).</li><li><strong>Decidability:</strong> a decision problem is <strong>decidable</strong> if there exists an algorithm (Turing machine) that, on <strong>every</strong> possible input, <strong>always terminates</strong> in finite time and returns the right answer (<code>YES</code> or <code>NO</code>).</li><li><strong>Undecidability:</strong> a problem is <strong>undecidable</strong> when it is mathematically <strong>impossible</strong> for any algorithm to exist that works on all inputs while always terminating with the correct answer.</li><li><strong>Semi-Decidability (Recursively Enumerable):</strong> a crucial middle ground! There exists an algorithm that <strong>always terminates</strong> and answers <code>YES</code> when the true answer is <code>YES</code> (for example: a fuzzer or model checker stepping through executions eventually finds the bug if one exists, or a first-order prover eventually finds a proof if the formula is valid), yet <strong>may run forever</strong> without terminating when the answer is <code>NO</code>.</li><li><strong>Complexity Classes ($P$, $NP$, $\text{co-NP}$, $PSPACE$):</strong> measure the computational cost of problems that <em>are</em> decidable:<ul><li><strong>$P$:</strong> solvable in polynomial time ($O(n^k)$)—considered tractable in theory.</li><li><strong>$NP$-complete:</strong> problems where <em>checking</em> a candidate solution is fast (polynomial time), but <em>finding</em> one seems to require exponential search in the worst case (e.g., SAT).</li><li><strong>$\text{co-NP}$-complete:</strong> problems where <em>refuting</em> with a counterexample is fast, but proving that <em>all</em> cases work (e.g., proving a formula is a tautology or two circuits are equivalent) is exponential in the worst case.</li><li><strong>$PSPACE$-complete:</strong> problems that fit in polynomial memory, though they may take exponential time (e.g., checking LTL temporal properties over execution traces).</li></ul></li><li><strong>Turing-Complete Language:</strong> a programming language (such as C, Python, Rust, Java) capable of expressing unbounded loops (<code>while</code>), arbitrary recursion, and potentially unbounded memory.</li><li><strong>Non-Trivial Semantic Property:</strong> any question about <strong>what the program does when executed</strong> (not about its syntax, such as "how many lines are in the file?"), and which holds for <em>some</em> programs and fails for <em>others</em> (e.g., <em>"returns zero?"</em>, <em>"never divides by zero?"</em>).</li></ul>
+<hr />
+<h2>1. The Halting Problem (Diagonalization Proof in Pseudocode)</h2>
+<p>In 1936, Alan Turing asked a simple question: is it possible to write a function <code>halts(prog, inp)</code> that takes the source code of any program <code>prog</code> and an <code>inp</code>, and always returns <code>True</code> if <code>prog(inp)</code> eventually halts, or <code>False</code> if <code>prog(inp)</code> loops forever—<strong>without <code>halts</code> itself ever looping forever</strong>?</p>
+<p>Think of this as trying to build a <strong>perfect oracle</strong> that never errs and never takes infinite time. Let us prove such an oracle <strong>cannot exist</strong> by crafting a malicious program that forces it to lie (a technique called <strong>diagonalization</strong>):</p>
+<pre><code class="language-python"># Suppose, for contradiction, a genius engineer built the perfect oracle:
+# def halts(prog: str, inp: str) -&gt; bool: ...
+
+def paradox(code: str):
+    if halts(code, code):      # Asks: does "code" halt when run on itself?
+        while True:            # If the oracle says YES -&gt; enter INFINITE LOOP!
+            pass
+    else:
+        return "Halted!"       # If the oracle says NO -&gt; HALT immediately!</code></pre>
+<p>Now run the fatal test: execute <strong><code>paradox(code_of_paradox)</code></strong>, passing <code>paradox</code>'s own source code as input! Since every valid program has a text representation, this call is completely legal. Witness the inescapable logical paradox:</p>
+<ol><li><strong>Case 1:</strong> suppose <code>paradox(paradox)</code> <strong>halts</strong>. Because <code>halts</code> is perfect, <code>halts(paradox, paradox)</code> must return <code>True</code>. Entering <code>if True:</code>, <code>paradox</code> executes <code>while True: pass</code> and <strong>loops forever</strong>! Contradiction!</li><li><strong>Case 2:</strong> suppose <code>paradox(paradox)</code> <strong>loops forever</strong>. Then <code>halts(paradox, paradox)</code> must return <code>False</code>. Entering <code>else:</code>, <code>paradox</code> returns <code>&quot;Halted!&quot;</code> and <strong>halts</strong>! Contradiction!</li></ol>
+<p>Since <strong>both</strong> cases are impossible, our initial assumption was false: <strong>no algorithm <code>halts(prog, inp)</code> can exist in any programming language</strong> [1].</p>
+<h3>Decidable vs. Semi-Decidable in Practice (Why Bugs Are Found, Yet Proofs Fail)</h3>
+<p>Notice a fascinating asymmetry that explains half of the tools in industry:</p>
+<ul><li><strong>Finding a bug (or a proof in FOL) is semi-decidable:</strong> imagine a verifier testing executions of length $1, 2, 3, \dots$ step by step. If the program <em>has</em> a reachable bug at step 47, the verifier <strong>will find it and stop</strong>, reporting <code>&quot;BUG!&quot;</code>. But if the program <em>never</em> has a bug and contains a valid infinite loop (like a web server), this step-by-step search runs forever without ever knowing for sure that step 10 billion won't fail!</li><li>A problem is <strong>decidable</strong> only when termination is guaranteed for <strong>both</strong> <code>YES</code> and <code>NO</code>.</li></ul>
+<pre><code class="language-text">DECIDABLE Algorithm:
+  Input x ---&gt; [ Always runs in finite time ] ---&gt; YES or NO (always halts!)
+
+SEMI-DECIDABLE Algorithm (e.g., hunting a bug in an infinite execution):
+  Input x ---&gt; if answer = YES ---&gt; HALTS and returns "YES!"
+           \-&gt; if answer = NO  ---&gt; may run FOREVER without answering!</code></pre>
+<hr />
+<h2>2. From the Halting Problem to Rice's Theorem and Cook–Levin</h2>
+<h3>Rice's Theorem (1953) — Why <em>Every</em> Behavioral Bug Is Undecidable</h3>
+<p>You might think: <em>"Fine, I can't always tell if a program halts, but I only want to check whether my C program never divides by zero, or whether two functions compute the same thing!"</em> <strong>Rice's Theorem</strong> proves that <strong>every</strong> non-trivial semantic question falls into the exact same abyss:</p>
+<div class="math-block">$$\text{Every non-trivial semantic property of Turing-complete programs is undecidable.}$$</div>
+<p><strong>How to read this in plain English:</strong> "Any question about the runtime behavior of an arbitrary program (that isn't trivially 'always yes' or 'always no' for every program in existence) is just as impossible to automate perfectly as the Halting Problem."</p>
+<p><strong>Why? (Reduction 1 — Division by Zero):</strong> If a perfect detector <code>divides_by_zero(prog)</code> existed, I could decide whether any program <code>Q(x)</code> halts by constructing the mini-program below:</p>
+<pre><code class="language-c">void div_trick(x) {
+    Q(x);           // Run Q(x) first (assuming Q does not divide by zero)
+    int z = 1 / 0;  // Only reaches this line if Q(x) halts!
+}</code></pre>
+<p><code>div_trick</code> divides by zero <strong>if and only if</strong> <code>Q(x)</code> halts! Hence <code>divides_by_zero(div_trick)</code> would solve the Halting Problem—impossible [1].</p>
+<p><strong>Why? (Reduction 2 — Function Equivalence):</strong> If <code>equivalent(P1, P2)</code> could decide whether two programs compute the same function, it would suffice to compare:</p>
+<pre><code class="language-c">int p1(int x) { Q(x); return 0; }
+int p2(int x) { return 0; }</code></pre>
+<p><code>p1</code> and <code>p2</code> are equivalent <strong>if and only if</strong> <code>Q(x)</code> always halts! Therefore general program equivalence is also undecidable [1].</p>
+<h3>Cook–Levin Theorem (1971) and the Cost of State Explosion</h3>
+<p>Even when we eliminate infinite memory and unbounded loops—restricting everything to <strong>finite systems</strong> ($n$-bit circuits or loop-free programs)—the problem becomes decidable (in theory we can test all inputs), yet hits a computational complexity wall [1]:</p>
+<table><thead><tr><th>Complexity Class</th><th>Intuitive Meaning</th><th>Example in Formal Verification</th></tr></thead><tbody><tr><td><strong>$P$</strong></td><td>Solvable in polynomial time ($n^2, n^3$)</td><td>Checking whether a counterexample satisfies a formula; Unit Resolution (BCP); CTL <em>Model Checking</em> in explicit graph size.</td></tr><tr><td><strong>$NP$-complete</strong></td><td>Checking a solution is in $P$, but finding one seems to require exponential search</td><td>Propositional <strong>SAT</strong> (finding an input that triggers a bug in a combinational circuit) [1].</td></tr><tr><td><strong>$\text{co-NP}$-complete</strong></td><td>Refuting with one error is in $P$, but proving <em>all</em> cases pass is exponential</td><td>Proving a formula is a tautology or that two 64-bit circuits are equivalent.</td></tr><tr><td><strong>$PSPACE$-complete</strong></td><td>Fits in polynomial memory, though time may be exponential</td><td><strong>LTL Model Checking</strong> (checking temporal properties over concurrent finite systems) [1].</td></tr></tbody></table>
+<p><strong>Practical scale:</strong> a single 64-bit register already has $2^{64} \approx 1.8 \times 10^{19}$ possible states! Enumerating them one by one at 1 billion states per second would take <strong>584 years</strong>. That is why even on decidable finite systems, we need symbolic techniques (SAT, BDDs, SMT) that manipulate huge sets of states without enumerating them individually [1, 4].</p>
+<hr />
+<h2>3. The Verification Trilemma and the Five Major Areas</h2>
+<p>Faced with undecidability (infinite world) and exponential blowup (finite world), it is mathematically <strong>impossible</strong> to build a general software verifier that is simultaneously:</p>
+<ol><li><strong>100% Automatic</strong> (always terminates without human guidance),</li><li><strong>Sound</strong> (zero false negatives: never lets a real bug escape), and</li><li><strong>Complete</strong> (zero false positives: never emits a false alarm).</li></ol>
+<p>Each of the <strong>5 major areas</strong> of formal verification chooses a distinct vertex of this trade-off [1, 2, 4]:</p>
+<div class="mermaid">
+flowchart TD
+    Problem["General Verification Problem (Undecidable for Arbitrary Software)"]
+    Problem --&gt;|"Gives up Full Automation (accepts human guidance)"| Ded["1. Deductive Methods (Dafny / Lean 4 / Rocq / Vampire)"]
+    Problem --&gt;|"Gives up Infinity (models finite system or k steps)"| MC["2. Model Checking (TLA+ / SPIN / CBMC / Kani)"]
+    Problem --&gt;|"Gives up Completeness (accepts false alarms)"| AI["3. Abstract Interpretation (Frama-C/Eva / Infer / IKOS)"]
+    Problem --&gt;|"Compares two versions without full spec"| EQ["4. Equivalence Checking (CEC / Alive2)"]
+    Problem --&gt;|"Inverts flow: generates system from rule"| SYN["5. Formal Synthesis (GR(1) / SyGuS)"]
+</div>
+<table><thead><tr><th>Paradigm</th><th>What it sacrifices to overcome the barrier</th><th>Resulting strong guarantee</th><th>Example tools</th></tr></thead><tbody><tr><td><strong>Deductive Methods</strong></td><td>Full automation: requires loop invariants, termination measures, or human tactics</td><td>Full expressiveness up to infinite systems and metatheory</td><td><code>Dafny</code>, <code>Lean 4</code>, <code>Rocq</code>, <code>Z3</code>, <code>Vampire</code></td></tr><tr><td><strong>Model Checking (Explicit/BDD)</strong></td><td>Infinite generality: requires a finite model or finite abstraction</td><td>Full automation + exact step-by-step counterexample</td><td><code>TLA+</code>, <code>SPIN</code>, <code>NuSMV</code></td></tr><tr><td><strong>Bounded Model Checking (BMC)</strong></td><td>Unbounded proof: verifies only up to depth $k$</td><td>Precise automated hunting of real bugs in C/Rust</td><td><code>CBMC</code>, <code>Kani</code></td></tr><tr><td><strong>Abstract Interpretation</strong></td><td>Completeness: over-approximates states (accepts false alarms)</td><td>Full automation, guaranteed termination, and large-scale soundness</td><td><code>Frama-C/Eva</code>, <code>Infer</code>, <code>IKOS</code></td></tr><tr><td><strong>Equivalence / Synthesis</strong></td><td>Focused scope on comparison (<code>P1 == P2</code>) or restricted generation</td><td>Validates compiler optimizations or generates correct controllers</td><td><code>Alive2</code>, <code>CompCert</code>, <code>Strix</code></td></tr></tbody></table>
+<h3>Quick Decision Guide: Which Paradigm to Pick in Real Projects?</h3>
+<div class="mermaid">
+flowchart LR
+    Start{"Does the system have finite state?"} --&gt;|"Yes (circuit / bounded protocol)"| Fin{"Compare 2 versions or check temporal property?"}
+    Fin --&gt;|"Temporal property / deadlock"| UseMC["Use Model Checking (TLA+ / SPIN)"]
+    Fin --&gt;|"Compare circuit A vs B"| UseEQ["Use Equivalence Checking (CEC / SAT)"]
+    Start --&gt;|"No (software with heap / loops / lists)"| Inf{"Willing to write invariants / proofs?"}
+    Inf --&gt;|"Yes (high-assurance critical code)"| UseDed["Use Deductive Methods (Dafny / Lean 4 / Rocq)"]
+    Inf --&gt;|"No (500k+ line legacy codebase)"| Leg{"Need zero false negatives or hunt bugs up to k steps?"}
+    Leg --&gt;|"Zero false negatives"| UseAI["Use Abstract Interpretation (Frama-C/Eva)"]
+    Leg --&gt;|"Hunt concrete bugs up to depth k"| UseBMC["Use BMC (CBMC / Kani)"]
+</div>
+<hr />
+<h2>4. Detailed Analysis: The Matrix of 6 Concrete Problems</h2>
+<p>To lock in this map before Stage 02, study the detailed classification of 6 real-world problems [1, 4]:</p>
+<table><thead><tr><th>Problem</th><th>State Space</th><th>Decidable?</th><th>Paradigm &amp; Tools</th></tr></thead><tbody><tr><td><strong>1. Equivalence of two 64-bit combinational adders</strong></td><td>Finite ($2^{128}$ inputs)</td><td><strong>Yes</strong> ($\text{co-NP}$-complete)</td><td>Equivalence Checking (CEC via SAT/AIG)</td></tr><tr><td><strong>2. Absence of deadlock in a protocol with 3 processes and queues of size 4</strong></td><td>Finite (large, yet bounded)</td><td><strong>Yes</strong> ($PSPACE$)</td><td>Explicit/Symbolic <em>Model Checking</em> (SPIN / TLA+)</td></tr><tr><td><strong>3. Absence of division by zero in 500k lines of embedded C</strong></td><td>Infinite / astronomical</td><td><strong>No</strong> (in general)</td><td>Abstract Interpretation (Frama-C/Eva + RTE)</td></tr><tr><td><strong>4. Functional correctness of <em>Merge Sort</em> for lists of any length</strong></td><td>Infinite ($\mathbb{N}$ / lists)</td><td><strong>No</strong> (in general)</td><td>Deductive Methods (Dafny / Lean 4 / Rocq)</td></tr><tr><td><strong>5. Out-of-bounds detection in a C parser unrolling loops up to 8 iterations</strong></td><td>Finite (bounded by $k=8$)</td><td><strong>Yes</strong> ($NP$-complete via SAT/SMT)</td><td>Software BMC (CBMC / Kani)</td></tr><tr><td><strong>6. Termination of every arbitrary C program</strong></td><td>Infinite</td><td><strong>No</strong> (Halting Problem)</td><td>Deductive proof with well-founded variant (<code>decreases</code>)</td></tr></tbody></table>
+<p><strong>Detailed justification for each item:</strong></p>
+<ol><li><strong>64-bit adders:</strong> pure combinational circuits (no memory or loops). Inputs total $64 + 64 = 128$ bits, so there are exactly $2^{128}$ inputs. The problem is decidable in principle; because simulating $2^{128}$ cases would take billions of years, CEC tools reduce the comparison to AIG/CNF circuits and prove equivalence structurally or via SAT ($\text{co-NP}$-complete).</li><li><strong>Protocol with 3 processes and queues of size 4:</strong> both the process count and buffer capacity (<code>4</code>) are fixed finite constants. The complete state graph is finite (though exponential in the number of processes). Thus <em>Model Checking</em> explores all reachable states automatically and answers with certainty whether a deadlock exists.</li><li><strong>500k lines of embedded C (division by zero):</strong> by Rice's Theorem, deciding division by zero exactly for arbitrary C is undecidable; moreover, annotating manual invariants across 500k lines is infeasible. Abstract Interpretation (Frama-C/Eva) over-approximates numeric intervals (<code>[min, max]</code>) automatically: it guarantees zero false negatives (<em>soundness</em>) while accepting the need to review occasional false alarms.</li><li><strong>Correctness of <em>Merge Sort</em> for arbitrary lists:</strong> the domain is infinite (lists of length $0, 1, 2, \dots$ with no cap). A finite model checker would only test lists up to length $k$. Only deductive methods using <strong>structural induction</strong> prove that the output is sorted and preserves all elements for <strong>every</strong> possible length.</li><li><strong>C parser up to 8 iterations (Bounded Model Checking):</strong> by cutting all loops at most $k=8$ iterations, every execution has bounded length and bounded memory. The problem becomes finite and decidable again via SSA translation + SAT/SMT (CBMC for C, Kani for Rust), finding real memory bugs with no false positives.</li><li><strong>Termination of an arbitrary C program:</strong> literally the Halting Problem! No universal automatic button exists. To prove termination (e.g., in kernel drivers or smart contracts), we use Deductive Methods where the engineer supplies a non-negative integer <strong>variant</strong> (<code>decreases</code>) that strictly drops on each loop step.</li></ol>
+<hr />
+<h2>5. How Small Scope Changes Shift Decidability</h2>
+<p>To sharpen your verification engineering intuition, observe how altering <strong>a single detail</strong> in a system's modeling moves a problem between decidable and undecidable:</p>
+<table><thead><tr><th>Original System (Undecidable)</th><th>Practical Restriction Applied</th><th>New Status</th></tr></thead><tbody><tr><td>C program with unbounded <code>while</code></td><td>Fix maximum unrolling of <code>k = 10</code> steps (BMC)</td><td><strong>Decidable</strong> (finite via SAT/SMT)</td></tr><tr><td>Distributed system with infinite queues</td><td>Bound each queue to max capacity <code>4</code> messages</td><td><strong>Decidable</strong> (finite state graph)</td></tr><tr><td>Program with mathematical integers ($\mathbb{Z}$) and nonlinear multiplication</td><td>Keep only linear addition/subtraction ($\text{LIA}$) or 32-bit bit-vectors</td><td><strong>Decidable</strong> (Presburger arithmetic / bit-vectors)</td></tr><tr><td>Exact division-by-zero analyzer</td><td>Trade exactness for interval over-approximation <code>[min, max]</code></td><td><strong>Always terminates</strong> (but may emit false alarms!)</td></tr></tbody></table>
+<h3>Why Abstract Interpretation Emits False Alarms (Interval Example)</h3>
+<p>Suppose an automated interval analyzer (<code>Frama-C/Eva</code>) evaluates this code without executing all branches separately:</p>
+<pre><code class="language-c">if (x &gt; 0) { y = 1; } else { y = -1; }
+int z = 100 / y;   // Is there a division by zero here?</code></pre>
+<p>In reality, <code>y</code> can only be <code>1</code> or <code>-1</code>—never <code>0</code>! However, if the abstract domain tracks only a single contiguous interval <code>[min, max]</code> after joining the two <code>if/else</code> branches, it merges <code>{1}</code> and <code>{-1}</code> into the interval <strong><code>[-1, 1]</code></strong>. Since <code>0</code> lies inside <code>[-1, 1]</code>, the analyzer raises a <strong>false alarm</strong> warning <em>"possible division by zero"</em>! It prefers over-warning (<em>soundness</em> = zero hidden bugs) over risking a missed real bug or hanging while trying to solve the Halting Problem [1, 4].</p>
+<h3>Practical Summary: What Each Technique Guarantees the Engineer</h3>
+<table><thead><tr><th>If you run...</th><th>And the tool says "SAFE / PROVED"...</th><th>And the tool says "BUG / ALARM"...</th></tr></thead><tbody><tr><td><strong>Unit Tests / Fuzzing</strong></td><td>Holds only for tested cases (hidden bugs may remain)</td><td>Real reproducible bug found!</td></tr><tr><td><strong>BMC (CBMC / Kani up to $k$)</strong></td><td>Safe up to $k$ iterations (a bug may lurk at step $k+1$)</td><td>Real reproducible bug found!</td></tr><tr><td><strong>Finite Model Checking</strong></td><td>100% safe within the constructed finite model</td><td>Exact step-by-step counterexample found!</td></tr><tr><td><strong>Abstract Interpretation (Sound)</strong></td><td><strong>100% free of that error class</strong> (zero false negatives!)</td><td>May be a real bug <strong>or</strong> a false alarm from precision loss</td></tr><tr><td><strong>Deductive Methods (Dafny / Lean)</strong></td><td><strong>100% proved for infinite inputs</strong> (provided the spec is right)</td><td>Missing an invariant/lemma or there really is a bug in the code</td></tr></tbody></table>
+<hr />
+<h2>Lab Guide</h2>
+<ol><li>Re-read the introductory IA159 slides [1] and Cambridge notes [4], writing down the 5 pillars of formal verification.</li><li>For each of the 6 problems in Section 4's matrix, try to explain without looking at the answer: (a) why the state space is finite or infinite, and (b) which vertex of the trilemma the recommended tool sacrificed.</li><li>Write a short justification (1 paragraph per tool) explaining why Rice's Theorem does <strong>not</strong> prevent <strong>Frama-C/Eva</strong> (Airbus) or <strong>Dafny</strong> (AWS) from being used successfully in production.</li><li>Invent 2 additional examples from your own domain (e.g., HTTP protocol, smart contract, or driver) and place each one in the decidability matrix and Section 3's decision tree.</li></ol>
+<hr />
+<h2>References</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods — Introduction (IS MUNI).</li><li><strong>[2]</strong> CS5232: Formal Specification and Design Techniques — Ilya Sergey.</li><li><strong>[4]</strong> John Harrison — <em>Formal verification</em> (University of Cambridge).</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

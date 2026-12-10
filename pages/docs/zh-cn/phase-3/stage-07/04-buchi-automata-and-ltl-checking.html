@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04 — Büchi 自动机与基于自动机的 LTL 检测 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-3/stage-07/04-buchi-automata-and-ltl-checking.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-07/04-buchi-automata-and-ltl-checking.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-07/04-buchi-automata-and-ltl-checking.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-07/04-buchi-automata-and-ltl-checking.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>04 — Büchi 自动机与基于自动机的 LTL 检测</h1>
+<p><a href="README.html">返回关卡 07 目录</a> | <a href="03-ltl-and-ctl-temporal-logics.html">上一节：03 — 时序逻辑 LTL、CTL 与 CTL*</a> | <a href="../stage-08/README.html">下一关卡：关卡 08 →</a></p>
+<hr />
+<p>在编译原理中，你已经熟悉了读取<strong>有限</strong>字符串（如 <code>&quot;if&quot;</code> 或 <code>&quot;123&quot;</code>）并在字符串结束时给出接受或拒绝判断的有限自动机（NFA/DFA）。然而，网络协议或操作系统<strong>永远不会结束</strong>——它们的运行轨迹是<strong>无穷</strong>字（$\omega$-字）！一个运行在有限时间和有限内存中的算法，究竟如何验证迁移系统 $TS$ 的<em>所有</em>无穷轨迹都不违反一条 LTL 公式 $\varphi$ 呢？</p>
+<p>这个优雅的解决方案由 Moshe Vardi 与 Pierre Wolper 于 1986 年提出，如今仍是 <strong>SPIN</strong> 和 <strong>NuSMV</strong> 等工业级验证器的核心引擎。它通过三步将时序逻辑转化为图论问题：(1) 对性质<strong>取反</strong>（$\neg\varphi$，专门寻找缺陷）；(2) 将 $\neg\varphi$ 翻译成一个<strong>非确定性 Büchi 自动机（NBA）</strong>，它精确接受所有违反 $\varphi$ 的轨迹；(3) 将系统 $TS$ 与该自动机做乘积，寻找一条经过接受状态的可达<strong>环路（lasso）</strong> [8, 38]。</p>
+<hr />
+<h2>核心概念与术语</h2>
+<h3>1. 无穷字与 Büchi 自动机</h3>
+<ul><li><strong>$\omega$-字（无穷字）：</strong> 有限字母表 $\Sigma$ 上的无穷序列 $w = A_0 A_1 A_2 \dots \in \Sigma^\omega$（在模型检测中，字母表为 $\Sigma = 2^{AP}$，即状态可能具有的标注 $L(s)$）[38]。希腊字母 $\omega$（“omega”）表示第一个可数无穷序数（$\mathbb{N}$）。</li><li><strong>非确定性 Büchi 自动机（NBA）：</strong> 一个五元组 $\mathcal{A} = (Q, \Sigma, \delta, Q_0, F)$，其结构与经典 NFA 完全相同（$Q$ = 状态集，$\Sigma$ = 字母表，$\delta$ = 迁移函数，$Q_0$ = 初始状态集，$F$ = 接受状态集），<strong>唯一的区别在于何时接受一条无穷字的判定规则</strong> [38]。</li><li><strong>Büchi 接受条件：</strong> 因为 $\omega$-字永不结束，不存在“最后一个状态”。一条无穷运行 $\rho = q_0 q_1 q_2 \dots$ 被<strong>接受</strong>，当且仅当它<strong>无穷多次</strong>访问 $F$ 中的某个状态（$\text{Inf}(\rho) \cap F \neq \emptyset$）[38]。<em>（注意：仅访问 $F$ 一次或一百次，随后永远离开 $F$ <strong>并不</strong>构成接受！）</em></li><li><strong>广义 Büchi 自动机（GNBA）：</strong> 带有多个接受状态集 $\mathcal{F} = \{F_1, F_2, \dots, F_k\}$ 的变体，要求一次运行必须无穷次访问<strong>每一个</strong> $F_i$。它便于将大型 LTL 公式自动翻译为自动机，并可通过一个 $1$ 到 $k$ 的循环计数器转换为普通 NBA [38]。</li></ul>
+<h3>2. 乘积图与环检测算法</h3>
+<ul><li><strong>同步乘积（$TS \otimes \mathcal{A}_{\neg\varphi}$）：</strong> 组合状态图，其状态为序偶 $\langle s, q \rangle$（系统当前状态 + 正在观测标注 $L(s)$ 的自动机当前状态），两者在<strong>同一步中同步推进</strong> [38]。</li><li><strong>判空检验（<em>Emptiness Check</em>）：</strong> 询问乘积自动机是否接受任何无穷字。若其接受语言为<strong>空</strong>，则系统中没有任何轨迹违反 $\varphi$（$TS \models \varphi$）；若非空，算法将返回一条 <strong>lasso</strong> 反例 [38]。</li><li><strong>嵌套深度优先搜索（Nested DFS, NDFS）：</strong> Courcoubetis 等人设计的精巧算法，仅需两趟深度优先搜索（蓝色与红色）和每个状态仅 2 个额外比特的内存开销，即可找到接受环 [38]。</li><li><strong>强连通分量（SCC）/ Tarjan 算法：</strong> 另一种替代算法，将图划分为任意两点互相可达的子图，并检查是否存在包含接受状态的非平凡 SCC [38]。</li></ul>
+<hr />
+<h2>1. LTL 模型检测完整流水线</h2>
+<p>我们希望证明 $TS \models \varphi$，即 $\text{Traces}(TS) \subseteq \text{Words}(\varphi)$。由集合论可知，这等价于证明系统轨迹与<strong>违反</strong> $\varphi$ 的轨迹的交集为空：</p>
+<div class="math-block">$$TS \models \varphi \iff \text{Traces}(TS) \cap \text{Words}(\neg\varphi) = \emptyset$$</div>
+<p><strong>自然语言读法：</strong> <em>“系统 $TS$ 满足公式 $\varphi$，当且仅当不存在任何系统轨迹同时也是否定公式 $\neg\varphi$ 所刻画的轨迹。”</em></p>
+<div class="mermaid">
+flowchart LR
+    PHI["LTL 公式 φ"] --&gt;|"取反"| NEG["¬φ (期望证明不存在的行为)"]
+    NEG --&gt;|"Vardi-Wolper / Tableau"| NBA["Büchi 自动机 A_¬φ"]
+    TS["迁移系统 TS"] --&gt; PROD["同步乘积 TS ⊗ A_¬φ"]
+    NBA --&gt; PROD
+    PROD --&gt;|"NDFS 或 Tarjan SCC"| CHECK{"是否存在经过 F 的可达环?"}
+    CHECK --&gt;|"否 (语言为空)"| OK["TS |= φ (验证通过!)"]
+    CHECK --&gt;|"是"| LASSO["反例: 前缀 + 环 (Lasso)"]
+</div>
+<h3>1.1 自动将 LTL 翻译为 NBA（Vardi–Wolper / GPVW）是如何工作的？</h3>
+<p>当 SPIN 或 NuSMV 将任意 LTL 公式 $\psi = \neg\varphi$ 转换为自动机时，它们并非凭空猜测状态，而是遵循一个系统的三步算法 [8, 38]：</p>
+<ol><li><strong>否定范式（NNF）：</strong> 利用 $\neg\Box p \equiv \Diamond\neg p$、$\neg\Diamond p \equiv \Box\neg p$ 与 $\neg(p \, U \, q) \equiv \neg q \, R \, \neg p$，将所有否定符号 <code>¬</code> 向内下推，直到它们只出现在原子命题之前（<code>¬p</code>）。</li><li><strong>时序展开（当前 vs. 下一时刻）：</strong> 应用恒等式 $p \, U \, q \equiv q \lor (p \land \bigcirc(p \, U \, q))$ 与 $p \, R \, q \equiv q \land (p \lor \bigcirc(p \, R \, q))$，将 <strong>GNBA</strong> 的每个状态划分为两部分：<strong>当前</strong>必须成立的条件（$L(s)$）和<strong>下一步</strong>必须兑现的承诺 $\bigcirc(\dots)$。</li><li><strong>反拖延接受集：</strong> 考虑公式 $\Diamond q \equiv \top \, U \, q$（“$q$ 最终发生”）带来的隐患：根据展开式 $\Diamond q \equiv q \lor \bigcirc(\Diamond q)$，一个天真的自动机可能会永远选择分支 $\bigcirc(\Diamond q)$（$q_0 \to q_0 \to q_0 \dots$），无限期拖延 $q$ 而不兑现！为封堵这种作弊路径，算法会创建一个 Büchi 接受集 $F_{\psi_1 U \psi_2}$，其中只包含<strong>要么</strong>不需要满足 $\psi_1 \, U \, \psi_2$、<strong>要么</strong>在该步已经满足了 $\psi_2$ 的状态——从而迫使任何接受环都必须无穷次兑现所有 <code>Until</code> 承诺 [38]！</li></ol>
+<hr />
+<h2>2. 逐步实战：为 $\neg(\Box\Diamond p) \equiv \Diamond\Box\neg p$ 构建 NBA</h2>
+<p>假设我们要验证往复性性质 $\varphi = \Box \Diamond p$（<em>“总是最终出现 $p$”</em>，即“$p$ 无穷次发生”）。</p>
+<ol><li><strong>对公式取反：</strong></li></ol>
+<div class="math-block">$$\neg\varphi = \neg(\Box \Diamond p) \equiv \Diamond \Box \neg p$$</div>
+<p><strong>自然语言读法：</strong> <em>“从未来的某一时刻起，$p$ 永远不再为真。”</em></p>
+<ol><li><strong>构造 NBA $\mathcal{A}_{\Diamond\Box\neg p}$：</strong><ul><li>字母表：$\Sigma = 2^{\{p\}} = \{ \emptyset, \{p\} \}$（其中 $\emptyset$ 表示 $\neg p$，$\{p\}$ 表示 $p$）。</li><li>状态集：$Q = \{q_0, q_1\}$，初始状态 $Q_0 = \{q_0\}$，接受状态集 $F = \{q_1\}$（通常用双圈表示）。</li><li>迁移：<ul><li>$q_0 \xrightarrow{\top} q_0$（接受任意字符 <code>{p}</code> 或 <code>∅</code>）：<em>“我仍处于 $\neg p$ 稳定之前的初始阶段；先留在 $q_0$ 等待。”</em></li><li>$q_0 \xrightarrow{\neg p} q_1$（仅在 <code>∅</code> 下触发）：<em>“非确定性地猜测 $\Box\neg p$ <strong>从现在</strong>开始！跳转至 $q_1$。”</em></li><li>$q_1 \xrightarrow{\neg p} q_1$（仅在 <code>∅</code> 下触发）：<em>“只要 $p$ 一直为假，就留在 $q_1 \in F$。一旦 $p$ 出现，此路即死（无后继）！”</em></li></ul></li></ul></li></ol>
+<div class="mermaid">
+flowchart LR
+    INIT((" ")) --&gt; Q0(("q0"))
+    Q0 --&gt;|"任意 (p 或 ¬p)"| Q0
+    Q0 --&gt;|"¬p"| Q1((("q1 ∈ F")))
+    Q1 --&gt;|"¬p"| Q1
+</div>
+<p><strong>为什么 $q_0$ 的非确定性是必需的？</strong> 如果一条字以 $\neg p$ 开头，自动机仅仅看第一步，无法判断这个 $\neg p$ 是否已经是永久 $\Box\neg p$ 的起点，还是后面还会再出现 $p$！因此 $q_0$ 在读入 $\neg p$ 时必须拥有两种选择：留在 $q_0$ 或冒险跳入 $q_1$。事实上，没有任何<em>确定性</em> Büchi 自动机（DBA）能够识别 $\Diamond\Box\neg p$ [38]！</p>
+<hr />
+<h2>3. 逐步实战：同步乘积 $TS \otimes \mathcal{A}_{\neg\varphi}$ 与 <em>Lasso</em> 检测</h2>
+<p>现在我们在一个具体的 3 状态系统上手工执行整个算法！</p>
+<h3>第 1 步：定义 3 状态 $TS$</h3>
+<p>考虑 $TS$，其中 $S = \{s_0, s_1, s_2\}$，初始状态 $I = \{s_0\}$，原子命题 $AP = \{p\}$：</p>
+<ul><li>标注：$L(s_0) = \{p\}$（$p$ 成立），$L(s_1) = \emptyset$（$\neg p$ 成立），$L(s_2) = \emptyset$（$\neg p$ 成立）。</li><li>$TS$ 的迁移：$s_0 \to s_1$，$s_1 \to s_0$，$s_1 \to s_2$，以及 $s_2 \to s_2$。</li></ul>
+<p>直觉上，$TS \models \Box\Diamond p$ 为真吗？<strong>不是！</strong> 因为尽管存在 $p$ 无穷次发生的合法路径 $(s_0 s_1)^\omega$，但还存在另一条坏路径 $s_0 \to s_1 \to s_2 \to s_2 \to \dots$，在这条路径上 $p$ 再也不会出现！</p>
+<h3>第 2 步：同步乘积 $TS \otimes \mathcal{A}$ 的形式化规则</h3>
+<p>采用 Baier &amp; Katoen 的标准约定 [38]（自动机迁移读取系统<strong>进入</strong>的目标状态的标注）：</p>
+<ul><li><strong>乘积的初始状态：</strong> 当 $s_0 \in I$ 且存在 $q_{\text{init}} \in Q_0$ 满足 $q_{\text{init}} \xrightarrow{L(s_0)} q$ 时，序偶 $\langle s_0, q \rangle$ 是初始状态。<ul><li>由于 $s_0 \in I$ 具有 $L(s_0) = \{p\}$ 且 $Q_0 = \{q_0\}$，从 $q_0$ 出发唯一能接受 $\{p\}$ 的迁移是 $q_0 \xrightarrow{\top} q_0$。</li><li>因此，乘积的唯一初始状态是 <strong><code>&lt;s0, q0&gt;</code></strong>。</li></ul></li><li><strong>乘积的迁移：</strong> 若在 $TS$ 中有 $s \to s'$ <strong>且</strong>在 $\mathcal{A}$ 中有 $q \xrightarrow{L(s')} q'$，则有 $\langle s, q \rangle \to \langle s', q' \rangle$。</li><li><strong>乘积的接受状态：</strong> $F_\otimes = \{ \langle s, q \rangle \mid q \in F \} = \{ \langle s, q_1 \rangle \mid s \in S \}$。</li></ul>
+<h3>第 3 步：可达乘积 $TS \otimes \mathcal{A}_{\Diamond\Box\neg p}$ 的完整迁移表</h3>
+<table><thead><tr><th>乘积状态</th><th>是否初始？</th><th>是否接受（$\in F_\otimes$）？</th><th>合法后继（$s \to s'$ 且 $q \xrightarrow{L(s')} q'$）</th><th>说明</th></tr></thead><tbody><tr><td><strong><code>&lt;s0, q0&gt;</code></strong></td><td><strong>是</strong></td><td>否</td><td><code>&lt;s1, q0&gt;</code>, <code>&lt;s1, q1&gt;</code></td><td><code>s1</code> 满足 $\neg p$，故 <code>q0</code> 可留在 <code>q0</code> 或押注跳至 <code>q1</code></td></tr><tr><td><strong><code>&lt;s1, q0&gt;</code></strong></td><td>否</td><td>否</td><td><code>&lt;s0, q0&gt;</code>, <code>&lt;s2, q0&gt;</code>, <code>&lt;s2, q1&gt;</code></td><td><code>s0</code>（$p$）只能维持 <code>q0</code>；<code>s2</code>（$\neg p$）可去 <code>q0</code> 或 <code>q1</code></td></tr><tr><td><strong><code>&lt;s1, q1&gt;</code></strong></td><td>否</td><td><strong>是（$q_1 \in F$）</strong></td><td><code>&lt;s2, q1&gt;</code> <em>（通往 <code>s0</code> 的分支死掉！）</em></td><td><code>q1</code> 要求 $\neg p$；<code>s0</code> 含 $p$，故不存在 <code>&lt;s1, q1&gt; -&gt; &lt;s0, ...&gt;</code>！</td></tr><tr><td><strong><code>&lt;s2, q0&gt;</code></strong></td><td>否</td><td>否</td><td><code>&lt;s2, q0&gt;</code>, <code>&lt;s2, q1&gt;</code></td><td><code>s2</code>（$\neg p$）困在 <code>s2</code> 中</td></tr><tr><td><strong><code>&lt;s2, q1&gt;</code></strong></td><td>否</td><td><strong>是（$q_1 \in F$）</strong></td><td><strong><code>&lt;s2, q1&gt;</code></strong></td><td><strong>接受自环！</strong></td></tr></tbody></table>
+<h3>第 4 步：逐步推演嵌套深度优先搜索（NDFS）</h3>
+<p>NDFS 算法如何在不枚举无穷路径的情况下自动发现这个接受环 [38]？请跟踪标记颜色（<code>blue</code> = 第一趟 DFS 已访问，<code>red</code> = 第二趟 DFS 已访问）与活动栈的变化：</p>
+<table><thead><tr><th>阶段</th><th>NDFS 动作</th><th>蓝色活动栈</th><th>是否触发接受状态？</th><th>结果</th></tr></thead><tbody><tr><td><strong>1</strong></td><td>访问 <code>&lt;s0, q0&gt;</code>（<code>blue</code>），然后进入 <code>&lt;s1, q0&gt;</code>（<code>blue</code>）</td><td><code>[&lt;s0,q0&gt;, &lt;s1,q0&gt;]</code></td><td>否</td><td>看到 <code>&lt;s0,q0&gt;</code> 已是 <code>blue</code>（跳过），转入 <code>&lt;s2, q0&gt;</code></td></tr><tr><td><strong>2</strong></td><td>访问 <code>&lt;s2, q0&gt;</code>（<code>blue</code>），继续进入 <code>&lt;s2, q1&gt;</code>（<code>blue</code>）</td><td><code>[..., &lt;s2,q0&gt;, &lt;s2,q1&gt;]</code></td><td>—</td><td><code>&lt;s2, q1&gt;</code> 仅有后继 <code>&lt;s2, q1&gt;</code>（已标 <code>blue</code> 且在栈中！）</td></tr><tr><td><strong>3</strong></td><td><strong>后序回溯关闭 <code>&lt;s2, q1&gt;</code>！</strong> 因 <code>&lt;s2, q1&gt;</code> $\in F_\otimes$，从 <code>&lt;s2, q1&gt;</code> 启动<strong>红色 DFS</strong></td><td><code>[..., &lt;s2,q0&gt;]</code></td><td><strong>是（<code>&lt;s2, q1&gt;</code> $\in F_\otimes$）！</strong></td><td>红色 DFS 探索 <code>&lt;s2, q1&gt; -&gt; &lt;s2, q1&gt;</code> 并重新遇到起点 <code>&lt;s2, q1&gt;</code>！</td></tr><tr><td><strong>4</strong></td><td><strong>确认找到接受环！</strong></td><td>—</td><td>—</td><td>立即停止并重建 <strong>lasso</strong>：<code>s0 -&gt; s1 -&gt; (s2)^ω</code></td></tr></tbody></table>
+<ul><li><strong>返回的反例（<em>Lasso</em>）：</strong><ul><li><strong>有限前缀：</strong> <code>s0</code> $\to$ <code>s1</code> $\to$ <code>s2</code></li><li><strong>无穷环：</strong> <code>(</code> <code>s2</code> $)^\omega$</li><li>违例轨迹：$\{p\}, \emptyset, \emptyset, \emptyset, \dots \models \Diamond\Box\neg p$，证明了 $TS \not\models \Box\Diamond p$！</li></ul></li></ul>
+<h3>3.1 第二个实战例子：$\neg\Box(\text{req} \to \Diamond\text{ack})$ 的 NBA</h3>
+<p>在实验中，你还需要构建“保证响应”性质取反后的 NBA：</p>
+<div class="math-block">$$\neg\Box(\text{req} \to \Diamond\text{ack}) \equiv \Diamond(\text{req} \land \Box\neg\text{ack})$$</div>
+<ul><li><strong>自然语言读法：</strong> <em>“在某一时刻发生了 <code>req</code>，并且从那个确切状态起，<code>ack</code> 永远不再发生！”</em></li><li><strong>2 状态 NBA：</strong> $Q = \{q_0, q_1\}$，$Q_0 = \{q_0\}$，$F = \{q_1\}$：<ul><li>$q_0 \xrightarrow{\top} q_0$（等待那个将得不到响应的 <code>req</code>）。</li><li>$q_0 \xrightarrow{\text{req} \land \neg\text{ack}} q_1$（<code>req</code> 发生且该步未发生 <code>ack</code>——触发错误模式！）。</li><li>$q_1 \xrightarrow{\neg\text{ack}} q_1$（只要 <code>ack</code> 一直不出现，就保持在接受状态 $q_1 \in F$！注意：如果 <code>req</code> 与 <code>ack</code> 在同一状态同时发生，边 $q_0 \to q_1$ 不会触发，因为 <code>req -&gt; &lt;&gt;ack</code> 在当步就已满足！）。</li></ul></li></ul>
+<hr />
+<h2>4. 对比：NDFS vs. Tarjan 算法（SCC）</h2>
+<table><thead><tr><th>对比维度</th><th>嵌套深度优先搜索（NDFS）</th><th>Tarjan（强连通分量）</th></tr></thead><tbody><tr><td><strong>每状态额外内存</strong></td><td>仅 2 比特（<code>blue</code>, <code>red</code>）[38]</td><td>需要两个整数（<code>index</code>, <code>lowlink</code>）+ SCC 栈</td></tr><tr><td><strong><em>On-the-Fly</em> 按需执行</strong></td><td>极佳：按需动态构建状态并在首个 <em>lasso</em> 处即刻停止（<strong>SPIN</strong> 的基石）[1, 38]</td><td>同样支持 <em>on-the-fly</em>，尤其适合 GNBA</td></tr><tr><td><strong>多重公平性（$F_1, \dots, F_k$）</strong></td><td>需要引入循环计数器，使状态数乘以 $k$</td><td>直接检查非平凡 SCC 是否与所有 $F_i$ 相交！</td></tr></tbody></table>
+<hr />
+<h2>5. 关键陷阱</h2>
+<ol><li><strong>LTL 公式规模爆炸（$2^{O(|\varphi|)}$）：</strong> NBA $\mathcal{A}_{\neg\varphi}$ 的大小可能随公式中算子的数量呈指数级增长 [38]。把 20 条公平性约束硬塞进 LTL 公式里，而不使用验证器原生的公平性机制，往往在搜索开始前就把翻译器撑爆了！</li><li><strong>混用乘积的标注约定：</strong> 在 Baier &amp; Katoen 的约定中 [38]，$\mathcal{A}$ 在进入目标状态时读取 $L(s')$；而在 SPIN 的 <em>never claims</em> 中，它在源状态读取 $L(s)$。混用这两种约定会导致 <code>X</code>（<em>Next</em>）算子偏移一步！</li><li><strong>误以为乘积图中的每个环都是缺陷：</strong> 在上面的例子中也存在环 <code>&lt;s0, q0&gt;</code> $\to$ <code>&lt;s1, q0&gt;</code> $\to$ <code>&lt;s0, q0&gt;</code>，但它<strong>不经过</strong>任何满足 $q_1 \in F$ 的状态。这个环恰好代表一条<strong>不违反</strong> $\Box\Diamond p$ 的正常执行（<code>(s0 s1)^ω</code>）！</li></ol>
+<hr />
+<h2>6. 实验指导（第 14 周 — 第二部分）</h2>
+<p>在纸上（可选用 Python）完成关卡 07 的最终交付物 [8, 38]：</p>
+<ol><li><strong>构建 NBA：</strong><ul><li>逐步复现 NBA $\mathcal{A}_{\Diamond\Box\neg p}$，并独立构造“保证响应”取反公式 $\neg \Box(\text{req} \to \Diamond \text{ack}) \equiv \Diamond(\text{req} \land \Box \neg \text{ack})$ 的 NBA。</li></ul></li><li><strong>同步乘积与 NDFS 追踪：</strong><ul><li>采用 Baier &amp; Katoen 约定重新计算同步乘积 $TS \otimes \mathcal{A}_{\Diamond\Box\neg p}$ 的迁移表，并逐步追踪 NDFS 蓝色与红色搜索栈，直到输出 <em>lasso</em> $s_0 \to s_1 \to (s_2)^\omega$ [38]。</li></ul></li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI.</li><li><strong>[8]</strong> GR(1) synthesis for LTL specification patterns - SciSpace.</li><li><strong>[38]</strong> Christel Baier &amp; Joost-Pieter Katoen, <em>Principles of Model Checking</em>, MIT Press（第 4 章：<em>Regular Properties</em> 与第 5 章：<em>Linear Temporal Logic</em>）。</li></ul>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>顶部：</strong> <a href="README.html">返回关卡 07 目录</a></li><li><strong>上一节：</strong> <a href="03-ltl-and-ctl-temporal-logics.html">03 — 时序逻辑 LTL、CTL 与 CTL*</a></li><li><strong>下一关卡：</strong> <a href="../stage-08/README.html">关卡 08：显式状态模型检测（TLA+ 与 SPIN） →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

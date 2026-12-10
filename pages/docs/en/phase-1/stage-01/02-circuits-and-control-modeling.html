@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 — Propositional Modeling of Circuits &amp; Control — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-1/stage-01/02-circuits-and-control-modeling.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-1/stage-01/02-circuits-and-control-modeling.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-1/stage-01/02-circuits-and-control-modeling.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-1/stage-01/02-circuits-and-control-modeling.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>02 — Propositional Modeling of Circuits &amp; Control</h1>
+<p><a href="README.html">Stage Index</a> | <a href="01-propositional-syntax-semantics-and-cnf.html">Previous: 01 — Propositional Syntax, Semantics &amp; CNF</a> | <a href="03-propositional-resolution.html">Next: 03 — Propositional Resolution Calculus</a></p>
+<hr />
+<p>In 1994, Intel discovered the famous <strong>Pentium FDIV bug</strong>: for certain rare pairs of floating-point numbers, the processor's division circuit returned a wrong answer in the fifth decimal place. Random testing of millions of divisions could pass without hitting those exact pairs—and the recall cost Intel \$475 million.</p>
+<p>How can we guarantee that <strong>none</strong> of the billions of possible inputs produce a wrong output in a circuit or critical function? The key insight is that a memoryless circuit—or a code snippet without unbounded loops—is actually a <strong>logical formula in disguise</strong> [4]. Once we translate it into propositional logic, we can ask a verifier to <em>invert</em> the circuit and automatically search for any input that triggers the bug [4].</p>
+<hr />
+<h2>Concepts &amp; Terminology</h2>
+<ul><li><strong>Combinational Circuit:</strong> a digital circuit with no internal memory (no flip-flops, registers, or feedback loops). The output at any instant depends <strong>only</strong> on the values present at the inputs at that moment.</li><li><strong>Wire $\leftrightarrow$ Propositional Atom:</strong> every 1-bit electrical wire in the circuit diagram becomes a Boolean variable (such as $a, b, s_1, c_{\text{out}}$) holding <code>1</code> ($\top$, high voltage) or <code>0</code> ($\bot$, low voltage) [4].</li><li><strong>Logic Gate $\leftrightarrow$ Relational Constraint:</strong> in imperative programming, <code>z = x &amp;&amp; y</code> has a fixed direction (it computes <code>z</code> from <code>x</code> and <code>y</code>). In logic, we write the symmetric relation $z \leftrightarrow (x \land y)$ ("$z$ is true if and only if $x$ and $y$ are true"). This lets us reason <strong>forward</strong> (simulating inputs) and <strong>backward</strong> (fixing an error at the output and discovering which input caused it!).</li><li><strong>Notation $\triangleq$ ("defined as"):</strong> used when introducing a new abbreviation or definition. For example, $\text{mux}(s, a, b) \triangleq (s \land a) \lor (\neg s \land b)$ means "the name $\text{mux}(s,a,b)$ is defined by the formula on the right".</li><li><strong>Multiplexer (<code>MUX</code> / <code>ite</code>):</strong> an electronic component (or logical operator) acting as a conditional switch: given a selector bit $s$ and two inputs $a$ and $b$, if $s = 1$ it forwards $a$; if $s = 0$ it forwards $b$. In software verification this is called <code>ite</code> (<em>if-then-else</em>).</li><li><strong>Directed Acyclic Graph (DAG):</strong> a network of nodes connected by arrows with no closed path returning to the same node—precisely the topology of a combinational circuit or the dataflow of loop-free code.</li><li><strong>SSA Form (Static Single Assignment):</strong> a classic compiler technique where <strong>every variable is assigned at most once</strong>. If the code overwrites <code>y</code> twice, we create versions <code>y_1</code> and <code>y_2</code>, eliminating state mutation and allowing C/Rust code to be translated directly into logical equations.</li><li><strong>Bit-blasting:</strong> the technique of expanding operations on $k$-bit integers (such as <code>uint8</code> or <code>int32</code>) into $k$ Boolean wires connected by individual logic gates [4, 25].</li><li><strong>Framing (State Preservation):</strong> the rule requiring us to explicitly copy <code>x_new = x_old</code> along <code>if/else</code> paths that do not modify <code>x</code>.</li></ul>
+<hr />
+<h2>1. Step by Step: From <em>Half-Adder</em> to <em>Full-Adder</em></h2>
+<p>To add two bits in hardware, we start with the <strong>Half-Adder</strong>, which adds two bits $a$ and $b$ and produces two output wires: the sum bit $s$ and the carry bit $c$.</p>
+<h3>Half-Adder Truth Table and Gates</h3>
+<table><thead><tr><th>$a$</th><th>$b$</th><th>Binary sum ($a + b$)</th><th>Carry bit ($c = a \land b$)</th><th>Sum bit ($s = a \oplus b$)</th></tr></thead><tbody><tr><td><code>0</code></td><td><code>0</code></td><td><code>00</code> (0)</td><td><code>0</code></td><td><code>0</code></td></tr><tr><td><code>0</code></td><td><code>1</code></td><td><code>01</code> (1)</td><td><code>0</code></td><td><code>1</code></td></tr><tr><td><code>1</code></td><td><code>0</code></td><td><code>01</code> (1)</td><td><code>0</code></td><td><code>1</code></td></tr><tr><td><code>1</code></td><td><code>1</code></td><td><code>10</code> (2)</td><td><code>1</code></td><td><code>0</code></td></tr></tbody></table>
+<p>Notice how binary arithmetic becomes pure Boolean logic:</p>
+<ul><li>$s \leftrightarrow (a \oplus b)$ — <strong>How to read this in plain English:</strong> "The sum bit $s$ equals 1 if and only if $a$ and $b$ differ (one <code>1</code> and one <code>0</code>)."</li><li>$c \leftrightarrow (a \land b)$ — <strong>How to read this in plain English:</strong> "The carry bit $c$ equals 1 if and only if both $a$ and $b$ equal 1."</li></ul>
+<h3>Chaining a Full-Adder (Gate by Gate and Complete Table)</h3>
+<p>When adding multi-bit numbers (such as a 2-bit or 64-bit adder), each bit column must add $a$, $b$, <strong>and</strong> the carry coming from the previous column ($c_{\text{in}}$). We wire <strong>two Half-Adders</strong> and one <code>OR</code> gate:</p>
+<div class="mermaid">
+flowchart LR
+    A["Input a"] --&gt; XOR1["XOR 1"]
+    B["Input b"] --&gt; XOR1
+    XOR1 --&gt;|"wire s1 = a ⊕ b"| XOR2["XOR 2"]
+    Cin["Input c_in"] --&gt; XOR2
+    XOR2 --&gt; Sum["Output sum"]
+    A --&gt; AND1["AND 1"]
+    B --&gt; AND1
+    Cin --&gt; AND2["AND 2"]
+    XOR1 --&gt; AND2
+    AND1 --&gt;|"wire g1 = a ∧ b"| OR1["OR 1"]
+    AND2 --&gt;|"wire g2 = s1 ∧ c_in"| OR1
+    OR1 --&gt; Cout["Output c_out"]
+</div>
+<p>Inspect all 8 possible combinations in the Full-Adder truth table, tracking the internal wires ($s_1, g_1, g_2$):</p>
+<table><thead><tr><th>$a$</th><th>$b$</th><th>$c_{\text{in}}$</th><th>$s_1 = a \oplus b$</th><th>$g_1 = a \land b$</th><th>$g_2 = s_1 \land c_{\text{in}}$</th><th>$\text{sum} = s_1 \oplus c_{\text{in}}$</th><th>$c_{\text{out}} = g_1 \lor g_2$</th><th>Sum $a+b+c_{\text{in}}$</th></tr></thead><tbody><tr><td><code>0</code></td><td><code>0</code></td><td><code>0</code></td><td><code>0</code></td><td><code>0</code></td><td><code>0</code></td><td><strong><code>0</code></strong></td><td><strong><code>0</code></strong></td><td><code>00</code> (0)</td></tr><tr><td><code>0</code></td><td><code>0</code></td><td><code>1</code></td><td><code>0</code></td><td><code>0</code></td><td><code>0</code></td><td><strong><code>1</code></strong></td><td><strong><code>0</code></strong></td><td><code>01</code> (1)</td></tr><tr><td><code>0</code></td><td><code>1</code></td><td><code>0</code></td><td><code>1</code></td><td><code>0</code></td><td><code>0</code></td><td><strong><code>1</code></strong></td><td><strong><code>0</code></strong></td><td><code>01</code> (1)</td></tr><tr><td><code>0</code></td><td><code>1</code></td><td><code>1</code></td><td><code>1</code></td><td><code>0</code></td><td><code>1</code></td><td><strong><code>0</code></strong></td><td><strong><code>1</code></strong></td><td><code>10</code> (2)</td></tr><tr><td><code>1</code></td><td><code>0</code></td><td><code>0</code></td><td><code>1</code></td><td><code>0</code></td><td><code>0</code></td><td><strong><code>1</code></strong></td><td><strong><code>0</code></strong></td><td><code>01</code> (1)</td></tr><tr><td><code>1</code></td><td><code>0</code></td><td><code>1</code></td><td><code>1</code></td><td><code>0</code></td><td><code>1</code></td><td><strong><code>0</code></strong></td><td><strong><code>1</code></strong></td><td><code>10</code> (2)</td></tr><tr><td><code>1</code></td><td><code>1</code></td><td><code>0</code></td><td><code>0</code></td><td><code>1</code></td><td><code>0</code></td><td><strong><code>0</code></strong></td><td><strong><code>1</code></strong></td><td><code>10</code> (2)</td></tr><tr><td><code>1</code></td><td><code>1</code></td><td><code>1</code></td><td><code>0</code></td><td><code>1</code></td><td><code>0</code></td><td><strong><code>1</code></strong></td><td><strong><code>1</code></strong></td><td><code>11</code> (3)</td></tr></tbody></table>
+<p>All 5 relational equations of the circuit form a single logical conjunction $\Phi_{\text{FA}}$:</p>
+<div class="math-block">$$\Phi_{\text{FA}} \triangleq \big(s_1 \leftrightarrow (a \oplus b)\big) \land \big(\text{sum} \leftrightarrow (s_1 \oplus c_{\text{in}})\big) \land \big(g_1 \leftrightarrow (a \land b)\big) \land \big(g_2 \leftrightarrow (s_1 \land c_{\text{in}})\big) \land \big(c_{\text{out}} \leftrightarrow (g_1 \lor g_2)\big)$$</div>
+<p><strong>How to read this in plain English:</strong> "An assignment of values to the wires $(a, b, c_{\text{in}}, s_1, g_1, g_2, \text{sum}, c_{\text{out}})$ is physically possible in this circuit only if it satisfies all 5 gate constraints simultaneously."</p>
+<h3>Inverting the Circuit (Property vs. Counterexample)</h3>
+<p>Instead of tracing backward by hand, we can ask the logic engine:</p>
+<div class="math-block">$$\Phi_{\text{FA}} \land (a = 1) \land (\text{sum} = 0) \land (c_{\text{out}} = 0)$$</div>
+<p>This query asks: <em>"does there exist any input with $a = 1$ that makes the total sum equal <code>00</code> (zero)?"</em></p>
+<ul><li>By constraint $c_{\text{out}} = 0$ on gate <code>OR 1</code>, we get $g_1 = 0$ and $g_2 = 0$.</li><li>Since $a = 1$ and $g_1 = (a \land b) = 0$, we are forced to have $b = 0$.</li><li>Hence $s_1 = (1 \oplus 0) = 1$.</li><li>But $g_2 = (s_1 \land c_{\text{in}}) = 0$ with $s_1 = 1$ forces $c_{\text{in}} = 0$.</li><li>Then $\text{sum} = (s_1 \oplus c_{\text{in}}) = (1 \oplus 0) = 1$, which <strong>contradicts</strong> $\text{sum} = 0$! Thus the formula is <strong>UNSAT</strong>—mathematically proving it is impossible to add 1 with non-negative bits and obtain 0 [4].</li></ul>
+<h3>Extra Example: 2-Bit Equality Comparator (Step by Step)</h3>
+<p>How do we check in hardware whether two 2-bit numbers $A = (a_1, a_0)$ and $B = (b_1, b_0)$ are identical?</p>
+<ul><li>Two bits $x$ and $y$ are equal if and only if $\neg(x \oplus y)$ (<strong>XNOR</strong> gate, i.e., $(x \leftrightarrow y)$).</li><li>Thus, for 2 bits, we construct the auxiliary wires:</li></ul>
+<div class="math-block">$$e_0 \leftrightarrow \neg(a_0 \oplus b_0), \qquad e_1 \leftrightarrow \neg(a_1 \oplus b_1), \qquad \text{eq} \leftrightarrow (e_0 \land e_1)$$</div>
+<ul><li><strong>Test 1 ($A = 10_2, B = 10_2$):</strong> $a_1=1, a_0=0, b_1=1, b_0=0 \implies e_0 = \neg(0 \oplus 0) = 1$, $e_1 = \neg(1 \oplus 1) = 1$, $\text{eq} = 1 \land 1 = \mathbf{1}$.</li><li><strong>Test 2 ($A = 10_2, B = 11_2$):</strong> $a_0=0, b_0=1 \implies e_0 = \neg(0 \oplus 1) = 0$, $\text{eq} = 0 \land 1 = \mathbf{0}$.</li><li>This exact same pattern scales to 64-bit comparators in real CPUs using $3 \times 64$ basic gates!</li><li><strong>Tseitin clause count:</strong> expanding via Module 01's table, each <code>XOR</code> gate yields 4 clauses, each <code>NOT</code> yields 2 clauses, and the final <code>AND</code> gate yields 3 clauses—so the entire 2-bit comparator fits in just $2 \times (4 + 2) + 3 = \mathbf{15\text{ clauses}}$, with zero exponential blowup!</li></ul>
+<h3>Why Does "Inverting the Circuit" Work on Real Circuits?</h3>
+<p>Notice a counterintuitive property of propositional logic: when we write $\Phi_{\text{FA}}$ and fix $c_{\text{out}} = 1, \text{sum} = 0$, there is no "execution loop" running left to right. Every clause is a simultaneous constraint. This means the exact same DIMACS CNF file serves <strong>three different tasks</strong> simply by changing the root unit clauses:</p>
+<ol><li><strong>Simulation:</strong> fix inputs $(a, b, c_{\text{in}})$ $\to$ the solver deduces $(c_{\text{out}}, \text{sum})$.</li><li><strong>Bug Finding (Inversion):</strong> fix a forbidden output $\to$ the solver discovers whether any input can cause it.</li><li><strong>Equivalence Checking:</strong> wire two different circuits to the same inputs $A, B$ and add $\text{output}_1 \neq \text{output}_2$ $\to$ if <strong>UNSAT</strong>, the circuits are 100% equivalent!</li></ol>
+<hr />
+<h2>2. Control Flow in Software (SSA Encoding with <code>ite</code>)</h2>
+<p>The same reasoning works for imperative programs without unbounded loops [4]. Consider this C snippet over Boolean variables (<code>0</code> or <code>1</code>):</p>
+<pre><code class="language-c">// Version 1 (with a subtle bug!)
+bool y;
+if (cond) {
+    y = a &amp;&amp; b;
+} else {
+    y = a || b;
+}
+assert(y || !a);</code></pre>
+<p>In C, variable <code>y</code> is mutated across two different branches. To convert this into logic (where values are immutable), we translate it to <strong>SSA (Static Single Assignment)</strong>, giving a fresh name to each write and merging the two paths with an <code>ite(cond, r1, r2)</code> multiplexer:</p>
+<div class="mermaid">
+flowchart TD
+    In["Inputs: cond, a, b"] --&gt; Branch{"cond == true?"}
+    Branch --&gt;|"Yes (then)"| Y1["y1 ↔ (a ∧ b)"]
+    Branch --&gt;|"No (else)"| Y2["y2 ↔ (a ∨ b)"]
+    Y1 --&gt; Merge["y_final ↔ ite(cond, y1, y2)"]
+    Y2 --&gt; Merge
+    Merge --&gt; Assert["assert(y_final ∨ ¬a)"]
+</div>
+<div class="math-block">$$\text{ite}(s, x, y) \triangleq (s \land x) \lor (\neg s \land y)$$</div>
+<p><strong>How to read this in plain English:</strong> "If selector $s$ is true, the value of <code>ite</code> is $x$; otherwise ($s$ is false), the value is $y$."</p>
+<p>Applying this to the C code above gives the program equations $S_{\text{prog}}$:</p>
+<ol><li>$y_1 \leftrightarrow (a \land b)$ <em>(value of <code>y</code> in the <code>then</code> branch)</em></li><li>$y_2 \leftrightarrow (a \lor b)$ <em>(value of <code>y</code> in the <code>else</code> branch)</em></li><li>$y_{\text{final}} \leftrightarrow \text{ite}(\text{cond}, y_1, y_2)$ <em>(final value after <code>if/else</code>)</em></li></ol>
+<p>And the property required by <code>assert</code> is $P \triangleq (y_{\text{final}} \lor \neg a)$, whose negation is $\neg P \equiv (\neg y_{\text{final}} \land a)$.</p>
+<h3>SAT Case (Finding the Counterexample Step by Step)</h3>
+<p>We want to know if there exists any input $(\text{cond}, a, b)$ where $S_{\text{prog}} \land \neg P$ is true:</p>
+<ol><li>To satisfy $\neg P = (\neg y_{\text{final}} \land a)$, the verifier must choose <strong>$a = 1$</strong> and <strong>$y_{\text{final}} = 0$</strong>.</li><li>With $a = 1$, we evaluate the <code>else</code> branch: $y_2 = (1 \lor b) = \mathbf{1}$.</li><li>Since $y_{\text{final}}$ must be <code>0</code>, selector <code>cond</code> <strong>cannot</strong> pick $y_2$ (which is <code>1</code>). Thus $\text{cond}$ must be <strong><code>1</code></strong>, picking $y_1$!</li><li>For $y_{\text{final}} = y_1 = 0$ with $a = 1$, equation $y_1 \leftrightarrow (1 \land b)$ forces <strong>$b = 0$</strong>.</li></ol>
+<p>Therefore, $S_{\text{prog}} \land \neg P$ is <strong>SAT</strong>, and the unique returned model is <strong>$(\text{cond}=1, a=1, b=0)$</strong>: the exact test case that blows up the <code>assert</code> in production!</p>
+<h3>UNSAT Case (Proving Correctness After the Fix)</h3>
+<p>Suppose the developer fixes the bug by changing <code>y = a &amp;&amp; b</code> to <code>y = a</code>. Now we test $S_{\text{fixed}} \land \neg P$:</p>
+<ol><li>We have $y_1 \leftrightarrow a$ and $y_2 \leftrightarrow (a \lor b)$.</li><li>To satisfy $\neg P = (\neg y_{\text{final}} \land a)$, we again need <strong>$a = 1$</strong> and <strong>$y_{\text{final}} = 0$</strong>.</li><li>However, with $a = 1$, we have <strong>$y_1 = 1$</strong> and <strong>$y_2 = (1 \lor b) = 1$</strong>!</li><li>Regardless of whether <code>cond</code> is <code>0</code> or <code>1</code>, $\text{ite}(\text{cond}, 1, 1)$ is always <strong><code>1</code></strong>, contradicting $y_{\text{final}} = 0$!</li></ol>
+<p>There is <strong>no</strong> combination among the 8 possible inputs that satisfies $S_{\text{fixed}} \land \neg P$. The answer is <strong>UNSAT</strong>, mathematically proving the <code>assert</code> never fails [1, 4].</p>
+<hr />
+<h2>3. Verification in Python: 2-Bit Adder and Fault Injection</h2>
+<p>To make concrete how multi-bit adders are modeled as combinational circuits, inspect the exhaustive Python checker below: it models a 2-bit adder (<em>Half-Adder</em> on bit 0 + <em>Full-Adder</em> on bit 1), proves commutativity $\text{add}(A, B) = \text{add}(B, A)$ across all 16 inputs, and exposes the counterexample when a gate is replaced with a defect:</p>
+<pre><code class="language-python">def full_adder(a: int, b: int, cin: int, buggy_xor: bool = False) -&gt; tuple[int, int]:
+    s1 = (a | b) if buggy_xor else (a ^ b)   # Defect: OR instead of XOR!
+    sum_bit = s1 ^ cin
+    cout = (a &amp; b) | (s1 &amp; cin)
+    return sum_bit, cout
+
+def add_2bit(a: tuple[int, int], b: tuple[int, int], buggy: bool = False) -&gt; tuple[int, int, int]:
+    # a = (a1, a0), b = (b1, b0) -&gt; returns (cout, s1, s0)
+    s0, c0 = a[0] ^ b[0], a[0] &amp; b[0]               # Half-Adder on least significant bit
+    s1, cout = full_adder(a[1], b[1], c0, buggy)    # Full-Adder on bit 1
+    return cout, s1, s0
+
+def check_commutativity(buggy: bool) -&gt; None:
+    for bits in range(16):
+        a = ((bits &gt;&gt; 3) &amp; 1, (bits &gt;&gt; 2) &amp; 1)
+        b = ((bits &gt;&gt; 1) &amp; 1, bits &amp; 1)
+        if add_2bit(a, b, buggy=False) != add_2bit(b, a, buggy=buggy):
+            print(f"SAT (bug={buggy}) -&gt; Counterexample: A={a}, B={b}!")
+            return
+    print(f"UNSAT (bug={buggy}) -&gt; Commutativity proved for all 16 pairs!")
+
+if __name__ == "__main__":
+    check_commutativity(buggy=False)
+    check_commutativity(buggy=True)</code></pre>
+<hr />
+<h2>4. Classic Pitfalls in Boolean Modeling</h2>
+<ol><li><strong>Forgetting <em>framing</em> in <code>else</code> branches:</strong> consider the code:</li></ol>
+<pre><code class="language-c">   if (cond) { x = true; }
+   assert(x || !cond);</code></pre>
+<p>There is no <code>else</code> block here. Compare the <strong>wrong</strong> translation (without framing) to the <strong>correct</strong> one:</p>
+<ul><li><strong>Wrong (missing <code>x_else ↔ x_0</code>):</strong> we emit $x_1 \leftrightarrow \top$ and $x_{\text{final}} \leftrightarrow \text{ite}(\text{cond}, x_1, x_2)$ and test $S \land \neg(x_{\text{final}} \lor \neg \text{cond})$. The engine tries to satisfy $\neg x_{\text{final}} \land \text{cond}$: if <code>cond = 1</code>, <code>ite</code> selects $x_1 = 1$, so this particular snippet still returns UNSAT—<strong>but</strong> if the <code>assert</code> were <code>assert(x || !x_initial)</code> (requiring that <code>x</code> only changes inside the <code>if</code>), the verifier would pick <code>cond = 0, x_0 = 1, x_2 = 0</code>, producing an <strong>impossible false alarm</strong> because <code>x_2</code> was left unconstrained!</li><li><strong>Correct (with framing):</strong> we explicitly add the copy equation $x_2 \leftrightarrow x_0$ ("in the <code>else</code> branch, <code>x</code> keeps its initial value $x_0$"). Now <code>x_2</code> can never diverge from <code>x_0</code>.</li></ul>
+<ol><li><strong><em>Bit-blasting</em> blowup on multiplication:</strong> modeling 2- to 32-bit adders and comparators in pure propositional logic works well, but multiplying two 64-bit integers creates thousands of entangled <code>AND</code>/<code>XOR</code> gates (where SAT suffers exponentially). That is why in <strong>Phase 2</strong>, we combine SAT with algebraic machine-word theories via <strong>SMT</strong> [1, 25].</li><li><strong>Unbounded loops (<code>while</code> loops):</strong> combinational gates and SSA handle only DAGs (no cycles). To model loops or sequential circuits with memory, we must unroll the code for $k$ steps (<em>Bounded Model Checking</em>) or prove invariants by induction [1, 4].</li></ol>
+<h3>Summary Table: Hardware / C $\leftrightarrow$ Propositional Logic</h3>
+<table><thead><tr><th>Hardware or Code Construct</th><th>Propositional Logic Equivalent</th></tr></thead><tbody><tr><td>1-bit wire / SSA Boolean variable <code>v_k</code></td><td>Propositional atom $v_k \in \mathcal{P}$</td></tr><tr><td><code>AND</code> / <code>OR</code> / <code>NOT</code> / <code>XOR</code> gate</td><td>Relational constraint $z \leftrightarrow (x \land y)$, etc.</td></tr><tr><td><code>if (c) { y = A; } else { y = B; }</code></td><td>$y_1 \leftrightarrow A,\; y_2 \leftrightarrow B,\; y_{\text{f}} \leftrightarrow (c \land y_1) \lor (\neg c \land y_2)$</td></tr><tr><td><code>if (c) { x = A; }</code> <em>(no <code>else</code>)</em></td><td>$x_1 \leftrightarrow A,\; x_2 \leftrightarrow x_0,\; x_{\text{f}} \leftrightarrow \text{ite}(c, x_1, x_2)$</td></tr><tr><td><code>assert(P)</code> at end of block</td><td>Check whether $(\text{System} \land \neg P)$ is <strong>UNSAT</strong></td></tr></tbody></table>
+<hr />
+<h2>Lab Guide</h2>
+<ol><li><strong>2-Bit Equality Comparator:</strong> Model two 2-bit numbers $A = (a_1, a_0)$ and $B = (b_1, b_0)$. Output <code>eq</code> must equal <code>1</code> if and only if $\neg(a_1 \oplus b_1) \land \neg(a_0 \oplus b_0)$. Translate to Tseitin using <code>TseitinEncoder</code> from Module 01.</li><li><strong>2-Bit Adder in Tseitin:</strong> Convert the <code>add_2bit</code> function above into Module 01's propositional AST and generate the <code>.cnf</code> file proving that <code>add(A, B) == add(B, A)</code> is <strong>UNSAT</strong> when negated [4].</li><li><strong>SSA Exercise:</strong> Translate by hand into SSA with <code>ite</code> the snippet <code>if (p) { x = !q; } else { y = p; } assert(x || y);</code>, explicitly handling framing for both <code>x</code> (in <code>else</code>) and <code>y</code> (in <code>if</code>), and determine manually whether the <code>assert</code> can fail.</li></ol>
+<hr />
+<h2>References</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods — Introduction (IS MUNI).</li><li><strong>[4]</strong> John Harrison — <em>Formal verification</em> (University of Cambridge).</li><li><strong>[25]</strong> <em>Appendix: Essential Tools &amp; Resources — Program Synthesis</em>.</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

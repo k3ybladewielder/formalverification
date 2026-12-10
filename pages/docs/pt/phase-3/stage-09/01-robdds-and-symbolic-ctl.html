@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01 — ROBDDs Canónicos e Verificação CTL Simbólica (NuSMV/nuXmv) — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-3/stage-09/01-robdds-and-symbolic-ctl.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-09/01-robdds-and-symbolic-ctl.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-09/01-robdds-and-symbolic-ctl.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-09/01-robdds-and-symbolic-ctl.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>01 — ROBDDs Canónicos e Verificação CTL Simbólica (NuSMV/nuXmv)</h1>
+<p><a href="README.html">Índice do Estágio 09</a> | <a href="02-bounded-model-checking-and-k-induction.html">Próximo: 02 — Bounded Model Checking e Indução-k</a></p>
+<hr />
+<p>Por que um <strong>Diagrama de Decisão Binária (BDD)</strong> consegue comprimir <strong>milhões ou bilhões de estados</strong> em poucos quilobytes de memória, onde uma tabela <em>hash</em> explícita do SPIN ou TLC travaria por falta de RAM?</p>
+<p>Pense numa lista telefónica versus uma regra matemática. Se um circuito de 64 bits tem $2^{63}$ estados onde o bit mais significativo <code>b63 == 0</code> é seguro, um verificador explícito tenta gravar $9.223.372.036.854.775.808$ entradas individuais na RAM! Já uma representação simbólica simplesmente guarda a fórmula <strong><code>¬b63</code></strong> — <strong>um único nó</strong> que descreve $2^{63}$ estados de uma só vez! Em 1990, Ken McMillan e colaboradores mostraram que, codificando estados como vetores de bits e manipulando conjuntos inteiros por <strong>ROBDDs</strong> (<em>Reduced Ordered Binary Decision Diagrams</em>), é possível verificar sistemas com $10^{20}$ a $10^{100}$ estados sem jamais enumerar os estados um a um — dando origem ao <strong>SMV</strong>, <strong>NuSMV</strong> e <strong>nuXmv</strong> [1, 38].</p>
+<hr />
+<h2>Conceitos e Terminologia</h2>
+<h3>1. Representação Simbólica de Conjuntos e Transições</h3>
+<ul><li><strong>Codificação Booleana:</strong> Se um sistema finito tem até $2^n$ estados, cada estado $s$ pode ser representado como um vetor de $n$ bits $\vec{x} = (x_1, x_2, \dots, x_n) \in \{0, 1\}^n$ [38].</li><li><strong>Função Característica ($\chi_A(\vec{x})$):</strong> Uma função booleana que devolve <code>1</code> (verdadeiro) se e somente se o estado $\vec{x}$ pertence ao conjunto $A$ [38].<ul><li><em>Exemplo concreto:</em> Com 2 bits $(x_1, x_2)$, o conjunto de estados $A = \{(0, 1), (1, 1)\}$ é representado por uma única fórmula: $\chi_A(x_1, x_2) = x_2$ (nem sequer depende de $x_1$!). Operações de conjuntos viram lógica pura: união $A \cup B \mapsto \chi_A \lor \chi_B$; interseção $A \cap B \mapsto \chi_A \land \chi_B$; complemento $\bar{A} \mapsto \neg \chi_A$ [38].</li></ul></li><li><strong>Relação de Transição Simbólica ($\Delta(\vec{x}, \vec{x}')$):</strong> Uma função booleana sobre $2n$ bits — os bits do estado atual $\vec{x}$ e os bits com plica do próximo estado $\vec{x}'$ — que vale <code>1</code> exatamente quando existe transição $\vec{x} \to \vec{x}'$ [38].</li></ul>
+<h3>2. Expansão de Shannon e ROBDDs</h3>
+<ul><li><strong>Expansão de Shannon:</strong> Regra de ouro para quebrar qualquer função booleana $f$ escolhendo uma variável $x_i$ [38]:</li></ul>
+<div class="math-block">$$f = (\neg x_i \land f|_{x_i = 0}) \;\lor\; (x_i \land f|_{x_i = 1})$$</div>
+<p><em>Como ler em português:</em> <strong>"Ou $x_i$ vale 0 e usamos a função simplificada $f|_{x_i=0}$ (ramo <code>low</code>, tracejado), ou $x_i$ vale 1 e usamos $f|_{x_i=1}$ (ramo <code>high</code>, sólido)."</strong></p>
+<ul><li><strong>OBDD (<em>Ordered Binary Decision Diagram</em>):</strong> Um Grafo Acíclico Dirigido (DAG) com duas folhas terminais <code>0</code> e <code>1</code>, onde <strong>todo</strong> caminho da raiz até às folhas testa as variáveis estritamente na <strong>mesma ordem fixa</strong> $\pi = (x_1 &lt; x_2 &lt; \dots &lt; x_n)$ (nunca testa $x_2$ antes de $x_1$ num ramo e $x_1$ antes de $x_2$ noutro!) [38].</li><li><strong>ROBDD (<em>Reduced Ordered BDD</em>):</strong> Um OBDD reduzido ao máximo por duas regras simples até não poder reduzir mais [38].</li><li><strong>Canonicidade (Teorema de Bryant, 1986):</strong> Fixada a ordem $\pi$ das variáveis, toda função booleana tem <strong>um único</strong> ROBDD! Mesmo que duas fórmulas pareçam totalmente diferentes sintaticamente (como $\neg(a \lor b)$ e $\neg a \land \neg b$), o ROBDD delas será <strong>exatamente o mesmo nó na memória</strong> [38]!</li></ul>
+<h3>3. Verificação CTL Simbólica e Sucessores</h3>
+<ul><li><strong>Pré-Imagem Existencial ($\text{Pre}_\exists(Z)$):</strong> O conjunto de estados que conseguem dar 1 passo para dentro do conjunto $Z$ (semântica de <code>EX</code>!) [38].</li><li><strong>Ponto Fixo Simbólico:</strong> Calcular <code>EF</code>, <code>AF</code>, <code>EG</code>, <code>AG</code> repetindo $\text{Pre}_\exists$ sobre ROBDDs até o conjunto parar de crescer ($Z_{k+1} = Z_k$) [38].</li><li><strong>IC3 / PDR (<em>Property Directed Reachability</em>):</strong> Algoritmo moderno baseado em SAT/SMT disponível no <strong>nuXmv</strong> que sintetiza invariantes indutivos quadro a quadro sem construir ROBDDs gigantes nem desenrolar o sistema [1].</li></ul>
+<hr />
+<h2>1. Passo a Passo: Da Árvore de Shannon ao ROBDD Canónico</h2>
+<p>Vamos construir <strong>passo a passo</strong> o ROBDD da função booleana $f(x_1, x_2, x_3) = (x_1 \land x_2) \lor x_3$ com a ordem fixa $x_1 &lt; x_2 &lt; x_3$:</p>
+<h3>Passo 1: Árvore de Decisão Completa (Expansão de Shannon)</h3>
+<p>A árvore completa para 3 variáveis tem $1 + 2 + 4 = 7$ nós internos e 8 folhas na base:</p>
+<ul><li>Nível 1 (<code>x1</code>):<ul><li>Se <code>x1 = 0</code>, $f$ reduz-se a <code>(0 ∧ x2) ∨ x3 = x3</code>. Na árvore bruta ainda testamos <code>x2</code>:<ul><li><code>x1=0, x2=0</code>: <code>x3=0 -&gt; 0</code>, <code>x3=1 -&gt; 1</code></li><li><code>x1=0, x2=1</code>: <code>x3=0 -&gt; 0</code>, <code>x3=1 -&gt; 1</code></li></ul></li><li>Se <code>x1 = 1</code>, $f$ reduz-se a <code>x2 ∨ x3</code>:<ul><li><code>x1=1, x2=0</code>: <code>x3=0 -&gt; 0</code>, <code>x3=1 -&gt; 1</code></li><li><code>x1=1, x2=1</code>: <code>x3=0 -&gt; 1</code>, <code>x3=1 -&gt; 1</code></li></ul></li></ul></li></ul>
+<h3>Passo 2: Aplicar as 2 Regras de Redução (de baixo para cima!)</h3>
+<ol><li><strong>Regra 1 — Eliminação de Nós Redundantes:</strong> Se um nó $v$ tem <code>low(v) == high(v) = w</code> (ou seja, testar essa variável não muda a resposta!), apague $v$ e ligue os pais diretamente a $w$ [38].<ul><li>No nível <code>x3</code> para <code>(x1=1, x2=1)</code>: tanto <code>x3=0</code> quanto <code>x3=1</code> dão <strong><code>1</code></strong>! Logo esse nó <code>x3</code> é redundante e desaparece, apontando direto para a folha <strong><code>1</code></strong>!</li><li>Os outros três nós de <code>x3</code> dão <code>0</code> quando <code>x3=0</code> e <code>1</code> quando <code>x3=1</code> (não são redundantes).</li></ul></li><li><strong>Regra 2 — Partilha de Subgrafos Isomorfos (<em>Merging</em>):</strong> Se dois nós testam a mesma variável $x_i$, têm o mesmo <code>low</code> e o mesmo <code>high</code>, funda-os num único nó [38].<ul><li>Os três nós sobreviventes de <code>x3</code> têm todos <code>low = 0</code> e <code>high = 1</code>! Eles fundem-se num <strong>único nó <code>x3</code></strong> compartilhado!</li></ul></li><li><strong>Repetir de baixo para cima no nível <code>x2</code>:</strong><ul><li>O nó esquerdo <code>x2</code> (sob <code>x1=0</code>) tinha ambos os filhos apontando para aquele único nó <code>x3</code> (<code>low == high == x3</code>)! Pela <strong>Regra 1 (Eliminação)</strong>, esse nó <code>x2</code> é redundante e desaparece: o ramo <code>low</code> de <code>x1</code> passa a apontar direto para <code>x3</code>!</li><li>O nó direito <code>x2</code> (sob <code>x1=1</code>) tem <code>low = x3</code> e <code>high = 1</code> (diferentes, sobrevive).</li></ul></li></ol>
+<p><strong>Resultado Final:</strong> De 7 nós internos + 8 folhas (15 nós), o ROBDD comprimiu-se para apenas <strong>3 nós internos (<code>x1</code>, <code>x2</code>, <code>x3</code>) + 2 terminais (<code>0</code>, <code>1</code>) = 5 nós</strong>!</p>
+<div class="mermaid">
+flowchart TD
+    subgraph Arvore ["1. Árvore Bruta (7 nós internos)"]
+        A1((x1)) -.-&gt;|0| B0((x2))
+        A1 --&gt;|1| B1((x2))
+        B0 -.-&gt;|0| C0((x3))
+        B0 --&gt;|1| C1((x3))
+        B1 -.-&gt;|0| C2((x3))
+        B1 --&gt;|1| C3((x3))
+    end
+    subgraph ROBDD ["2. ROBDD Reduzido (3 nós internos + 2 folhas)"]
+        R1((x1)) -.-&gt;|"0 (low)"| R3((x3))
+        R1 --&gt;|"1 (high)"| R2((x2))
+        R2 -.-&gt;|"0"| R3
+        R2 --&gt;|"1"| T1["1"]
+        R3 -.-&gt;|"0"| T0["0"]
+        R3 --&gt;|"1"| T1
+    end
+</div>
+<h3>Consequências da Canonicidade ($O(1)$!)</h3>
+<p>Como todo ROBDD fica numa tabela <em>hash</em> única (<em>unique table</em>):</p>
+<ul><li><strong>Testar se $f \equiv g$:</strong> $O(1)$ — basta verificar se os ponteiros das raízes são iguais!</li><li><strong>Testar se $f$ é satisfatível ($f \neq \bot$):</strong> $O(1)$ — basta verificar se a raiz não é o terminal <code>0</code>!</li><li><strong>Combinar dois BDDs (<code>f AND g</code>, <code>f OR g</code>):</strong> algoritmo recursivo <code>Apply</code> com memoização em $O(|B_f| \cdot |B_g|)$ [38].</li></ul>
+<hr />
+<h2>2. O Efeito Catastrófico de uma Má Ordem de Variáveis</h2>
+<p>Nem toda ordem $\pi$ produz BDDs pequenos! Considere a função comparadora de igualdade de dois vetores de $n$ bits:</p>
+<div class="math-block">$$f(x_1, \dots, x_n, y_1, \dots, y_n) = (x_1 \leftrightarrow y_1) \land (x_2 \leftrightarrow y_2) \land \dots \land (x_n \leftrightarrow y_n)$$</div>
+<p>Vamos comparar passo a passo para <strong>$n = 2$</strong> ($f = (x_1 \leftrightarrow y_1) \land (x_2 \leftrightarrow y_2)$) e depois generalizar:</p>
+<ol><li><strong>Ordem Boa (Intercalada): $x_1 &lt; y_1 &lt; x_2 &lt; y_2$</strong><ul><li><code>x1</code> testa se $x_1 = 0$ ou $1$, e logo em seguida <code>y1</code> compara se $y_1$ bate com $x_1$.</li><li>Se não bater ($x_1 \neq y_1$), cai <strong>imediatamente no terminal <code>0</code></strong>! Se bater ($x_1 = y_1$), os dois caminhos convergem para o <strong>mesmo</strong> subproblema $(x_2 \leftrightarrow y_2)$!</li><li>Contagem exata de nós internos para $n=2$: 1 nó <code>x1</code> + 2 nós <code>y1</code> + 1 nó <code>x2</code> + 2 nós <code>y2</code> = <strong>6 nós internos</strong> ($3n$ nós internos para qualquer $n$: crescimento <strong>linear $O(n)$</strong>!).</li></ul></li><li><strong>Ordem Catastrófica (Agrupada): $x_1 &lt; x_2 &lt; y_1 &lt; y_2$</strong><ul><li>O BDD precisa ler todos os bits de $\vec{x}$ <em>antes</em> de conhecer qualquer bit de $\vec{y}$!</li><li>Logo, na camada entre $x_2$ e $y_1$, o grafo <strong>não pode fundir nenhum caminho</strong>: ele precisa "decorar" todas as $2^n$ combinações possíveis $(00, 01, 10, 11)$ até começar a ler $\vec{y}$!</li><li>Para $n=2$: 1 (<code>x1</code>) + 2 (<code>x2</code>) + 4 (<code>y1</code>) + 4 (<code>y2</code>) = <strong>11 nós internos</strong>; para $n=30$ bits, a ordem boa usa <strong>$90$ nós</strong>, enquanto a ordem ruim explode para <strong>$&gt; 2^{30} \approx 1\text{ bilhão}$ de nós</strong> (<strong>exponencial $O(2^n)$</strong>)! [38]</li></ul></li></ol>
+<p>Pior ainda: Bryant provou que <strong>multiplicação binária</strong> ($z = x \times y$) exige BDD de tamanho exponencial sob <strong>qualquer</strong> ordem possível de variáveis — razão histórica pela qual nasceu o BMC baseado em SAT (Módulo 02) [38].</p>
+<hr />
+<h2>3. Verificação CTL Simbólica por Pontos Fixos e NuSMV</h2>
+<p>Para decidir uma fórmula CTL usando apenas ROBDDs, o verificador calcula o conjunto de estados $\text{Sat}(\Phi)$ (representado pela sua função característica) de baixo para cima [38]:</p>
+<ul><li><strong>Pré-imagem Existencial (<code>EX</code>):</strong></li></ul>
+<div class="math-block">$$\text{Sat}(\text{EX}\,\Phi) = \text{Pre}_\exists(\text{Sat}(\Phi)) = \{ \vec{x} \mid \exists \vec{x}'.\; \Delta(\vec{x}, \vec{x}') \land \chi_{\text{Sat}(\Phi)}(\vec{x}') \}$$</div>
+<p><em>Como ler em português:</em> <strong>"Os estados atuais $\vec{x}$ para os quais existe algum próximo estado $\vec{x}'$ acessível pela transição $\Delta$ que pertence a $\text{Sat}(\Phi)$."</strong> (A eliminação $\exists v. g$ faz-se diretamente no BDD via $g|_{v=0} \lor g|_{v=1}$.)</p>
+<ul><li><strong>Exemplo Passo a Passo de Ponto Fixo para <code>EF error</code> ($\text{E}[\top \, U \, \text{error}]$):</strong><ul><li>Começamos com os estados que já têm erro agora (0 passos): $Z_0 = \text{Sat}(\text{error})$.</li><li>Iteração 1 (até 1 passo do erro): $Z_1 = Z_0 \cup \text{Pre}_\exists(Z_0)$.</li><li>Iteração $k+1$: $Z_{k+1} = Z_k \cup \text{Pre}_\exists(Z_k)$.</li><li>Quando $Z_{k+1} = Z_k$ (testado em <strong>$O(1)$</strong> comparando ponteiros ROBDD!), paramos: $Z_k$ contém <strong>todos</strong> os estados que podem alcançar <code>error</code>. Basta checar em $O(1)$ se $\chi_{\text{Init}} \land \chi_{Z_k} \equiv \bot$ [38]!</li></ul></li></ul>
+<h4>Rastreio Concreto de Ponto Fixo em 2 Bits $(x_1, x_2)$</h4>
+<p>Considere um pequeno sistema de 4 estados $\{00, 01, 10, 11\}$ onde <code>Init = {00}</code> ($\chi_{\text{Init}} = \neg x_1 \land \neg x_2$), <code>error = {11}</code> ($\chi_{\text{error}} = x_1 \land x_2$), e as únicas transições são $00 \to 01 \to 11$ e $10 \to 10$:</p>
+<ol><li><strong>Codificação de $\Delta(\vec{x}, \vec{x}')$:</strong></li></ol>
+<div class="math-block">$$\Delta \equiv (\neg x_1 \land \neg x_2 \land \neg x_1' \land x_2') \;\lor\; (\neg x_1 \land x_2 \land x_1' \land x_2') \;\lor\; (x_1 \land \neg x_2 \land x_1' \land \neg x_2')$$</div>
+<ol><li><strong>$Z_0 = \text{Sat}(\text{error})$:</strong> $\chi_{Z_0} = x_1 \land x_2$ (conjunto $\{11\}$).</li><li><strong>$Z_1 = Z_0 \cup \text{Pre}_\exists(Z_0)$:</strong> Qual estado vai para $11$? Apenas $01$! Logo $\chi_{Z_1} = (x_1 \land x_2) \lor (\neg x_1 \land x_2) = x_2$ (note como o BDD simplifica $\{01, 11\}$ para apenas o bit <code>x2</code>!).</li><li><strong>$Z_2 = Z_1 \cup \text{Pre}_\exists(Z_1)$:</strong> Qual estado vai para $\{01, 11\}$? O estado $00$! Logo $\chi_{Z_2} = x_2 \lor (\neg x_1 \land \neg x_2) = \neg x_1 \lor x_2$ (conjunto $\{00, 01, 11\}$).</li><li><strong>$Z_3 = Z_2 \cup \text{Pre}_\exists(Z_2)$:</strong> Nenhum estado novo (10 só vai para 10). Logo <strong>$Z_3 = Z_2$</strong> (ponto fixo!).</li><li><strong>Decisão:</strong> $\chi_{\text{Init}} \land \chi_{Z_2} = (\neg x_1 \land \neg x_2) \land (\neg x_1 \lor x_2) \neq \bot$ (<code>00</code> está em <code>EF error</code>!) $\implies$ <strong><code>EF error</code> é VERDADEIRO</strong> (<code>AG !error</code> é FALSO)! Tudo isso sem enumerar caminhos!</li></ol>
+<h3>3.1 Exemplo Completo no NuSMV (<code>arbiter.smv</code>)</h3>
+<pre><code class="language-nusmv">-- arbiter.smv — Árbitro síncrono de prioridade rotativa para 3 clientes
+MODULE client(grant)
+VAR
+  state : {idle, requesting, critical};
+ASSIGN
+  init(state) := idle;
+  next(state) := case
+    state = idle       : {idle, requesting}; -- Cliente pode pedir acesso ou ficar ocioso
+    state = requesting : grant ? critical : requesting; -- Entra se receber grant
+    state = critical   : {critical, idle};   -- Sai quando terminar trabalho
+  esac;
+DEFINE
+  req := (state = requesting);               -- Macro combinacional
+
+MODULE main
+VAR
+  token : 0..2;                              -- Ponteiro de prioridade rotativa
+  c0 : client(grant0);
+  c1 : client(grant1);
+  c2 : client(grant2);
+DEFINE
+  grant0 := (c0.req) &amp; (token = 0 | (!c1.req &amp; !c2.req));
+  grant1 := (c1.req) &amp; (token = 1 | (!c0.req &amp; !c2.req));
+  grant2 := (c2.req) &amp; (token = 2 | (!c0.req &amp; !c1.req));
+ASSIGN
+  init(token) := 0;
+  next(token) := (token + 1) mod 3;
+
+-- Exclusão Mútua (Safety em CTL)
+CTLSPEC AG !(c0.state = critical &amp; c1.state = critical)
+CTLSPEC AG !(c0.state = critical &amp; c2.state = critical)
+
+-- Vivacidade: todo pedido eventualmente entra (depende do token rotativo!)
+CTLSPEC AG (c0.state = requesting -&gt; AF c0.state = critical)
+
+-- Reiniciabilidade (exclusiva de CTL!)
+CTLSPEC AG EF (c0.state = idle &amp; c1.state = idle &amp; c2.state = idle)</code></pre>
+<p>Execute com <code>NuSMV -dynamic arbiter.smv</code> (a flag <code>-dynamic</code> ativa a heurística de reordenamento automático <em>sifting</em> de variáveis no BDD). No sucessor moderno <strong>nuXmv</strong>, quando o modelo cresce ou usa inteiros ilimitados, você pode trocar de motor BDD para SAT/SMT com <code>go_msat</code> e <code>check_invar_ic3</code> usando o algoritmo <strong>IC3/PDR</strong> [1].</p>
+<hr />
+<h2>4. Armadilhas Críticas</h2>
+<ol><li><strong>Explosão da Relação de Transição $\Delta$ Monolítica:</strong> Mesmo quando os conjuntos de estados $Z_k$ são pequenos, construir um único ROBDD gigante para todo o circuito $\Delta(\vec{x}, \vec{x}')$ pode esgotar a RAM. O NuSMV evita isso mantendo $\Delta$ particionada conjuntivamente (<em>conjunctive partitioning</em>) [38].</li><li><strong>Achar que LTL no NuSMV tem Custo Linear como CTL:</strong> O NuSMV verifica LTL traduzindo $\neg\varphi$ num <em>tableau</em> simbólico (que cresce até $2^{O(|\varphi|)}$) e reduzindo à fórmula CTL justa <code>EG TRUE</code>. Para CTL puro, o algoritmo é linear em $|\Phi|$ [38].</li><li><strong>Dependência Cíclica em <code>DEFINE</code>:</strong> <code>DEFINE</code> cria macros instantâneas do estado atual (como fios combinacionais); definir <code>a := b;</code> e <code>b := !a;</code> sem passar por <code>next()</code> gera erro de ciclo combinacional imediato.</li></ol>
+<hr />
+<h2>5. Roteiro de Laboratório (Semana 17)</h2>
+<p>Baseado no roteiro da Semana 17 [1, 38]:</p>
+<ol><li><strong>Redução Manual de ROBDDs:</strong><ul><li>Reproduza no papel o ROBDD de $(x_1 \leftrightarrow y_1) \land (x_2 \leftrightarrow y_2)$ para a ordem intercalada $(x_1, y_1, x_2, y_2)$ e para a ordem agrupada $(x_1, x_2, y_1, y_2)$, anotando a aplicação das Regras 1 e 2 e contando os nós internos finais (6 vs. 11) [38].</li></ul></li><li><strong>Escalabilidade no NuSMV / nuXmv:</strong><ul><li>Instale <strong>NuSMV</strong> ou <strong>nuXmv</strong> e estenda <code>arbiter.smv</code> para $N = 3, 6, 10, 14$ clientes.</li><li>Compare tempo de execução e total de nós BDD alocados (usando modo interativo <code>NuSMV -int</code> e comando <code>print_bdd_stats</code>) com e sem <code>-dynamic</code> [1].</li></ul></li></ol>
+<hr />
+<h2>Referências</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI.</li><li><strong>[38]</strong> Christel Baier &amp; Joost-Pieter Katoen, <em>Principles of Model Checking</em>, MIT Press (Cap. 6: <em>Symbolic Model Checking</em>).</li></ul>
+<hr />
+<h2>Navegação</h2>
+<ul><li><strong>Topo:</strong> <a href="README.html">Índice do Estágio 09</a></li><li><strong>Próximo:</strong> <a href="02-bounded-model-checking-and-k-induction.html">02 — Bounded Model Checking (BMC) e Indução-k</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

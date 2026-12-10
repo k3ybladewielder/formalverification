@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01 — 子句化与反驳饱和证明 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-2/stage-04/01-clausification-and-refutation.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-2/stage-04/01-clausification-and-refutation.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-2/stage-04/01-clausification-and-refutation.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-2/stage-04/01-clausification-and-refutation.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>01 — 子句化与反驳饱和证明</h1>
+<p><a href="README.html">关卡目录</a> | <a href="02-ordered-resolution-and-superposition.html">下一篇：02 — 有序归结与叠加演算（Superposition）</a></p>
+<hr />
+<p>假设你需要自动证明权限系统或数学库中的一条性质：<em>“每个用户至少拥有一把有效密钥；拥有有效密钥的人能够完成认证；Alice 是一名用户；因此，存在一把可以让 Alice 完成认证的密钥。”</em></p>
+<p>如果我们试图在无穷域（如字符串或整数）上穷举所有可能的用户和密钥来验证它，暴力算法永远不会终止。另一方面，如果我们把嵌套量词（$\forall$ 与 $\exists$ 混用）直接交给传统 SMT 求解器，<em>E-matching</em> 可能会返回 <code>unknown</code>，因为它不知道该如何“凭空构造”出正确的存在见证项 [6]。<strong>自动定理证明器（ATP）</strong>通过将所有公式转换为统一的无量词格式（<strong>子句化 / Clausification</strong>），并运行<strong>反驳饱和（<em>saturation by refutation</em>）</strong>循环直至推导出显式矛盾（$\square$），从而攻克了这一难题 [17, 19]。</p>
+<hr />
+<h2>核心概念与术语</h2>
+<ul><li><strong>反驳证明（$\Gamma \cup \{\neg C\}$）：</strong> 我们不是尝试从公理 $\Gamma$ 直接构造出 $C$ 的证明，而是把公理 $\Gamma$ 与<strong>猜想的否定</strong>（$\neg C$）放在一起，试图证明这个集合是不可能同时成立的（即<em>不可满足</em>）。</li><li><strong>一阶子句（First-Order Clause）：</strong> 正文字或负文字的析取（$\lor$），例如 $\neg \text{User}(X) \lor \text{Auth}(X)$。按惯例，<strong>子句中的所有变量都隐式地受全称量词（$\forall$）约束</strong>，且不同子句之间的变量作用域相互独立。</li><li><strong>子句化（<em>Clausification</em>）：</strong> 将包含 $\rightarrow, \leftrightarrow, \neg, \forall, \exists$ 的任意公式转化为扁平子句集的句法变换序列，同时保持<strong>等可满足性（equisatisfiability）</strong> [17, 19]。</li><li><strong>Miniscoping：</strong> 在进行 Skolem 化<em>之前</em>，将量词（$\forall$ 与 $\exists$）尽可能向公式语法树内部推进的技术，用以缩减 Skolem 函数的元数（参数个数）。</li><li><strong>Skolem 函数 / Skolem 常量：</strong> 算法为消除存在量词（$\exists y$）而新引入的符号 [19]：<ul><li>若 $\exists y$ <strong>不</strong>处于任何 $\forall$ 的作用域内，则变为一个固定的 <strong>Skolem 常量</strong>（例如 <code>sk_c</code>）。</li><li>若 $\exists y$ 处于 $\forall x_1, \dots, x_k$ 的作用域内，则 $y$ 的取值可能取决于 $x_1, \dots, x_k$——因此 $y$ 变为 <strong>Skolem 函数</strong> $sk(x_1, \dots, x_k)$！</li></ul></li><li><strong>结构化子句化（FOL 中的 Tseitin 变换）：</strong> 若公式包含大量 <code>↔</code>（<em>当且仅当</em>）或跨 <code>∧</code> 的 <code>∨</code>，直接应用分配律会使子句数量呈指数级爆炸。结构化子句化为内部子公式引入辅助谓词 $def(x_1, \dots, x_k)$，使规模保持线性增长 [17, 19]。</li><li><strong>Herbrand 域（$H_U$）与 Herbrand 基（$H_B$）：</strong><ul><li>$H_U$ 是利用问题中的常量和函数所能拼接出的<strong>所有无变量项（<em>ground</em> terms）</strong>的集合（若初始没有常量，则人为补充一个虚拟常量 $a$）[18, 19]。</li><li>$H_B$ 是将问题中的谓词应用于 $H_U$ 中的项所能构成的<strong>所有无变量原子</strong>的集合。</li></ul></li><li><strong>Herbrand 定理：</strong> 一阶子句集 $S$ 不可满足，当且仅当存在一个<strong>有限的</strong>由 $S$ 的 <em>ground</em> 实例（将变量替换为 $H_U$ 中的项）组成的子集在命题逻辑上不可满足 [18, 19]。</li><li><strong>最一般合一子（MGU）与提升（<em>Lifting</em>）：</strong> 合一算法无需从 $H_U$ 中盲猜项，而是找出使两个文字完全相同的最小代换 $\theta$。这一机制将无穷多条 <em>ground</em> 证明“提升”（<em>lifting</em>）为一条符号化的推理规则 [18, 19]。</li><li><strong><em>Occurs Check</em> 与变量隔离（<em>Standardizing Apart</em>）：</strong> <em>Standardizing apart</em> 在合一前对每条子句中的变量重新命名，以防名称冲突；<em>occurs check</em> 阻止如 $X \mapsto f(X)$ 这类不可能成立的循环代换。</li><li><strong>饱和（Saturation）与子句包含（<em>Subsumption</em>）：</strong> 在循环中不断应用推理规则，直至推导出 $\square$（<strong>反驳成功</strong>）或再也无法产生新推理（<strong>饱和集合</strong>）。<em>Subsumption</em> 会删除那些已被更一般子句覆盖的较弱子句 [17, 19]。</li></ul>
+<hr />
+<h2>1. 子句化的数学规则</h2>
+<p>一阶逻辑（FOL）中反驳证明的基石是：</p>
+<div class="math-block">$$\Gamma \models C \quad \Longleftrightarrow \quad \Gamma \cup \{\neg C\} \text{ 不可满足}$$</div>
+<ul><li><strong>通俗读法：</strong> 猜想 $C$ 是公理 $\Gamma$ 的必然逻辑推论，当且仅当无法同时满足 $\Gamma$ 中的所有公理以及 $C$ 的否定。</li><li><strong>具体示例：</strong> 若 $\Gamma = \{\text{Human}(\text{socrates}),\; \forall x.\,(\text{Human}(x) \rightarrow \text{Mortal}(x))\}$ 且 $C = \text{Mortal}(\text{socrates})$，则将 $\neg \text{Mortal}(\text{socrates})$ 与 $\Gamma$ 合并会产生矛盾。</li></ul>
+<p>为了将否定符号向内推至原子层面（否定范式 — NNF），我们使用量词对偶恒等式：</p>
+<div class="math-block">$$\neg (\forall x.\, \varphi) \;\equiv\; \exists x.\, (\neg \varphi) \qquad \text{以及} \qquad \neg (\exists x.\, \varphi) \;\equiv\; \forall x.\, (\neg \varphi)$$</div>
+<ul><li><strong>通俗读法：</strong> 否定“对所有 $x$ 都满足 $\varphi$”，等价于“至少存在一个 $x$ 使 $\varphi$ 为假”；否定“存在一个 $x$ 满足 $\varphi$”，等价于“对所有 $x$ 来说 $\varphi$ 都为假”。</li><li><strong>具体示例：</strong> 否定猜想“存在一把 Alice 拥有且有效的密钥”（$\neg \exists k.\, (\text{Owns}(\text{alice}, k) \land \text{Valid}(k))$），将变成“对任意密钥 $k$，要么 Alice 不拥有它，要么它无效”（$\forall k.\, (\neg \text{Owns}(\text{alice}, k) \lor \neg \text{Valid}(k))$）。</li></ul>
+<h3>Skolem 化中的关键陷阱：$\forall x \exists y$ 对比 $\exists y \forall x$</h3>
+<ul><li><strong>$\forall x.\, \exists y.\, \text{KeyOf}(x, y)$：</strong> <em>“每个用户 $x$ 都有某把密钥 $y$。”</em> 不同用户的密钥可以不同！因此 $y$ 依赖于 $x$，化为函数 <strong>$sk(x)$</strong>：$\forall x.\, \text{KeyOf}(x, sk(x))$。</li><li><strong>$\exists y.\, \forall x.\, \text{MasterKey}(y, x)$：</strong> <em>“存在同一把万能钥匙 $y$ 能打开所有用户 $x$ 的门。”</em> 此处 $y$ 在 $x$ 之前选定并对所有人通用！因此 $y$ 化为固定<strong>常量</strong> <strong>$c$</strong>：$\forall x.\, \text{MasterKey}(c, x)$。</li></ul>
+<hr />
+<h2>2. 完整实战演练：子句化 + 合一 + 反驳</h2>
+<p>下面我们用完整的 ATP 流水线来证明本模块开篇引用的性质。</p>
+<p><strong>公理（$\Gamma$）：</strong></p>
+<ul><li>$A_1$: $\forall x.\, \bigl(\text{User}(x) \rightarrow \exists k.\, (\text{Key}(k) \land \text{Owns}(x, k))\bigr)$</li><li>$A_2$: $\forall k.\, (\text{Key}(k) \rightarrow \text{Valid}(k))$</li><li>$A_3$: $\text{User}(\text{alice})$</li></ul>
+<p><strong>猜想（$C$）：</strong> $\exists k.\, (\text{Owns}(\text{alice}, k) \land \text{Valid}(k))$</p>
+<h3>第 1 步 — 否定猜想（$\neg C$）并重命名变量</h3>
+<p>构造 $S_0 = \{A_1, A_2, A_3, \neg C\}$，并确保每个量词使用互不相同的变量名：</p>
+<ul><li>$A_1$: $\forall x.\, \bigl(\neg \text{User}(x) \lor \exists k_1.\, (\text{Key}(k_1) \land \text{Owns}(x, k_1))\bigr)$</li><li>$A_2$: $\forall k_2.\, (\neg \text{Key}(k_2) \lor \text{Valid}(k_2))$</li><li>$A_3$: $\text{User}(\text{alice})$</li><li>$\neg C$: $\neg \exists k_3.\, (\text{Owns}(\text{alice}, k_3) \land \text{Valid}(k_3))$</li></ul>
+<h3>第 2 步 — 将 $\neg C$ 化为否定范式（NNF）</h3>
+<p>利用 $\neg \exists$ 与德摩根律把 $\neg$ 推入 $\neg C$ 内部：</p>
+<div class="math-block">$$\neg C \;\equiv\; \forall k_3.\, (\neg \text{Owns}(\text{alice}, k_3) \lor \neg \text{Valid}(k_3))$$</div>
+<h3>第 3 步 — Skolem 化（配合 <em>Miniscoping</em>）</h3>
+<p>在 $A_1$ 中，$\exists k_1$ 位于 $\forall x$ 的作用域之内。我们用 Skolem 函数 <strong><code>sk(x)</code></strong> 替换 $k_1$：</p>
+<ul><li>$A_1$: $\forall x.\, \bigl(\neg \text{User}(x) \lor (\text{Key}(sk(x)) \land \text{Owns}(x, sk(x)))\bigr)$ <em>（注意 $\neg C$ 已变为 $\forall k_3$，因此<strong>不会</strong>生成 Skolem 函数！）</em></li></ul>
+<h3>第 4 步 — 前束范式（PNF）、消去 $\forall$ 并分配为 CNF</h3>
+<p>将 $\forall$ 移至最外层、省略 $\forall$ 前缀，并在 $A_1$ 中对 $\land$ 分配 $\lor$：</p>
+<ul><li><strong>子句 1</strong>（来自 $A_1$ 左分支）：$\neg \text{User}(x_1) \lor \text{Key}(sk(x_1))$</li><li><strong>子句 2</strong>（来自 $A_1$ 右分支）：$\neg \text{User}(x_2) \lor \text{Owns}(x_2, sk(x_2))$</li><li><strong>子句 3</strong>（来自 $A_2$）：$\neg \text{Key}(k_2) \lor \text{Valid}(k_2)$</li><li><strong>子句 4</strong>（来自 $A_3$）：$\text{User}(\text{alice})$</li><li><strong>子句 5</strong>（来自 $\neg C$）：$\neg \text{Owns}(\text{alice}, k_3) \lor \neg \text{Valid}(k_3)$</li></ul>
+<p><em>（注：若 $A_1$ 还包含 10 个带 <code>↔</code> 的子公式，ATP 会通过结构化子句化引入辅助谓词 <code>def(x)</code> 来避免爆炸：$\neg \text{User}(x) \lor \text{def}(x)$、$\neg \text{def}(x) \lor \text{Key}(sk(x))$、$\neg \text{def}(x) \lor \text{Owns}(x, sk(x))$。）</em></p>
+<h3>第 5 步 — 逐步计算合一（Martelli–Montanari）与反驳推导</h3>
+<p>算法如何求得两个文字的 MGU？看一个合一演示：</p>
+<ul><li>我们想合一 $P(X, f(a))$ 与 $P(g(Y), f(Y))$：<ol><li>分解 $P$：$\{X \stackrel{?}{=} g(Y),\; f(a) \stackrel{?}{=} f(Y)\}$。</li><li>消去 $X$：$\theta = \{X \mapsto g(Y)\}$，剩余 $\{f(a) \stackrel{?}{=} f(Y)\}$。</li><li>分解 $f$：$\{a \stackrel{?}{=} Y\}$。</li><li>定向与消去：$Y \mapsto a$。回代入 $X \mapsto g(Y)$，得 $\theta = \{X \mapsto g(a),\; Y \mapsto a\}$！</li><li><em>（若遇到 $X \stackrel{?}{=} f(X)$，则 <strong>occurs check</strong> 会立刻报错失败，因为 $X$ 出现在 $f(X)$ 内部。）</em></li></ol></li></ul>
+<p>现在对我们的问题应用二元归结 + MGU：</p>
+<ol><li>归结<strong>子句 1</strong>与<strong>子句 4</strong>（$\theta_1 = \{x_1 \mapsto \text{alice}\}$）：</li></ol>
+<div class="math-block">$$\text{子句 6}: \;\text{Key}(sk(\text{alice}))$$</div>
+<ol><li>归结<strong>子句 2</strong>与<strong>子句 4</strong>（$\theta_2 = \{x_2 \mapsto \text{alice}\}$）：</li></ol>
+<div class="math-block">$$\text{子句 7}: \;\text{Owns}(\text{alice}, sk(\text{alice}))$$</div>
+<ol><li>归结<strong>子句 3</strong>与<strong>子句 6</strong>（$\theta_3 = \{k_2 \mapsto sk(\text{alice})\}$）：</li></ol>
+<div class="math-block">$$\text{子句 8}: \;\text{Valid}(sk(\text{alice}))$$</div>
+<ol><li>归结<strong>子句 5</strong>与<strong>子句 7</strong>（$\theta_4 = \{k_3 \mapsto sk(\text{alice})\}$）：</li></ol>
+<div class="math-block">$$\text{子句 9}: \;\neg \text{Valid}(sk(\text{alice}))$$</div>
+<ol><li>归结<strong>子句 8</strong>与<strong>子句 9</strong>：</li></ol>
+<div class="math-block">$$\text{子句 10}: \;\square \quad (\text{空子句！})$$</div>
+<h3>本例的 Herbrand 域 $H_U$ 是什么？</h3>
+<p>子句签名包含一个常量（<code>alice</code>）与一个一元函数（<code>sk</code>）。因此 $H_U$ 是无穷集：</p>
+<div class="math-block">$$H_U = \{\text{alice},\; sk(\text{alice}),\; sk(sk(\text{alice})),\; sk(sk(sk(\text{alice}))),\; \dots\}$$</div>
+<p>Herbrand 基 $H_B$ 包含将 <code>User</code>、<code>Key</code>、<code>Owns</code>、<code>Valid</code> 应用于上述项所形成的所有原子。根据 <strong>Herbrand 定理</strong>，只需实例化 $x_1 = x_2 = \text{alice}$ 且 $k_2 = k_3 = sk(\text{alice})$——即仅用 5 个 <em>ground</em> 实例组成的有限集合——就足以产生命题逻辑矛盾 [18, 19]！</p>
+<hr />
+<h2>3. 饱和循环与冗余消除</h2>
+<div class="mermaid">
+flowchart TD
+    S0["S0 = 公理 Gamma U {NOT 猜想 C}"] --&gt;|"重命名 -&gt; NNF -&gt; Skolem -&gt; PNF -&gt; CNF"| CL["初始子句集 S"]
+    CL --&gt; LOOP{"饱和循环"}
+    LOOP --&gt;|"挑选子句并合一（MGU）"| INF["生成新推理（归结 / 叠加）"]
+    INF --&gt; RED["消除冗余（重言式 / Subsumption）"]
+    RED --&gt; CHECK{"推导出空子句 □？"}
+    CHECK --&gt;|"是"| REF(["UNSAT -&gt; 定理得证！"])
+    CHECK --&gt;|"否"| SATCHECK{"是否仍有未生成的非冗余推理？"}
+    SATCHECK --&gt;|"是"| LOOP
+    SATCHECK --&gt;|"否"| SAT(["子句集已饱和 -&gt; 猜想为假 / 存在模型"])
+</div>
+<h3>实践中的 <em>Subsumption</em>（前向 vs. 后向）</h3>
+<table><thead><tr><th>情形</th><th>子句库中的子句（$S$）</th><th>新生成的子句（$N$）</th><th>证明器动作</th></tr></thead><tbody><tr><td><strong>Forward Subsumption（前向包含）</strong></td><td>$C = \text{User}(x)$</td><td>$N = \text{User}(\text{alice}) \lor \text{Guest}(y)$</td><td>由于 $\{x \mapsto \text{alice}\}$ 使 $C\sigma \subseteq N$，$N$ 更弱 $\implies$ <strong>丢弃 $N$</strong>！</td></tr><tr><td><strong>Backward Subsumption（后向包含）</strong></td><td>$D = \text{User}(\text{bob}) \lor \text{Admin}(z)$</td><td>$N = \text{User}(x)$</td><td>$N$ 比 $D$ 更强 $\implies$ <strong>删除 $D$</strong> 并保留 $N$！</td></tr><tr><td><strong>重言式消除（Tautology）</strong></td><td>—</td><td>$N = \neg \text{Key}(x) \lor \text{Key}(x)$</td><td>恒真 $\implies$ <strong>立即丢弃 $N$</strong>。</td></tr></tbody></table>
+<hr />
+<h2>常见陷阱</h2>
+<ol><li><strong>在否定猜想<em>之前</em>进行 Skolem 化：</strong> 否定操作 $\neg C$ 必须在子句化<strong>之前</strong>执行。如果你先把 $C = \exists k.\, P(k)$ Skolem 化为 $P(c)$ 再取反为 $\neg P(c)$，你就把 $\forall k.\,\neg P(k)$ 偷换成了 $\neg P(c)$——这将彻底破坏证明的可靠性（<em>soundness</em>）！</li><li><strong>忘记变量隔离（<em>standardizing apart</em>）：</strong> 若直接用同一个变量名 $x$ 尝试合一 $\neg P(x) \lor Q(x)$ 与 $P(f(x))$，会在 <em>occurs check</em> 上失败（$x \stackrel{?}{=} f(x)$），而实际上隔离命名后 $x_1 \mapsto f(x_2)$ 完全可以正常合一！</li><li><strong>误以为不终止就是 ATP 的缺陷：</strong> FOL 是<strong>半可判定（semi-decidable）</strong>的（Church–Turing 定理）：若猜想为假且仅存在无穷反例模型，饱和循环就会无限生成子句（$sk(\text{alice}), sk(sk(\text{alice})), \dots$）。因此我们需要并行运行有限模型搜索器（<strong>Mace4</strong>）[5, 31]。</li></ol>
+<hr />
+<h2>实验指导</h2>
+<ol><li>手工将下列公式转换为子句形式（分步展示 NNF、<em>miniscoping</em> 与 Skolem 化）：<ul><li>$\forall x.\, (\text{Node}(x) \rightarrow \exists y.\, \text{Edge}(x, y))$</li><li>$\exists x.\, \forall y.\, \text{Rel}(x, y)$</li><li>猜想的否定：$\forall x.\, \exists y.\, (P(x) \rightarrow Q(x, y))$</li></ul></li><li>手工使用二元归结 + MGU 对祖先传递关系问题推导出 $\square$：$\text{Parent}(\text{ana}, \text{bia})$、$\text{Parent}(\text{bia}, \text{caio})$、$\forall x, y.\,(\text{Parent}(x, y) \rightarrow \text{Anc}(x, y))$、$\forall x, y, z.\,(\text{Anc}(x, y) \land \text{Anc}(y, z) \rightarrow \text{Anc}(x, z))$，猜想 $\text{Anc}(\text{ana}, \text{caio})$。</li><li>为包含常量 <code>zero</code>、一元函数 <code>s(_)</code> 与二元函数 <code>add(_, _)</code> 的签名构造出 Herbrand 域 $H_U$ 的前 5 个元素。</li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub (<a href="https://github.com/hohieuai/awesome-formal-verification">Repo</a>)</li><li><strong>[6]</strong> AVATAR Modulo Theories - EasyChair (<a href="https://easychair.org/publications/paper/7/open">Paper</a>)</li><li><strong>[17]</strong> The Vampire Diary - arXiv (<a href="https://arxiv.org/html/2506.03030v3">Paper</a>)</li><li><strong>[18]</strong> Automated Reasoning - Stanford Encyclopedia of Philosophy (<a href="https://plato.stanford.edu/archives/fall2016/entries/reasoning-automated/">Artigo</a>)</li><li><strong>[19]</strong> First-Order Theorem Proving and VAMPIRE (Kovács &amp; Voronkov) (<a href="https://www.fabiomogavero.com/teaching/articles/KV13%20-%20Kovacs,%20Voronkov%20-%20First-Order%20Theorem%20Proving%20and%20Vampire.pdf">PDF</a>)</li><li><strong>[31]</strong> Automated Theorem Proving | Hey There Buddo! - Philip Zucker (<a href="https://www.philipzucker.com/notes/Logic/automated-theorem-proving/">Notas</a>)</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

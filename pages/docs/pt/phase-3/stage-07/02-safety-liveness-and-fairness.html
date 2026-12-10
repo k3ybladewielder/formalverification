@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 — Propriedades de Safety, Liveness e Justiça (Fairness) — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-3/stage-07/02-safety-liveness-and-fairness.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-07/02-safety-liveness-and-fairness.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-07/02-safety-liveness-and-fairness.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-07/02-safety-liveness-and-fairness.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>02 — Propriedades de Safety, Liveness e Justiça (Fairness)</h1>
+<p><a href="README.html">Índice do Estágio 07</a> | <a href="01-transition-systems-and-concurrency.html">Anterior: 01 — Sistemas de Transição e Modelos de Concorrência</a> | <a href="03-ltl-and-ctl-temporal-logics.html">Próximo: 03 — Lógicas Temporais LTL, CTL e CTL*</a></p>
+<hr />
+<p>Suponha que já construiu o Sistema de Transição $TS$ do seu sistema concorrente. Agora precisa responder: <strong>o que significa o sistema "funcionar corretamente"?</strong> Na prática, engenheiros misturam três falhas muito diferentes quando dizem "o sistema travou":</p>
+<ul><li><strong><em>Deadlock</em> (bloqueio mútuo):</strong> ninguém consegue avançar — por exemplo, a <em>Thread A</em> segura o <em>Lock 1</em> esperando o <em>Lock 2</em>, e a <em>Thread B</em> segura o <em>Lock 2</em> esperando o <em>Lock 1</em>. O sistema congelou num estado sem saída ($\text{Post}(s) = \emptyset$).</li><li><strong><em>Livelock</em> (bloqueio ativo):</strong> os processos continuam a executar instruções (o uso de CPU está em 100%!), mas andam em círculos sem nunca fazer progresso útil — como duas pessoas num corredor que dão o passo para o mesmo lado repetidamente e nunca se cruzam.</li><li><strong><em>Starvation</em> (inanição):</strong> o sistema como um todo continua a progredir (outros processos entram e saem normalmente da secção crítica), mas um processo específico nunca recebe a vez e fica esperando para sempre.</li></ul>
+<p>Estas falhas dividem-se em duas categorias matemáticas fundamentais: <strong>Safety</strong> ("algo mau nunca acontece", violado num instante finito como o <em>deadlock</em>) e <strong>Liveness</strong> ("algo bom acaba por acontecer", violado apenas numa execução infinita como <em>livelock</em> e <em>starvation</em>). Mais importante ainda: em modelos concorrentes por intercalação, se não restringirmos escalonadores absurdos através de <strong>justiça (<em>fairness</em>)</strong>, quase toda propriedade de <em>liveness</em> falha artificialmente [38].</p>
+<table><thead><tr><th>Tipo de Falha</th><th>Comportamento do $TS$</th><th>Classe Temporal</th><th>Exemplo Mínimo em 2 Processos</th></tr></thead><tbody><tr><td><strong><em>Deadlock</strong></em></td><td>Atinge um estado terminal sem nenhuma saída ($\text{Post}(s) = \emptyset$) [38]</td><td><strong><em>Safety</strong></em> (prefixo finito mau até ao travamento)</td><td>$P_0$ segura $L_1$ e espera $L_2$; $P_1$ segura $L_2$ e espera $L_1$</td></tr><tr><td><strong><em>Livelock</strong></em></td><td>O sistema continua a transicionar num ciclo, mas nenhum processo faz progresso útil</td><td><strong><em>Liveness</strong></em> (execução infinita em ciclo improdutivo)</td><td>$P_0$ e $P_1$ pegam $L_1$/$L_2$, veem conflito, soltam ambos e repetem eternamente</td></tr><tr><td><strong><em>Starvation</strong></em></td><td>Um processo progride normalmente enquanto outro fica esquecido para sempre</td><td><strong><em>Liveness</strong></em> (lasso infinito ignorando um processo)</td><td>$P_0$ entra e sai do semáforo infinitas vezes; $P_1$ nunca é escalonado [38]</td></tr></tbody></table>
+<hr />
+<h2>Conceitos e Terminologia</h2>
+<h3>1. Propriedades Lineares, <em>Safety</em> e <em>Liveness</em></h3>
+<ul><li><strong>Propriedade Linear ($P \subseteq (2^{AP})^\omega$):</strong> Um conjunto que contém todos os traços infinitos considerados "bons" ou aceitáveis. Dizemos que o sistema satisfaz a propriedade ($TS \models P$) quando <strong>todo</strong> traço possível do sistema está dentro de $P$: $\text{Traces}(TS) \subseteq P$ [38].</li><li><strong>Invariante ($\Phi$):</strong> O caso mais simples e comum de <em>safety</em>: uma condição booleana $\Phi$ (como <code>!(crit_0 &amp;&amp; crit_1)</code>) que deve ser verdadeira em <strong>todos</strong> os estados alcançáveis do sistema [38].</li><li><strong>Propriedade de Segurança (<em>Safety</em>):</strong> "Algo mau nunca acontece" (<em>nothing bad ever happens</em>). A sua assinatura matemática é: sempre que um traço viola a propriedade, a violação já está consumada num <strong>tempo finito</strong> — não há volta a dar [38].</li><li><strong>Prefixo Mau (<em>Bad Prefix</em>, $\hat{\sigma}$):</strong> Uma sequência finita de observações $\hat{\sigma} \in (2^{AP})^+$ que já violou irremediavelmente uma propriedade de <em>safety</em>, de modo que <strong>nenhuma continuação futura</strong> conseguirá consertar a execução [38].</li><li><strong>Propriedade de Vivacidade (<em>Liveness</em>):</strong> "Algo bom acaba por acontecer" (<em>something good eventually happens</em>). Significa que, não importa o quão longo seja o histórico finito já percorrido, o sistema <strong>ainda pode</strong> cumprir a promessa no futuro [38].</li><li><strong>Lasso (Laço):</strong> A forma padrão de qualquer contraexemplo infinito num $TS$ finito: um <strong>prefixo finito</strong> $\hat{\sigma}_1$ que leva até um estado, seguido de um <strong>ciclo</strong> $\hat{\sigma}_2$ que se repete eternamente ($\hat{\sigma}_1 (\hat{\sigma}_2)^\omega$) [38]. Como um $TS$ finito tem número limitado de estados, todo traço infinito que nunca cumpre uma promessa tem obrigatoriamente de repetir estados formando um <em>lasso</em>!</li></ul>
+<h3>2. Justiça (<em>Fairness</em>)</h3>
+<ul><li><strong>Inanição Espúria (<em>Spurious Starvation</em>):</strong> Um falso alarme gerado pelo verificador quando o modelo permite que o escalonador execute apenas o Processo 0 para sempre, ignorando completamente o Processo 1 que estava pronto para correr [38].</li><li><strong>Justiça Incondicional (<em>Unconditional Fairness</em>):</strong> Exige que certas ações ocorram infinitas vezes, quer estejam habilitadas ou não (pouco realista se um processo pode ficar legitimamente bloqueado num semáforo) [38].</li><li><strong>Justiça Fraca (<em>Weak Fairness</em> / <em>Justice</em>):</strong> <em>"Quem fica continuamente pronto para avançar não pode ser ignorado para sempre."</em> Se uma ação permanece <strong>continuamente habilitada</strong> sem interrupção a partir de algum instante, ela tem de ser executada infinitas vezes [38].</li><li><strong>Justiça Forte (<em>Strong Fairness</em> / <em>Compassion</em>):</strong> <em>"Quem tem oportunidades repetidas acaba por conseguir avançar."</em> Se uma ação fica habilitada <strong>infinitas vezes</strong> (mesmo que perca a habilitação nos intervalos entre uma oportunidade e outra), ela tem de ser executada infinitas vezes [38].</li></ul>
+<hr />
+<h2>1. Taxonomia Formal: <em>Safety</em> vs. <em>Liveness</em></h2>
+<p>Frases informais enganam: por exemplo, <em>"o servidor responde em no máximo 5 segundos"</em> parece "algo bom acontecer" (<em>liveness</em>), mas na verdade é <strong>safety</strong>! Por quê? Porque se aos 6 segundos ainda não houve resposta, a propriedade <strong>já foi violada para sempre</strong> — esse prefixo de 6 segundos é um prefixo mau irreparável! Por isso precisamos das definições formais de Baier &amp; Katoen [38]:</p>
+<h3>1.1 Definição Formal de <em>Safety</em></h3>
+<div class="math-block">$$P \text{ é } \textit{safety} \iff \forall \sigma \notin P,\; \exists \hat{\sigma} \in \text{pref}(\sigma) \text{ finito tal que } \forall \sigma' \in (2^{AP})^\omega,\; \hat{\sigma}\sigma' \notin P$$</div>
+<p><strong>Como ler em português:</strong> <em>"Uma propriedade $P$ é de segurança (</em>safety<em>) quando, para todo traço mau $\sigma$ que falha em $P$, existe um pedaço inicial finito $\hat{\sigma}$ (o prefixo mau) tal que, não importa o que aconteça depois ($\sigma'$), nenhuma extensão infinita $\hat{\sigma}\sigma'$ jamais pertencerá a $P$."</em></p>
+<p><strong>Exemplos concretos de prefixo mau:</strong></p>
+<ul><li><strong>Exclusão mútua</strong> ("nunca ambos na secção crítica"): se no passo 4 temos $\{\text{crit}_0, \text{crit}_1\}$, o prefixo finito até o passo 4 já é um prefixo mau; mesmo que ambos saiam no passo 5, o erro já aconteceu.</li><li><strong>Ausência de <em>deadlock</strong></em>: atingir um estado sem saídas no passo $k$ é um prefixo mau de comprimento $k$.</li><li><strong>Protocolo pedido-resposta com prazo fixo</strong>: se <code>req</code> ocorreu no passo 1 e os passos 2, 3 e 4 não tiveram <code>ack</code>, o prefixo de 4 passos já violou "resposta em até 3 passos".</li></ul>
+<h3>1.2 Definição Formal de <em>Liveness</em></h3>
+<div class="math-block">$$P \text{ é } \textit{liveness} \iff \forall \hat{\sigma} \in (2^{AP})^*,\; \exists \sigma' \in (2^{AP})^\omega \text{ tal que } \hat{\sigma}\sigma' \in P$$</div>
+<p><strong>Como ler em português:</strong> <em>"Uma propriedade $P$ é de vivacidade (</em>liveness<em>) quando, para qualquer histórico finito $\hat{\sigma}$ que o sistema tenha percorrido até agora, existe sempre alguma continuação infinita possível $\sigma'$ que ainda consegue satisfazer $P$."</em></p>
+<p>Consequência direta: uma propriedade de <em>liveness</em> <strong>não possui prefixos maus</strong> ($\text{BadPref}(P) = \emptyset$). Você nunca pode apontar para o passo 1.000 e dizer "falhou por aqui", porque no passo 1.001 a promessa ainda poderia ser cumprida! Logo, o único modo de provar que <em>liveness</em> falhou é exibir uma <strong>execução infinita inteira</strong> — num $TS$ finito, um <strong>lasso</strong> [38].</p>
+<h3>1.3 Teorema de Decomposição de Alpern e Schneider (1985)</h3>
+<p>E quanto a especificações mistas, como <em>"Nunca há dois processos na secção crítica <strong>e</strong> todo pedido eventual recebe resposta"</em>? Alpern e Schneider provaram um teorema surpreendente: <strong>toda</strong> propriedade linear pode ser quebrada em exatamente duas peças — uma de <em>safety</em> e uma de <em>liveness</em> [38]:</p>
+<div class="math-block">$$P = P_{\text{safe}} \cap P_{\text{live}}$$</div>
+<p><strong>Como ler em português:</strong> <em>"Qualquer propriedade linear $P$ é exatamente a interseção de uma propriedade de segurança $P_{\text{safe}}$ com uma propriedade de vivacidade $P_{\text{live}}$."</em></p>
+<h4>Exemplo Trabalhado da Decomposição</h4>
+<p>Considere o requisito composto $P$: <em>"Nunca ocorre colisão (<code>!(crit0 &amp;&amp; crit1)</code>) <strong>e</strong> toda requisição (<code>req</code>) recebe confirmação (<code>ack</code>) eventualmente."</em></p>
+<ol><li><strong>Qual é a parte $P_{\text{safe}}$?</strong> Todos os traços onde nunca há <code>{crit0, crit1}</code> no mesmo estado. Se houver colisão no passo 5, temos um <strong>prefixo mau de tamanho 5</strong>.</li><li><strong>Qual é a parte $P_{\text{live}}$?</strong> Se construíssemos apenas <em>"todo <code>req</code> recebe <code>ack</code>"</em>, ela não seria pura <em>liveness</em> se exigisse a invariante junto — mas definimos $P_{\text{live}}$ topologicamente como <em>"ou o traço cumpre $P$ inteiro, ou já violou $P_{\text{safe}}$ num prefixo finito"</em> ($\text{closure}(P) = P_{\text{safe}}$, e $P_{\text{live}} = P \cup ((2^{AP})^\omega \setminus P_{\text{safe}})$) [38]!<ul><li>Veja por que $P_{\text{live}}$ é pura <em>liveness</em>: dado qualquer prefixo finito $\hat{\sigma}$, ou ele já quebrou <code>!(crit0 &amp;&amp; crit1)</code> (então qualquer extensão cai em $(2^{AP})^\omega \setminus P_{\text{safe}} \subseteq P_{\text{live}}$!), ou ainda não quebrou (então podemos estendê-lo respondendo todos os <code>req</code>s pendentes com <code>ack</code> sem colidir)!</li></ul></li><li><strong>Na prática das ferramentas:</strong> Todo <em>model checker</em> separa os algoritmos em duas famílias — alcançabilidade (BFS/DFS) para checar $P_{\text{safe}}$ e busca de ciclos (<em>lassos</em>) para checar $P_{\text{live}}$ [38].</li></ol>
+<h3>1.4 Diferenciando <em>Deadlock</em>, <em>Livelock</em> e <em>Starvation</em> no Grafo de Estados</h3>
+<p>Veja como os três erros aparecem em grafos de transição minúsculos:</p>
+<ul><li><strong>Deadlock (estado sem saída):</strong> $s_0 \xrightarrow{\text{lock}_A} s_1 \xrightarrow{\text{lock}_B\text{?}} \emptyset$. Em $s_1$, $\text{Post}(s_1) = \emptyset$. É uma violação de <strong><em>safety</strong></em>: o prefixo $[s_0, s_1]$ já condenou a execução.</li><li><strong>Livelock (ciclo sem progresso):</strong> $s_0 \xrightarrow{\text{tenta}} s_1 \xrightarrow{\text{colide\_recua}} s_0$. O sistema alterna entre $s_0$ e $s_1$ com CPU em 100%, mas <code>progresso</code> nunca ocorre no ciclo $(s_0 s_1)^\omega$ — violação de <strong><em>liveness</strong></em>.</li><li><strong>Starvation (ciclo onde só um avança):</strong> $s_0 \xrightarrow{\text{P0\_entra}} s_1 \xrightarrow{\text{P0\_sai}} s_0$, enquanto $s_0 \xrightarrow{\text{P1\_entra}} s_2$ existe na árvore, mas o escalonador escolhe sempre $(s_0 s_1)^\omega$ — violação de <strong><em>liveness</strong></em> que exige <strong>fairness</strong> [38].</li></ul>
+<div class="mermaid">
+flowchart LR
+    P["Propriedade Linear P"] --&gt;|"Teorema de Alpern-Schneider"| DEC["P = P_safe ∩ P_live"]
+    DEC --&gt; SAFE["P_safe: Violada por Prefixo Finito Mau"]
+    DEC --&gt; LIVE["P_live: Violada apenas por Lasso Infinito"]
+    SAFE --&gt; BFS["Algoritmo: Alcançabilidade (BFS / DFS)"]
+    LIVE --&gt; NDFS["Algoritmo: Deteção de Ciclos + Justiça"]
+</div>
+<hr />
+<h2>2. Por que <em>Fairness</em> Existe — e a Diferença Entre Fraca e Forte</h2>
+<p>Voltemos ao sistema de <strong>dois processos com semáforo binário</strong> ($y \in \{0, 1\}$) do Módulo 01:</p>
+<ul><li>$P_0$ alterna <code>noncrit0</code> $\xrightarrow{\text{req}_0\,(y&gt;0)}$ <code>crit0</code> $\xrightarrow{\text{rel}_0}$ <code>noncrit0</code>.</li><li>$P_1$ alterna <code>noncrit1</code> $\xrightarrow{\text{req}_1\,(y&gt;0)}$ <code>crit1</code> $\xrightarrow{\text{rel}_1}$ <code>noncrit1</code>.</li></ul>
+<p>Queremos provar a propriedade de <em>liveness</em> <em>"Se $P_1$ quer entrar, eventualmente $P_1$ entra"</em>. Num modelo sem restrições de justiça, o verificador explora o seguinte <strong>lasso</strong> perfeitamente válido no grafo de transição:</p>
+<div class="math-block">$$(\text{noncrit}_0, \text{noncrit}_1, y=1) \xrightarrow{\text{req}_0} (\text{crit}_0, \text{noncrit}_1, y=0) \xrightarrow{\text{rel}_0} (\text{noncrit}_0, \text{noncrit}_1, y=1) \xrightarrow{\text{req}_0} \dots$$</div>
+<p>Neste ciclo infinito, $P_0$ pega e solta o semáforo infinitas vezes, enquanto $P_1$ <strong>nunca</strong> é escolhido pelo escalonador! Isso viola a ausência de inanição, mas numa máquina real com escalonador razoável não esperamos que um processo pronto seja ignorado eternamente. Para filtrar esses caminhos patológicos, definimos regras de justiça [38]:</p>
+<h3>2.1 Comparação dos Três Níveis de Justiça</h3>
+<table><thead><tr><th>Nível</th><th>Fórmula sobre a ação $a$</th><th>Como ler em português</th><th>O que exige na prática</th></tr></thead><tbody><tr><td><strong>Incondicional</strong></td><td>$\Box \Diamond \, \text{taken}(a)$</td><td><em>"Sempre eventualmente a ação $a$ é executada"</em></td><td>$a$ acontece infinitas vezes, mesmo se bloqueada (raro)</td></tr><tr><td><strong>Justiça Fraca (WF)</strong></td><td>$\Diamond \Box \, \text{enabled}(a) \to \Box \Diamond \, \text{taken}(a)$</td><td><em>"Se $a$ ficar <strong>sempre</strong> habilitada a partir de algum ponto, então é executada infinitas vezes"</em></td><td>Proíbe ignorar um processo que nunca perde a vez de rodar (ex.: Peterson) [38]</td></tr><tr><td><strong>Justiça Forte (SF)</strong></td><td>$\Box \Diamond \, \text{enabled}(a) \to \Box \Diamond \, \text{taken}(a)$</td><td><em>"Se $a$ ficar habilitada <strong>infinitas vezes</strong> (mesmo intermitentemente), então é executada infinitas vezes"</em></td><td>Necessária em recursos disputados como semáforos e filas [38]</td></tr></tbody></table>
+<p>Observe a implicação estrita entre elas:</p>
+<div class="math-block">$$\text{Incondicional} \implies \text{Justiça Forte (SF)} \implies \text{Justiça Fraca (WF)}$$</div>
+<p><em>(Toda execução fortemente justa também é fracamente justa, mas o contrário é falso!)</em></p>
+<h3>2.2 Passo a Passo: Por que <em>Weak Fairness</em> Falha no Semáforo?</h3>
+<p>Analisemos o <strong>lasso exato</strong> do semáforo acima passo a passo, anotando em cada instante $t = 0, 1, 2, 3, \dots$ o estado do sistema, se a ação $\text{req}_1$ está habilitada (<code>enabled</code>) e se foi executada (<code>taken</code>):</p>
+<table><thead><tr><th>Passo $t$</th><th>Estado <code>(l0, l1, y)</code></th><th>Ação executada</th><th><code>enabled(req_1)</code>?</th><th><code>taken(req_1)</code>?</th><th>O que acontece com $P_1$?</th></tr></thead><tbody><tr><td><strong>0</strong></td><td><code>(noncrit0, noncrit1, y=1)</code></td><td>$\text{req}_0$</td><td><strong>Sim</strong> (<code>y == 1</code>)</td><td>Não</td><td>$P_1$ podia entrar, mas escalonador escolheu $P_0$</td></tr><tr><td><strong>1</strong></td><td><code>(crit0, noncrit1, y=0)</code></td><td>$\text{rel}_0$</td><td><strong>Não</strong> (<code>y == 0</code>)</td><td>Não</td><td>Semáforo ocupado: $\text{req}_1$ foi <strong>desabilitada</strong>!</td></tr><tr><td><strong>2</strong></td><td><code>(noncrit0, noncrit1, y=1)</code></td><td>$\text{req}_0$</td><td><strong>Sim</strong> (<code>y == 1</code>)</td><td>Não</td><td>$P_0$ solta e já pega de novo antes de $P_1$!</td></tr><tr><td><strong>3</strong></td><td><code>(crit0, noncrit1, y=0)</code></td><td>$\text{rel}_0$</td><td><strong>Não</strong> (<code>y == 0</code>)</td><td>Não</td><td>Desabilitada novamente!</td></tr><tr><td><strong>$\dots$</strong></td><td><em>(ciclo infinito $0 \leftrightarrow 1$)</em></td><td>$\text{req}_0, \text{rel}_0, \dots$</td><td><strong>Oscila <code>V, F, V, F...</code></strong></td><td><strong>Sempre <code>F</code>!</strong></td><td>$P_1$ sofre <strong>inanição eterna</strong></td></tr></tbody></table>
+<p>Pergunte agora às duas definições sobre essa tabela infinita:</p>
+<ul><li><strong>Esse ciclo viola Justiça Fraca (WF) para $\text{req}_1$?</strong> <strong>NÃO!</strong> A premissa de WF é $\Diamond \Box \, \text{enabled}(\text{req}_1)$ ("a partir de algum passo $t$, <code>enabled(req_1)</code> é sempre <code>V</code> sem interrupção"). Como <code>enabled(req_1)</code> cai para <code>F</code> em todo passo ímpar ($t=1, 3, 5, \dots$), a premissa de WF é <strong>falsa</strong> e a implicação <code>F -&gt; ...</code> passa vacuamente! Portanto, mesmo com WF ativado, o <em>model checker</em> continua reportando <em>starvation</em> de $P_1$ [38].</li><li><strong>Esse ciclo viola Justiça Forte (SF) para $\text{req}_1$?</strong> <strong>SIM!</strong> A premissa de SF é $\Box \Diamond \, \text{enabled}(\text{req}_1)$ ("<code>enabled(req_1)</code> volta a ser <code>V</code> infinitas vezes"). Como ela vale <code>V</code> em todos os passos pares ($t=0, 2, 4, \dots$), a premissa é <strong>verdadeira</strong> e SF exige que <code>taken(req_1)</code> seja <code>V</code> infinitas vezes. Como <code>taken(req_1)</code> é sempre <code>F</code>, a tabela <strong>viola SF</strong> — logo o verificador descarta esse <em>lasso</em> irreal e prova que $P_1$ entra! [38]</li></ul>
+<hr />
+<h2>3. A Regra de Ouro: Justiça Nunca Conserta <em>Safety</em></h2>
+<p>Um teorema fundamental de Baier &amp; Katoen [38] garante que <strong>pressupostos de justiça realizáveis (como WF e SF) não alteram a validade de nenhuma propriedade de <em>safety</strong></em>:</p>
+<div class="math-block">$$TS \models_{\text{WF/SF}} P_{\text{safe}} \iff TS \models P_{\text{safe}}$$</div>
+<p><strong>Por quê?</strong> Porque se um sistema viola uma propriedade de <em>safety</em>, ele possui um <strong>prefixo finito mau</strong> $\hat{\sigma}$ alcançável em poucos passos. Depois de cometer o erro nesse prefixo finito, o sistema pode continuar executando de forma perfeitamente justa pelo resto da eternidade ($\hat{\sigma}\sigma_{\text{justo}}$), e esse caminho justo continuará violando <em>safety</em> [38]!</p>
+<blockquote class="alert alert-important"><p><strong>IMPORTANT</strong> — <strong>Regra prática:</strong> Se uma propriedade de <em>safety</em> (como exclusão mútua ou invariante de dados) falhar, <strong>jamais</strong> tente "consertá-la" adicionando <em>fairness</em> — isso não funcionará ou indicará que você criou uma hipótese de justiça contraditória (<em>vacuity</em>). <em>Fairness</em> existe exclusivamente para propriedades de <em>liveness</em> [38].</p></blockquote>
+<h3>3.1 Guia Rápido de Classificação (Checklist Mental)</h3>
+<p>Para classificar qualquer requisito em português na prática, faça duas perguntas em ordem:</p>
+<ol><li><strong>"Existe algum instante finito em que eu já possa bater o martelo dizendo 'perdeu, nunca mais dá para consertar'?"</strong><ul><li>Se <strong>SIM</strong> $\implies$ tem componente de <strong><em>Safety</strong></em> (ou é pura <em>safety</em>, ex.: prazos fixos como <code>&lt;= 3 passos</code>, invariantes, ausência de <em>deadlock</em>).</li></ul></li><li><strong>"Se o sistema adiar o requisito por 1 milhão de passos, ainda pode cumpri-lo no passo 1 milhão e um?"</strong><ul><li>Se <strong>SIM para qualquer histórico finito válido</strong> $\implies$ é pura <strong><em>Liveness</strong></em> (ex.: <code>eventualmente responde</code>, <code>infinitas vezes ocorre</code>).</li><li>Se misturar os dois (ex.: <em>"nunca falha E responde eventualmente"</em>), use Alpern–Schneider e separe em $P_{\text{safe}} \land P_{\text{live}}$ [38]!</li></ul></li></ol>
+<hr />
+<h2>4. Armadilhas Críticas</h2>
+<ol><li><strong>Justiça Forte Irrealista:</strong> Provar <em>starvation freedom</em> assumindo SF para um <em>spinlock</em> ou fila onde o hardware real não garante justiça entre núcleos (um núcleo mais próximo da cache L3 pode vencer 100% das disputas!) dá uma falsa sensação de segurança. Use SF apenas quando o escalonador/árbitro real garantir desempate ou fila FIFO.</li><li><strong>Vacuidade por Justiça Impossível:</strong> Se escrever justiça incondicional $\Box\Diamond a$ para uma ação $a$ que só executa na inicialização, nenhum caminho do $TS$ satisfará a justiça ($\text{FairPaths} = \emptyset$), e <strong>toda</strong> propriedade de <em>liveness</em> passará como "verdadeira" por vacuidade! [38]</li><li><strong>Classificar Prazos Fixos como <em>Liveness</em>:</strong> Como vimos na Secção 1, <em>"ack ocorre em no máximo $K$ passos"</em> é <em>safety</em> (tem prefixo mau de tamanho $K+1$); <em>"ack ocorre em algum momento futuro sem prazo máximo"</em> é <em>liveness</em> [38].</li></ol>
+<hr />
+<h2>5. Roteiro de Laboratório (Semana 13 — Parte 2)</h2>
+<p>Complete o exercício de classificação da Semana 13 [14, 38]:</p>
+<ol><li><strong>Classificação de 10 Especificações Naturais:</strong><ul><li>Considere estes 10 requisitos de sistemas concorrentes e protocolos:<ol><li><em>Dois processos nunca estão na secção crítica ao mesmo tempo.</em></li><li><em>Um processo esperando num semáforo disputado acaba por entrar.</em></li><li><em>O sistema nunca atinge um estado sem transições de saída.</em></li><li><em>Se o botão de envio for clicado, a mensagem é entregue em algum momento futuro.</em></li><li><em>Nenhuma mensagem é entregue sem ter sido previamente enviada.</em></li><li><em>Um processo num ciclo de retentativa sem disputa eventualmente sai da espera.</em></li><li><em>O pacote é confirmado em no máximo 3 ciclos de relógio após o envio.</em></li><li><em>O sistema nunca falha e sempre retorna à página inicial após cada requisição.</em></li><li><em>O contador do semáforo nunca fica negativo.</em></li><li><em>Todo processo recebe acesso infinitas vezes enquanto quiser entrar.</em></li></ol></li><li>Para cada item, escreva: (a) <em>safety</em>, <em>liveness</em> ou composta (decompondo via Alpern–Schneider); (b) se tiver componente <em>safety</em>, dê um exemplo explícito de prefixo mau; (c) se for <em>liveness</em>, diga se exige WF ou SF.</li></ul></li><li><strong>Rastreio no Semáforo:</strong><ul><li>Desenhe no papel o <em>lasso</em> de 2 estados no semáforo binário da Secção 2.2 e marque em cada estado se <code>enabled(req_1)</code> é <code>V</code> ou <code>F</code>, comprovando por que WF falha e SF resolve [38].</li></ul></li></ol>
+<hr />
+<h2>Referências</h2>
+<ul><li><strong>[14]</strong> Principles of Model Checking - Wikipedia.</li><li><strong>[38]</strong> Christel Baier &amp; Joost-Pieter Katoen, <em>Principles of Model Checking</em>, MIT Press (Cap. 3: <em>Linear-Time Properties</em>).</li></ul>
+<hr />
+<h2>Navegação</h2>
+<ul><li><strong>Topo:</strong> <a href="README.html">Índice do Estágio 07</a></li><li><strong>Anterior:</strong> <a href="01-transition-systems-and-concurrency.html">01 — Sistemas de Transição e Modelos de Concorrência</a></li><li><strong>Próximo:</strong> <a href="03-ltl-and-ctl-temporal-logics.html">03 — Lógicas Temporais LTL, CTL e CTL*</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

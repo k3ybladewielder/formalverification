@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 — CEGIS 归纳循环与 Solution Fitting — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-6/stage-16/02-cegis-and-solution-fitting.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-6/stage-16/02-cegis-and-solution-fitting.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-6/stage-16/02-cegis-and-solution-fitting.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-6/stage-16/02-cegis-and-solution-fitting.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>02 — CEGIS 归纳循环与 <em>Solution Fitting</em></h1>
+<p><a href="README.html">返回关卡 16 目录</a> | <a href="01-sygus-formulation-and-cfgs.html">上一节：01 — SyGuS 形式化建模与上下文无关文法（CFG）</a> | <a href="03-cvc5-sygus-and-rosette-sketching.html">下一节：03 — cvc5（SyGuS-IF）、Rosette 与问题建模对性能的影响（<code>#10578</code>）</a></p>
+<hr />
+<p>在上一模块中，我们将 SyGuS 问题形式化为 $\exists f \in L(G) \, \forall \vec{x}. \; P[f, \vec{x}]$。尽管该公式十分优雅，但常规 SMT 求解器（例如标准模式下的 Z3 与 cvc5）擅长的是求解无量词交替的<strong>一阶逻辑</strong>公式，一旦需要直接一次性求解 $\exists f \, \forall \vec{x}$ 便会陷入停滞[7, 25, 61]。真正让 SyGuS 走向实用的核心算法名为 <strong>CEGIS</strong>（<em>Counter-Example Guided Inductive Synthesis</em>，反例制导归纳综合），而在 <strong>cvc5</strong> 中它又进一步与枚举剪枝、合一（unification）以及 <strong><em>solution fitting</strong></em> 策略相结合[7, 25, 59, 61]。本模块从零阐明 CEGIS，并逐步推演 <strong>4 轮完整迭代</strong>。</p>
+<h2>核心概念与基础术语</h2>
+<h3>1. CEGIS 的两大角色</h3>
+<ul><li><strong>CEGIS（反例制导归纳综合）：</strong> 一种乒乓交替架构，将棘手的 $\exists f \, \forall \vec{x}$ 交替量化拆解为两个简单得多、循环交替执行的子问题[7, 25, 59, 61]：<ul><li><strong>学习器 / 综合器（<em>Learner</em>）：</strong> 在 $L(G)$ 中提出一个<strong>仅</strong>在当前有限测试集 $E_t$ 上通过的具体候选程序 $f_t \in L(G)$（完全不含 $\forall \vec{x}$！）。</li><li><strong>验证器 / SMT 神谕（<em>Verifier</em>）：</strong> 接收具体候选程序 $f_t$（消去了 $\exists f$！），并向 SMT 求解器查询在整个论域中是否存在<strong>任何</strong>使 $f_t$ 失效的输入 $\vec{x}^*$。</li></ul></li><li><strong>示例集（$E_t$）：</strong> 第 $t$ 轮迭代时已知的具体输入集合（例如 $E_2 = \{(0,0), (1,0)\}$）。</li><li><strong>反例（$\vec{x}^*$）：</strong> 当 $\exists \vec{x}. \; \neg P[f_t, \vec{x}]$ 为 <strong>SAT</strong> 时由 <em>Verifier</em> 返回的具体输入，证明候选程序 $f_t$ 仍有缺陷，并将 $\vec{x}^*$ 扩充进 $E_{t+1}$[25, 61]。</li></ul>
+<h3>2. <em>Learner</em> 的内部加速技术</h3>
+<ul><li><strong>枚举式综合（<em>Bottom-Up</em> / <em>Top-Down</em>）：</strong> 按照语法树节点数递增的顺序（1 节点、2 节点、3 节点……）逐步构建文法 $G$ 下的表达式[59, 60]。</li><li><strong>观测等价性剪枝（<em>Observational Equivalence</em>）：</strong> 枚举过程中的智能剪枝：如果两个不同子表达式（如 <code>x + 0</code> 与 <code>x</code>）在当前所有测试点 $E_t$ 上产生的输出向量<strong>完全相同</strong>，<em>Learner</em> 就会直接丢弃较庞大者，仅保留较短者[59, 60]。</li><li><strong>基于合一的综合（<em>Unification-Based / Divide-and-Conquer</em>）：</strong> 先学出分别在 $E_t$ 的不同子集上有效的简单代码片段，再综合出 <code>if</code>（<code>ite</code>）条件将这些片段拼接成决策树[59]。</li><li><strong>基于匹配与重写的 <em>Solution Fitting</em>：</strong> <strong>cvc5</strong> 的一项前沿技术——引擎先<em>忽略</em>繁琐的文法约束 $G$ 找到一个数学上正确的语义解 $f_{\text{sem}}$，随后利用理论 $T$ 下的模式匹配（<em>matching</em>）与等价重写规则将其改写，直至完全落入 $L(G)$ 之内[7, 59]。</li></ul>
+<hr />
+<h2>1. CEGIS 如何打破 $\exists f \, \forall \vec{x}$ 量词交替</h2>
+<p>不妨将 <strong>CEGIS</strong> 与 <strong>CEGAR</strong>（关卡 10）作一对比：在 CEGAR 中，我们通过剔除伪路径来精化对系统的一层<em>抽象</em>；而在 <strong>CEGIS</strong> 中，我们通过不断累积 SMT 验证器发现的真实边界输入，来精化<em>正在被构造的候选程序</em> $f_t \in L(G)$[7, 25, 61]。</p>
+<table><thead><tr><th>维度</th><th><strong>CEGAR</strong>（关卡 10 — 验证）</th><th><strong>CEGIS</strong>（关卡 16 — 综合）</th></tr></thead><tbody><tr><td><strong>精化对象</strong></td><td>对<em>已写好</em>程序的抽象模型</td><td>正在<em>被创造</em>的候选程序 $f_t \in L(G)$ [61]</td></tr><tr><td><strong>反例的作用</strong></td><td>伪路径 $\implies$ 补充抽象谓词</td><td>具体输入 $\vec{x}^* \implies$ 加入示例集 $E_{t+1}$ [25]</td></tr><tr><td><strong>终止条件（<code>OK</code>）</strong></td><td>抽象模型无法到达错误状态</td><td><em>Verifier</em> 对 $\exists \vec{x}.\, \neg P[f_t, \vec{x}]$ 返回 <strong>UNSAT</strong> [7]</td></tr></tbody></table>
+<p>在第 $t = 1, 2, \dots$ 轮迭代中：</p>
+<ol><li><strong><em>Learner</em> 步（归纳搜索 —— 不含 $\forall$）：</strong> 寻找满足以下条件的 $f_t \in L(G)$：</li></ol>
+<div class="math-block">$$\bigwedge_{\vec{x}_i \in E_t} P[f_t, \vec{x}_i]$$</div>
+<p><strong>如何用通俗语言阅读：</strong> <em>“在文法 $G$ 中找出任意一个能通过我们目前已在 $E_t$ 中收集到的<strong>全部</strong>测试用例的紧凑表达式。”</em> 若不存在任何此类表达式，则直接判定问题 <strong><code>infeasible</code></strong>。</p>
+<ol><li><strong><em>Verifier</em> 步（演绎检验 —— 不含 $\exists f$）：</strong> 将 $f$ 替换为具体的 $f_t$ 代码，询问 SMT 求解器：</li></ol>
+<div class="math-block">$$\exists \vec{x}. \;\; \neg P[f_t, \vec{x}]$$</div>
+<p><strong>如何用通俗语言阅读：</strong> <em>“在整个数学论域内，是否存在任何一个输入 $\vec{x}$ 会让这个候选程序 $f_t$ 违背规约？”</em></p>
+<ul><li><strong>若返回 <code>SAT</code>：</strong> 求解器交出一个具体反例 $\vec{x}^*$。我们令 $E_{t+1} = E_t \cup \{\vec{x}^*\}$，返回 <em>Learner</em>！</li><li><strong>若返回 <code>UNSAT</code>：</strong> 在整个宇宙中不存在任何失效输入！由此 $\forall \vec{x}. \, P[f_t, \vec{x}]$ 获得<strong>数学证明</strong>，算法返回 $f_t$[7, 61]。</li></ul>
+<p><em>（为什么这一机制在实践中如此高效？因为针对一个已固定的程序 $f_t$ 检验 $\exists \vec{x}. \, \neg P[f_t, \vec{x}]$ 只是一条标准的<strong>一阶</strong> SMT 查询，现代求解器如 <code>cvc5</code> 与 <code>Z3</code> 毫秒级即可求解；而仅在少量的 $E_t$ 点上搜索 $f_t$ 则让综合器避开了全称量词 $\forall \vec{x}$！）</em></p>
+<h3>当 $E_t$ 起初为空（$E_0 = \emptyset$）时会怎样？</h3>
+<p>第一轮开始时若尚未有任何示例（$E_0 = \emptyset$），<em>Learner</em> 直接选取文法 $G$ 中语法最简单的表达式（例如常量 <code>0</code> 或第一个变量 <code>x</code>）发往 <em>Verifier</em>，接着 <em>Verifier</em> 便会自动生成首个反例 $\vec{x}_1^*$——完全不需要程序员手工准备初始测试！</p>
+<div class="mermaid">
+sequenceDiagram
+    autonumber
+    participant L as "Learner（在 L(G) 中搜索 f_t）"
+    participant E as "示例集 E_t"
+    participant V as "Verifier（SMT 神谕）"
+
+    Note over L,V: 从 E_1 = {(0, 0)}（或初始示例）启动
+    L-&gt;&gt;E: 读取当前示例集 E_t
+    L-&gt;&gt;L: 找出在 E_t 全对的最小 f_t in L(G)
+    alt L(G) 中无任何 f_t 满足 E_t
+        L--&gt;&gt;V: 终止: INFEASIBLE
+    else 找到候选程序 f_t
+        L-&gt;&gt;V: 发送具体候选程序 f_t
+        V-&gt;&gt;V: 求解 exists x . not P[f_t, x]
+        alt UNSAT（整个论域内无反例！）
+            V--&gt;&gt;L: 证明完成 -&gt; 返回 f_t
+        else SAT（发现反例 x*）
+            V--&gt;&gt;E: 将 x* 加入 E_{t+1} = E_t U {x*}
+            Note over L,V: 下一轮迭代: f_t 绝不会再被重复提出！
+        end
+    end
+</div>
+<hr />
+<h2>2. 逐步推演示例：CEGIS 的 4 轮完整迭代</h2>
+<p>下面我们手工推演在 <code>LIA</code> 上综合 <code>max2(x, y)</code>（见模块 01）的 <strong>4 轮真实 CEGIS 迭代</strong>，其中规约为：</p>
+<div class="math-block">$$P[f, x, y] \;\equiv\; (f(x, y) \ge x) \;\land\; (f(x, y) \ge y) \;\land\; \bigl(f(x, y) = x \lor f(x, y) = y\bigr)$$</div>
+<p>文法 $G$ 允许 <code>x</code>、<code>y</code>、<code>0</code>、<code>(+ Start Start)</code> 与 <code>(ite (&lt;= Start Start) Start Start)</code>，按语法树节点规模从小到大依次枚举（1 节点 $\to$ 3 节点 $\to$ 5 节点……）。</p>
+<table><thead><tr><th>迭代 $t$</th><th>示例集 $E_t$</th><th><em>Learner</em> 提出的候选（$f_t$）</th><th><em>Verifier</em> 查询（$\exists x, y.\; \neg P[f_t, x, y]$）</th><th>反例 $\vec{x}^*$ / 判定结果</th></tr></thead><tbody><tr><td><strong>$t = 1$</strong></td><td>$\{(0, 0)\}$</td><td><strong><code>0</code></strong>（规模 1；在 $(0,0)$ 处为 $0$，满足 $0 \ge 0$ 与 $0=0$）</td><td>检查 $f_1(x, y) = 0$：是否存在 $(x, y)$ 使得 $0 &lt; x$ 或 $0 &lt; y$？</td><td><strong>SAT！</strong> 反例 <strong>$(1, 0)$</strong>（因 $0 \ge 1$ 为假）</td></tr><tr><td><strong>$t = 2$</strong></td><td>$\{(0, 0), (1, 0)\}$</td><td><strong><code>x</code></strong>（规模 1；<code>0</code> 在 $(1,0)$ 失败；<code>y</code> 得 $0 &lt; 1$；<strong><code>x</code></strong> 得 $0$ 与 $1$——两点全过！）</td><td>检查 $f_2(x, y) = x$：是否存在 $(x, y)$ 使得 $x &lt; y$？</td><td><strong>SAT！</strong> 反例 <strong>$(0, 1)$</strong>（因 $0 \ge 1$ 为假）</td></tr><tr><td><strong>$t = 3$</strong></td><td>$\{(0, 0), (1, 0), (0, 1)\}$</td><td><strong><code>(+ x y)</code></strong>（规模 3；规模 1 的全失败；<code>(+ x y)</code> 在这 3 点输出 $0, 1, 1$——过拟合！）</td><td>检查 $f_3(x, y) = x + y$：是否存在 $(x, y)$ 使得 $x+y \neq x$ 且 $x+y \neq y$？</td><td><strong>SAT！</strong> 反例 <strong>$(1, 1)$</strong>（因 $1+1 = 2 \notin \{1\}$）</td></tr><tr><td><strong>$t = 4$</strong></td><td>$\{(0, 0), (1, 0), (0, 1), (1, 1)\}$</td><td><strong><code>(ite (&lt;= x y) y x)</code></strong>（<code>(+ x y)</code> 在 $(1,1)$ 失败；在这 4 点上 <code>ite</code> 输出 $0, 1, 1, 1$）</td><td>在整个整数平面 $\mathbb{Z}^2$ 上检验 $f_4(x, y) = \text{ite}(x \le y, y, x)$</td><td><strong>UNSAT！</strong> 任何失效均不存在。<strong>解答证毕！</strong></td></tr></tbody></table>
+<p><strong>这张表格揭示的最核心洞见是什么？</strong></p>
+<ol><li>在 <strong>第 3 轮</strong>，伪解 <code>(+ x y)</code> 在初始的 3 个测试点上全部完美通过——这是<strong>归纳假阳性（<em>overfitting</em>）</strong>的绝佳写照！如果没有 SMT <em>Verifier</em> 生成 $(1, 1)$，仅靠这 3 个测试用例永远抓不出这个错误。</li><li>在 <strong>第 4 轮</strong>，当 <em>Verifier</em> 返回 <strong>UNSAT</strong> 时，我们得到了一条对无穷集合 $\mathbb{Z}^2$ 中所有 $(x, y)$ 都成立的<strong>演绎数学证明</strong>——证明力度与霍尔逻辑完全等同[7, 61]。</li><li><strong>在有限候选集上的单调收敛保证：</strong> 由于每个反例 $\vec{x}^*$ 都被保留在 $E_{t+1}$ 中，任何曾出错的候选程序 $f_t$ 在后续迭代中都绝不可能再次被 <em>Learner</em> 提出——与 $E_t$ 一致的候选空间在每一步都会严格缩小！</li></ol>
+<h3>逐步可视化 CEGIS 的推进过程</h3>
+<div class="mermaid">
+flowchart LR
+    S1["E1 = {(0,0)} -&gt; f1 = 0"] --&gt;|"Verifier: 在 (1,0) 处失败"| S2["E2 = {..,(1,0)} -&gt; f2 = x"]
+    S2 --&gt;|"Verifier: 在 (0,1) 处失败"| S3["E3 = {..,(0,1)} -&gt; f3 = x+y（过拟合!）"]
+    S3 --&gt;|"Verifier: 在 (1,1) 处失败"| S4["E4 = {..,(1,1)} -&gt; f4 = ite(x&lt;=y,y,x)"]
+    S4 --&gt;|"Verifier: UNSAT!"| OK["对 Z^2 中所有 (x, y) 均成立的已证解"]
+</div>
+<hr />
+<h2>3. <code>cvc5</code> 的 <em>Learner</em> 如何实现规模化：剪枝、合一与 <em>Solution Fitting</em></h2>
+<p>在真实问题中，位向量或整数文法下的小型表达式多达数百万个。<strong>cvc5</strong> 结合了三大核心技术，确保 <em>Learner</em> 不会沦为盲目暴力搜索[7, 59]：</p>
+<h3>3.1 观测等价性与对称性破除</h3>
+<p>假设 $E_2 = \{(0, 0), (1, 0)\}$，且 <em>Learner</em> 已经求值了项 <code>x</code>（它在 $E_2$ 上的输出签名为 <code>[0, 1]</code>）。随后在构造规模为 3 的表达式时：</p>
+<ul><li>项 <code>(+ x 0)</code> 在 $E_2$ 上的求值结果同样是 <code>[0 + 0, 1 + 0] = [0, 1]</code>！</li><li>根据<strong>观测等价性（<em>observational equivalence</em>）</strong>原理，任何包含 <code>(+ x 0)</code> 的更大表达式在 $E_2$ 上产生的值都与直接把这部分换成 <code>x</code> 完全一致。因此，<code>(+ x 0)</code> 会被立即丢弃，绝不会再以其为子节点扩展出更大的语法树[59, 60]。</li><li>借助<strong>对称性破除（<em>symmetry breaking</em>）</strong>，诸如 <code>(+ a b)</code> 与 <code>(+ b a)</code> 或 <code>bvand a a</code> 等交换律/幂等对称项在求值之前就会被语法过滤器直接拦截[59]。以下是 <code>cvc5</code> 中的主要剪枝规则：<ul><li><strong>交换律（<code>+</code>、<code>*</code>、<code>bvand</code>、<code>bvor</code>、<code>bvxor</code>、<code>=</code>）：</strong> 仅当 $\text{id}(a) \le \text{id}(b)$ 时才生成 <code>op(a, b)</code>（直接砍掉一半二叉树！）。</li><li><strong>幂等与吸收律：</strong> 屏蔽 <code>(bvand a a)</code>、<code>(bvor a a)</code>、<code>(ite c t t)</code> 与 <code>(- a a)</code>。</li><li><strong>单位元消除：</strong> 屏蔽 <code>(+ a 0)</code>、<code>(bvand a #xFF)</code> 与 <code>(bvor a #x00)</code>。</li></ul></li></ul>
+<p>下表展示了自底向上（<em>bottom-up</em>）枚举期间在 $E_2 = \{(0,0), (1,0)\}$ 上的<strong>观测等价性剪枝</strong>：</p>
+<table><thead><tr><th>生成项</th><th>规模（节点数）</th><th>在 $E_2$ 上的输出签名</th><th><em>Learner</em> 决策</th><th>原因</th></tr></thead><tbody><tr><td><code>0</code></td><td>1</td><td><code>[0, 0]</code></td><td><strong>保留</strong></td><td><code>[0, 0]</code> 签名的首个代表元</td></tr><tr><td><code>x</code></td><td>1</td><td><code>[0, 1]</code></td><td><strong>保留</strong></td><td><code>[0, 1]</code> 签名的首个代表元</td></tr><tr><td><code>y</code></td><td>1</td><td><code>[0, 0]</code></td><td><strong>剪枝！</strong></td><td>在 $E_2$ 上与 <code>0</code> 具有相同输出 <code>[0, 0]</code>（注：若后续 $E_3$ 需要 <code>y</code>，它会重新入列！）</td></tr><tr><td><code>(+ x 0)</code></td><td>3</td><td><code>[0, 1]</code></td><td><strong>剪枝！</strong></td><td>与 <code>x</code> 冗余</td></tr><tr><td><code>(+ x x)</code></td><td>3</td><td><code>[0, 2]</code></td><td><strong>保留</strong></td><td>全新的可观测行为 <code>[0, 2]</code></td></tr></tbody></table>
+<p><em>（关于完备性的重要说明：</em> 当 $E_2$ 扩充为 $E_3 = \{(0,0), (1,0), (0,1)\}$ 时，<code>y</code> 的输出签名变为 <code>[0, 0, 1]</code>，与 <code>0</code> 的 <code>[0, 0, 0]</code> 区分开来！因此，观测等价性表会在每轮 CEGIS 迭代中重新计算，只要 <code>y</code> 在观测上变得可区分，它就会立刻重新生效！）</p>
+<h3>3.2 基于合一的综合（分治 <em>Divide-and-Conquer</em>）</h3>
+<p>如果我们想综合 <code>max3(x, y, z)</code> 或一个 5 档累进税率计算函数，指望枚举搜索一次性拼出 4 层嵌套 <code>ite</code> 树是不现实的。基于<strong>合一（<em>unification</em>）</strong>的算法（受 <em>EUSolver</em> 启发）将问题拆成速度极快、互相衔接的两步[59]：</p>
+<ol><li><strong>寻找纯条件项积木：</strong> 针对 $E_t$ 的不同子集，<em>Learner</em> 分别找出在对应子集上正确的无 <code>ite</code> 小表达式（例如：<code>x</code> 在 $x$ 最大时正确，<code>y</code> 在 $y$ 最大时正确，<code>z</code> 在 $z$ 最大时正确）。</li><li><strong>经由决策树（<code>ite</code>）合一：</strong> 利用 <code>StartBool</code> 中的布尔谓词（如 <code>(&lt;= x y)</code>），决策树学习算法找出能够分隔各个子集的最紧凑条件，把这些积木块缝合成 <code>(ite (&lt;= x y) (ite (&lt;= y z) z y) (ite (&lt;= x z) z x))</code>[59]。</li></ol>
+<p><strong>在 $E_4 = \{(0,0), (1,0), (0,1), (1,1)\}$ 上合一综合 <code>max2</code> 的具体示例：</strong></p>
+<ul><li><strong>项 <code>x</code> 覆盖：</strong> $\{(0,0), (1,0), (1,1)\}$（覆盖 4 个示例中的 3 个！）；</li><li><strong>项 <code>y</code> 覆盖：</strong> $\{(0,0), (0,1), (1,1)\}$（覆盖 4 个示例中的 3 个！）；</li><li><strong>学出的分隔谓词：</strong> <code>(&lt;= x y)</code> 在 $(1,0)$（仅有 <code>x</code> 有效）上为<strong>假</strong>，而在 $(0,1)$（仅有 <code>y</code> 有效）上为<strong>真</strong>！</li><li><strong>决策树直接产出结果：</strong> <code>(ite (&lt;= x y) y x)</code>——无需枚举规模 7 以上的庞大语法树即可直接拼出！</li></ul>
+<h3>3.3 <code>cvc5</code> 中基于匹配与重写的 <em>Solution Fitting</em></h3>
+<p><strong>cvc5</strong> 近年来最具威力的创新之一名为 <strong><em>Solution Fitting</strong></em>[7, 59]：很多时候，一旦我们暂时忽略文法 $G$，SMT 求解器就能<strong>极快地</strong>直接解出 $\exists f \, \forall \vec{x}. \, P[f, \vec{x}]$，得到一个不受限制的语义解 $f_{\text{sem}}$——只是这个 $f_{\text{sem}}$ 用到了被 $G$ 禁止的算子！</p>
+<div class="mermaid">
+flowchart LR
+    Prob["SyGuS 问题（规约 P + 受限文法 G）"] --&gt; Free["1. 忽略 G 约束求解规约 -&gt; 自由解 f_sem"]
+    Free --&gt; Check{"f_sem 是否已属于 L(G)?"}
+    Check --&gt;|"是"| Done["直接返回 f_sem!"]
+    Check --&gt;|"否（使用了被禁止算子）"| Match["2. 模式匹配 + 理论 T 下的重写规则"]
+    Match --&gt; Fit["将子项改写适配进 G 的产生式"]
+    Fit --&gt; Done2["落入 L(G) 且经证明等价的最终解 f"]
+</div>
+<p><strong>线性算术（<code>LIA</code>）下的 <em>Solution Fitting</em> 示例 1：</strong></p>
+<ul><li>假设文法 $G$ 仅允许 <code>x</code>、<code>0</code>、<code>1</code> 与加法 <code>+</code>（<code>Start -&gt; x | 0 | 1 | (+ Start Start)</code>），<strong>禁止</strong>使用乘法 <code>*</code> 与大于 <code>1</code> 的常量。</li><li>规约要求 $f(x) = 3x + 2$。忽略 $G$ 后，量词消去或 SMT 合一很快求得 $f_{\text{sem}}(x) = 3 \cdot x + 2$——它在语义上完美无缺，但在 $L(G)$ 中却是<strong>非法的</strong>，因为它用到了 <code>*</code>、<code>3</code> 与 <code>2</code>！</li><li>此时 <strong><em>solution fitting</strong></em> 引擎介入，在理论 <code>LIA</code> 下应用<strong>模式匹配（<em>matching</em>）与代数重写</strong>[7]：<ol><li>将 <code>3 * x</code> 重写为 <code>x + x + x</code>（仅使用属于 $G$ 的 <code>+</code>！）；</li><li>将常量 <code>2</code> 重写为 <code>1 + 1</code>（仅使用属于 $G$ 的 <code>1</code> 与 <code>+</code>！）；</li><li>最终得到 <code>(+ (+ x x) (+ x (+ 1 1)))</code>，它 100% 属于 $L(G)$——整个过程仅耗时数毫秒，彻底省去了盲目枚举成千上万棵语法树的开销！</li></ol></li></ul>
+<p><strong>位向量（<code>BV</code>）下的 <em>Solution Fitting</em> 示例 2：</strong> 假设我们想将一个字节 <code>x</code> 翻倍（<code>f(x) = 2 * x mod 256</code>），但文法 $G$ 仅允许左移 <code>bvshl</code> 与常量 <code>#x01</code>（禁止 <code>bvmul</code> 与 <code>bvadd</code>）。</p>
+<ol><li>无约束 SMT 求解器首先找到 $f_{\text{sem}}(x) = \text{bvmul}(x, \text{#x02})$。</li><li>匹配算法在 <code>BV</code> 理论中识别出模式 $\text{bvmul}(t, 2^k)$，并应用精确重写规则 $\text{bvmul}(t, 2^k) \leadsto \text{bvshl}(t, k)$（其中 $k = 1$）[7]。</li><li>完美契合 $L(G)$ 的结果诞生：<code>(bvshl x #x01)</code>！</li></ol>
+<p><strong>为什么 <code>cvc5</code> 要同时结合 CEGIS、合一与 <em>Solution Fitting</em>？</strong> 没有任何单一引擎能在所有背景理论上独自胜出：</p>
+<ul><li>对于充满分支情况（<code>LIA</code> 上多层 <code>ite</code> 嵌套）的函数，<strong>合一（Unification）</strong>优势巨大；</li><li>对于文法施加了严格代数限制的问题（例如禁用 <code>*</code> 或只许用 <code>bvshl</code>），基于匹配与重写的 <strong><em>Solution Fitting</strong></em> 能避免语法搜索爆炸[7, 59]；</li><li>对于简短的无分支位操作技巧，<strong>带观测等价性剪枝的自底向上枚举</strong>能在毫秒级发现极为紧凑的恒等式[59, 60]。</li></ul>
+<p>在 <code>cvc5</code> 命令行中，可以直接观察与对比这些策略：</p>
+<pre><code class="language-bash"># 默认模式（综合运用智能枚举、合一与 solution fitting）
+cvc5 --lang=sygus2 problema.sy
+# 强制使用快速枚举模式或显式合一模式以便对比研究
+cvc5 --lang=sygus2 --sygus-enum=fast problema.sy</code></pre>
+<hr />
+<h2>4. CEGIS 的工程局限与 <code>infeasible</code> 判定</h2>
+<p>尽管 CEGIS 巧妙地解决了 $\exists\forall$ 交替难题，它在综合工程实践中仍面临三项真实挑战[7, 59, 60]：</p>
+<ol><li><strong>反例质量问题：</strong> 如果验证器依次只给出信息量很低的反例（<code>x = 0</code>、<code>x = 1</code>、<code>x = 2</code>……），CEGIS 可能需要数十轮迭代（不过 <code>cvc5</code> 会使用反例泛化等启发式策略来缓解这一点）[59]。</li><li><strong>无穷域上的不可行性（<code>infeasible</code>）：</strong> 当 $L(G)$ 是<strong>有限集</strong>（深度受限）时，或已经在有限点集 $E_t$ 上发现 $L(G)$ 中没有任何项能满足 $\bigwedge_{\vec{x}_i \in E_t} P[f_t, \vec{x}_i]$（例如试图仅用常量 <code>0</code> 的文法综合一个严格递增函数）时，<em>Learner</em> 会立刻证明 <code>infeasible</code>。相反，若 $L(G)$ 与输入域（<code>Int</code>）同时无穷，搜索可能会持续发散而无法察觉无解。</li><li><strong>对建模表述极其敏感：</strong> 问题如何编码（纯 SyGuS vs. 结构化 <em>sketching</em>）会使搜索耗时相差多个数量级——这正是模块 03（<code>#10578</code>）聚焦的主题[62]。</li></ol>
+<h3>推演练习（第 31 周）</h3>
+<p>手工模拟在 <code>LIA</code> 中综合绝对值函数 $f(x) = |x|$（规约为 $P[f, x] \equiv (f(x) \ge x) \land (f(x) \ge -x) \land (f(x) = x \lor f(x) = -x)$）的最初 <strong>3 轮 CEGIS 迭代</strong>：从 $E_1 = \{0\}$ 出发，候选按规模依次为 <code>0</code>、<code>x</code>、<code>(- x)</code>、<code>(ite (&lt;= 0 x) x (- x))</code>。填写完整推演表（迭代 $t$、$E_t$、候选 $f_t$、反例 $x^*$），验证为何 <code>(ite (&lt;= 0 x) x (- x))</code> 在第 3 轮即闭合为 <strong>UNSAT</strong>！</p>
+<table><thead><tr><th>迭代轮次</th><th>$E_t$</th><th>候选 $f_t$</th><th>SMT <em>Verifier</em> 结果</th></tr></thead><tbody><tr><td><strong>$t = 1$</strong></td><td>$\{0\}$</td><td><code>0</code></td><td><strong>SAT</strong>（$x^* = 1$，因为 $0 \ge 1$ 不成立）</td></tr><tr><td><strong>$t = 2$</strong></td><td>$\{0, 1\}$</td><td><code>x</code></td><td><strong>SAT</strong>（$x^* = -1$，因为 $-1 \ge 1$ 不成立）</td></tr><tr><td><strong>$t = 3$</strong></td><td>$\{0, 1, -1\}$</td><td><strong><code>(ite (&lt;= 0 x) x (- x))</code></strong></td><td><strong>UNSAT！</strong> 对所有 $x \in \mathbb{Z}$ 证毕！</td></tr></tbody></table>
+<blockquote class="alert alert-tip"><p><strong>TIP</strong> — <strong>为什么 <code>(- x)</code> 在 $t = 3$ 时没有通过？</strong> 因为在 $E_3 = \{0, 1, -1\}$ 上，<code>(- x)</code> 对 $x = 1$ 返回 <code>-1</code>，违背了条件 $f(1) \ge 1$！于是 <em>Learner</em> 直接跨过它并选中条件表达式，而 <em>Verifier</em> 随即在第 3 轮便以 <strong>UNSAT</strong> 收官！</p></blockquote>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[7]</strong> <em>A Procedure for SyGuS Solution Fitting via Matching and Rewrite</em> — <a href="https://repositum.tuwien.at/bitstream/20.500.12708/188826/1/Mohamed-2023-A%20Procedure%20for%20SyGuS%20Solution%20Fitting%20via%20Matching%20and%20Rewr...-vor.pdf">TU Wien Repositum</a></li><li><strong>[25]</strong> <em>Appendix: Essential Tools &amp; Resources — Program Synthesis</em> — <a href="https://leanpub.com/read/neural-symbolic/appendix-essential-tools--resources">Leanpub</a></li><li><strong>[59]</strong> <em>Syntax-Guided Synthesis in an SMT Solver</em> (Andrew Reynolds) — <a href="http://homepage.divms.uiowa.edu/~ajreynol/pres-sygus2023.pdf">Slides PDF</a></li><li><strong>[60]</strong> <em>Search-based Program Synthesis</em> (Alur et al., CACM 2018) — <a href="https://www.cis.upenn.edu/~alur/CACM18.pdf">PDF</a></li><li><strong>[61]</strong> <em>Lecture 7: Synthesis with constraints</em> — MIT CSAIL (Armando Solar-Lezama) — <a href="https://people.csail.mit.edu/asolar/SynthesisCourse/Lecture7.htm">MIT</a></li><li><strong>[62]</strong> <em>SyGuS vs. Rosette performance #10578</em> — cvc5 — <a href="https://github.com/cvc5/cvc5/discussions/10578">GitHub Discussions</a></li></ul>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>返回上级：</strong> <a href="README.html">关卡 16：程序综合与 Capstone</a></li><li><strong>上一节：</strong> <a href="01-sygus-formulation-and-cfgs.html">01 — SyGuS 形式化建模：二阶逻辑与上下文无关文法（CFG）</a></li><li><strong>下一节：</strong> <a href="03-cvc5-sygus-and-rosette-sketching.html">03 — cvc5（SyGuS-IF）、Rosette 与问题建模对性能的影响（<code>#10578</code>）</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

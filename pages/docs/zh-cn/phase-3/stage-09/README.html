@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>关卡 09：符号化模型检测（BDD 与 BMC） — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-3/stage-09/README.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-09/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-09/README.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-09/README.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>关卡 09：符号化模型检测（BDD 与 BMC）</h1>
+<p><a href="../../README.html">返回课程概览</a> | <a href="../../syllabus.html">完整教学大纲</a></p>
+<hr />
+<h2>为什么本关卡至关重要</h2>
+<p>关卡 08 中的显式状态验证器（TLC 与 SPIN）通过将每个已访问的状态单独存入内存哈希表来工作。这对于数十万状态的抽象协议非常有效，但在面对真实硬件或生产代码时却会撞上一堵物理高墙：一个仅包含 64 个触发器（1 位寄存器）的数字电路就拥有 $2^{64} \approx 1.8 \times 10^{19}$ 个可能状态！逐一枚举状态绝无可能。</p>
+<p>20 世纪 90 年代，Edmund Clarke、Ken McMillan 等学者掀起了一场彻底改变半导体与软件工业的革命：<strong>符号化模型检测（Symbolic Model Checking）</strong> [1, 38]。其核心思想是不再逐个列举状态，而是将<strong>由数百万个状态构成的整个集合同时作为高度压缩的逻辑公式来操纵</strong>——起初借助<strong>约简有序二元决策图（ROBDD）</strong>，随后进一步结合 SAT/SMT 求解器发展出<strong>有界模型检测（BMC）</strong>与 <strong>$k$-归纳法</strong> [1, 5, 38]。</p>
+<p><strong>关卡 09（第 17–18 周）</strong>将这一理论直接带入真实代码与硬件工程：你将手工构建 ROBDD 并使用 <strong>NuSMV/nuXmv</strong>，针对 C/C++（<strong>CBMC</strong>）、Java（<strong>JBMC</strong>）与 Rust（<strong>Kani</strong>）编写 BMC 展开验证，借助 Z3 扩展 TLA+ 规约规模（<strong>Apalache</strong>），并形式化证明 Verilog RTL 电路（<strong>SymbiYosys</strong>）[1, 5, 38]。</p>
+<hr />
+<h2>先修知识与符号速查表</h2>
+<p>本关卡建立在命题/SMT 逻辑（第一阶段）与 LTL/CTL 时序逻辑（关卡 07）的基础之上。请使用下表查阅新记号：</p>
+<table><thead><tr><th>符号 / 术语</th><th>名称</th><th>中文读法</th><th>工程含义</th></tr></thead><tbody><tr><td>$\chi_A(\vec{x})$</td><td>特征函数</td><td>“仅对集合 $A$ 中的状态取值为 1 的布尔公式”</td><td>用单一逻辑表达式表示庞大的状态集合 [38]</td></tr><tr><td>$\Delta(\vec{x}, \vec{x}')$</td><td>符号化迁移关系</td><td>“关联当前状态 $\vec{x}$ 与下一状态 $\vec{x}'$ 的方程”</td><td>将系统的全部迁移编码为一条布尔公式 [38]</td></tr><tr><td>ROBDD</td><td>约简有序二元决策图</td><td>“固定变量序的压缩布尔图”</td><td>压缩表示布尔函数的规范有向无环图（DAG）[38]</td></tr><tr><td>$\text{Pre}_\exists(Z)$</td><td>存在前像（Existential Pre-image）</td><td>“1 步内能到达 $Z$ 的状态集”</td><td><code>EX</code> 与 CTL 不动点计算的符号化基础 [38]</td></tr><tr><td>$\Phi_k$</td><td>步数为 $k$ 的 BMC 公式</td><td>“至多 $k$ 步内违反 $P$ 的执行”</td><td>提交给 SAT/SMT 搜索长度 $\le k$ 缺陷的公式 [38]</td></tr><tr><td>$\mathcal{CT}$</td><td>完备性阈值（<em>Completeness Threshold</em>）</td><td>“完备深度阈值”</td><td>超过该深度后不再存在新缺陷的最大深度 [38]</td></tr><tr><td>CTI</td><td>归纳反例（<em>Counterexample to Induction</em>）</td><td>“对归纳步的反例”</td><td>导致 $k=1$ 归纳步失败的不可达状态 [5]</td></tr><tr><td>SSA</td><td>静态单赋值（<em>Static Single Assignment</em>）</td><td>“每个变量仅被赋值一次”</td><td>将 <code>x</code> 重命名为 <code>x_1, x_2...</code> 从而把 C/Rust 转为逻辑公式 [5]</td></tr><tr><td><code>--unwinding-assertions</code></td><td>循环展开断言</td><td>“若循环需要超过 $N$ 轮则报错”</td><td>防止在 CBMC 中截断循环导致静默假阳性 [5]</td></tr></tbody></table>
+<hr />
+<h2>本关卡概念流程</h2>
+<div class="mermaid">
+flowchart LR
+    BDD["01 — 规范 ROBDD 与符号化 CTL (NuSMV / nuXmv / IC3)"] --&gt;|"当 BDD 在算术电路上爆炸时"| BMC["02 — 有界模型检测 (Φ_k) 与 k-归纳法"]
+    BMC --&gt;|"直接应用于编译期源码"| CODE["03 — CBMC (C/C++), JBMC (Java) 与 Kani (Rust MIR)"]
+    BMC --&gt;|"符号化 TLA+ 与硬件 RTL"| EXT["04 — Apalache (基于 Z3 的 TLA+) 与 SymbiYosys (Verilog SVA)"]
+</div>
+<hr />
+<h2>专题索引</h2>
+<table><thead><tr><th>#</th><th>文档</th><th>理论与算法重点</th><th>对模型检测的影响</th></tr></thead><tbody><tr><td><strong>01</strong></td><td><a href="01-robdds-and-symbolic-ctl.html">规范 ROBDD 与符号化 CTL 检测（NuSMV/nuXmv）</a></td><td>Shannon 展开 $\to$ 逐步约简为 ROBDD（2 条规则）、恶劣变量序的灾难性影响、$\text{Pre}_\exists$、CTL 不动点、<code>arbiter.smv</code> 与 <strong>IC3/PDR</strong></td><td>将 $10^{20}+$ 个状态压缩至规范 DAG 中，并实现 $O(1)$ 等价性判定 [1, 38]</td></tr><tr><td><strong>02</strong></td><td><a href="02-bounded-model-checking-and-k-induction.html">有界模型检测（BMC）与 k-归纳法</a></td><td>$k=0, 1, 2$ 的显式展开 $\Phi_k$、$\mathcal{CT}$、未加强不变式下 $k$-归纳法的失败（CTI）与简单路径约束</td><td>借助 SAT/SMT 高速猎杀深层缺陷，并将 BMC 升华为无界证明 [1, 5, 38]</td></tr><tr><td><strong>03</strong></td><td><a href="03-cbmc-jbmc-and-kani.html">源码级 BMC：CBMC、JBMC 与 Kani</a></td><td>CFG/GOTO、逐步 SSA 转换、<em>bit-blasting</em>、C 中危险的 <code>--unwind</code> vs. <code>--unwinding-assertions</code>，以及 Rust <code>kani::any()</code> 验证 <em>harness</em></td><td>直接在真实源码中捕获数组越界、整数溢出与 <code>unsafe</code> 错误 [5]</td></tr><tr><td><strong>04</strong></td><td><a href="04-apalache-and-symbiyosys.html">Apalache（符号化 TLA+）与硬件边界 SymbiYosys</a></td><td><strong>Apalache</strong> 中的 <code>@type:</code> 标注（Snowcat）与 Z3 对比 TLC；<strong>SymbiYosys</strong> 结合 SVA、<code>prove</code> 与 <code>cover</code> 验证 Verilog/SystemVerilog RTL</td><td>使 TLA+ 能够扩展到大整数值域，并完成同步数字电路的机器证明 [5]</td></tr></tbody></table>
+<hr />
+<h2>每周学习计划（第 17–18 周）</h2>
+<ul><li><strong>第 17 周 — BDD 与 NuSMV / nuXmv 符号化验证：</strong><ul><li>结合 Baier &amp; Katoen 第 6 章精读模块 <strong>01</strong> [1, 38]。</li><li>在纸上画出 $f = (x_1 \land x_2) \lor x_3$ 的 Shannon 决策树并逐步约简为 ROBDD；随后在 $(x_1 \leftrightarrow y_1) \land (x_2 \leftrightarrow y_2)$ 上对比交错变量序与分组变量序的节点数目。</li><li>安装 <strong>NuSMV</strong> 或 <strong>nuXmv</strong>，针对 $N=3, 6, 10$ 个客户端运行 <code>arbiter.smv</code>，并测量 <code>-dynamic</code> 选项对所分配 BDD 节点数量的影响。</li></ul></li><li><strong>第 18 周 — BMC、$k$-归纳法、CBMC、Kani 与 Apalache/SymbiYosys：</strong><ul><li>精读模块 <strong>02</strong>、<strong>03</strong> 与 <strong>04</strong> [5, 38]。</li><li>安装 <strong>CBMC</strong> 与 <strong>Kani</strong>（<code>cargo kani</code>），先在<em>不带</em> <code>--unwinding-assertions</code> 的情况下用不足的 <code>--unwind</code> 测试 <code>packet_parser.c</code>（亲眼目睹假阳性！），再启用 <code>--unwinding-assertions</code> 重测；同时在 Rust 中编写验证 <code>unsafe</code> 的 <em>proof harness</em>。</li><li><em>（选做）</em> 在 <strong>Apalache</strong> 中测试带 <code>@type:</code> 的 TLA+ 规约，和/或在 <strong>SymbiYosys</strong> 中运行 <code>counter_fifo.sv</code>。</li></ul></li></ul>
+<hr />
+<h2>符号化工具快速选型表</h2>
+<table><thead><tr><th>工具</th><th>输入目标</th><th>核心引擎</th><th>核心优势</th></tr></thead><tbody><tr><td><strong>NuSMV / nuXmv</strong></td><td><code>.smv</code> 模型</td><td>ROBDD + SAT/IC3 [1, 38]</td><td>针对控制系统提供完备的 CTL/LTL 证明</td></tr><tr><td><strong>CBMC / JBMC</strong></td><td>C/C++ 与 Java 字节码</td><td>SSA + SAT/SMT（<em>bit-blasting</em>）[5]</td><td>捕获整数溢出、空指针解引用与数组越界</td></tr><tr><td><strong>Kani</strong></td><td>Rust 代码（经由 MIR）</td><td>CBMC 引擎 [5]</td><td>验证 <code>unsafe</code> 代码块与无 <code>panic!</code> 保证</td></tr><tr><td><strong>Apalache / sby</strong></td><td>TLA+ / Verilog RTL</td><td>SMT（Z3）+ $k$-归纳法 [5]</td><td>扩展大整数值域并证明硬件电路</td></tr></tbody></table>
+<hr />
+<h2>交付物自检清单</h2>
+<p>完成本关卡后，请确认你已完成以下全部条目 [1, 5, 38]：</p>
+<ul><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>应用两条约简规则手工构建了一个 ROBDD，并证明了变量排序造成的指数级规模差异。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>在 NuSMV/nuXmv 中建模并验证了一个可扩展仲裁器/控制器的 CTL/LTL 公式，并实测了 <code>-dynamic</code> 的效果。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>显式写出 $\Phi_0, \Phi_1, \Phi_2$ 及一个归纳反例（CTI），阐明为何 $k$-归纳法需要不变式加强或简单路径约束。</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>使用 <strong>CBMC</strong> 验证 C 代码（展示了遗漏 <code>--unwinding-assertions</code> 的危害），并使用 <strong>Kani</strong> 结合 <code>kani::any()</code> 验证 Rust 代码。</span></li></ul>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>顶部：</strong> <a href="../../README.html">课程概览</a> | <a href="../../syllabus.html">完整教学大纲</a></li><li><strong>上一关卡：</strong> <a href="../stage-08/README.html">← 关卡 08：显式状态模型检测（TLA+ 与 SPIN）</a></li><li><strong>开始阅读：</strong> <a href="01-robdds-and-symbolic-ctl.html">01 — 规范 ROBDD 与符号化 CTL 检测（NuSMV/nuXmv）</a></li><li><strong>下一关卡：</strong> <a href="../stage-10/README.html">关卡 10：软件模型检测（CEGAR）、实时、混成与随机系统 →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

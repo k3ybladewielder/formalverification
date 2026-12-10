@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04 — Síntese LTL Geral Moderna no Strix (Owl) e TSL — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-6/stage-15/04-strix-owl-and-tsl.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-6/stage-15/04-strix-owl-and-tsl.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-6/stage-15/04-strix-owl-and-tsl.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-6/stage-15/04-strix-owl-and-tsl.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>04 — Síntese LTL Geral Moderna no Strix (Owl) e TSL</h1>
+<p><a href="README.html">Índice do Estágio 15</a> | <a href="03-gr1-synthesis-and-spectra.html">Anterior: 03 — Fragmento GR(1), Cálculo-$\mu$ e Especificação no Spectra</a> | <a href="../stage-16/README.html">Próximo Estágio: Estágio 16 →</a></p>
+<hr />
+<p>O fragmento GR(1) (Módulo 03) resolve com brilho especificações do tipo $\varphi^E \rightarrow \varphi^S$ em $O(mn|S|^2)$ [40, 55]. Contudo, muitos requisitos temporais naturais escapam da sintaxe direta do GR(1): propriedades de <strong>estabilização</strong> ($\Diamond\Box p$, <em>"a partir de certo ponto, $p$ nunca mais falha"</em>), combinações booleanas arbitrárias entre múltiplas assunções e garantias, ou operadores temporais livremente aninhados [57, 58]. Durante décadas acreditou-se que a complexidade <strong>2EXPTIME-completa</strong> tornava a síntese LTL geral impraticável [40, 57]. Este módulo explica do zero como ferramentas modernas — com destaque para o <strong>Strix</strong> (construído sobre a biblioteca <strong>Owl</strong> e multicampeão do <strong>SYNTCOMP</strong>) — quebram a fórmula LTL e resolvem jogos de paridade <strong><em>on-the-fly</em> em paralelo</strong>, e apresenta a extensão para dados infinitos via <strong>TSL</strong> [5, 57, 58, 63].</p>
+<h2>Conceitos e Terminologia Fundamentais</h2>
+<h3>1. Arquitetura do Strix e Biblioteca Owl</h3>
+<ul><li><strong>Strix:</strong> Ferramenta de síntese reativa para LTL geral (desenvolvida na TU Munich) que venceu múltiplas edições da competição internacional <strong>SYNTCOMP</strong> (<em>Reactive Synthesis Competition</em>) [5, 57, 58].</li><li><strong>Owl:</strong> Biblioteca em Java para tradução de fórmulas LTL para $\omega$-autómatos determinísticos (como DPAs). Em vez de gerar um NBA gigante e aplicar Safra cegamente, o <strong>Owl</strong> usa construções semânticas assimétricas que geram DPAs muito menores diretamente da estrutura da fórmula [57, 58].</li><li><strong>Decomposição de Fórmulas LTL:</strong> Estratégia em que o Strix divide uma fórmula grande $\varphi = \varphi_1 \land \varphi_2 \land \dots$ em subfórmulas independentes (separando fragmentos de <em>safety</em> pura, <em>co-safety</em> ou <em>liveness</em> simples), gerando vários autómatos determinísticos pequenos em vez de um único autómato monolítico gigantesco [57].</li><li><strong>Resolução <em>On-the-Fly</em> e Concorrente:</strong> Em vez de construir todo o grafo do jogo de paridade na memória antes de começar a resolver (abordagem <em>eager</em>), o Strix expande apenas os vértices alcançáveis sob demanda, enquanto <strong>múltiplas <em>threads</em> competem em paralelo</strong>: uma tentando provar que o Sistema vence (<strong>realizável</strong>) e outra tentando provar que o Ambiente vence (<strong>irrealizável</strong>) [57].</li></ul>
+<h3>2. Formatos Industriais e Síntese com Dados Infinitos</h3>
+<ul><li><strong>TLSF (<em>Temporal Logic Synthesis Format</em>):</strong> Formato padronizado da competição SYNTCOMP para descrever problemas de síntese reativa em blocos legíveis (<code>INFO</code>, <code>MAIN</code>, <code>INPUTS</code>, <code>OUTPUTS</code>, <code>ASSUMPTIONS</code>, <code>GUARANTEES</code>) [58].</li><li><strong>AIGER (<code>.aag</code> / <code>.aig</code>):</strong> Formato padrão para circuitos sequenciais (<em>And-Inverter Graphs</em> com portas <code>AND</code>, inversores e registradores/<em>latches</em> de 1 bit), exportado pelos sintetizadores de hardware para simular ou compilar em Verilog [57, 58].</li><li><strong>TSL (<em>Temporal Stream Logic</em>):</strong> Extensão da síntese reativa que combina o controlo temporal da LTL com <strong>variáveis de dados de domínios infinitos</strong> (inteiros matemáticos, vetores, funções externas não interpretadas), separando <em>quando</em> agir (LTL) de <em>qual cálculo</em> aplicar nos dados (teorias SMT) [5, 63].</li></ul>
+<hr />
+<h2>1. Como o Strix e a Owl Vencem na Prática a Barreira 2EXPTIME</h2>
+<p>Uma implementação ingénua da cadeia $\text{LTL} \to \text{NBA} \to \text{DPA} \to \text{Jogo de Paridade}$ falha mesmo em especificações de 4 ou 5 requisitos porque multiplica tudo num único DPA gigante antes de dar o primeiro passo. O <strong>Strix</strong> substitui esse funil monolítico por um <em>pipeline</em> em quatro estágios inteligentes [57, 58]:</p>
+<div class="mermaid">
+flowchart LR
+    In["Fórmula LTL ou Arquivo TLSF"] --&gt; Decomp["1. Simplificação e Decomposição de Subfórmulas"]
+    Decomp --&gt; Owl["2. Biblioteca Owl: Tradução Assimétrica para DPAs Compactos"]
+    Owl --&gt; Game["3. Arena Composta Expandida On-the-Fly (Sob Demanda)"]
+    Game --&gt;|"Thread A: Atrator do Sistema"| Solve["4. Resolução Concorrente de Paridade"]
+    Game --&gt;|"Thread B: Atrator do Ambiente"| Solve
+    Solve --&gt;|"REALIZABLE"| Extract["Extração + Minimização (BDD/SAT) do Transdutor de Mealy"]
+    Extract --&gt; Out["Saída: AIGER (.aag/.aig) ou Grafo (.dot)"]
+    Solve --&gt;|"UNREALIZABLE"| Fail["Prova de Irrealizabilidade"]
+</div>
+<ol><li><strong>Decomposição em Subfórmulas (<em>Safety</em> vs. <em>Liveness</em>):</strong> Se uma especificação tem cinco regras de segurança ($\Box \psi_1 \land \dots \land \Box \psi_5$) e duas de justiça ($\Diamond \Box \alpha$), não faz sentido misturá-las todas na construção de Safra! O Strix separa as subfórmulas e traduz cada peça com o tipo de autómato mais barato possível (autómatos de segurança simples têm apenas 1 cor!) antes de compor simbolicamente [57].</li><li><strong>Tradução Direta via Owl:</strong> A biblioteca <strong>Owl</strong> identifica padrões assimétricos na árvore sintática da fórmula LTL e constrói DPAs diretamente sem passar pelo pior caso cego de Safra sempre que a fórmula permite atalhos estruturais [57].</li><li><strong>Expansão <em>On-the-Fly</em> Guiada por Atratores:</strong> O jogo de paridade não é materializado inteiro. O algoritmo parte do estado inicial e vai descobrindo estados vizinhos sob demanda. Frequentemente, o Sistema possui uma estratégia vencedora (ou o Ambiente possui uma armadilha rápida) que usa menos de 1% dos estados teóricos possíveis — assim que o atrator confirma a vitória no estado inicial, o Strix <strong>para imediatamente</strong> [57].</li><li><strong>Execução Concorrente e Minimização:</strong> Como nunca sabemos de antemão se uma spec é realizável ou irrealizável, rodar em paralelo a busca de estratégia do Sistema e a busca de contraestratégia do Ambiente garante que o caso mais fácil encerre o processo rapidamente; depois, o transdutor de Mealy é minimizado antes de gerar AIGER ou DOT [57, 58].</li></ol>
+<hr />
+<h2>2. Exemplos Reais em LTL, TLSF e CLI do Strix</h2>
+<h3>Exemplo 1: Estabilização em LTL Geral Fora de GR(1) Puro</h3>
+<p>Considere um módulo de inicialização de sensor crítico com entradas <code>req, err</code> ($\mathcal{X}$) e saídas <code>ack, boot_ok</code> ($\mathcal{Y}$):</p>
+<div class="math-block">$$\varphi_{\text{boot}} \equiv \Box(\text{req} \rightarrow \Diamond \text{ack}) \;\land\; \bigl(\Diamond\Box \neg \text{err} \rightarrow \Diamond\Box \text{boot\_ok}\bigr)$$</div>
+<p><strong>Como ler em português:</strong> <em>"Sempre que houver um pedido <code>req</code>, o sistema deve responder com <code>ack</code> em algum instante futuro; além disso, <strong>se</strong> a partir de algum momento os erros cessarem para sempre ($\Diamond\Box \neg\text{err}$), <strong>então</strong> a partir de algum momento o sinal <code>boot_ok</code> deve estabilizar permanentemente em verdadeiro ($\Diamond\Box \text{boot\_ok}$)."</em></p>
+<p><strong>Exemplo concreto de traço:</strong> Se <code>err</code> acontecer nos ciclos $t=0, 1, 2$ e nunca mais ocorrer de $t=3$ em diante, o controlador pode manter <code>boot_ok = false</code> durante os erros iniciais e ligá-lo definitivamente a partir de $t=3$ (<code>true, true, true, ...</code>), cumprindo $\Diamond\Box \text{boot\_ok}$! Como usa $\Diamond\Box$ (<code>F(G(...))</code>) tanto na assunção quanto na garantia, essa fórmula <strong>não</strong> pertence à sintaxe pura do GR(1) — mas o Strix a sintetiza diretamente via CLI:</p>
+<pre><code class="language-bash"># Síntese direta de fórmula LTL no Strix gerando o grafo do transdutor em DOT
+strix -f "G(req -&gt; F(ack)) &amp;&amp; (F(G(!err)) -&gt; F(G(boot_ok)))" \
+      --ins="req,err" \
+      --outs="ack,boot_ok" \
+      --dot</code></pre>
+<p>Se a saída for <code>REALIZABLE</code>, o Strix imprime a máquina de Mealy em formato Graphviz <code>.dot</code>, onde cada nó é um estado de memória e cada aresta mostra <code>condição_de_entrada / valores_de_saída</code> (por exemplo, <code>req &amp; !err / ack, boot_ok</code>) [57, 58].</p>
+<h3>Exemplo 2: Árbitro com Assunção Forte em Formato TLSF (<code>arbiter.tlsf</code>)</h3>
+<p>O formato <strong>TLSF</strong> organiza especificações maiores de forma limpa para projetos e para a competição SYNTCOMP:</p>
+<pre><code class="language-text">INFO {
+  TITLE:       "Árbitro de 2 Clientes com Liberação Justa"
+  DESCRIPTION: "Especificação TLSF para síntese no Strix"
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    r0;
+    r1;
+  }
+
+  OUTPUTS {
+    g0;
+    g1;
+  }
+
+  ASSUMPTIONS {
+    // Enquanto r0 pediu e não foi atendido, ele mantém o pedido ativo (Until forte/fraco)
+    G (r0 -&gt; (r0 U g0));
+  }
+
+  GUARANTEES {
+    // Segurança: exclusão mútua estrita (nunca g0 e g1 ligados juntos)
+    G !(g0 &amp;&amp; g1);
+    // Segurança: só concede a quem está pedindo no ciclo atual
+    G (g0 -&gt; r0);
+    G (g1 -&gt; r1);
+    // Progresso (Liveness): todo pedido de r0 e de r1 recebe resposta futura
+    G (r0 -&gt; F g0);
+    G (r1 -&gt; F g1);
+  }
+}</code></pre>
+<p><strong>Como ler a assunção <code>G (r0 -&gt; (r0 U g0))</code> em português:</strong> <em>"Sempre que <code>r0</code> estiver pedindo, <code>r0</code> permanece verdadeiro ciclo após ciclo <strong>até que</strong> o sistema conceda <code>g0</code> (e garante que <code>g0</code> ocorre)."</em></p>
+<p><strong>Comandos para sintetizar circuito AIGER e grafo visual DOT:</strong></p>
+<pre><code class="language-bash"># 1. Sintetizar circuito lógico sequencial no padrão AIGER (.aag ASCII)
+strix --tlsf arbiter.tlsf -o arbiter.aag
+
+# 2. Exportar o transdutor de Mealy minimizado em formato DOT e renderizar em PNG (Graphviz)
+strix --tlsf arbiter.tlsf --dot &gt; arbiter_mealy.dot
+dot -Tpng arbiter_mealy.dot -o arbiter_mealy.png</code></pre>
+<p><strong>Como ler o arquivo <code>arbiter.aag</code> (AIGER) gerado:</strong> A primeira linha traz o cabeçalho <code>aag M I L O A</code> ($M$ = máximo índice de variável, $I$ = número de entradas $\mathcal{X}$, $L$ = registradores/<em>latches</em> de estado, $O$ = número de saídas $\mathcal{Y}$, $A$ = número de portas <code>AND</code>). Um árbitro de 2 clientes costuma precisar de apenas $L = 1$ registrador (1 bit de memória alternando a prioridade entre cliente 0 e cliente 1!).</p>
+<h3>Interpretando o Transdutor de Mealy Sintetizado (<code>--dot</code>)</h3>
+<p>Para <code>arbiter.tlsf</code>, o transdutor de Mealy gerado pelo <strong>Strix</strong> possui tipicamente 2 estados ($q_0$: "vez do cliente 0" e $q_1$: "vez do cliente 1") para garantir alternância justa quando ambos pedem ao mesmo tempo:</p>
+<div class="mermaid">
+stateDiagram-v2
+    direction LR
+    [*] --&gt; q0
+    q0 --&gt; q1: "r0=1, r1=* / g0=1, g1=0 (atende 0 e passa vez para 1)"
+    q0 --&gt; q0: "r0=0, r1=1 / g0=0, g1=1 (0 não pediu; atende 1)"
+    q0 --&gt; q0: "r0=0, r1=0 / g0=0, g1=0"
+    q1 --&gt; q0: "r0=*, r1=1 / g0=0, g1=1 (atende 1 e passa vez para 0)"
+    q1 --&gt; q1: "r0=1, r1=0 / g0=1, g1=0 (1 não pediu; atende 0)"
+    q1 --&gt; q1: "r0=0, r1=0 / g0=0, g1=0"
+</div>
+<p>Traço passo a passo sob contenda máxima (<code>r0=1, r1=1</code> em todos os ciclos):</p>
+<ul><li><strong>$t=0$ ($q_0$):</strong> lê <code>(1, 1)</code> $\implies$ emite <code>(g0=1, g1=0)</code> e muda para $q_1$.</li><li><strong>$t=1$ ($q_1$):</strong> lê <code>(1, 1)</code> $\implies$ emite <code>(g0=0, g1=1)</code> e volta para $q_0$.</li><li><strong>$t=2$ ($q_0$):</strong> lê <code>(1, 1)</code> $\implies$ emite <code>(g0=1, g1=0)</code> e muda para $q_1$. Exclusão mútua e justiça provadas por construção!</li></ul>
+<hr />
+<h2>3. Fronteira Atual: Síntese com Dados Infinitos e TSL (<em>Temporal Stream Logic</em>)</h2>
+<p>Tanto o Spectra (GR(1)) quanto o Strix (LTL) trabalham exclusivamente sobre <strong>variáveis booleanas finitas</strong> (<code>true</code>/<code>false</code>). Porém, programas reais manipulam <strong>fluxos de dados infinitos</strong>: contadores de 64 bits, temperaturas contínuas, pacotes de rede ou chamadas a funções de API. Não podemos criar $2^{64}$ variáveis booleanas no Strix!</p>
+<p>Para resolver esse problema surgiu a <strong>TSL (<em>Temporal Stream Logic</em>)</strong> — síntese reativa módulo teorias [5, 63]:</p>
+<ul><li><strong>Separação Controlo Temporal $\times$ Fluxo de Dados:</strong> Em TSL, a fórmula LTL decide <strong>quando</strong> atualizar uma variável de saída (<code>[out &lt;- add(in, 1)]</code> ou <code>[out &lt;- in]</code>) com base em <strong>predicados booleanos</strong> sobre os dados (<code>gt(in, threshold)</code>), sem que o sintetizador LTL precise conhecer o domínio inteiro por dentro!</li></ul>
+<div class="math-block">$$\varphi_{\text{TSL}} \equiv \Box\Bigl(\text{gt}(x, \text{lim}) \rightarrow [y \leftarrow \text{clamp}(x, \text{lim})]\Bigr) \;\land\; \Box\Bigl(\neg\text{gt}(x, \text{lim}) \rightarrow [y \leftarrow x]\Bigr)$$</div>
+<p><strong>Como ler em português:</strong> <em>"Em todos os ciclos, se o valor numérico de entrada $x$ ultrapassar o limite <code>lim</code>, atualize a saída $y$ aplicando a função <code>clamp(x, lim)</code>; caso contrário, repasse $x$ diretamente para $y$."</em></p>
+<p><strong>Como a TSL é sintetizada (ponte Strix + SMT):</strong></p>
+<ol><li>O sintetizador transforma cada predicado <code>gt(x, lim)</code> e cada atualização <code>[y &lt;- ...]</code> em variáveis booleanas abstratas, gerando uma especificação LTL pura enviada para um motor de jogos como o <strong>Strix</strong> [5, 63].</li><li>Se o Strix acha um controlador, um <strong>oráculo SMT</strong> verifica se as suposições sobre os predicados são consistentes na teoria dos dados (ex.: <code>gt(x, 10)</code> e <code>gt(x, 20)</code> não são independentes — se <code>gt(x, 20)</code> é verdade, <code>gt(x, 10)</code> também tem que ser!). Caso o Ambiente booleano no Strix tenha explorado uma combinação impossível nos números reais, a especificação TSL é refinada com um lema SMT e re-sintetizada (<em>Counterexample-Guided TSL Synthesis</em>) [63].</li></ol>
+<p><strong>Exemplo de Refinamento SMT na TSL:</strong> Suponha que uma spec TSL use os predicados $p_1 \equiv \text{gt}(x, 20)$ e $p_2 \equiv \text{gt}(x, 10)$:</p>
+<ul><li>Na 1.ª rodada booleana, o Strix vê $p_1$ e $p_2$ como booleanos independentes, permitindo que o Ambiente escolha $(p_1 = \top, p_2 = \bot)$ para derrotar o Sistema!</li><li>O oráculo SMT testa $x &gt; 20 \land \neg(x &gt; 10)$, obtém <strong><code>UNSAT</code></strong> (impossível em $\mathbb{Z}$!) e injeta automaticamente a assunção $\Box(p_1 \rightarrow p_2)$ na especificação LTL enviada ao Strix, eliminando o ataque espúrio do Ambiente [63].</li></ul>
+<p><strong>Exemplo de Refinamento SMT na TSL:</strong> Suponha que uma spec TSL use os predicados $p_1 \equiv \text{gt}(x, 20)$ e $p_2 \equiv \text{gt}(x, 10)$:</p>
+<ul><li>Na 1.ª rodada booleana, o Strix vê $p_1$ e $p_2$ como booleanos independentes, permitindo que o Ambiente escolha $(p_1 = \top, p_2 = \bot)$ para derrotar o Sistema!</li><li>O oráculo SMT testa $x &gt; 20 \land \neg(x &gt; 10)$, obtém <strong><code>UNSAT</code></strong> (impossível em $\mathbb{Z}$!) e injeta automaticamente a assunção $\Box(p_1 \rightarrow p_2)$ na especificação LTL enviada ao Strix, eliminando o ataque espúrio do Ambiente [63].</li></ul>
+<div class="mermaid">
+flowchart LR
+    TSL["Especificação TSL (LTL + Predicados + Atualizações de Dados)"] --&gt; Abs["Abstração Booleana de Predicados e Termos"]
+    Abs --&gt; Strix["Motor LTL (Strix)"]
+    Strix --&gt;|"Estratégia ou Contraestratégia"| CheckSMT["Oráculo SMT (Consistência dos Predicados)"]
+    CheckSMT --&gt;|"Ambiente usou combinação impossível"| Refine["Injeta Lema SMT (ex: p1 -&gt; p2)"]
+    Refine --&gt; Strix
+    CheckSMT --&gt;|"Consistente na Teoria"| Code["Programa Reativo com Dados (C / Haskell / FPGA)"]
+</div>
+<h3>Quadro Comparativo Final do Estágio 15</h3>
+<table><thead><tr><th>Dimensão</th><th>GR(1) (<code>Spectra</code>)</th><th>LTL Geral (<code>Strix</code> + <code>Owl</code>)</th><th>Síntese Módulo Teorias (<code>TSL</code>)</th></tr></thead><tbody><tr><td><strong>Expressividade</strong></td><td>$\varphi^E \rightarrow \varphi^S$ ($\theta, \Box\rho, \Box\Diamond$) + monitores [40, 53]</td><td>LTL completa ($\Diamond\Box$, aninhamentos livres) [57, 58]</td><td>LTL + dados infinitos e funções simbólicas [5, 63]</td></tr><tr><td><strong>Motor Algorítmico</strong></td><td>$\mu$-cálculo simbólico sobre BDDs [40, 55]</td><td>Decomposição + DPA (Owl) + Jogos <em>on-the-fly</em> [57]</td><td>Redução temporal (Strix) + oráculo SMT [63]</td></tr><tr><td><strong>Complexidade</strong></td><td>$O(mn</td><td>S</td><td>^2)$ passos simbólicos [40, 55]</td></tr><tr><td><strong>Saída Típica</strong></td><td>Controlador BDD / C / Java [56]</td><td>Circuito AIGER (<code>.aag</code>) / Mealy <code>.dot</code> [57, 58]</td><td>Fluxo de controlo + atribuições em código C/Haskell/FPGA [63]</td></tr></tbody></table>
+<hr />
+<h2>4. Roteiro Prático (Semana 30)</h2>
+<ol><li>Executar o <strong>Strix</strong> localmente (binário, Docker ou interface web oficial) [57, 58].</li><li>Sintetizar o exemplo <code>arbiter.tlsf</code> e a fórmula com estabilização <code>F(G(!err)) -&gt; F(G(boot_ok))</code>, exportando <code>--dot</code> e <code>-o arbiter.aag</code>.</li><li>Inspecionar o arquivo <code>.dot</code> e traçar na mão 4 ciclos de entrada/saída para confirmar que a máquina de Mealy gerada respeita todas as regras sem precisar de um verificador separado [57, 58].</li><li>Comparar o comportamento de um mesmo árbitro de 2 clientes no <strong>Spectra</strong> (Módulo 03) vs. <strong>Strix</strong> (Módulo 04), anotando diferenças de expressividade e diagnóstico quando houver irrealizabilidade.</li></ol>
+<hr />
+<h2>Referências</h2>
+<ul><li><strong>[5]</strong> <code>hohieuai/awesome-formal-verification</code> — <a href="https://github.com/hohieuai/awesome-formal-verification">GitHub</a></li><li><strong>[40]</strong> <em>Synthesis of Reactive(1) Designs</em> (Piterman, Pnueli &amp; Sa'ar) — <a href="https://leicester.figshare.com/articles/journal_contribution/Synthesis_of_Reactive_1_designs/10105898/files/18217004.pdf">Leicester Figshare</a></li><li><strong>[53]</strong> <em>GR(1) synthesis for LTL specification patterns</em> — <a href="https://www.researchgate.net/publication/299909728_GR1_synthesis_for_LTL_specification_patterns">ResearchGate</a></li><li><strong>[56]</strong> <code>jringert/spectra-tutorial</code> — <a href="https://github.com/jringert/spectra-tutorial">GitHub</a></li><li><strong>[57]</strong> <em>Practical Synthesis of Reactive Systems from LTL Specifications via Parity Games</em> — <a href="https://arxiv.org/abs/1903.12576">arXiv:1903.12576</a></li><li><strong>[58]</strong> <em>Strix | Tool for reactive LTL synthesis</em> — <a href="https://strix.model.in.tum.de/">strix.model.in.tum.de</a></li><li><strong>[63]</strong> <em>Reactive Synthesis Modulo Theories</em> — <a href="https://arxiv.org/html/2108.00090v1">arXiv:2108.00090</a></li></ul>
+<hr />
+<h2>Navegação</h2>
+<ul><li><strong>Subir:</strong> <a href="README.html">Estágio 15: Síntese Reativa</a></li><li><strong>Anterior:</strong> <a href="03-gr1-synthesis-and-spectra.html">03 — Fragmento GR(1), Cálculo-$\mu$ e Especificação no Spectra</a></li><li><strong>Próximo Estágio:</strong> <a href="../stage-16/README.html">Estágio 16: Síntese de Programas (SyGuS) e Projeto Integrador Final →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

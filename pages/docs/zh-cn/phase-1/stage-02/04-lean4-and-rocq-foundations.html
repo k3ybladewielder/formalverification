@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04 — Lean 4 与 Rocq 实践基础 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-1/stage-02/04-lean4-and-rocq-foundations.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-1/stage-02/04-lean4-and-rocq-foundations.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-1/stage-02/04-lean4-and-rocq-foundations.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-1/stage-02/04-lean4-and-rocq-foundations.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>04 — Lean 4 与 Rocq 实践基础</h1>
+<p><a href="README.html">关卡目录</a> | <a href="03-functional-programming-and-curry-howard.html">上一篇：03 — 纯函数式编程与 Curry–Howard 同构</a> | <a href="../../phase-2/stage-03/README.html">下一阶段：关卡 03 — SAT 与 SMT 求解器 →</a></p>
+<hr />
+<p>在模块 03 中我们看到，按 Curry–Howard 同构证明定理意味着构造货真价实的良类型函数。对于 <code>(A → B) → A → B</code> 这样的小定理，手写证明项 <code>fun f ha =&gt; f ha</code> 轻而易举。但试着不借助交互辅助、全凭脑力去手写证明任意列表 <code>reverse (reverse xs) = xs</code> 的原始 $\lambda$ 项！它将包含数十个等词消去子与嵌套递归，几乎不可阅读。</p>
+<p>正因如此，现代交互式证明助手（<strong>Lean 4</strong> 与 <strong>Rocq Prover</strong>）提供了<strong>策略模式（Tactic Mode）</strong>：你无需一口气把整段证明项背出来，而是可以与验证器展开逐步对话——一边查看你当前<em>拥有</em>什么（前提/假设），一边查看还缺什么<em>待证</em>（目标 / <em>goal</em>）——而证明助手则在幕后为你自动拼装出庞大的 $\lambda$ 证明项，并交由可信核校验 [20, 24]。</p>
+<hr />
+<h2>核心概念与术语</h2>
+<ul><li><strong>Lean 4：</strong> 基于依赖类型论的现代纯函数式编程语言与定理证明器，由 <strong><code>elan</code></strong>（工具链版本管理器）与 <strong><code>lake</code></strong>（项目构建工具）管理，并在 VS Code 中拥有实时交互插件（<code>leanprover.lean4</code>）[20, 36]。</li><li><strong>Rocq Prover（原名 Coq）：</strong> 基于归纳构造演算（CIC）的经典定理证明器，也是著名教材系列 <em>Software Foundations</em> 的基础 [24, 37]。</li><li><strong>定义性相等（Definitional Equality）vs. 命题相等（Propositional Equality，<code>=</code>）：</strong><ul><li><strong>定义性相等：</strong> 两个项仅仅通过展开或归约定义就完全相等（例如 <code>2 + 2</code> 与 <code>4</code>，或 <code>myAppend [] ys</code> 与 <code>ys</code>）。策略 <code>rfl</code>（Lean）或 <code>reflexivity</code>（Rocq）可瞬间关闭此类目标！</li><li><strong>命题相等（<code>a = b</code>）：</strong> 需要通过逻辑推理步骤或数学归纳才能证明的等式（例如当 <code>n</code> 是未知符号变量时的 <code>n + 0 = n</code>）。</li></ul></li><li><strong>策略模式（Lean 4 中的 <code>by</code> / Rocq 中的 <code>Proof. ... Qed.</code>）：</strong> 一种交互式模式，其中被称为<strong>策略（tactics）</strong>的命令会不断变换或拆解当前待证目标，直到没有任何剩余子目标（<code>No goals</code>）。</li><li><strong>Infoview / 目标缓冲区（Goal Buffer）：</strong> 编辑器侧边栏面板，实时显示光标所在行处你当前拥有的全部前提假设，以及尚待证明的目标（<code>⊢</code>）。</li><li><strong><code>sorry</code>（Lean）/ <code>Admitted</code>（Rocq）：</strong> 一种“作弊”占位命令，假装某条定理已经证毕，从而允许文件在弹出黄色警告的前提下继续编译。在最终交付的经验证代码中<strong>严禁使用</strong>！</li></ul>
+<hr />
+<h2>1. 分步安装指南（Lean 4 或 Rocq）</h2>
+<p>整条学习路径选择<strong>一个</strong>主攻生态即可（所有核心概念在两者之间均可 1:1 迁移）[20, 24, 36]：</p>
+<h3>路线 A —— Lean 4（因现代自动化生态而优先推荐）</h3>
+<ol><li><strong>安装 <code>elan</code>（Linux/macOS）：</strong></li></ol>
+<pre><code class="language-bash">   curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh</code></pre>
+<p><em>（Windows 用户请前往官方网站 <code>lean-lang.org</code> 下载并运行 <code>elan-init.exe</code>。）</em></p>
+<ol><li><strong>安装 VS Code 插件：</strong> 打开 VS Code，搜索 <strong><code>lean4</code></strong>（<code>leanprover.lean4</code>）并安装。</li><li><strong>创建第一阶段项目：</strong></li></ol>
+<pre><code class="language-bash">   lake new fase1_lean
+   cd fase1_lean
+   code .</code></pre>
+<p>打开 <code>Main.lean</code>（或新建 <code>Fase1.lean</code>）。按 <code>Ctrl+Shift+P</code> $\to$ 输入 <code>Lean 4: Toggle InfoView</code> 将右侧面板固定打开。</p>
+<h3>路线 B —— Rocq Prover（<em>Software Foundations</em> 经典基准环境）</h3>
+<ol><li><strong>通过 <code>opam</code>（OCaml 包管理器）安装：</strong></li></ol>
+<pre><code class="language-bash">   opam install coq coqide</code></pre>
+<p>或者在 VS Code 中安装 <strong>VsCoq</strong> 插件。</p>
+<ol><li><strong>下载 <em>Software Foundations</em> 第 1 卷（<em>Logical Foundations</em>）[24]：</strong> 解压课程文件（<code>Basics.v</code>、<code>Induction.v</code>、<code>Lists.v</code>、<code>Logic.v</code>），并在终端运行 <code>make</code> 生成初始的 <code>.vo</code> 编译文件。</li></ol>
+<hr />
+<h2>2. 如何读懂 <em>Infoview</em> 并掌握 7 个核心策略</h2>
+<p>当你把光标放进一段证明内部时，<strong>Infoview</strong>（或 Rocq 中的 <em>Goal buffer</em>）大致呈现如下界面：</p>
+<pre><code class="language-text">1 goal                  &lt;-- 还剩多少个子目标需要证明
+α : Type                &lt;-- 前提假设：一个泛型类型 α
+xs ys zs : List α       &lt;-- 前提假设：上下文中可用的三个列表
+ih : myAppend xs ys = ... &lt;-- 归纳假设（在递归归纳步中出现）
+⊢ myAppend (xs ++ ys) zs = myAppend xs (ys ++ zs)   &lt;-- 待证目标（位于 ⊢ 之后）</code></pre>
+<p>位于符号 <code>⊢</code>（<em>turnstile</em>，读作“尚待证明”）<strong>上方</strong>的一切，都是你手头已经拥有的可用工具；而位于 <code>⊢</code> <strong>下方/右侧</strong>的，则是你需要变换或关闭的证明目标。</p>
+<h3>7 个基础策略精准指南</h3>
+<table><thead><tr><th>策略（Lean 4 / Rocq）</th><th>在 <em>Infoview</em> / <em>Goal buffer</em> 中的作用</th><th>何时使用</th></tr></thead><tbody><tr><td><strong><code>intro x</code> / <code>intros x</code></strong></td><td>将目标（<code>⊢</code>）开头的前提 <code>A → ...</code> 或量词 <code>∀ x, ...</code> 移到横线上方（变为局部变量/前提）。</td><td>每当目标以 <code>∀</code> 或 <code>→</code> 开头时。</td></tr><tr><td><strong><code>rfl</code> / <code>reflexivity</code></strong></td><td>若等号两边经定义性归约后完全相同，直接关闭目标 <code>a = b</code>。</td><td>当 <code>=</code> 两侧已经完全一致（<code>x = x</code>、<code>0 + n = n</code>）时。</td></tr><tr><td><strong><code>exact h</code> / <code>exact h</code></strong></td><td>如果前提中已经存在类型与 <code>⊢</code> 下方目标完全匹配的 <code>h</code>，立即关闭目标。</td><td>当现成的答案已经躺在假设列表里时。</td></tr><tr><td><strong><code>cases h</code> / <code>destruct h</code></strong></td><td>将值或假设按其构造子拆开（<code>A ∧ B</code> 拆成 <code>ha</code> 与 <code>hb</code>；<code>A ∨ B</code> 裂变为 2 个子目标）。</td><td>用于拆解 <code>∧</code>、<code>∨</code>、<code>∃</code>、<code>Bool</code> 或 <code>Option</code>。</td></tr><tr><td><strong><code>induction xs</code> / <code>induction xs</code></strong></td><td>打开 2 个子目标（基础情况 <code>[]</code> 以及在 <code>⊢</code> 上方已备好归纳假设 <code>ih</code> 的归纳步 <code>x :: xs&#x27;</code>）。</td><td>当递归参数是符号变量导致 <code>rfl</code>/<code>simp</code> 卡住时。</td></tr><tr><td><strong><code>rw [h]</code> / <code>rewrite h</code></strong></td><td>若 <code>h : A = B</code>，把目标中所有 <code>A</code> 改写为 <code>B</code>（用 <code>rw [← h]</code> 或 <code>rewrite &lt;- h</code> 反向把 <code>B</code> 改写为 <code>A</code>）。</td><td>用于应用已知等式或归纳假设 <code>ih</code>。</td></tr><tr><td><strong><code>simp [fn]</code> / <code>simpl</code></strong></td><td>自动展开/简化递归函数调用并应用基础引理（若目标化简后平凡成立，<code>simp</code> 会直接关闭它）。</td><td>用于展开函数定义（<code>myAppend</code>、<code>add</code>）并清理等式。</td></tr></tbody></table>
+<hr />
+<h2>3. 初学者最常见的 4 个报错诊断</h2>
+<ol><li><strong><code>type mismatch: expected n + 0 = n, got ...</code> 或 <code>rfl</code> 在 <code>add n 0 = n</code> 上失败：</strong><ul><li><em>原因：</em> 如果 <code>add</code> 是对<strong>第 1 个参数</strong>做递归（<code>match x with | 0 =&gt; y | k+1 =&gt; ...</code>），那么 <code>add 0 n</code> 通过 <code>rfl</code> 瞬间就能归约为 <code>n</code>，但 <code>add n 0</code> <strong>无法</strong>归约，因为 <code>n</code> 是一个未知符号变量！</li><li><em>解决方案：</em> 针对函数内部 <code>match</code> 所匹配的那个参数执行 <code>induction n</code>。</li></ul></li><li><strong><code>induction</code> 导致其他变量被锁死（<code>generalizing</code> 问题）：</strong><ul><li><em>原因：</em> 试图证明 <code>add n m = add m n</code> 时，如果你在调用 <code>induction</code> 之前就 <code>intro n m</code>，而在证明过程中归纳假设里的 <code>m</code> 需要保持任意变化，那么 <code>ih</code> 就会被死死绑在旧的 <code>m</code> 上。</li><li><em>解决方案：</em> 先单独证明辅助引理 <code>add_succ : add n (m + 1) = (add n m) + 1</code>，或者在 Lean 中使用 <code>induction n generalizing m</code>（在 Rocq 中使用 <code>generalize dependent m</code>）。</li></ul></li><li><strong><code>rw</code> 找不到匹配模式（<code>tactic &#x27;rewrite&#x27; failed, did not find instance of pattern</code>）：</strong><ul><li><em>原因：</em> 你手里有 <code>h : a = b</code>，但目标里出现的却是 <code>b</code>，而不是 <code>a</code>！</li><li><em>解决方案：</em> 使用 <code>rw [← h]</code>（在 Lean 中输入 <code>\l</code> + 空格即可打出 <code>←</code>）或 <code>rewrite &lt;- h</code>（Rocq）来反转改写方向。</li></ul></li><li><strong>证明 <code>reverse (reverse xs) = xs</code> 时忘记辅助引理：</strong><ul><li><em>原因：</em> 对 <code>xs = x :: xs&#x27;</code> 做归纳后，目标会变成 <code>reverse (reverse xs&#x27; ++ [x]) = x :: xs&#x27;</code>。没有任何基础策略知道如何把 <code>reverse</code> 分配到 <code>++</code> 上！</li><li><em>解决方案：</em> 务必先证明辅助引理 <code>reverse_append : reverse (xs ++ ys) = reverse ys ++ reverse xs</code>。</li></ul></li></ol>
+<hr />
+<h2>4. 第一阶段实践里程碑的经验证参考解答</h2>
+<p>下面给出了第一阶段里程碑要求完成的<strong>全部</strong>证明的 <strong>Lean 4</strong> 完整实现（绝对不含任何 <code>sorry</code>）以及 <strong>Rocq</strong> 的核心对应代码，供你在本地环境中核对与运行测试 [20, 24]：</p>
+<h3>Lean 4 完整解答（<code>Fase1.lean</code>）</h3>
+<pre><code class="language-lean">-- 1. 命题逻辑与一阶逻辑定理
+theorem and_comm_prop (P Q : Prop) : P ∧ Q → Q ∧ P := by
+  intro h
+  cases h with
+  | intro hp hq =&gt; exact ⟨hq, hp⟩
+
+theorem or_comm_prop (P Q : Prop) : P ∨ Q → Q ∨ P := by
+  intro h
+  cases h with
+  | inl hp =&gt; exact Or.inr hp
+  | inr hq =&gt; exact Or.inl hq
+
+theorem contrapositive (P Q : Prop) : (P → Q) → (¬Q → ¬P) := by
+  intro hpq hnq hp
+  exact hnq (hpq hp)
+
+theorem forall_and_dist {α : Type} (P Q : α → Prop) :
+    (∀ x, P x ∧ Q x) ↔ (∀ x, P x) ∧ (∀ x, Q x) := by
+  constructor
+  · intro h
+    exact ⟨fun x =&gt; (h x).left, fun x =&gt; (h x).right⟩
+  · intro h x
+    exact ⟨h.left x, h.right x⟩
+
+-- 2. 自然数（Nat）上的纯函数
+def myAdd : Nat → Nat → Nat
+  | 0, m =&gt; m
+  | n + 1, m =&gt; (myAdd n m) + 1
+
+theorem myAdd_zero (n : Nat) : myAdd n 0 = n := by
+  induction n with
+  | zero =&gt; rfl
+  | succ k ih =&gt; simp [myAdd, ih]
+
+theorem myAdd_succ (n m : Nat) : myAdd n (m + 1) = (myAdd n m) + 1 := by
+  induction n with
+  | zero =&gt; rfl
+  | succ k ih =&gt; simp [myAdd, ih]
+
+theorem myAdd_comm (n m : Nat) : myAdd n m = myAdd m n := by
+  induction n with
+  | zero =&gt; simp [myAdd, myAdd_zero]
+  | succ k ih =&gt; simp [myAdd, ih, myAdd_succ]
+
+-- 3. 列表（List）上的纯函数
+def myAppend {α : Type} : List α → List α → List α
+  | [], ys =&gt; ys
+  | x :: xs, ys =&gt; x :: myAppend xs ys
+
+def myLength {α : Type} : List α → Nat
+  | [] =&gt; 0
+  | _ :: xs =&gt; myLength xs + 1
+
+def myReverse {α : Type} : List α → List α
+  | [] =&gt; []
+  | x :: xs =&gt; myAppend (myReverse xs) [x]
+
+theorem myAppend_nil {α : Type} (xs : List α) : myAppend xs [] = xs := by
+  induction xs with
+  | nil =&gt; rfl
+  | cons x xs ih =&gt; simp [myAppend, ih]
+
+theorem myAppend_assoc {α : Type} (xs ys zs : List α) :
+    myAppend (myAppend xs ys) zs = myAppend xs (myAppend ys zs) := by
+  induction xs with
+  | nil =&gt; rfl
+  | cons x xs ih =&gt; simp [myAppend, ih]
+
+theorem myLength_append {α : Type} (xs ys : List α) :
+    myLength (myAppend xs ys) = myLength xs + myLength ys := by
+  induction xs with
+  | nil =&gt; simp [myAppend, myLength]
+  | cons x xs ih =&gt; simp [myAppend, myLength, ih]; omega
+
+theorem myReverse_append {α : Type} (xs ys : List α) :
+    myReverse (myAppend xs ys) = myAppend (myReverse ys) (myReverse xs) := by
+  induction xs with
+  | nil =&gt; simp [myAppend, myReverse, myAppend_nil]
+  | cons x xs ih =&gt; simp [myAppend, myReverse, ih, myAppend_assoc]
+
+theorem myReverse_reverse {α : Type} (xs : List α) :
+    myReverse (myReverse xs) = xs := by
+  induction xs with
+  | nil =&gt; rfl
+  | cons x xs ih =&gt; simp [myReverse, myReverse_append, ih, myAppend]</code></pre>
+<h3>Rocq 核心等价代码（<code>fase1.v</code>）</h3>
+<pre><code class="language-coq">Require Import Coq.Lists.List.
+Import ListNotations.
+
+Fixpoint my_app {A : Type} (xs ys : list A) : list A :=
+  match xs with
+  | [] =&gt; ys
+  | x :: xs' =&gt; x :: (my_app xs' ys)
+  end.
+
+Fixpoint my_rev {A : Type} (xs : list A) : list A :=
+  match xs with
+  | [] =&gt; []
+  | x :: xs' =&gt; my_app (my_rev xs') [x]
+  end.
+
+Lemma my_app_nil : forall A (xs : list A), my_app xs [] = xs.
+Proof.
+  intros A xs. induction xs as [| x xs' IH].
+  - reflexivity.
+  - simpl. rewrite IH. reflexivity.
+Qed.
+
+Lemma my_app_assoc : forall A (xs ys zs : list A),
+  my_app (my_app xs ys) zs = my_app xs (my_app ys zs).
+Proof.
+  intros A xs ys zs. induction xs as [| x xs' IH].
+  - reflexivity.
+  - simpl. rewrite IH. reflexivity.
+Qed.
+
+Lemma my_rev_app : forall A (xs ys : list A),
+  my_rev (my_app xs ys) = my_app (my_rev ys) (my_rev xs).
+Proof.
+  intros A xs ys. induction xs as [| x xs' IH].
+  - simpl. rewrite my_app_nil. reflexivity.
+  - simpl. rewrite IH. rewrite my_app_assoc. reflexivity.
+Qed.
+
+Theorem my_rev_rev : forall A (xs : list A), my_rev (my_rev xs) = xs.
+Proof.
+  intros A xs. induction xs as [| x xs' IH].
+  - reflexivity.
+  - simpl. rewrite my_rev_app. simpl. rewrite IH. reflexivity.
+Qed.</code></pre>
+<hr />
+<h2>第一阶段实践里程碑（最终检查清单）</h2>
+<p>在进入关卡 03（SAT 与 SMT 求解器）之前，请确认你已独立完成以下全部事项：</p>
+<ol><li>已安装 Lean 4 或 Rocq 环境，且代码无任何 <code>sorry</code> 或 <code>Admitted</code> 警告地通过编译；</li><li>亲手输入并验证了全部命题逻辑与 FOL 定理（<code>and_comm</code>、<code>or_comm</code>、<code>contrapositive</code>、<code>forall_and_dist</code>），并理解 <em>Infoview</em> 中的每一步上下文与目标变化；</li><li>关于 <code>Nat</code> 的证明（<code>myAdd_zero</code>、<code>myAdd_comm</code>）和关于 <code>List</code> 的证明（<code>myAppend_assoc</code>、<code>myLength_append</code>、<code>myReverse_reverse</code>）全部编译通过；</li><li>完成了 <em>Theorem Proving in Lean 4</em> [20] / <em>Functional Programming in Lean</em> [36] 或 <em>Logical Foundations</em> [24] 入门章节的初步阅读。</li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[20]</strong> <em>Theorem Proving in Lean 4</em>。</li><li><strong>[21]</strong> <em>Theorem Proving in Lean 4</em> (PDF Print)。</li><li><strong>[24]</strong> Benjamin C. Pierce et al. — <em>Software Foundations</em>。</li><li><strong>[36]</strong> David Thrane Christiansen — <em>Functional Programming in Lean</em> — Next Steps。</li><li><strong>[37]</strong> <em>Rocq Books</em>。</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

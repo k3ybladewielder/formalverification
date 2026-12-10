@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 — DPLL(T) Architecture &amp; Core SMT Theories — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-2/stage-03/02-dpll-t-and-smt-theories.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-2/stage-03/02-dpll-t-and-smt-theories.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-2/stage-03/02-dpll-t-and-smt-theories.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-2/stage-03/02-dpll-t-and-smt-theories.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>02 — DPLL(T) Architecture &amp; Core SMT Theories</h1>
+<p><a href="README.html">Stage Index</a> | <a href="01-cdcl-and-modern-sat-solvers.html">Previous: 01 — CDCL Algorithm &amp; Modern SAT Solvers</a> | <a href="03-smt-lib-z3-cvc5-bitwuzla.html">Next: 03 — SMT-LIB Standard, Z3, cvc5 &amp; Bitwuzla in Practice</a></p>
+<hr />
+<p>Imagine verifying this simple condition from real code: <code>if (x &lt;= y &amp;&amp; y &lt;= x &amp;&amp; f(x) != f(y))</code> (for example, <code>f</code> is a pure <em>hash</em> function or table lookup). Any programmer sees in one second that if <code>x &lt;= y</code> and <code>y &lt;= x</code>, then <code>x == y</code>, so <code>f(x)</code> <strong>must</strong> equal <code>f(y)</code>—the <code>if</code> branch is unreachable!</p>
+<p>Now try throwing that directly into a Boolean SAT solver:</p>
+<ol><li>If <code>x</code> and <code>y</code> are unbounded mathematical integers ($\mathbb{Z}$), it is <strong>impossible</strong> to represent them in a finite number of bits!</li><li>Even if they are 64-bit integers, converting <code>+</code>, <code>&lt;=</code>, and <code>f(...)</code> into millions of logic gates (<em>bit-blasting</em>) destroys high-level mathematics: proving something obvious like <code>a + b == b + a</code> turns into a heavy battle over 64-bit adder circuits [25].</li></ol>
+<p><strong>SMT (<em>Satisfiability Modulo Theories</em>)</strong> solvers resolve this dilemma by preserving the original mathematics: they keep the SAT core (CDCL) to manage <code>AND</code>/<code>OR</code>/<code>NOT</code> and couple it with <strong>specialized theory engines</strong> (<em>Theory Solvers</em>) capable of reasoning directly over equality, linear arithmetic, bit-vectors, and <em>arrays</em> [1, 5].</p>
+<hr />
+<h2>Core Concepts &amp; Terminology</h2>
+<h3>1. The Bridge Between SAT &amp; Theories: DPLL($T$) / CDCL($T$)</h3>
+<ul><li><strong>Boolean Skeleton ($e(\varphi)$):</strong> A bijective translation replacing each distinct theory atom (for instance, $x \le y$ or $f(x) = f(y)$) with a fresh Boolean variable ($p_1, p_2$). The CDCL core only sees $p_1, p_2$ and has no idea what $+, \le$, or $f$ mean.</li><li><strong>Theory Solver ($T$-Solver):</strong> A specialized algorithm for a mathematical theory $T$ (such as arithmetic or equality). It receives the list of theory literals the SAT core has assumed true so far and answers: "Are these facts consistent in $T$, or is there a contradiction?" [1, 5].</li><li><strong>Theory Propagation:</strong> When the $T$-Solver notices that the literals already assumed force another atom $q$ in the formula to be true (or false)—for example, $x = y$ and $y = z$ force $x = z$—it notifies the SAT core early, preventing wasted decisions.</li><li><strong>Theory Lemma (Explanation Clause):</strong> When the $T$-Solver discovers that a minimal set of literals $\{l_1, \dots, l_k\}$ is impossible in theory $T$, it sends the clause $(\neg l_1 \lor \dots \lor \neg l_k)$ to the CDCL core. Because this clause is always valid in $T$, CDCL can use it normally for <strong>1-UIP</strong> conflict analysis and <em>backjumping</em>!</li></ul>
+<h3>2. Core Theories in Software Verification</h3>
+<ul><li><strong><code>EUF</code> (<em>Equality with Uninterpreted Functions</em>):</strong> Theory of equality ($=$) with functions whose internal implementation is ignored (deterministic "black boxes"). Its sole law is <strong>congruence</strong>: equal inputs yield equal outputs ($x = y \rightarrow f(x) = f(y)$) [1, 5].</li><li><strong>Congruence Closure &amp; <em>E-graph</em>:</strong> An $\mathcal{O}(n \log n)$ algorithm deciding <code>EUF</code> by grouping equivalent expressions in a term graph (<strong>E-graph</strong>) using a <strong>Union-Find</strong> (disjoint-set) data structure.</li><li><strong><code>LRA</code> and <code>LIA</code> (<em>Linear Real / Integer Arithmetic</em>):</strong> Linear inequalities $\sum a_i x_i \bowtie c$ (where $\bowtie$ is $\le, &lt;, =, \ge, &gt;$, with no variable-times-variable products).<ul><li><code>LRA</code> (over reals $\mathbb{R}$) uses an incremental version of the <strong>dual Simplex</strong> algorithm (introducing slack variables to turn inequalities into equalities $A\vec{x} = \vec{0}$ with simple bounds $l_i \le x_i \le u_i$).</li><li><code>LIA</code> (over integers $\mathbb{Z}$) builds on Simplex by adding <strong>cutting planes</strong> (Gomory cuts) and <strong><em>branch-and-bound</strong></em> (splitting cases when the real solution is fractional, e.g., $x = 2.5 \implies x \le 2 \lor x \ge 3$).</li></ul></li><li><strong><code>NIA</code> and <code>NRA</code> (<em>Nonlinear Arithmetic</em>):</strong> Expressions with products of variables ($x \cdot y$, $x^2$). <code>NRA</code> (reals) is decidable via <strong>CAD</strong> (<em>Cylindrical Algebraic Decomposition</em>, doubly exponential cost), whereas <code>NIA</code> (integers) is <strong>undecidable</strong> by Matiyasevich's Theorem (Hilbert's 10th Problem).</li><li><strong>Two's-Complement Bit-Vectors (<code>BV</code>):</strong> Models real $w$-bit machine registers ($\mathbb{Z} / 2^w \mathbb{Z}$). A $w$-bit vector $b_{w-1}\dots b_0$ represents unsigned integers in $[0, 2^w - 1]$ or <strong>signed two's-complement</strong> integers in $[-2^{w-1}, 2^{w-1} - 1]$, where the most significant bit $b_{w-1}$ carries negative weight $-2^{w-1}$ [5].</li><li><strong><code>Arrays</code> (McCarthy's Theory):</strong> Models immutable memory/vectors with two pure operations: <code>select(a, i)</code> (reads index <code>i</code>) and <code>store(a, i, v)</code> (returns a new <em>array</em> identical to <code>a</code>, except at <code>i</code> where it holds <code>v</code>) [1, 5].</li><li><strong><code>Strings</code> and <code>FP</code>:</strong> Theory of text + regular expressions and exact IEEE-754 floating-point arithmetic (handling <code>NaN</code>, <code>+0.0</code>/<code>-0.0</code>, and rounding modes) [5].</li></ul>
+<h3>3. Theory Combination: Nelson–Oppen</h3>
+<ul><li><strong>Disjoint Signatures ($\Sigma_1 \cap \Sigma_2 = \emptyset$):</strong> Two theories share only variables and the equality symbol <code>=</code>.</li><li><strong>Purification:</strong> A step that separates mixed terms (such as <code>f(x + 1) = x</code>) by introducing intermediate variables (<code>v = x + 1</code> in <code>LIA</code> and <code>f(v) = x</code> in <code>EUF</code>).</li><li><strong>Equality Sharing (Convex vs. Non-Convex):</strong> The $T$-Solvers exchange deduced equalities over shared variables. <strong>Convex</strong> theories (<code>EUF</code>, <code>LRA</code>) always propagate simple equalities ($x = y$); <strong>non-convex</strong> theories (<code>LIA</code>, <code>BV</code>) may need to propagate disjunctions ($x = 1 \lor x = 2$).</li></ul>
+<hr />
+<h2>1. Step by Step: Congruence Closure (<code>EUF</code>) &amp; DPLL($T$) on <code>x = y ∧ f(x) != f(y)</code></h2>
+<p>For every function $f$, the law of <strong>congruence</strong> states:</p>
+<div class="math-block">$$\forall x, y.\; x = y \;\longrightarrow\; f(x) = f(y)$$</div>
+<ul><li><strong>How to read in plain English:</strong> For any two values $x$ and $y$, if $x$ equals $y$, then applying the same pure function $f$ to both necessarily produces equal results.</li><li><strong>DPLL($T$) trace on the basic conflict <code>x = y ∧ f(x) != f(y)</code>:</strong><ol><li><strong>Boolean Abstraction:</strong> The CDCL core creates $p_1 \leftrightarrow (x = y)$ and $p_2 \leftrightarrow (f(x) = f(y))$, receiving $(p_1) \land (\neg p_2)$.</li><li><strong>BCP (Level 0):</strong> SAT forces $p_1 = \top$ and $p_2 = \bot$, sending $\{x = y,\; f(x) \neq f(y)\}$ to the <code>EUF</code> <em>Theory Solver</em>.</li><li><strong>E-graph Initialization (<em>Union-Find</em>):</strong> Each subterm starts in its own equivalence class: $\{x\}$, $\{y\}$, $\{f(x)\}$, $\{f(y)\}$.</li><li><strong>Process $x = y$:</strong> Merges $\{x\}$ and $\{y\}$ into $\{x, y\}$.</li><li><strong>Congruence Propagation:</strong> Because $f(x)$ and $f(y)$ share symbol $f$ and have arguments in the same class ($x \sim y$), the algorithm automatically merges $\{f(x), f(y)\}$ and records a proof edge linking $f(x) = f(y)$ back to $x = y$.</li><li><strong>Check $f(x) \neq f(y)$:</strong> Both lie in the same class $\{f(x), f(y)\}$! <strong>Conflict</strong> in $\mathcal{O}(n \log n)$.</li><li><strong>Theory Lemma returned to CDCL:</strong> $(\neg p_1 \lor p_2)$, i.e., $(x \neq y \lor f(x) = f(y))$. CDCL resolves at level 0 and returns <strong><code>UNSAT</code></strong>.</li></ol></li></ul>
+<hr />
+<h2>2. Full Step-by-Step Trace of DPLL($T$) + Nelson–Oppen (<code>LIA</code> + <code>EUF</code>)</h2>
+<p>Now consider a conflict that <strong>neither theory can see alone</strong>:</p>
+<div class="math-block">$$\varphi \;\equiv\; (x \le y) \;\land\; (y \le x) \;\land\; (f(x) \neq f(y))$$</div>
+<p><code>LIA</code> does not understand <code>f</code>, and <code>EUF</code> does not understand <code>&lt;=</code>. Watch how <strong>DPLL($T$)</strong> + <strong>Nelson–Oppen</strong> coordinates both:</p>
+<div class="mermaid">
+sequenceDiagram
+    autonumber
+    participant SAT as "SAT Core (CDCL)"
+    participant NO as "Nelson-Oppen Coordinator"
+    participant LIA as "LIA Theory Solver"
+    participant EUF as "EUF Theory Solver"
+
+    Note over SAT: Unit clauses force p1, p2 true and p3 false
+    SAT-&gt;&gt;NO: Active literals: (x &lt;= y), (y &lt;= x), (f(x) != f(y))
+    NO-&gt;&gt;LIA: Check consistency: x &lt;= y and y &lt;= x
+    LIA--&gt;&gt;NO: Consistent, but deduces shared equality: x = y
+    NO-&gt;&gt;EUF: Propagate interface equality: x = y
+    EUF-&gt;&gt;EUF: Congruence closure: x ~ y implies f(x) ~ f(y)
+    EUF--&gt;&gt;NO: Conflict! f(x) = f(y) contradicts f(x) != f(y)
+    NO--&gt;&gt;SAT: Return Theory Lemma: NOT(p1) OR NOT(p2) OR p3
+    SAT-&gt;&gt;SAT: Conflict at level 0 -&gt; UNSAT!
+</div>
+<ol><li>CDCL assigns $p_1 : (x \le y)$, $p_2 : (y \le x)$, and $\neg p_3 : (f(x) \neq f(y))$.</li><li><code>LIA</code> checks $x \le y \land y \le x$: it is consistent (e.g., $x=0, y=0$), <strong>but it deduces the interface equality $x = y$</strong>.</li><li>The <strong>Nelson–Oppen</strong> coordinator sends $x = y$ to <code>EUF</code>.</li><li><code>EUF</code> applies congruence closure ($\{x, y\} \implies \{f(x), f(y)\}$) and detects a clash with $f(x) \neq f(y)$.</li><li>The coordinator combines the explanations from both engines and returns the <em>Theory Lemma</em> $(\neg(x \le y) \lor \neg(y \le x) \lor f(x) = f(y))$ to CDCL, closing the proof with <strong><code>UNSAT</code></strong>!</li></ol>
+<h3>Why <code>LIA</code> Needs Disjunctions (Non-Convexity)</h3>
+<p>Suppose we have $(1 \le x \le 2) \land f(x) \neq f(1) \land f(x) \neq f(2)$ in <code>LIA</code> + <code>EUF</code>: <code>LIA</code> cannot assert $x = 1$ or $x = 2$ individually, but it knows $(x = 1 \lor x = 2)$! In a <strong>non-convex</strong> theory like <code>LIA</code>, the coordinator sends the case-split clause $(x = 1 \lor x = 2)$ back to CDCL, which tests $x = 1$ first (conflict with $f(x) \neq f(1)$) and then $x = 2$ (conflict with $f(x) \neq f(2)$) $\implies$ <code>UNSAT</code>!</p>
+<hr />
+<h2>3. How <code>LRA</code>/<code>LIA</code>, <code>BV</code>, and <code>Arrays</code> Work Step by Step</h2>
+<h3>A. Incremental Dual Simplex (<code>LRA</code> / <code>LIA</code>)</h3>
+<p>In <code>LRA</code>, each linear sum becomes a <strong>slack variable</strong> $s_j$ in a fixed matrix $A\vec{x} = \vec{0}$ with simple bounds $l_i \le x_i \le u_i$:</p>
+<ul><li><strong>Concrete example:</strong> Consider $x \ge 2$, $y \ge 3$, and $x + y \le 4$.<ol><li>We introduce slack variable $s = x + y$, i.e., fixed equation $x + y - s = 0$.</li><li>The literals impose bounds: $x \in [2, +\infty)$, $y \in [3, +\infty)$, $s \in (-\infty, 4]$.</li><li>We start with an initial assignment satisfying the equation: $x = 2, y = 3 \implies s = 5$.</li><li>But $s = 5$ <strong>violates</strong> the upper bound $s \le 4$! Dual Simplex tries to decrease $s$ by decreasing $x$ or $y$ along row $s = x + y$. However, both $x = 2$ and $y = 3$ are already pinned at their lower bounds ($l_x = 2, l_y = 3$)!</li><li><strong>Immediate conflict</strong> + minimal explanation read straight from the tableau row: $(\neg(x \ge 2) \lor \neg(y \ge 3) \lor \neg(x + y \le 4))$. When CDCL <em>backjumps</em>, matrix $A$ stays intact—only the bounds are relaxed!</li></ol></li></ul>
+<h3>B. Bit-Vectors (<code>BV</code>) in Two's Complement</h3>
+<p>In a $w$-bit register, the signed value of vector $b = (b_{w-1}, \dots, b_0)$ is:</p>
+<div class="math-block">$$\text{signed}(b) = -b_{w-1} \cdot 2^{w-1} + \sum_{i=0}^{w-2} b_i \cdot 2^i$$</div>
+<ul><li><strong>How to read in plain English:</strong> The leftmost bit ($b_{w-1}$) contributes $-2^{w-1}$ when <code>1</code>; all other bits add positive powers of 2.</li><li><strong>Concrete 4-bit table ($w = 4$):</strong></li></ul>
+<table><thead><tr><th>Bits</th><th>Unsigned (<code>bvule</code>)</th><th>Signed (<code>bvsle</code>)</th><th>Key Phenomenon</th></tr></thead><tbody><tr><td><code>0111</code></td><td><code>7</code></td><td><code>+7</code></td><td>Largest signed positive integer in 4 bits</td></tr><tr><td><code>1000</code></td><td><code>8</code></td><td><strong><code>-8</code></strong></td><td><code>0111 + 0001 = 1000</code> (wraps from <code>+7</code> to <code>-8</code>!)</td></tr><tr><td><code>1111</code></td><td><code>15</code></td><td><strong><code>-1</code></strong></td><td><code>1111 &lt; 0000</code> signed (<code>bvsle</code>), yet <code>1111 &gt; 0000</code> unsigned (<code>bvule</code>)!</td></tr></tbody></table>
+<h3>C. <em>Array</em> Theory Axioms (McCarthy)</h3>
+<p>For every <em>array</em> $a$, indices $i, j$, and value $v$:</p>
+<div class="math-block">$$\text{select}(\text{store}(a, i, v), i) = v \qquad\qquad i \neq j \;\longrightarrow\; \text{select}(\text{store}(a, i, v), j) = \text{select}(a, j)$$</div>
+<div class="math-block">$$\bigl(\forall i.\; \text{select}(a, i) = \text{select}(b, i)\bigr) \;\longrightarrow\; a = b$$</div>
+<ul><li><strong>How to read in plain English:</strong> (1) Reading at the index $i$ just written with $v$ returns $v$; (2) reading at a different index $j \neq i$ returns whatever was already in $a$; (3) two <em>arrays</em> equal at every index are the same <em>array</em>.</li><li><strong>Concrete example:</strong> Let $a' = \text{store}(a, i, 10)$ and $a'' = \text{store}(a', j, 20)$. We ask whether $\text{select}(a'', i) = 10$ always holds. The $T$-Solver instantiates the axioms only at indices $\{i, j\}$:<ul><li>If $i \neq j$, $\text{select}(a'', i) = \text{select}(a', i) = 10$ (true!).</li><li>If $i = j$, $\text{select}(a'', i) = \text{select}(a'', j) = 20 \neq 10$ (<strong>counterexample found: <code>i = j</code></strong>)!</li></ul></li></ul>
+<hr />
+<h2>4. Comparative Table of SMT-LIB Theories</h2>
+<table><thead><tr><th>Theory</th><th>Typical Domain</th><th>Core Algorithm</th><th>Decidability (<em>Quantifier-Free</em>)</th><th>Typical Practical Cost</th></tr></thead><tbody><tr><td><code>EUF</code></td><td>Uninterpreted functions, equality</td><td>Congruence closure + <em>proof forest</em></td><td>Decidable</td><td>$\mathcal{O}(n \log n)$ — very fast</td></tr><tr><td><code>LRA</code></td><td>Linear reals/rationals ($\mathbb{R}$)</td><td>Incremental dual Simplex</td><td>Decidable</td><td>Polynomial in practice</td></tr><tr><td><code>LIA</code></td><td>Linear integers ($\mathbb{Z}$)</td><td>Simplex + cutting planes + <em>branch-and-bound</em></td><td>Decidable</td><td>$NP$-complete (scales well on code)</td></tr><tr><td><code>NIA</code></td><td>Nonlinear integers ($x \cdot y$)</td><td>Partial linearization, intervals, heuristic CAD</td><td><strong>Undecidable</strong></td><td>Frequent <code>unknown</code> / <em>timeout</em></td></tr><tr><td><code>BV</code></td><td>Fixed-width integers ($2^{32}, 2^{64}$)</td><td>Algebraic rewriting + CDCL <em>bit-blasting</em></td><td>Decidable</td><td>$NP$-complete (64-bit multiplication is costly)</td></tr><tr><td><code>Arrays</code></td><td>Memory / functional vectors</td><td>Lazy McCarthy instantiation</td><td>Decidable</td><td>Case explosion with long <code>store</code> chains</td></tr></tbody></table>
+<hr />
+<h2>Common Pitfalls</h2>
+<ol><li><strong>Silently falling into <code>NIA</code> when modeling code:</strong> Multiplying two variables (<code>x * y</code>) in program models moves the problem out of <code>QF_LIA</code> (decidable) and into <code>QF_NIA</code> (undecidable!). When working at fixed width (32/64 bits) and needing machine operations, prefer <code>QF_BV</code> or isolate products with lemmas.</li><li><strong>Confusing <code>Int</code> (<code>LIA</code>) with C's <code>int32_t</code> (<code>BV</code>):</strong> In <code>LIA</code>, <code>x + 1 &gt; x</code> is always true. In C/Java (32-bit <code>BV</code>), when <code>x = 2147483647</code> (<code>INT_MAX</code>), <code>x + 1</code> <em>overflows</em>! Using <code>LIA</code> to verify C code without width bounds produces false safety guarantees [5].</li><li><strong>Long conditional <code>store</code> chains:</strong> Writing 50 chained <code>store</code>s wrapped in <code>ite</code> (<em>if-then-else</em>) creates $2^{50}$ potential case splits under McCarthy's $i \neq j$ rule.</li></ol>
+<hr />
+<h2>Lab Guide</h2>
+<ol><li>Trace congruence closure step by step on paper for: $f(f(a)) = a \;\land\; f(a) = b \;\land\; f(b) \neq a$. List the <em>Union-Find</em> equivalence classes after each step and the final <em>Theory Lemma</em>.</li><li>Execute dual Simplex on paper with slack variable $s = x + y$ to prove the conflict among $x \ge 2$, $y \ge 3$, and $x + y \le 4$.</li><li>Trace the <strong>Nelson–Oppen</strong> combination for $(x + 1 \le y) \land (y \le x + 1) \land (f(y) \neq f(x + 1))$ applying purification ($v = x + 1$).</li></ol>
+<hr />
+<h2>References</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI (<a href="https://is.muni.cz/el/fi/jaro2018/IA159/um/01_intro.pdf?stahnout=1;dk%3DeqQQqZ1V">PDF</a>)</li><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub (<a href="https://github.com/hohieuai/awesome-formal-verification">Repo</a>)</li><li><strong>[19]</strong> First-Order Theorem Proving and VAMPIRE (Kovács &amp; Voronkov) (<a href="https://www.fabiomogavero.com/teaching/articles/KV13%20-%20Kovacs,%20Voronkov%20-%20First-Order%20Theorem%20Proving%20and%20Vampire.pdf">PDF</a>)</li><li><strong>[25]</strong> Appendix: Essential Tools &amp; Resources — Program Synthesis (<a href="https://leanpub.com/read/neural-symbolic/appendix-essential-tools--resources">Text</a>)</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

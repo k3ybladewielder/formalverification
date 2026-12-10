@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 — Fragmento GR(1), Cálculo-$\mu$ e Especificação no Spectra — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-6/stage-15/03-gr1-synthesis-and-spectra.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-6/stage-15/03-gr1-synthesis-and-spectra.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-6/stage-15/03-gr1-synthesis-and-spectra.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-6/stage-15/03-gr1-synthesis-and-spectra.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>03 — Fragmento GR(1), Cálculo-$\mu$ e Especificação no Spectra</h1>
+<p><a href="README.html">Índice do Estágio 15</a> | <a href="02-ltl-synthesis-complexity-and-parity-games.html">Anterior: 02 — Complexidade LTL Geral e Jogos de Paridade</a> | <a href="04-strix-owl-and-tsl.html">Próximo: 04 — Síntese LTL Geral Moderna no Strix (Owl) e TSL</a></p>
+<hr />
+<p>No módulo anterior vimos que sintetizar uma fórmula LTL arbitrária custa <strong>2EXPTIME</strong> por causa da determinização de Safra [40, 57]. Em 2006, Nir Piterman, Amir Pnueli e Yaniv Sa'ar descobriram um ponto de equilíbrio extraordinário: o fragmento <strong>GR(1)</strong> (<em>Generalized Reactivity of Rank 1</em>) [40, 55]. Ao organizar a especificação num contrato disciplinado <strong><em>assume-guarantee</strong></em> ($\varphi^E \rightarrow \varphi^S$), GR(1) <strong>elimina completamente a determinização de Safra</strong> e resolve o jogo simbolicamente em <strong>$\mu$-cálculo</strong> em apenas <strong>$O(mn|S|^2)$</strong> passos — tornando viável sintetizar controladores reais no <strong>Spectra</strong> [40, 55, 56].</p>
+<h2>Conceitos e Terminologia Fundamentais</h2>
+<h3>1. Contrato <em>Assume-Guarantee</em> e Anatomia GR(1)</h3>
+<ul><li><strong>Contrato <em>Assume-Guarantee</em> ($\varphi^E \rightarrow \varphi^S$):</strong> Estrutura lógica que separa o que exigimos do <strong>Ambiente</strong> (as assunções $\varphi^E$, <code>asm</code> no Spectra) do que prometemos entregar no <strong>Sistema</strong> (as garantias $\varphi^S$, <code>gar</code> no Spectra). O Sistema só é obrigado a cumprir $\varphi^S$ <strong>se</strong> o Ambiente respeitar $\varphi^E$ [40, 55].</li><li><strong>Condições Iniciais ($\theta^E, \theta^S$):</strong> Fórmulas booleanas sem operadores temporais que restringem os valores permitidos no instante inicial $t = 0$ (<code>ini</code> no Spectra) [40, 55].</li><li><strong>Invariantes de Segurança / Transição ($\Box \rho^E, \Box \rho^S$):</strong> Regras válidas em todos os ciclos relacionando o estado atual com o próximo estado (<code>next(...)</code>), que determinam quais movimentos são legais em cada passo (<code>alw</code> no Spectra) [40, 55].</li><li><strong>Metas de Justiça / <em>Liveness</em> Recorrente ($\Box\Diamond A_i, \Box\Diamond G_j$):</strong> Condições que precisam ser satisfeitas <strong>infinitas vezes</strong> ao longo da execução — $A_1, \dots, A_m$ pelo Ambiente e $G_1, \dots, G_n$ pelo Sistema (<code>alwEv</code> no Spectra) [40, 55].</li></ul>
+<h3>2. Cálculo-$\mu$ (<em>Mu-Calculus</em>) e Monitores</h3>
+<ul><li><strong>$\mu$-Cálculo ($\mu Z$ e $\nu Z$):</strong> Linguagem para calcular conjuntos de estados por iterações sucessivas até estabilizarem (pontos fixos) [40, 55]:<ul><li><strong>Menor Ponto Fixo ($\mu Z.\, F(Z)$):</strong> Começa com o conjunto <strong>vazio</strong> ($Z_0 = \emptyset$) e vai adicionando estados que alcançam o alvo em $1, 2, 3, \dots$ passos finitos. Captura <strong>alcançabilidade / progresso finito</strong>.</li><li><strong>Maior Ponto Fixo ($\nu Z.\, F(Z)$):</strong> Começa com <strong>todos</strong> os estados ($Z_0 = S$) e vai removendo os estados ruins até sobrar apenas a região onde o Sistema pode permanecer indefinidamente. Captura <strong>invariância / segurança infinita</strong>.</li></ul></li><li><strong>Predecessor Controlável ($\text{CPre}(Z)$):</strong> Conjunto dos estados atuais a partir dos quais o Sistema possui uma jogada de saída $\vec{y}'$ (respeitando $\rho^S$) capaz de garantir que o próximo estado caia dentro de $Z$, <strong>para qualquer</strong> entrada legal $\vec{x}'$ do Ambiente (respeitando $\rho^E$).</li><li><strong>Observadores Determinísticos (Padrões de Dwyer et al.):</strong> Variáveis auxiliares de estado que memorizam eventos passados (ex.: <em>"já chegou <code>req</code> sem <code>ack</code>?"</em>) para traduzir padrões LTL ricos dos 55 padrões industriais de Dwyer et al. para a forma pura de GR(1) [8, 53].</li><li><strong>Núcleo Irrealizável (<em>Unrealizable Core</em>):</strong> Subconjunto mínimo das garantias <code>gar</code> em conflito que torna a especificação impossível de satisfazer, isolado automaticamente pelo <strong>Spectra</strong> para depuração [56].</li></ul>
+<hr />
+<h2>1. Dissecando Cada Peça de uma Especificação GR(1)</h2>
+<p>Em GR(1), uma especificação sobre espaço de estados $S = 2^{\mathcal{X} \cup \mathcal{Y}}$ tem sempre duas metades simétricas ligadas por implicação [40, 55]:</p>
+<div class="math-block">$$\varphi = \varphi^E \rightarrow \varphi^S$$</div>
+<p>onde cada metade é composta por três camadas fixas:</p>
+<div class="math-block">$$\varphi^E \triangleq \theta^E \land \Box \rho^E \land \bigwedge_{i=1}^{m} \Box \Diamond A_i \qquad\qquad \varphi^S \triangleq \theta^S \land \Box \rho^S \land \bigwedge_{j=1}^{n} \Box \Diamond G_j$$</div>
+<p><strong>Como ler em português:</strong> <em>"Se no início ($t=0$) o Ambiente começar num estado válido $\theta^E$, se em todo passo respeitar as regras de transição $\rho^E$, e se ao longo do tempo visitar infinitas vezes todas as suas condições de justiça $A_1, \dots, A_m$, <strong>então</strong> o Sistema começará em $\theta^S$, respeitará sempre suas transições $\rho^S$, e visitará infinitas vezes todas as suas metas $G_1, \dots, G_n$."</em> [40, 55]</p>
+<p><strong>Exemplo concreto (Árbitro de 2 Clientes):</strong></p>
+<ul><li>$\theta^E$: <code>req0 = 0 &amp; req1 = 0</code> ("no início nenhum cliente está pedindo o barramento").</li><li>$\theta^S$: <code>gnt0 = 0 &amp; gnt1 = 0</code> ("no início nenhuma concessão está ativa").</li><li>$\Box \rho^E$: $\Box\bigl((\text{req}_0 \land \neg \text{gnt}_0) \rightarrow X\,\text{req}_0\bigr)$ ("um cliente que pediu e não foi atendido mantém o pedido no próximo ciclo").</li><li>$\Box \rho^S$: $\Box\neg(\text{gnt}_0 \land \text{gnt}_1)$ ("o árbitro nunca concede aos dois clientes no mesmo ciclo").</li><li>$\Box \Diamond A_1$: $\Box\Diamond(\neg \text{req}_0 \lor \text{gnt}_0)$ ou $\Box\Diamond(\text{env\_ready})$ ("o Ambiente não bloqueia eternamente certas condições").</li><li>$\Box \Diamond G_1, \Box\Diamond G_2$: $\Box\Diamond(\text{req}_0 \rightarrow \text{gnt}_0)$ e $\Box\Diamond(\text{req}_1 \rightarrow \text{gnt}_1)$ ("todo cliente que pede acaba recebendo concessão infinitas vezes").</li></ul>
+<blockquote class="alert alert-warning"><p><strong>WARNING</strong> — <strong>Armadilha da Satisfação Vacuosa:</strong> Na lógica clássica, uma implicação $F \rightarrow G$ é <strong>verdadeira</strong> sempre que $F$ for falso! Portanto, se o Sistema encontrar um jeito esperto de <em>impedir</em> o Ambiente de cumprir $\theta^E$ ou $\rho^E$, ou se o Ambiente puder violar $\Box\Diamond A_i$ por conta própria, o Sistema vence por "vácuo" sem realizar trabalho útil [40, 56]. Por isso a semântica estrita de jogo proíbe que o Sistema bloqueie $\rho^E$ (o jogo exige que o Sistema só vença o bloco de segurança mantendo $\theta^S \land \Box\rho^S$ enquanto o Ambiente mantém $\theta^E \land \Box\rho^E$) e o engenheiro deve verificar se as assunções $A_i$ não são impossíveis de cumprir!</p></blockquote>
+<hr />
+<h2>2. Entendendo o $\mu$-Cálculo e o Algoritmo em $O(mn|S|^2)$</h2>
+<p>Antes de olhar a fórmula completa do GR(1), vejamos do zero como $\text{CPre}$, $\mu$ e $\nu$ funcionam num conjunto finito de estados $S = \{s_0, s_1, s_2\}$:</p>
+<ul><li><strong>$\text{CPre}(Z)$ na prática:</strong> Suponha $Z = \{s_2\}$. Para testar se $s_1 \in \text{CPre}(Z)$, perguntamos: <em>"Se estamos em $s_1$, existe alguma saída $\vec{y}'$ do Sistema tal que, para todas as entradas válidas $\vec{x}'$ do Ambiente, o próximo estado caia em $\{s_2\}$?"</em> Se sim, $s_1 \in \text{CPre}(Z)$.</li><li><strong>Como $\mu Y$ itera (de baixo para cima):</strong> Começamos com $Y_0 = \emptyset$ e repetimos $Y_{k+1} = T \cup \text{CPre}(Y_k)$ até $Y_{k+1} = Y_k$. Quem está em $Y_1$ chega a $T$ em $\le 1$ passo; quem está em $Y_2$ chega em $\le 2$ passos; como há no máximo $|S|$ estados, estabiliza em no máximo $|S|$ passos!</li><li><strong>Como $\nu Z$ itera (de cima para baixo):</strong> Começamos com $Z_0 = S$ (todos os estados) e vamos podando estados ruins usando $Z_{k+1} = \text{Cond}(Z_k)$. Quem sobrevive ao ponto fixo nunca perde o invariante para sempre!</li></ul>
+<h3>A Fórmula de Três Alternâncias do GR(1)</h3>
+<p>Sem passar por Safra nem por jogos de paridade genéricos, Piterman, Pnueli e Sa'ar mostraram que toda a região vencedora $W$ de um jogo GR(1) é dada diretamente pela fórmula de $\mu$-cálculo [40, 55]:</p>
+<div class="math-block">$$W = \nu Z. \bigwedge_{j=1}^{n} \mu Y. \left( \bigvee_{i=1}^{m} \nu X. \Bigl( \bigl(G_j \land \text{CPre}(Z)\bigr) \;\lor\; \text{CPre}(Y) \;\lor\; \bigl(\neg A_i \land \text{CPre}(X)\bigr) \Bigr) \right)$$</div>
+<p><strong>Como ler em português (de fora para dentro):</strong></p>
+<ol><li><strong>$\nu Z$ (Camada Externa — Ciclo Infinito):</strong> <em>"Mantenha-se num conjunto seguro de estados $Z$ a partir do qual o Sistema consegue cumprir <strong>todas</strong> as metas $G_1, G_2, \dots, G_n$ em rodízio e ainda voltar para dentro de $Z$ para recomeçar o ciclo para sempre."</em></li><li><strong>$\mu Y$ (Camada do Meio — Alcançar $G_j$):</strong> <em>"Para a meta atual $G_j$, encontre os estados de onde o Sistema alcança, em número finito de passos, o objetivo $(G_j \land \text{CPre}(Z))$ — isto é, atinge $G_j$ e cai de volta na região vencedora $Z$ para ir para a próxima meta $G_{j+1}$."</em></li><li><strong>$\nu X$ (Camada Interna — Vitória por Omissão do Ambiente):</strong> <em>"Existe alguma outra forma de o Sistema vencer mesmo sem jamais alcançar $G_j$? Sim: se o Sistema conseguir forçar o jogo a permanecer para sempre dentro de um conjunto $X$ onde <strong>alguma assunção $A_i$ do Ambiente fica eternamente falsa</strong> ($\neg A_i$). Nesse caso, o Ambiente descumpriu $\Box\Diamond A_i$ e o contrato $\varphi^E \rightarrow \varphi^S$ dá vitória ao Sistema!"</em> [40, 55]</li></ol>
+<p><strong>Por que a complexidade é $O(mn|S|^2)$?</strong></p>
+<ul><li>A conjunção externa $\bigwedge_{j=1}^n$ percorre as $n$ metas ($n$ iterações);</li><li>Cada $\nu Z$ e $\mu Y$ e $\nu X$ itera no máximo $|S|$ vezes sobre o espaço de estados; porém, como os valores de $\nu X$ podem ser reaproveitados monotonicamente e o aninhamento efetivo de reavaliações entre $\nu Z$ (tamanho $\le |S|$) e $\mu Y$ (tamanho $\le |S|$) para cada par $(i, j)$ é limitado, o número total de chamadas simbólicas a $\text{CPre}$ (calculadas rapidamente sobre <strong>ROBDDs</strong>, sem listar estados!) é limitado por <strong>$O(mn|S|^2)$</strong> [40, 55].</li><li>Além disso, a estratégia extraída é um contador simples de $1$ até $n$ (<em>qual meta $G_j$ estou perseguindo agora?</em>), evitando qualquer árvore de Safra!</li></ul>
+<h3>Exemplo Numérico Miniatura de $\mu Y$ e $\nu Z$ em 3 Estados</h3>
+<p>Suponha um sistema pequeno com $S = \{s_0, s_1, s_2\}$, sem assunções extras ($A_1 = \top$), uma meta $G_1 = \{s_2\}$ e transições controláveis onde: de $s_2$ o Sistema pode voltar a $s_0$; de $s_1$ o Sistema força a ida a $s_2$ em 1 passo; de $s_0$ o Sistema consegue ir para $s_1$ (mas o Ambiente pode empurrá-lo de volta para $s_0$ no próximo passo se não houver controle, ou neste caso $s_0$ força $s_1$).</p>
+<ul><li><strong>Iteração de $\mu Y$ (partindo de $Z_0 = \{s_0, s_1, s_2\}$):</strong><ol><li>$Y_0 = \emptyset$;</li><li>$Y_1$: estados em $G_1 \cap \text{CPre}(Z_0) = \{s_2\}$ (pois de $s_2$ vamos para $s_0 \in Z_0$);</li><li>$Y_2$: adiciona $\text{CPre}(Y_1) = \{s_1\}$, logo $Y_2 = \{s_1, s_2\}$;</li><li>$Y_3$: adiciona $\text{CPre}(Y_2) = \{s_0\}$, logo $Y_3 = \{s_0, s_1, s_2\}$ (estabilizou em 3 passos!).</li></ol></li><li>Se houvesse um estado "armadilha" $s_{\text{dead}}$ de onde o Sistema nunca alcança $G_1$, ele nunca entraria em $Y$, seria podado de $Z_1$ na iteração externa $\nu Z$, e $\mu Y$ rodaria de novo sobre $Z_1$ até $Z$ estabilizar!</li></ul>
+<hr />
+<h2>3. Codificando Padrões de Dwyer et al. em GR(1) via Observadores</h2>
+<p>Uma crítica comum ao GR(1) é: <em>"Mas minhas garantias falam de coisas como 'após um pedido <code>req</code>, nunca ocorra falha antes de <code>ack</code>', e isso não está na forma $\Box\Diamond G_j$!"</em> Na prática industrial, quase todos os <strong>55 padrões de especificação LTL de Dwyer et al.</strong> podem ser traduzidos automaticamente para GR(1) adicionando <strong>variáveis auxiliares de observador determinístico</strong> (pequenos monitores de 1 ou 2 bits) dentro de $\theta^S$ e $\rho^S$ [8, 53].</p>
+<p><strong>Exemplo passo a passo: Traduzindo Resposta Obrigatória ("Todo <code>req</code> deve eventualmente gerar <code>ack</code>")</strong> Em LTL pura, escrevemos $\Box(\text{req} \rightarrow \Diamond \text{ack})$. Como o $\Diamond\text{ack}$ fica aninhado dentro do $\Box$, essa fórmula <em>não</em> está na forma sintática $\Box\Diamond G_j$. Como resolvemos com um observador booleano auxiliar <code>pend</code> ("há pedido pendente")?</p>
+<ol><li><strong>Estado inicial ($\theta^S$):</strong> <code>pend = req &amp; !ack</code> (se já começou com pedido sem resposta, fica pendente).</li><li><strong>Transição determinística do monitor ($\rho^S$):</strong></li></ol>
+<div class="math-block">$$\text{next}(\text{pend}) \leftrightarrow \bigl(\text{next}(\text{req}) \lor (\text{pend} \land \neg \text{ack})\bigr) \land \neg \text{next}(\text{ack})$$</div>
+<p><em>(Se havia pendência não respondida ou chegou novo pedido no próximo passo, e o próximo passo não respondeu com <code>ack</code>, então <code>pend</code> continua verdadeiro).</em></p>
+<ol><li><strong>Meta de justiça pura ($\Box\Diamond G_j$):</strong> $\Box\Diamond(\neg \text{pend})$!</li></ol>
+<p><strong>Por que funciona?</strong> Se <code>pend</code> ficar verdadeiro em algum passo, só volta a falso quando <code>ack</code> ocorrer! Exigir que $\neg\text{pend}$ aconteça <em>infinitas vezes</em> ($\Box\Diamond \neg\text{pend}$) garante que nenhum pedido fique pendente para sempre! O <strong>Spectra</strong> implementa esses padrões nativamente via construções como <code>pRespondsToS</code> e <code>PREV(...)</code> [53, 56].</p>
+<p>A tabela abaixo mostra o observador <code>pend</code> em ação durante 4 ciclos concretos:</p>
+<table><thead><tr><th>Ciclo $t$</th><th>Entrada (<code>req</code>)</th><th>Saída (<code>ack</code>)</th><th>Estado do Monitor (<code>pend</code>)</th><th>Explicação</th></tr></thead><tbody><tr><td><strong>$t = 0$</strong></td><td><code>1</code></td><td><code>0</code></td><td><strong><code>1</code></strong> (<code>req &amp; !ack</code>)</td><td>Pedido chegou e ainda não foi atendido</td></tr><tr><td><strong>$t = 1$</strong></td><td><code>0</code></td><td><code>0</code></td><td><strong><code>1</code></strong> (<code>pend &amp; !ack</code>)</td><td>Mesmo com <code>req = 0</code>, <code>pend</code> memoriza a dívida!</td></tr><tr><td><strong>$t = 2$</strong></td><td><code>0</code></td><td><code>1</code></td><td><strong><code>0</code></strong> (<code>!next(ack)</code> falha)</td><td>Sistema respondeu <code>ack = 1</code>; dívida quitada (<code>!pend</code>)!</td></tr><tr><td><strong>$t = 3$</strong></td><td><code>1</code></td><td><code>1</code></td><td><strong><code>0</code></strong> (respondido no ato)</td><td>Pedido respondido no mesmo ciclo (<code>ack = 1</code>) $\implies$ sem dívida</td></tr></tbody></table>
+<hr />
+<h2>4. Laboratório Prático no Spectra (<code>Arbiter2.spectra</code>)</h2>
+<p>A ferramenta <strong>Spectra</strong> [56] usa blocos intuitivos: <code>env</code> (entradas $\mathcal{X}$), <code>sys</code> (saídas $\mathcal{Y}$), <code>asm ini</code>/<code>asm alw</code>/<code>asm alwEv</code> (assunções $\theta^E, \rho^E, A_i$) e <code>gar ini</code>/<code>gar alw</code>/<code>gar alwEv</code> (garantias $\theta^S, \rho^S, G_j$).</p>
+<div class="mermaid">
+flowchart TD
+    Write["Escrever .spectra (env, sys, asm, gar)"] --&gt; Check["Spectra: Pontos Fixos mu-Cálculo (O(mn|S|^2) via BDDs)"]
+    Check --&gt;|"Realizável"| Synth["Sintetizar Controlador Mealy (BDD / Java / C)"]
+    Check --&gt;|"Irrealizável"| Core["Extrair Núcleo Irrealizável (Unrealizable Core)"]
+    Core --&gt; Contra["Gerar Contraestratégia Concreta do Ambiente"]
+    Contra --&gt; Fix["Ajustar Assunções (asm) ou Corrigir Garantias (gar)"]
+    Fix --&gt; Check
+</div>
+<h3>Especificação 1: Árbitro de Recursos Realizável (<code>Arbiter2.spectra</code>)</h3>
+<pre><code class="language-text">spec Arbiter2
+
+// Variáveis controladas pelo Ambiente (clientes)
+env boolean req0;
+env boolean req1;
+
+// Variáveis controladas pelo Sistema (árbitro)
+sys boolean gnt0;
+sys boolean gnt1;
+
+// Condição inicial do Sistema (theta^S): nenhuma concessão no ciclo 0
+gar ini !gnt0 &amp; !gnt1;
+
+// Segurança 1 (rho^S): exclusão mútua estrita (nunca conceder aos dois juntos)
+gar alw !(gnt0 &amp; gnt1);
+
+// Segurança 2 (rho^S): só conceder a um cliente que realmente está pedindo
+gar alw gnt0 -&gt; req0;
+gar alw gnt1 -&gt; req1;
+
+// Justiça / Liveness (G_1 e G_2): todo pedido é eventualmente atendido
+// (ou o cliente deixa de pedir)
+gar alwEv req0 -&gt; gnt0;
+gar alwEv req1 -&gt; gnt1;</code></pre>
+<p><strong>Análise passo a passo:</strong></p>
+<ul><li>Este arquivo é <strong>realizável</strong>: se o cliente 0 pedir (<code>req0 = true</code>) e o cliente 1 também pedir (<code>req1 = true</code>), o árbitro alterna a concessão (<code>gnt0 = true</code> nos passos pares, <code>gnt1 = true</code> nos passos ímpares), respeitando exclusão mútua e visitando infinitas vezes tanto <code>req0 -&gt; gnt0</code> quanto <code>req1 -&gt; gnt1</code>!</li></ul>
+<h3>Especificação 2: Provocando Irrealizabilidade, Lendo o Núcleo e Corrigindo</h3>
+<p>Agora adicione um requisito realista de barramento: <em>"quando uma concessão começa, o cliente precisa de pelo menos 2 ciclos seguidos de acesso (<code>gnt0</code> deve permanecer ligado no próximo ciclo)"</em>:</p>
+<pre><code class="language-text">// Regra adicionada que provoca IRREALIZABILIDADE:
+gar alw (gnt0 &amp; !PREV(gnt0)) -&gt; next(gnt0);</code></pre>
+<p>Ao rodar a checagem de realizabilidade e <em>unrealizable core</em> no <strong>Spectra</strong> (<code>spectra-tutorial</code> via CLI ou Eclipse IDE [56]):</p>
+<ol><li><strong>Veredito:</strong> <code>Result: Specification is UNREALIZABLE</code>.</li><li><strong>Núcleo Irrealizável (<em>Unrealizable Core</em>):</strong> O Spectra destaca exatamente o menor conjunto de regras que entra em conflito:<ul><li><code>gar alw gnt0 -&gt; req0;</code></li><li><code>gar alw (gnt0 &amp; !PREV(gnt0)) -&gt; next(gnt0);</code></li></ul></li><li><strong>Contraestratégia do Ambiente extraída:</strong><ul><li>Passo $t=0$: Ambiente envia <code>req0 = true</code>. Sistema pode esperar ou conceder; para cumprir <code>alwEv req0 -&gt; gnt0</code>, eventualmente o Sistema precisa responder <code>gnt0 = true</code> (com <code>PREV(gnt0) = false</code>).</li><li>Passo $t+1$: Assim que o Sistema levanta <code>gnt0 = true</code>, o Ambiente maliciosamente derruba <code>req0 = false</code>!</li><li>Conflito fatal: a regra de duração exige <code>next(gnt0) = true</code>, enquanto <code>gnt0 -&gt; req0</code> proíbe <code>gnt0 = true</code> quando <code>req0 = false</code>!</li></ul></li><li><strong>Correção (<em>Assume-Guarantee</em>):</strong> Explicitamos o protocolo esperado do cliente na forma de uma <strong>assunção do Ambiente</strong> (<code>asm</code>):</li></ol>
+<pre><code class="language-text">   // Assunção: se um cliente pediu e ainda não recebeu concessão, ou acabou de iniciar acesso,
+   // ele não aborta o pedido antes de completar o ciclo mínimo:
+   asm alw (gnt0 &amp; !PREV(gnt0)) -&gt; next(req0);</code></pre>
+<p>Com essa <code>asm</code>, a especificação volta a ser <strong>realizável</strong> e o Spectra gera o controlador completo em BDD/C/Java [56].</p>
+<hr />
+<h2>5. Roteiro Prático (Semana 29)</h2>
+<ol><li>Clonar e configurar o repositório <strong><code>spectra-tutorial</code></strong> [56].</li><li>Escrever e sintetizar o <code>Arbiter2.spectra</code> completo, adicionando uma variável auxiliar ou padrão de resposta (<code>pRespondsToS</code>) para garantir que nenhum pedido fique sem resposta mesmo se piscar.</li><li>Provocar deliberadamente o conflito da Seção 4, inspecionar o <em>unrealizable core</em> e a contraestratégia gerada, e restaurar a realizabilidade adicionando a assunção <code>asm</code> adequada [40, 56].</li></ol>
+<h3>Checklist Rápido de Depuração no Spectra</h3>
+<ul><li><strong>Deu irrealizável logo no início?</strong> Verifique se falta uma <code>asm</code> de persistência sobre as entradas do Ambiente (ex.: um pedido não pode desaparecer antes de ser atendido) ou se duas <code>gar alw</code> contradizem o mesmo ciclo.</li><li><strong>Sintetizou rápido demais, mas o controlador não faz nada útil?</strong> Suspeite de <strong>satisfação vacuosa</strong> em alguma <code>asm alwEv</code> que o Sistema conseguiu sabotar ou que já era contraditória com <code>asm alw</code> [40, 56].</li><li><strong>A fórmula cresce além de dezenas de booleanos?</strong> Reduza o tamanho das variáveis inteiras (<code>Int(0..N)</code>) e use predicados auxiliares (<code>define</code>) para manter os BDDs compactos [56].</li></ul>
+<h3>Resumo das Palavras-Chave do Spectra $\leftrightarrow$ Fórmulas GR(1)</h3>
+<table><thead><tr><th>Construção Spectra</th><th>Componente Matemático GR(1)</th><th>Significado Prático</th></tr></thead><tbody><tr><td><code>env boolean x;</code> / <code>sys boolean y;</code></td><td>$\mathcal{X}$ / $\mathcal{Y}$</td><td>Declara entradas do Ambiente e saídas do Sistema</td></tr><tr><td><code>asm ini ...;</code> / <code>gar ini ...;</code></td><td>$\theta^E$ / $\theta^S$</td><td>Restringe o ciclo inicial $t=0$</td></tr><tr><td><code>asm alw ...;</code> / <code>gar alw ...;</code></td><td>$\Box \rho^E$ / $\Box \rho^S$</td><td>Invariantes e transições <code>next(...)</code> válidos sempre</td></tr><tr><td><code>asm alwEv ...;</code> / <code>gar alwEv ...;</code></td><td>$\Box\Diamond A_i$ / $\Box\Diamond G_j$</td><td>Justiça recorrente infinitas vezes</td></tr></tbody></table>
+<hr />
+<h2>Referências</h2>
+<ul><li><strong>[8]</strong> <em>GR(1) synthesis for LTL specification patterns</em> — <a href="https://scispace.com/pdf/gr-1-synthesis-for-ltl-specification-patterns-1r7liy8k96.pdf">SciSpace</a></li><li><strong>[40]</strong> <em>Synthesis of Reactive(1) Designs</em> (Piterman, Pnueli &amp; Sa'ar) — <a href="https://leicester.figshare.com/articles/journal_contribution/Synthesis_of_Reactive_1_designs/10105898/files/18217004.pdf">Leicester Figshare</a></li><li><strong>[53]</strong> <em>GR(1) synthesis for LTL specification patterns</em> — <a href="https://www.researchgate.net/publication/299909728_GR1_synthesis_for_LTL_specification_patterns">ResearchGate</a></li><li><strong>[55]</strong> <em>GR(1) Reactive Synthesis</em> — <a href="https://www.emergentmind.com/topics/generalized-reactivity-of-rank-1-gr-1">Emergent Mind</a></li><li><strong>[56]</strong> <code>jringert/spectra-tutorial</code> — <a href="https://github.com/jringert/spectra-tutorial">GitHub</a></li></ul>
+<hr />
+<h2>Navegação</h2>
+<ul><li><strong>Subir:</strong> <a href="README.html">Estágio 15: Síntese Reativa</a></li><li><strong>Anterior:</strong> <a href="02-ltl-synthesis-complexity-and-parity-games.html">02 — Complexidade LTL Geral (2EXPTIME) e Jogos de Paridade</a></li><li><strong>Próximo:</strong> <a href="04-strix-owl-and-tsl.html">04 — Síntese LTL Geral Moderna no Strix (Owl) e TSL</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

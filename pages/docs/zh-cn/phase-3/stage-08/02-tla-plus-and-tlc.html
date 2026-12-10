@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 — TLA+ 时序行动逻辑与 TLC 验证器 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-3/stage-08/02-tla-plus-and-tlc.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-08/02-tla-plus-and-tlc.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-08/02-tla-plus-and-tlc.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-08/02-tla-plus-and-tlc.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>02 — TLA+ 时序行动逻辑与 TLC 验证器</h1>
+<p><a href="README.html">返回关卡 08 目录</a> | <a href="01-explicit-search-and-partial-order-reduction.html">上一节：01 — 显式状态搜索与偏序约简（POR）</a> | <a href="03-aws-distributed-systems-case-study.html">下一节：03 — 工业案例剖析：AWS 分布式系统实战</a></p>
+<hr />
+<p>当我们设计一个分布式算法——例如跨服务器数据复制、选主或跨多数据库事务——若直接用 Java、Go 或 C++ 编写协议，会把算法核心的数学逻辑淹没在成千上万行 <em>socket</em>、JSON、线程与超时代码中。一旦存在微妙的设计缺陷（比如节点重启后读到了崩溃前的延迟消息），错误就会深埋在代码里，直到上线生产环境才爆发。</p>
+<p>由 Leslie Lamport 创建的 <strong>TLA+</strong>（<em>Temporal Logic of Actions</em>，时序行动逻辑）通过将<strong>算法的数学设计</strong>与其实现彻底分离来解决这一难题 [5]。你不再与指针和命令式队列纠缠，而是直接针对数学集合与函数写出简洁的公式——随后显式验证器 <strong>TLC</strong> 会穷举有限实例下的所有可能执行，一旦有任何不变式或进展承诺失效，立即输出一条逐步状态轨迹 [5]。</p>
+<hr />
+<h2>核心概念与术语</h2>
+<h3>1. 从零理解 TLA+ 的记号与语义</h3>
+<ul><li><strong>变量（<code>VARIABLES x, y</code>）：</strong> 构成系统状态的变量名。由于 TLA+ 基于集合论（ZFC）且<strong>没有静态类型</strong>（如果你不加约束，同一个变量这一步可以存整数、下一步可以存集合），我们总是要编写一个名为 <code>TypeOK</code> 的类型不变式 [5]。</li><li><strong>不带撇变量（<code>x</code>）与带撇变量（<code>x&#x27;</code>）：</strong> 在描述迁移的公式（称为<strong>动作 Action</strong>）中，<code>x</code> 表示<strong>“<code>x</code> 在当前状态的值”</strong>，而 <code>x&#x27;</code>（<em>x prime</em>）表示<strong>“<code>x</code> 在下一状态的值”</strong> [5]。<ul><li><em><code>x&#x27; = x + 1</code> 的自然语言读法：</em> <strong>“下一步 <code>x</code> 的新值等于当前 <code>x</code> 的值加 1。”</strong>（切记：这是一条数学等式 <code>=</code>，而<em>不是</em>命令式赋值语句！）</li></ul></li><li><strong><code>UNCHANGED &lt;&lt;v1, v2&gt;&gt;</code>：</strong> 精确等价于 <code>v1&#x27; = v1 /\ v2&#x27; = v2</code>。在 TLA+ 中，如果一个动作没有说明 <code>v2&#x27;</code> 怎么变，逻辑上允许 <code>v2&#x27;</code> 变成<em>宇宙中的任何值</em>（一头大象或 <code>-999</code>）！因此每条动作都必须用 <code>UNCHANGED</code> 显式锁定未被修改的变量 [5]。</li><li><strong>TLA+ 中的逻辑与集合运算符：</strong><ul><li><code>/\</code> 表示<strong>且</strong>（$\land$）；<code>\/</code> 表示<strong>或</strong>（$\lor$）；<code>~</code> 表示<strong>非</strong>（$\neg$）。</li><li><code>\A r \in RM : P(r)</code> 读作<strong>“对集合 <code>RM</code> 中的所有 <code>r</code>，<code>P(r)</code> 成立”</strong>（$\forall$）。</li><li><code>\E r \in RM : P(r)</code> 读作<strong>“在 <code>RM</code> 中存在至少一个 <code>r</code>，使得 <code>P(r)</code> 成立”</strong>（$\exists$）。</li><li><code>[r \in RM |-&gt; &quot;working&quot;]</code> 定义了一个将 <code>RM</code> 中每个键 <code>r</code> 映射到 <code>&quot;working&quot;</code> 的<strong>函数/字典</strong>。</li><li><code>[rmState EXCEPT ![r] = &quot;prepared&quot;]</code> 表示<strong>“一个与 <code>rmState</code> 完全相同的新函数，唯独键 <code>r</code> 处的值改为 <code>&quot;prepared&quot;</code>”</strong> [5]。</li></ul></li><li><strong>空转步（<em>Stuttering Step</em>）与 <code>[Next]_vars</code>：</strong> 表达式 <code>[Next]_vars</code> 定义为 <code>Next \/ (vars&#x27; = vars)</code>，即：<em>“要么发生 <code>Next</code> 中的一条合法动作，要么所有变量保持静止（<code>vars&#x27; = vars</code>）”</em> [5]。允许系统走出“什么都不做”的步子起初看似奇怪，但这正是将 50 行抽象规约与 500 行详尽实现进行比对（<strong>精化 Refinement</strong>）的关键所在：实现层中的内部步骤在抽象层看来就是 <em>stuttering</em> 步！</li><li><strong>规范形式（<code>Spec</code>）：</strong> 每个 TLA+ 规约都遵循这一标准配方：</li></ul>
+<div class="math-block">$$\text{Spec} \triangleq \text{Init} \land \Box[\text{Next}]_{\text{vars}} \land \text{Fairness}$$</div>
+<p><em>自然语言读法：</em> <strong>“系统从满足 <code>Init</code> 的状态起步，并且在所有未来步骤（$\Box$）中要么执行 <code>Next</code> 要么保持静止（<code>vars&#x27; = vars</code>），同时遵守公平性约束 <code>Fairness</code>。”</strong> [5]</p>
+<h3>2. 在 TLC 中进行验证</h3>
+<ul><li><strong><code>INVARIANT</code>：</strong> 状态谓词（不含 <code>&#x27;</code>），必须在<strong>所有</strong>可达状态中均成立（$\Box I$）——用于检查 <em>safety</em> 与 <code>TypeOK</code> [5]。</li><li><strong><code>PROPERTY</code>：</strong> 完整的时序公式（如 <code>&lt;&gt;P</code>“最终成立 <code>P</code>”，或 <code>P ~&gt; Q</code>“每当 <code>P</code> 成立，最终必然 <code>Q</code>”），或是用于证明<strong>精化</strong>的另一个 TLA+ 规约 [5]。</li></ul>
+<hr />
+<h2>1. 完整逐行注释示例：两阶段提交（<em>Two-Phase Commit</em>, 2PC）</h2>
+<p><strong>两阶段提交（2PC）</strong>协议通过一个协调者（<em>Transaction Manager</em>, <code>TM</code>）协调多个数据库（<em>Resource Managers</em>, <code>RM</code>），确保分布式事务要么在<strong>所有</strong>数据库上都<strong>提交（<code>committed</code>）</strong>，要么在<strong>所有</strong>数据库上都<strong>中止（<code>aborted</code>）</strong>——绝不允许一半提交、一半中止！</p>
+<pre><code class="language-tla">---------------------------- MODULE TwoPhase ----------------------------
+EXTENDS Integers, FiniteSets   \* Importa aritmética inteira e conjuntos finitos
+
+CONSTANT RM                    \* Conjunto de nós, ex: {r1, r2, r3} (definido no .cfg)
+VARIABLES rmState, tmState, tmPrepared, msgs
+
+vars == &lt;&lt;rmState, tmState, tmPrepared, msgs&gt;&gt;   \* Tupla com todas as variáveis
+
+\* Conjunto de todas as mensagens possíveis que podem circular na rede
+Message ==
+    [type : {"Prepared"}, rm : RM] \cup [type : {"Commit", "Abort"}]
+
+\* Invariante de Tipos: garante que nenhuma variável recebe lixo
+TypeOK ==
+    /\ rmState \in [RM -&gt; {"working", "prepared", "committed", "aborted"}]
+    /\ tmState \in {"init", "done"}
+    /\ tmPrepared \subseteq RM
+    /\ msgs \subseteq Message
+
+\* Estado Inicial: todos os RMs trabalhando, TM no início, rede vazia
+Init ==
+    /\ rmState = [r \in RM |-&gt; "working"]
+    /\ tmState = "init"
+    /\ tmPrepared = {}
+    /\ msgs = {}
+
+\* Ação 1: TM recebe voto "Prepared" de um nó r e regista r em tmPrepared
+TMRcvPrepared(r) ==
+    /\ tmState = "init"                              \* Pré-condição: TM ainda não decidiu
+    /\ [type |-&gt; "Prepared", rm |-&gt; r] \in msgs      \* Mensagem já chegou à rede
+    /\ tmPrepared' = tmPrepared \cup {r}             \* Adiciona r ao conjunto de preparados
+    /\ UNCHANGED &lt;&lt;rmState, tmState, msgs&gt;&gt;          \* Outras variáveis não mudam
+
+\* Ação 2: TM decide confirmar (só quando TODOS os RMs em RM prepararam!)
+TMCommit ==
+    /\ tmState = "init"
+    /\ tmPrepared = RM                               \* GUARDA CRÍTICA: todos votaram sim
+    /\ tmState' = "done"
+    /\ msgs' = msgs \cup {[type |-&gt; "Commit"]}       \* Difunde "Commit" na rede
+    /\ UNCHANGED &lt;&lt;rmState, tmPrepared&gt;&gt;
+
+\* Ação 3: TM pode abortar a qualquer momento antes de decidir
+TMAbort ==
+    /\ tmState = "init"
+    /\ tmState' = "done"
+    /\ msgs' = msgs \cup {[type |-&gt; "Abort"]}        \* Difunde "Abort" na rede
+    /\ UNCHANGED &lt;&lt;rmState, tmPrepared&gt;&gt;
+
+\* Ação 4: RM r prepara localmente e envia mensagem "Prepared"
+RMPrepare(r) ==
+    /\ rmState[r] = "working"
+    /\ rmState' = [rmState EXCEPT ![r] = "prepared"]
+    /\ msgs' = msgs \cup {[type |-&gt; "Prepared", rm |-&gt; r]}
+    /\ UNCHANGED &lt;&lt;tmState, tmPrepared&gt;&gt;
+
+\* Ação 5: RM r decide abortar espontaneamente ANTES de preparar
+RMChooseToAbort(r) ==
+    /\ rmState[r] = "working"
+    /\ rmState' = [rmState EXCEPT ![r] = "aborted"]
+    /\ UNCHANGED &lt;&lt;tmState, tmPrepared, msgs&gt;&gt;
+
+\* Ação 6 e 7: RM r recebe decisão final da rede ("Commit" ou "Abort")
+RMRcvCommitMsg(r) ==
+    /\ [type |-&gt; "Commit"] \in msgs
+    /\ rmState' = [rmState EXCEPT ![r] = "committed"]
+    /\ UNCHANGED &lt;&lt;tmState, tmPrepared, msgs&gt;&gt;
+
+RMRcvAbortMsg(r) ==
+    /\ [type |-&gt; "Abort"] \in msgs
+    /\ rmState' = [rmState EXCEPT ![r] = "aborted"]
+    /\ UNCHANGED &lt;&lt;tmState, tmPrepared, msgs&gt;&gt;
+
+\* Passo de transição geral: ou TM age, ou algum RM age
+Next ==
+    \/ TMCommit \/ TMAbort
+    \/ \E r \in RM :
+        TMRcvPrepared(r) \/ RMPrepare(r) \/ RMChooseToAbort(r)
+        \/ RMRcvCommitMsg(r) \/ RMRcvAbortMsg(r)
+
+\* INCONSCIÊNCIA ZERO: Nunca um RM está committed e outro aborted!
+Consistent ==
+    \A r1, r2 \in RM :
+        ~(rmState[r1] = "committed" /\ rmState[r2] = "aborted")
+
+\* Justiça Fraca nas ações de progresso (necessária para liveness, não para Consistent)
+Fairness ==
+    /\ WF_vars(TMCommit)
+    /\ \A r \in RM : WF_vars(TMRcvPrepared(r)) /\ WF_vars(RMRcvCommitMsg(r))
+
+Spec == Init /\ [][Next]_vars /\ Fairness
+=========================================================================</code></pre>
+<p>注意上述代码中一个极其精妙的建模技巧：在 TLA+ 里，网络 <code>msgs</code> 被建模为一个<strong>只增不减的数学集合</strong>。由于集合本身无序且无界，仅用 <code>msgs&#x27; = msgs \cup {m}</code> 和 <code>m \in msgs</code> 就能用 3 行数学公式<strong>自动涵盖</strong>消息乱序、任意延迟以及重复投递！</p>
+<hr />
+<h2>2. 配置 TLC 并解读真实反例输出</h2>
+<p><strong>TLC</strong> 验证器需要为 <code>CONSTANT RM</code> 提供具体的有限值，这在配置文件 <code>TwoPhase.cfg</code> 中指定：</p>
+<pre><code class="language-text">SPECIFICATION Spec
+CONSTANTS
+    RM = {r1, r2}
+INVARIANT
+    TypeOK
+    Consistent</code></pre>
+<h3>2.1 注入缺陷并解读 TLC 错误轨迹</h3>
+<p>假设一位粗心的工程师在 <code>TMCommit</code> 中漏掉了守卫条件 <code>tmPrepared = RM</code>（或者修改 <code>RMChooseToAbort</code> 允许在 <code>rmState[r] = &quot;prepared&quot;</code> 时中止）。运行 <code>tlc2.TLC -deadlock TwoPhase.tla</code> 后，TLC 执行 BFS 并打印出<strong>通往缺陷的最短精确状态序列</strong>：</p>
+<pre><code class="language-text">Error: Invariant Consistent is violated.
+Error: The behavior up to this point is:
+State 1: &lt;Initial predicate&gt;
+/\ rmState = (r1 :&gt; "working" @@ r2 :&gt; "working")
+/\ tmState = "init"
+/\ tmPrepared = {}
+/\ msgs = {}
+
+State 2: &lt;RMPrepare(r1) line 43, col 5 to line 46, col 42 of module TwoPhase&gt;
+/\ rmState = (r1 :&gt; "prepared" @@ r2 :&gt; "working")
+/\ tmState = "init"
+/\ tmPrepared = {}
+/\ msgs = {[type |-&gt; "Prepared", rm |-&gt; r1]}
+
+State 3: &lt;RMChooseToAbort(r2) line 49, col 5 to line 51, col 48 of module TwoPhase&gt;
+/\ rmState = (r1 :&gt; "prepared" @@ r2 :&gt; "aborted")
+/\ tmState = "init"
+/\ tmPrepared = {}
+/\ msgs = {[type |-&gt; "Prepared", rm |-&gt; r1]}
+
+State 4: &lt;TMCommit line 35, col 5 to line 39, col 40 of module TwoPhase&gt;
+/\ rmState = (r1 :&gt; "prepared" @@ r2 :&gt; "aborted")
+/\ tmState = "done"
+/\ tmPrepared = {}
+/\ msgs = {[type |-&gt; "Prepared", rm |-&gt; r1], [type |-&gt; "Commit"]}
+
+State 5: &lt;RMRcvCommitMsg(r1) line 54, col 5 to line 56, col 48 of module TwoPhase&gt;
+/\ rmState = (r1 :&gt; "committed" @@ r2 :&gt; "aborted")
+/\ tmState = "done"
+/\ tmPrepared = {}
+/\ msgs = {[type |-&gt; "Prepared", rm |-&gt; r1], [type |-&gt; "Commit"]}</code></pre>
+<p><strong>如何解读这份输出：</strong></p>
+<ol><li><strong><code>State 1</code>（<code>Init</code>）：</strong> <code>r1</code> 与 <code>r2</code> 均处于 <code>&quot;working&quot;</code>。</li><li><strong><code>State 2</code>（<code>RMPrepare(r1)</code>）：</strong> <code>r1</code> 完成准备并发送 <code>&quot;Prepared&quot;</code>。</li><li><strong><code>State 3</code>（<code>RMChooseToAbort(r2)</code>）：</strong> <code>r2</code> 在仍处于 <code>&quot;working&quot;</code> 时单方面决定中止。</li><li><strong><code>State 4</code>（缺失守卫的 <code>TMCommit</code>！）：</strong> 协调者未能检查 <code>tmPrepared = RM</code>，在 <code>r2</code> 从未准备的情况下广播了 <code>&quot;Commit&quot;</code>！</li><li><strong><code>State 5</code>（<code>RMRcvCommitMsg(r1)</code>）：</strong> <code>r1</code> 变为 <code>&quot;committed&quot;</code> 而 <code>r2</code> 已经是 <code>&quot;aborted&quot;</code>，在 5 步之内违反了 <code>Consistent</code>！</li></ol>
+<p>恢复 <code>TMCommit</code> 中的 <code>tmPrepared = RM</code>（并使用 <code>-deadlock</code>，因为当所有节点均进入 <code>&quot;committed&quot;</code>/<code>&quot;aborted&quot;</code> 时事务已合法终止）后，TLC 会探索 <code>RM = {r1, r2, r3}</code> 的全部可达状态并报告：<code>Model checking completed. No error has been found.</code></p>
+<hr />
+<h2>3. PlusCal 与精化（Refinement）验证</h2>
+<ul><li><strong>PlusCal：</strong> 对于涉及共享内存与执行指针（<code>while</code>、<code>await</code>、<code>process</code>）的算法，在纯 TLA+ 中手动维护 <code>pc</code> 控制流略显繁琐。<strong>PlusCal</strong> 提供了类似命令式代码的语法，其转译器会自动将其编译为纯 TLA+ 的 <code>Init</code> 与 <code>Next</code> [5]。</li><li><strong>精化验证（<code>INSTANCE</code>）：</strong> 如果你有一份简洁的原子事务抽象规约（<code>TCommit.tla</code>，其中所有节点在无网络、无协调者的单步中同时变更状态），你可以在 <code>TwoPhase.tla</code> 中添加 <code>TC == INSTANCE TCommit</code> 并让 TLC 检查 <code>PROPERTY TC!Spec</code>。TLC 就会证明：带消息传递的 2PC 所产生的<strong>每一条</strong>轨迹，都是 <code>TCommit</code> 的一个合法行为 [5]！</li></ul>
+<hr />
+<h2>4. 关键陷阱</h2>
+<ol><li><strong>在动作中遗漏 <code>UNCHANGED</code>：</strong> 动作中漏写的任何变量都会被逻辑允许取任意值，从而引发 TLC 报错（<code>Successor state is not completely specified</code>）或荒谬的行为。</li><li><strong>可终止协议触发 <code>Deadlock reached</code> 误报：</strong> 默认情况下 TLC 假设系统应当永不停止。当一笔 2PC 事务合法结束时，已无任何使能动作，TLC 会报告死锁。请在确认停止符合预期后使用 <code>-deadlock</code>，或者显式添加终止动作 <code>Terminating == (\A r \in RM : rmState[r] \in {&quot;committed&quot;, &quot;aborted&quot;}) /\ UNCHANGED vars</code>！</li><li><strong>写成 <code>WF_vars(Next)</code> 而非 <code>WF_vars(Action)</code>：</strong> 对整个析取式 <code>Next</code> 施加弱公平性仅要求<em>任意</em>某个动作发生，这将允许某个节点空转而另一个节点饥饿。务必针对单个具体动作施加 <code>WF</code>/<code>SF</code> [5, 38]。</li><li><strong>省略 <code>TypeOK</code>：</strong> 若未将 <code>TypeOK</code> 列入 <code>INVARIANT</code>，像 <code>&quot;commited&quot;</code>（少了一个 <code>t</code>）这样的拼写错误在无静态类型的 TLA+ 中不会报错，反而可能让不变式悄无声息地通过！</li></ol>
+<hr />
+<h2>5. 实验指导（第 15 周 — 第二部分）</h2>
+<p>基于第 15 周实验安排 [5]：</p>
+<ol><li><strong>搭建 TLA+ 环境：</strong><ul><li>安装 VS Code 官方 <strong>TLA+</strong> 扩展（或 TLA+ Toolbox）以及 Java JDK 11+。</li></ul></li><li><strong><code>TwoPhase.tla</code> 验证与缺陷注入：</strong><ul><li>创建 <code>TwoPhase.tla</code> 与 <code>TwoPhase.cfg</code>（设 <code>RM = {r1, r2, r3}</code>）。</li><li>首先<strong>不带</strong> <code>-deadlock</code> 运行 TLC，观察事务完成时触发的告警；随后加上 <code>Terminating</code> 动作（或 <code>-deadlock</code>）并确认 <code>0 errors</code>。</li><li><strong>实验 1（Safety）：</strong> 从 <code>TMCommit</code> 中移除 <code>tmPrepared = RM</code>，逐状态阅读 TLC 打印的反例轨迹。</li><li><strong>实验 2（Liveness）：</strong> 添加性质 <code>AllCommitIfNoAbort == (\A r \in RM : rmState[r] # &quot;aborted&quot;) ~&gt; (\A r \in RM : rmState[r] = &quot;committed&quot;)</code>，对比开启与关闭 <code>Fairness</code> 模块时的验证结果。</li></ul></li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub（涵盖 TLA+、TLC 及 Leslie Lamport 著作 <em>Specifying Systems</em> 相关资料）。</li><li><strong>[38]</strong> Christel Baier &amp; Joost-Pieter Katoen, <em>Principles of Model Checking</em>, MIT Press（第 3 章：<em>Fairness</em>）。</li></ul>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>顶部：</strong> <a href="README.html">返回关卡 08 目录</a></li><li><strong>上一节：</strong> <a href="01-explicit-search-and-partial-order-reduction.html">01 — 显式状态搜索与偏序约简（POR）</a></li><li><strong>下一节：</strong> <a href="03-aws-distributed-systems-case-study.html">03 — 工业案例剖析：AWS 分布式系统实战</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

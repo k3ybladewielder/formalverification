@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cronograma de Execução em 32 Semanas (10–15 h/semana) — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../docs/pt/schedule.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../pages/docs/pt/schedule.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../pages/docs/en/schedule.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../pages/docs/zh-cn/schedule.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>Cronograma de Execução em 32 Semanas (10–15 h/semana)</h1>
+<p><a href="README.html">Voltar para Visão Geral</a> | <a href="syllabus.html">Syllabus Completo</a></p>
+<p>Este cronograma distribui os <strong>16 Estágios</strong> e as <strong>6 Fases</strong> ao longo de <strong>32 semanas</strong> (ritmo padrão de 10 a 15 horas semanais; ajustável para 16 semanas a tempo inteiro ou 64 semanas em regime ligeiro).</p>
+<h2>Cadência Semanal Recomendada</h2>
+<ul><li><strong>Bloco 1 — Fundamentos Teóricos (35–40% | ~4–5 h):</strong> Leitura das referências primárias, estudo das definições formais e resolução manual de exemplos pequenos.</li><li><strong>Bloco 2 — Laboratório e Especificação (40–45% | ~4–6 h):</strong> Escrita de fórmulas (SMT-LIB, TPTP), contratos (Dafny, ACSL), provas (Lean 4/Rocq), modelos (TLA+, Promela, UPPAAL) ou código verificado.</li><li><strong>Bloco 3 — Depuração, Sanidade e Documentação (20% | ~2–4 h):</strong> Inspeção de contraexemplos, testes de consistência de axiomas, afinação de alarmes e registo das hipóteses da <em>Trusted Computing Base</em> (TCB).</li></ul>
+<hr />
+<h2>Calibração Laboratorial (Lacunas Documentais Explícitas)</h2>
+<ol><li><strong>Astrée e SpaceEx:</strong> As fontes base não incluem guiões operacionais dessas ferramentas proprietárias/especializadas; a prática usa equivalentes abertos com a mesma fundamentação matemática (<strong>Frama-C/Eva</strong> e <strong>UPPAAL</strong>) [4, 11].</li><li><strong>UPPAAL SMC e Monte Carlo:</strong> As fontes cobrem a teoria de sistemas estocásticos temporizados e cadeias de Markov sem documentar o módulo UPPAAL SMC; o estudo é conduzido conceptualmente via Baier &amp; Katoen [13].</li><li><strong>Equivalência Sequencial (SEC) em Hardware:</strong> Como o material detalha equivalência combinacional e simulação simbólica [4], a prática concentra-se em <strong>Translation Validation</strong> em compiladores (<strong>Alive2</strong>) [15].</li></ol>
+<hr />
+<h2>Fase 1: Fundamentos Lógicos, Decidibilidade e Tipos Dependentes (Semanas 1–4)</h2>
+<table><thead><tr><th>Semana</th><th>Estágio</th><th>Foco Teórico e Laboratorial</th><th>Entregável &amp; Validação</th></tr></thead><tbody><tr><td><strong>Sem 1</strong></td><td><strong>Estágio 01 (Parte 1)</strong></td><td>Lógica proposicional, conectivos, tautologias, NNF/CNF, transformação de Tseitin e cálculo de resolução proposicional [4, 18].</td><td>Reduções CNF/Tseitin e provas manuais por refutação em problemas combinatórios pequenos.</td></tr><tr><td><strong>Sem 2</strong></td><td><strong>Estágio 01 (Parte 2)</strong></td><td>Codificação booleana de circuitos/controlo e fronteira teórica entre sistemas finitos (decidíveis) e infinitos (indecidíveis) [1, 4].</td><td>Circuito combinacional em CNF e matriz classificando problemas no espectro da verificação.</td></tr><tr><td><strong>Sem 3</strong></td><td><strong>Estágio 02 (Parte 1)</strong></td><td>FOL com igualdade, símbolos interpretados vs. não interpretados, Skolemização, algoritmo de unificação (MGU) e configuração Lean 4 / Rocq [19, 20].</td><td>Traço manual de unificação com <em>occurs check</em> e ambiente Lean 4 ou Rocq operacional.</td></tr><tr><td><strong>Sem 4</strong></td><td><strong>Estágio 02 (Parte 2)</strong></td><td>Programação funcional pura, tipos indutivos, isomorfismo de Curry–Howard ($\Pi$/$\Sigma$) e capítulos iniciais de <em>FP in Lean</em> / <em>SF Vol. 1</em> [20, 24, 36].</td><td><strong>Marco da Fase 1:</strong> Teoremas lógicos e funções puras sobre naturais e listas provadas sem <code>sorry</code>/<code>Admitted</code>.</td></tr></tbody></table>
+<hr />
+<h2>Fase 2: Métodos Dedutivos e Prova de Teoremas (Semanas 5–12)</h2>
+<table><thead><tr><th>Semana</th><th>Estágio</th><th>Foco Teórico e Laboratorial</th><th>Entregável &amp; Validação</th></tr></thead><tbody><tr><td><strong>Sem 5</strong></td><td><strong>Estágio 03 (Parte 1)</strong></td><td>Algoritmo CDCL (<em>two-watched literals</em>, 1-UIP, <em>backjumping</em>, VSIDS) e resolução em <strong>MiniSat</strong>, <strong>Kissat</strong> e <strong>CaDiCaL</strong> [5, 25].</td><td>Problema combinatório (coloração/escalonamento) codificado em DIMACS CNF e resolvido no CaDiCaL/MiniSat.</td></tr><tr><td><strong>Sem 6</strong></td><td><strong>Estágio 03 (Parte 2)</strong></td><td>Arquitetura DPLL($T$), teorias SMT, <strong>SMT-LIB</strong>, APIs Python do <strong>Z3</strong> e <strong>cvc5</strong>, <strong>Bitwuzla</strong> e fragilidade com quantificadores [1, 5, 6].</td><td>Scripts SMT-LIB (aritmética, <em>bit-vectors</em> 32-bit, <em>arrays</em>) e extração de contraexemplos via Z3 Python.</td></tr><tr><td><strong>Sem 7</strong></td><td><strong>Estágio 04 (Parte 1)</strong></td><td>ATP por refutação e saturação, resolução ordenada, superposição (KBO/LPO) e algoritmo <em>Given Clause</em> no <strong>Vampire</strong> e <strong>E Prover</strong> [5, 17, 19].</td><td>Provas de teoremas algébricos em TPTP inspecionando clausificação e derivações.</td></tr><tr><td><strong>Sem 8</strong></td><td><strong>Estágio 04 (Parte 2)</strong></td><td>Arquitetura AVATAR e ALASCA no Vampire, busca de modelos finitos no <strong>Mace4</strong> e testes de sanidade sobre axiomas [6, 17, 31].</td><td>Bateria de testes de sanidade (consistência contra <code>$false</code> e modelo não-trivial $</td></tr><tr><td><strong>Sem 9</strong></td><td><strong>Estágio 05 (Parte 1)</strong></td><td>Lógica de Hoare, cálculo $wp$/VCGen, paradigma <em>auto-active</em>, invariantes de ciclo e especificação em <strong>Dafny</strong> (<em>Program Proofs</em>) [5, 32, 33].</td><td>Algoritmos clássicos (busca binária, partição) verificados com correção total em Dafny.</td></tr><tr><td><strong>Sem 10</strong></td><td><strong>Estágio 05 (Parte 2)</strong></td><td>Verificação em sistemas reais (<strong>Frama-C/WP + ACSL</strong>, <strong>Why3</strong>, <strong>KeY</strong>, <strong>Verus/Creusot</strong>) e estabilização via lemas [5, 26, 35].</td><td>Funções C sobre ponteiros/arrays provadas no Frama-C/WP (ou Rust no Verus/Creusot).</td></tr><tr><td><strong>Sem 11</strong></td><td><strong>Estágio 06 (Parte 1)</strong></td><td>Núcleo lógico confiável (LCF/CIC/HOL), táticas em <strong>Rocq</strong> (<em>SF</em> Vols. 1–3) ou <strong>Lean 4</strong> (<em>TPiL</em>, <em>Mathematics in Lean</em>), <strong>Isabelle/Sledgehammer</strong> e <strong>Agda</strong> [5, 20, 24].</td><td>Provas interativas de propriedades de linguagens/estruturas sem lacunas.</td></tr><tr><td><strong>Sem 12</strong></td><td><strong>Estágio 06 (Parte 2)</strong></td><td>Indução estrutural avançada e infraestrutura de verificação de software em escala (e.g., SymM, Anneal) [5, 24, 27].</td><td><strong>Marco da Fase 2:</strong> Prova formal completa de ordenação (<code>Sorted</code> + <code>Permutation</code>) ou BST em Rocq/Lean 4.</td></tr></tbody></table>
+<hr />
+<h2>Fase 3: Model Checking — Verificação de Modelos (Semanas 13–20)</h2>
+<table><thead><tr><th>Semana</th><th>Estágio</th><th>Foco Teórico e Laboratorial</th><th>Entregável &amp; Validação</th></tr></thead><tbody><tr><td><strong>Sem 13</strong></td><td><strong>Estágio 07 (Parte 1)</strong></td><td>Sistemas de Transição, concorrência por intercalação, <em>safety</em> vs. <em>liveness</em> (Alpern–Schneider) e justiça (<em>fairness</em>) fraca/forte [14, 38].</td><td>Modelo $TS$ de exclusão mútua e classificação formal de 10 requisitos temporais.</td></tr><tr><td><strong>Sem 14</strong></td><td><strong>Estágio 07 (Parte 2)</strong></td><td>Lógicas temporais <strong>LTL</strong> ($X, U, \Box/G, \Diamond/F$) e <strong>CTL</strong>, Autómatos de Büchi e busca de ciclos de aceitação (<em>Nested DFS</em>) [8, 38].</td><td>Construção manual de NBA $\mathcal{A}_{\neg\varphi}$ e produto $TS \otimes \mathcal{A}_{\neg\varphi}$ com contraexemplo.</td></tr><tr><td><strong>Sem 15</strong></td><td><strong>Estágio 08 (Parte 1)</strong></td><td>Busca explícita, Redução por Ordem Parcial (POR), linguagem <strong>TLA+</strong>, verificador <strong>TLC</strong> e estudo de caso industrial da <strong>AWS</strong> [5, 13, 38].</td><td>Protocolo concorrente/distribuído modelado em TLA+ e verificado no TLC sob justiça.</td></tr><tr><td><strong>Sem 16</strong></td><td><strong>Estágio 08 (Parte 2)</strong></td><td>Modelagem de protocolos em <strong>Promela</strong> e verificação LTL/<em>deadlock</em> no <strong>SPIN</strong> com análise de contraexemplos [1].</td><td>Protocolo com falha injetada detetada e corrigida no SPIN via trilha de contraexemplo.</td></tr><tr><td><strong>Sem 17</strong></td><td><strong>Estágio 09 (Parte 1)</strong></td><td>ROBDDs canónicos, ordenamento de variáveis e verificação simbólica CTL/LTL/IC3 em <strong>NuSMV / nuXmv</strong> [1, 38].</td><td>Modelo parametrizado escalável verificado no NuSMV/nuXmv comparando custo de BDDs.</td></tr><tr><td><strong>Sem 18</strong></td><td><strong>Estágio 09 (Parte 2)</strong></td><td><strong>Bounded Model Checking (BMC)</strong> (Biere et al., 1999), indução-$k$, <strong>CBMC</strong>, <strong>JBMC</strong>, <strong>Kani</strong>, <strong>Apalache</strong> e <strong>SymbiYosys</strong> [5, 38].</td><td>Verificação direta de código C e Rust com CBMC (<code>--unwinding-assertions</code>) e Kani.</td></tr><tr><td><strong>Sem 19</strong></td><td><strong>Estágio 10 (Parte 1)</strong></td><td>Abstração de predicados, ciclo <strong>CEGAR</strong>, <em>Lazy Abstraction</em>, <strong>Interpolação de Craig</strong>, <strong>BLAST</strong> e <strong>CPAchecker</strong> [1].</td><td>Verificação de programas C (estilo SV-COMP) no CPAchecker analisando refinamento da ARG.</td></tr><tr><td><strong>Sem 20</strong></td><td><strong>Estágio 10 (Parte 2)</strong></td><td><strong>Timed Model Checking</strong> (<strong>UPPAAL</strong> / DBMs), <strong>Hybrid MC</strong> (hibridização conservativa) e <strong>SMC</strong> (cadeias de Markov) [4, 9, 12, 13].</td><td>Modelo de tempo real (e.g., Fischer) verificado no UPPAAL + nota comparativa Híbrido/SMC.</td></tr></tbody></table>
+<hr />
+<h2>Fase 4: Interpretação Abstrata e Análise Estática Escalável (Semanas 21–24)</h2>
+<table><thead><tr><th>Semana</th><th>Estágio</th><th>Foco Teórico e Laboratorial</th><th>Entregável &amp; Validação</th></tr></thead><tbody><tr><td><strong>Sem 21</strong></td><td><strong>Estágio 11 (Parte 1)</strong></td><td>Cousot &amp; Cousot (1977), reticulados completos, pontos fixos (Knaster–Tarski/Kleene), Conexões de Galois e <em>soundness</em> [3, 43].</td><td>Analisador estático didático em Python sobre o domínio de Intervalos.</td></tr><tr><td><strong>Sem 22</strong></td><td><strong>Estágio 11 (Parte 2)</strong></td><td>Domínios não-relacionais vs. relacionais (Zonas, Octógonos, Poliedros), <em>widening</em>, <em>narrowing</em>, particionamento e subaproximação [1, 3, 43].</td><td>Demonstração empírica de terminação com <em>widening</em> e ganho de precisão via <em>narrowing</em>.</td></tr><tr><td><strong>Sem 23</strong></td><td><strong>Estágio 12 (Parte 1)</strong></td><td>Contexto aeronáutico/Airbus e fluxo CLI do <strong>Frama-C/Eva</strong>: <code>-cpp-extra-args</code>, <em>stubs</em> ACSL, <code>-save</code>, <strong>RTE</strong> e afinação de precisão [4, 11, 48, 49].</td><td>Relatório de redução de alarmes RTE em módulo C crítico usando Eva + GUI para inspeção.</td></tr><tr><td><strong>Sem 24</strong></td><td><strong>Estágio 12 (Parte 2)</strong></td><td>Sinergia <strong>Eva + WP</strong> para alarmes residuais e analisadores industriais de escala (<strong>Meta Infer</strong>, <strong>CodeContracts</strong>, <strong>NASA IKOS</strong>) [11, 41, 50, 51].</td><td><strong>Marco da Fase 4:</strong> Código C provado livre de RTE com Eva+WP e execução prática do Infer/IKOS.</td></tr></tbody></table>
+<hr />
+<h2>Fase 5: Verificação de Equivalência (Semanas 25–28)</h2>
+<table><thead><tr><th>Semana</th><th>Estágio</th><th>Foco Teórico e Laboratorial</th><th>Entregável &amp; Validação</th></tr></thead><tbody><tr><td><strong>Sem 25</strong></td><td><strong>Estágio 13 (Parte 1)</strong></td><td>Equivalência Combinacional (CEC), prova de tautologia $P_n \Leftrightarrow P_0$ e construção de circuitos <em>miter</em> [4].</td><td>Verificador <em>miter</em> em Python + SAT/SMT para circuitos combinacionais otimizados.</td></tr><tr><td><strong>Sem 26</strong></td><td><strong>Estágio 13 (Parte 2)</strong></td><td>Simulação simbólica com abstração ternária (<code>0, 1, X</code>), conceitos de SEC e transição para equivalência em compiladores [4, 15].</td><td>Simulador simbólico-ternário simples e nota técnica ligando CEC/STE a compiladores.</td></tr><tr><td><strong>Sem 27</strong></td><td><strong>Estágio 14 (Parte 1)</strong></td><td>Compiladores certificados (<strong>CompCert</strong>, <strong>CertiCoq</strong>) vs. <em>Translation Validation</em>; semântica do LLVM IR (UB, <code>undef</code>, <code>poison</code>) e <strong>Alive2</strong> [15, 16, 52].</td><td>Validação de transformações LLVM IR com <code>alive-tv</code>, <code>opt -tv</code> e <code>clang -tv</code>.</td></tr><tr><td><strong>Sem 28</strong></td><td><strong>Estágio 14 (Parte 2)</strong></td><td>Estudos de caso reais de <em>miscompilations</em> no LLVM, arquitetura do CompCert e equivalência em <em>kernels</em> de GPU / transpilações LLM [15, 16].</td><td><strong>Marco da Fase 5:</strong> Reprodução e análise de <em>miscompilations</em> reais detetadas pelo Alive2.</td></tr></tbody></table>
+<hr />
+<h2>Fase 6: Síntese Formal e Projeto Integrador Final (Semanas 29–32)</h2>
+<table><thead><tr><th>Semana</th><th>Estágio</th><th>Foco Teórico e Laboratorial</th><th>Entregável &amp; Validação</th></tr></thead><tbody><tr><td><strong>Sem 29</strong></td><td><strong>Estágio 15 (Parte 1)</strong></td><td>Síntese reativa como jogo infinito de 2 jogadores, realizabilidade e fragmento <strong>GR(1)</strong> ($\mu$-cálculo $O(mn</td><td>S</td></tr><tr><td><strong>Sem 30</strong></td><td><strong>Estágio 15 (Parte 2)</strong></td><td>Síntese LTL geral (2EXPTIME-completa), jogos de paridade concorrentes no <strong>Strix (Owl)</strong> e síntese com dados (<strong>TSL</strong>) [5, 57, 58, 63].</td><td>Controlador LTL sintetizado via Strix a partir de padrões fora de GR(1).</td></tr><tr><td><strong>Sem 31</strong></td><td><strong>Estágio 16 (Parte 1)</strong></td><td><strong>SyGuS</strong> ($\exists f \forall \vec{x}. P[f, \vec{x}]$ + CFG), ciclo <strong>CEGIS</strong>, <em>solution fitting</em> no <strong>cvc5</strong> e <em>sketching</em> no <strong>Rosette</strong> (<code>#10578</code>) [7, 25, 59, 61, 62].</td><td>Síntese em <code>SyGuS-IF</code> (cvc5) e Rosette comparando tempo de execução por formulação.</td></tr><tr><td><strong>Sem 32</strong></td><td><strong>Estágio 16 (Parte 2)</strong></td><td><strong>Projeto Integrador Final (<em>Capstone</em>):</strong> integração multi-paradigma num componente crítico real e documentação de garantias [41].</td><td><strong>Marco Final:</strong> TLA+ + Frama-C/CBMC (ou Kani/Verus) + Alive2/SyGuS + <em>Assurance Case</em> documentado.</td></tr></tbody></table>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 — CLI 工作流、ACSL 桩函数、RTE 插件与 Eva 调优 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-4/stage-12/02-eva-cli-rte-and-tuning.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-4/stage-12/02-eva-cli-rte-and-tuning.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-4/stage-12/02-eva-cli-rte-and-tuning.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-4/stage-12/02-eva-cli-rte-and-tuning.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>02 — CLI 工作流、ACSL 桩函数、RTE 插件与 Eva 调优</h1>
+<p><a href="README.html">关卡 12 索引</a> | <a href="01-frama-c-eva-architecture.html">上一篇：01 — 航空航天背景与 Frama-C/Eva 架构</a> | <a href="03-hybrid-eva-and-wp.html">下一篇：03 — 混合协同：Eva + WP 消除残留告警</a></p>
+<hr />
+<p>将 <strong>Frama-C/Eva</strong> 应用于真实世界的 C 代码——包含多个头文件（<code>.h</code>）、预处理器宏、调用无可用源码的硬件驱动，以及遍历数组的循环——需要一套可复现的<strong>命令行（CLI）工作流</strong> [11, 49]。一开始就打开图形界面会隐藏编译参数，并阻碍 CI/CD 自动化集成。</p>
+<p>本模块通过一个包含外部指针与环形缓冲区的真实 C 控制器模块，提供<strong>完整分步教程</strong>，精确演示如何配置 <code>-cpp-extra-args</code>、编写 <strong>ACSL 桩函数（stubs）</strong>、保存分析会话（<code>-save</code>）、检查 <strong><code>-rte</code></strong> 生成的精确断言，并对比调优 <code>-eva-slevel</code>、<code>-eva-partition-history</code> 与 <code>-eva-domains</code>（<code>equality</code>、<code>gauges</code>、<code>octagon</code>）前后的 <strong><code>-eva</code></strong> 运行结果 [11, 48, 49]。</p>
+<hr />
+<h2>核心概念与术语</h2>
+<h3>1. 真实 C 代码准备与 ACSL 桩函数</h3>
+<ul><li><strong><code>-cpp-extra-args=&quot;...&quot;</code>：</strong> 在分析任何 C 代码之前，Frama-C 会先运行预处理器（<code>cpp</code> / <code>gcc -E</code>）来展开 <code>#include</code> 与 <code>#define</code>。参数 <code>-cpp-extra-args</code> 用于完全复现项目 <code>Makefile</code> 中的编译选项（如 <code>-I./include</code>、<code>-DSENSOR_MODE=1</code>）[49]。</li><li><strong>ACSL 桩函数（替代契约）：</strong> 当程序调用一个没有函数体源码的外部函数（例如二进制驱动或板级寄存器接口 <code>read_adc(&amp;ok)</code>）时，分析器无法凭空猜测该函数的行为。<strong>ACSL <em>stub</strong></em> 是直接写在 <code>.h</code> 声明正上方的特殊注释 <code>/*@ ... */</code>，用来告知 Eva [49]：<ul><li><code>requires &lt;cond&gt;;</code> — 调用方在调用前必须保证的条件（例如 <code>\valid(ok)</code> = “指针 <code>ok</code> 指向有效的可写内存”）。</li><li><code>assigns &lt;regions&gt;;</code> — 外部函数被允许修改的<strong>唯一</strong>内存位置（例如 <code>assigns *ok;</code> 或 <code>assigns \nothing;</code>）。</li><li><code>ensures &lt;cond&gt;;</code> — 返回值（<code>\result</code>）与被修改的内存在函数返回时所满足的保证（例如 <code>0 &lt;= \result &lt;= 4095</code>）。</li></ul></li><li><strong><code>-save &lt;file.sav&gt;</code> 与 <code>-load &lt;file.sav&gt;</code>：</strong> 将完整的会话状态（CIL 标准化 AST、契约与 Eva 结果）保存至二进制文件 <code>.sav</code>，从而支持串联多个分析阶段或稍后再加载到可视化界面中进行审查 [49]。</li></ul>
+<h3>2. RTE 断言生成与 Eva 调优杠杆</h3>
+<ul><li><strong>RTE 插件（<code>-rte</code>）：</strong> 将 C 语言中每处隐含危险的操作显式转换为一条 ACSL 断言（<code>/*@ assert rte: ...; */</code>），并直接插入 AST 中对应指令的前方 [11]。</li><li><strong><code>-eva-slevel N</code>（语义状态划分）：</strong> 允许 Eva 在通过 $\sqcup^\sharp$ 合并状态前，于每个程序点最多保留 $N$ 个相互分离的抽象状态。它可以自动展开短循环并防止过早 <em>join</em> [11, 49]。</li><li><strong><code>-eva-partition-history K</code>：</strong> 通过记住最近经过的 $K$ 个分支（<code>if/else</code>）来分离抽象状态，从而保持诸如 <code>if (ok) *p = 1;</code> 之类的路径相关性 [11]。</li><li><strong><code>-eva-domains &lt;list&gt;</code>：</strong> 在基础 <code>cvalue</code> 域旁启用关系型抽象域：<code>equality</code>（等式 <code>y == x</code>）、<code>gauges</code>（循环中指针与计数器的仿射关系）以及 <code>octagon</code>（$\pm x \pm y \le c$）[11]。</li></ul>
+<hr />
+<h2>1. 真实 C 代码分步教程</h2>
+<p>考虑一个由两个文件组成的嵌入式模块：外部传感器头文件（<code>include/sensor.h</code>）以及包含环形缓冲区与循环的控制器（<code>src/ring_filter.c</code>）。</p>
+<h3>第 1 步：编写 ACSL 桩函数（<code>include/sensor.h</code>）</h3>
+<pre><code class="language-c">// include/sensor.h
+#ifndef SENSOR_H
+#define SENSOR_H
+#include &lt;stdint.h&gt;
+
+#define WIN_SIZE 8
+
+/*@
+  requires \valid(status_ok);
+  assigns *status_ok;
+  ensures *status_ok == 0 || *status_ok == 1;
+  ensures 0 &lt;= \result &lt;= 4095;
+*/
+uint16_t read_adc_sample(int *status_ok);
+
+#endif</code></pre>
+<p><strong>为何 <em>stub</em> 的每一行都对 <em>soundness</em> 至关重要？</strong></p>
+<ul><li>如果省略 <code>requires \valid(status_ok);</code> 与 <code>assigns *status_ok;</code>，Eva 将无从得知 <code>read_adc_sample</code> 究竟修改了 <code>*status_ok</code>、全局变量还是毫无修改——从而发出关键的“规约缺失”警告并假设结果为 <code>Top</code> [49]。</li><li><strong>TCB（可信计算基 <em>Trusted Computing Base</em>）警示：</strong> 如果真实硬件板卡在电气故障时可能让 <code>read_adc_sample</code> 返回 <code>5000</code>，那么写下 <code>ensures 0 &lt;= \result &lt;= 4095;</code> 就会使整场分析变为 <strong>unsound</strong>！<em>Stub</em> 必须忠实反映硬件或驱动所保证的真实界限。</li></ul>
+<h3>第 2 步：C 控制器模块（<code>src/ring_filter.c</code>）</h3>
+<pre><code class="language-c">// src/ring_filter.c
+#include "sensor.h"
+
+int filter_window(int n_cycles, int scale_div) {
+    int buf[WIN_SIZE];
+    int head = 0;
+    int count = 0;
+    int i;
+
+    if (n_cycles &lt; 1 || n_cycles &gt; 20) return -1;
+    if (scale_div &lt; 1 || scale_div &gt; 10) return -1;
+
+    for (i = 0; i &lt; n_cycles; i++) {
+        int ok = 0;
+        uint16_t raw = read_adc_sample(&amp;ok);
+        if (ok) {
+            buf[head] = (int)raw;
+            head = (head + 1) % WIN_SIZE;
+            if (count &lt; WIN_SIZE) {
+                count = count + 1;
+            }
+        }
+    }
+
+    if (count == 0) {
+        return 0;
+    }
+
+    int sum = 0;
+    for (i = 0; i &lt; count; i++) {
+        sum = sum + buf[i];
+    }
+    return (sum / count) / scale_div;
+}</code></pre>
+<h3>第 3 步：标准化、预处理与 <code>-save</code></h3>
+<p>运行 Frama-C 进行预处理（<code>-cpp-extra-args</code>）、固定目标架构（<code>-machdep x86_64</code>）、指定入口函数（<code>-main filter_window</code>）并保存标准化会话：</p>
+<pre><code class="language-bash">frama-c \
+  -cpp-extra-args="-I./include" \
+  -machdep x86_64 \
+  -main filter_window \
+  src/ring_filter.c \
+  -save parsed.sav</code></pre>
+<p><em>（注：针对 32 位 ARM 微控制器，请将 <code>-machdep x86_64</code> 替换为 <code>-machdep gcc_arm_eabi</code> 或 <code>frama-c -machdep help</code> 中列出的对应架构。）</em></p>
+<h3>第 4 步：注入并打印 <code>-rte</code> 生成的精确断言</h3>
+<p>加载 <code>parsed.sav</code>，运行 <code>-rte</code> 并通过 <code>-then -print</code> 打印已注解代码 [11]：</p>
+<pre><code class="language-bash">frama-c -load parsed.sav -rte -then -print</code></pre>
+<p>下面是 RTE 插件自动注入 <code>src/ring_filter.c</code> 关键操作前方的<strong>精确 ACSL 断言</strong>：</p>
+<pre><code class="language-c">/* 第一个循环内部： */
+/*@ assert rte: index_bound: 0 &lt;= head; */
+/*@ assert rte: index_bound: head &lt; 8; */
+buf[head] = (int)raw;
+
+/*@ assert rte: signed_overflow: head + 1 &lt;= 2147483647; */
+head = (head + 1) % 8;
+
+/*@ assert rte: signed_overflow: count + 1 &lt;= 2147483647; */
+count = count + 1;
+
+/*@ assert rte: signed_overflow: i + 1 &lt;= 2147483647; */
+i ++;
+
+/* 第二个循环内部： */
+/*@ assert rte: index_bound: 0 &lt;= i; */
+/*@ assert rte: index_bound: i &lt; 8; */
+/*@ assert rte: initialization: \initialized(&amp;buf[i]); */
+/*@ assert rte: signed_overflow: sum + buf[i] &lt;= 2147483647; */
+/*@ assert rte: signed_overflow: -2147483648 &lt;= sum + buf[i]; */
+sum = sum + buf[i];
+
+/* 返回表达式处： */
+/*@ assert rte: division_by_zero: count != 0; */
+/*@ assert rte: signed_overflow: sum / count &lt;= 2147483647; */
+/*@ assert rte: division_by_zero: scale_div != 0; */
+/*@ assert rte: signed_overflow: (int)(sum / count) / scale_div &lt;= 2147483647; */
+return (sum / count) / scale_div;</code></pre>
+<p><em>（说明：现代 Frama-C/Eva 在 <code>-eva</code> 运行期间也会在内部检查等价的运行时告警，但在 <code>-eva</code> 之前执行 <code>-rte</code> 能将每一项证明义务显式物化到 AST 中——这对于逐行审计以及将残留告警移交 WP 至关重要 [11, 50]。）</em></p>
+<hr />
+<h2>2. 运行 Eva：调优前 vs. 调优后</h2>
+<div class="mermaid">
+flowchart LR
+    Base["基线运行: -eva -eva-slevel 0"] --&gt;|"buf[i] 与 sum 出现 Unknown 告警"| Diag["诊断: 循环内过早发生 join"]
+    Diag --&gt; Tune1["调优杠杆 1: -eva-slevel 32"]
+    Tune1 --&gt; Tune2["调优杠杆 2: -eva-partition-history 2"]
+    Tune2 --&gt; Tune3["调优杠杆 3: -eva-domains equality,gauges,octagon"]
+    Tune3 --&gt; Clean["最终结果: 100% Valid (0 Unknown)"]
+</div>
+<h3>第 1 轮 — 基线运行（无调优：<code>-eva-slevel 0</code>）</h3>
+<pre><code class="language-bash">frama-c -load parsed.sav -rte -then -eva -eva-slevel 0 -save eva_base.sav</code></pre>
+<p><strong>基线轮次发生了什么？</strong> 在 <code>-eva-slevel 0</code> 下，Eva 在两个循环的<strong>第 1 轮迭代</strong>以及 <code>if (ok)</code> 内部就立即执行 <em>join</em> $\sqcup^\sharp$。这在告警上直接导致：</p>
+<ol><li><strong><code>\initialized(&amp;buf[i])</code> 报 <code>Unknown</code>：</strong> 在第 1 轮（<code>head = 0</code>）时仅初始化了 <code>buf[0]</code>。当在循环头发生 <em>join</em> 时，Eva 看到 <code>head in [0, 7]</code> 与 <code>count in [0, 8]</code>，但只知道 <code>buf</code> 的某些位置可能尚未写入。由于第二个循环读取 <code>buf[0..count-1]</code> 时缺少能够表明“在 <code>count</code> 增长前直到 <code>count - 1</code> 的位置都已写满”的精确关联，Eva 发出 <strong><code>Unknown: initialization: \initialized(&amp;buf[i])</code></strong>！</li><li><strong><code>signed_overflow: sum + buf[i]</code> 报 <code>Unknown</code>（取决于 <em>widening</em>）：</strong> 如果第二个循环在 <code>count &lt;= 8</code> 稳定前过早触发 <em>widening</em>，<code>sum</code> 可能在 <em>narrowing</em> 之前跃升至 <code>[0, +inf]</code>，或者在 <code>buf[i]</code> 混入 <code>UNINITIALIZED</code> 时累积不精确性！</li><li><strong><code>division_by_zero: count != 0</code> 与 <code>scale_div != 0</code> 为 <code>Valid</code>：</strong> 前面的守卫（<code>if (count == 0) return 0;</code> 与 <code>if (scale_div &lt; 1 ...) return -1;</code>）已经足够让 <code>cvalue</code> 证明两者严格为正（<code>count in [1, 8]</code>、<code>scale_div in [1, 10]</code>）。</li></ol>
+<h3>第 2 轮 — 调优后（<code>-eva-slevel</code>、<code>-eva-partition-history</code>、<code>-eva-domains</code>）</h3>
+<p>现在我们系统性地施加 Eva 的精度调优杠杆 [11, 49]：</p>
+<pre><code class="language-bash">frama-c -load parsed.sav -rte \
+  -then -eva \
+  -eva-slevel 32 \
+  -eva-partition-history 2 \
+  -eva-domains equality,gauges,octagon \
+  -eva-split-return auto \
+  -save eva_tuned.sav</code></pre>
+<p><strong>每个参数如何在不破坏 <em>soundness</em> 的前提下消除告警？</strong></p>
+<ol><li><strong><code>-eva-slevel 32</code>：</strong> 授权 Eva 在每个程序点最多保留 32 个分离状态。由于 <code>n_cycles &lt;= 20</code> 且 <code>count &lt;= 8</code>，第一和第二个循环在合并前都能分别跟踪精确的 <code>(count, buf[0..count-1] 中哪些位置已写入)</code> 状态对——彻底消除了 <code>\initialized(&amp;buf[i])</code> 告警！</li><li><strong><code>-eva-partition-history 2</code>：</strong> 在后续分支中保持 <code>ok == 0</code> 与 <code>ok == 1</code> 两条路径分离，防止一次失败的 ADC 读取（<code>ok == 0</code>）污染已写入 <code>buf[head]</code> 的状态 [11]。</li><li><strong><code>-eva-domains equality,gauges,octagon</code>：</strong><ul><li><code>octagon</code> 维护 $\pm i \pm \text{count} \le c$（即使在更大循环中耗尽 <code>slevel</code> 预算，也能以关系型方式证明 <code>i &lt; count &lt;= 8</code> 与 <code>0 &lt;= head &lt; 8</code>）。</li><li><code>gauges</code> 以低于三次方的代价跟踪随循环迭代线性推进的计数器与指针。</li><li><code>equality</code> 保留 CIL 生成的临时变量之间的符号相等关系（如 <code>raw</code> 与 <code>(int)raw</code>）。</li></ul></li><li><strong><code>-eva-split-return auto</code>：</strong> 将返回值 <code>-1</code>、<code>0</code> 与滤波结果分开维护，以便调用方在执行 <code>if (ret &gt;= 0)</code> 时保持高精度。</li></ol>
+<h3>第 5 步：分析后可视化审查</h3>
+<p>为了检查每一行代码处的精确区间（例如确认 <code>sum</code> 处于 <code>[0, 32760]</code> = $8 \times 4095$，远小于 <code>2147483647</code>），可在 GUI 中加载已保存的会话 [49]：</p>
+<pre><code class="language-bash">frama-c-gui -load eva_tuned.sav
+# 或者使用现代化的 Frama-C Web 界面：
+ivette eva_tuned.sav</code></pre>
+<p>点击 <em>Values</em> 选项卡中的任意表达式，即可查看指令<strong>执行前</strong>与<strong>执行后</strong>的抽象状态；若仍有 <code>Unknown</code> 残留，也能精确定位误报最初是在哪一行产生的。</p>
+<hr />
+<h2>3. 常见陷阱与工程误区</h2>
+<ul><li><strong>全局粗暴设置 <code>-eva-slevel 100000</code>：</strong> 盲目展开整个项目中的所有循环会导致时间与内存开销指数级爆炸 [11, 49]。请将全局 <code>-eva-slevel</code> 保持在适中范围（如 <code>16</code>–<code>50</code>），仅对关键函数使用 <code>-eva-slevel-function &lt;fn&gt;:&lt;N&gt;</code>，或对长循环优先启用关系型抽象域（<code>gauges</code>、<code>octagon</code>）！</li><li><strong>为了“消除告警”而篡改 <em>Stubs</em>：</strong> 绝不能把 ACSL <em>stub</em> 的 <code>ensures</code> 收紧到超出硬件或底层库真实保证的范围。过于乐观的 <em>stub</em> 会从根基上破坏整个可信计算基（TCB）[49]。</li><li><strong>忘记给硬件寄存器（MMIO）加上 <code>volatile</code>：</strong> 如果代码读取 <code>*(volatile uint32_t *)0x40020000</code>，连续两次读取可能返回不同值。请务必将寄存器指针声明为 <code>volatile</code>（并在 Frama-C 中配置对应的外部契约/规约），以防分析器误以为两次读值必然相等。</li><li><strong>Frama-C 不同版本间的参数差异：</strong> 部分辅助报告参数或短选项名在近期版本（Frama-C 27/28/29+）中可能略有变化；请始终通过 <code>frama-c -eva-help</code> 核对当前版本支持的选项。</li></ul>
+<hr />
+<h2>4. 实践实验（第 23 周 — 第 2 部分）</h2>
+<ol><li>使用上述代码创建 <code>include/sensor.h</code> 与 <code>src/ring_filter.c</code>。</li><li>使用 <code>-eva-slevel 0</code> 运行<strong>第 1 轮（基线）</strong>，在终端记录所有 <code>Unknown</code> 告警。</li><li>启用 <code>-eva-slevel 32</code>、<code>-eva-partition-history 2</code> 与 <code>-eva-domains equality,gauges,octagon</code> 运行<strong>第 2 轮（调优）</strong>，记录性质从 <code>Unknown</code> $\to$ <code>Valid</code> 的转变过程。</li><li><strong><em>Widening Delay</em> 拓展实验：</strong> 将 <code>n_cycles &lt;= 20</code> 扩大到 <code>n_cycles &lt;= 1000</code>（超过 <code>-eva-slevel 32</code> 的预算！），观察 <code>octagon</code> + <code>gauges</code> 与 <code>-eva-widening-delay</code> 如何在循环无法完全依赖 <code>slevel</code> 展开时依然稳稳锁住 <code>head in [0, 7]</code> 与 <code>count in [0, 8]</code>！</li></ol>
+<hr />
+<h2>参考文献</h2>
+<blockquote><p><em> <strong>[11]</strong> A gentle introduction to C code verification using the Frama-C platform — Baptiste Pollien (<a href="https://baptiste-pollien.fr/uploads/frama-c_verification_process.pdf">PDF</a>) </em> <strong>[48]</strong> Exploring Frama-C Resources by Verifying Space Software — INESC TEC (<a href="https://repositorio.inesctec.pt/bitstreams/3d8ad557-7cf0-4772-8ca9-e72b70a622e8/download">PDF</a>) <em> <strong>[49]</strong> A simple Eva tutorial, part 1 — Frama-C Blog (<a href="https://www.frama-c.com/2017/03/07/A-simple-Eva-tutorial-part-1.html">Link</a>) </em> <strong>[50]</strong> Combined Static and Dynamic Analyses in Frama-C: An Overview — Nikolai Kosmatov (<a href="https://nikolai-kosmatov.eu/publications/tutorial_2018_03_20_costrv2018.pdf">PDF</a>)</p></blockquote>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>上一篇：</strong> <a href="01-frama-c-eva-architecture.html">01 — 航空航天背景与 Frama-C/Eva 架构</a></li><li><strong>返回上级：</strong> <a href="README.html">关卡 12 索引</a></li><li><strong>下一篇：</strong> <a href="03-hybrid-eva-and-wp.html">03 — 混合协同：Eva + WP 消除残留告警</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

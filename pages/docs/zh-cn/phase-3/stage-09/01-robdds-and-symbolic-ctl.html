@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01 — 规范 ROBDD 与符号化 CTL 检测（NuSMV/nuXmv） — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-3/stage-09/01-robdds-and-symbolic-ctl.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-09/01-robdds-and-symbolic-ctl.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-09/01-robdds-and-symbolic-ctl.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-09/01-robdds-and-symbolic-ctl.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>01 — 规范 ROBDD 与符号化 CTL 检测（NuSMV/nuXmv）</h1>
+<p><a href="README.html">返回关卡 09 目录</a> | <a href="02-bounded-model-checking-and-k-induction.html">下一节：02 — 有界模型检测（BMC）与 k-归纳法</a></p>
+<hr />
+<p>为什么一个<strong>二元决策图（BDD）</strong>能够将<strong>数百万乃至数十亿个状态</strong>压缩到短短几千字节的内存中，而 SPIN 或 TLC 的显式哈希表却早已耗尽 RAM 崩溃？</p>
+<p>不妨对比电话簿与一条数学规则。如果一个 64 位电路拥有 $2^{63}$ 个满足最高位 <code>b63 == 0</code> 的安全状态，显式验证器会试图往内存里塞进 $9,223,372,036,854,775,808$ 条独立记录！而符号化表示只需存储公式 <strong><code>¬b63</code></strong>——<strong>仅仅一个节点</strong>，便一次性刻画了 $2^{63}$ 个状态！1990 年，Ken McMillan 等人证明，只要将状态编码为比特向量并借助 <strong>ROBDD</strong>（<em>Reduced Ordered Binary Decision Diagrams</em>，约简有序二元决策图）来操纵整个状态集合，就能在不逐一枚举状态的情况下验证规模高达 $10^{20}$ 至 $10^{100}$ 状态的系统——由此催生了 <strong>SMV</strong>、<strong>NuSMV</strong> 与 <strong>nuXmv</strong> [1, 38]。</p>
+<hr />
+<h2>核心概念与术语</h2>
+<h3>1. 集合与迁移的符号化表示</h3>
+<ul><li><strong>布尔编码：</strong> 若有限系统至多有 $2^n$ 个状态，则每个状态 $s$ 都可表示为一个 $n$ 比特向量 $\vec{x} = (x_1, x_2, \dots, x_n) \in \{0, 1\}^n$ [38]。</li><li><strong>特征函数（$\chi_A(\vec{x})$）：</strong> 一个布尔函数，当且仅当状态 $\vec{x}$ 属于集合 $A$ 时返回 <code>1</code>（真）[38]。<ul><li><em>具体示例：</em> 在 2 比特系统 $(x_1, x_2)$ 中，状态集合 $A = \{(0, 1), (1, 1)\}$ 只需一条极简公式即可表示：$\chi_A(x_1, x_2) = x_2$（甚至完全不依赖 $x_1$！）。集合运算直接化为纯逻辑运算：并集 $A \cup B \mapsto \chi_A \lor \chi_B$；交集 $A \cap B \mapsto \chi_A \land \chi_B$；补集 $\bar{A} \mapsto \neg \chi_A$ [38]。</li></ul></li><li><strong>符号化迁移关系（$\Delta(\vec{x}, \vec{x}')$）：</strong> 一个关于 $2n$ 个比特——当前状态比特 $\vec{x}$ 与带撇下一状态比特 $\vec{x}'$——的布尔函数，当且仅当存在迁移 $\vec{x} \to \vec{x}'$ 时取值为 <code>1</code> [38]。</li></ul>
+<h3>2. Shannon 展开与 ROBDD</h3>
+<ul><li><strong>Shannon 展开：</strong> 选取任意变量 $x_i$ 拆解布尔函数 $f$ 的黄金法则 [38]：</li></ul>
+<div class="math-block">$$f = (\neg x_i \land f|_{x_i = 0}) \;\lor\; (x_i \land f|_{x_i = 1})$$</div>
+<p><em>自然语言读法：</em> <strong>“要么 $x_i$ 取 0，此时使用化简后的函数 $f|_{x_i=0}$（<code>low</code> 虚线分支）；要么 $x_i$ 取 1，此时使用 $f|_{x_i=1}$（<code>high</code> 实线分支）。”</strong></p>
+<ul><li><strong>OBDD（有序二元决策图）：</strong> 带有两个终端叶节点 <code>0</code> 和 <code>1</code> 的有向无环图（DAG），满足从根节点到叶节点的<strong>每一条</strong>路径都严格按照<strong>同一固定顺序</strong> $\pi = (x_1 &lt; x_2 &lt; \dots &lt; x_n)$ 测试变量（绝不会在一条分支先测 $x_2$ 再测 $x_1$，而在另一条分支先测 $x_1$ 再测 $x_2$！）[38]。</li><li><strong>ROBDD（约简有序二元决策图）：</strong> 反复应用两条简单规则进行最大化约简直至无法继续约简的 OBDD [38]。</li><li><strong>规范性（Bryant 定理，1986）：</strong> 一旦固定变量序 $\pi$，任意布尔函数都拥有<strong>唯一一个</strong> ROBDD！即便两条公式在语法上截然不同（例如 $\neg(a \lor b)$ 与 $\neg a \land \neg b$），它们在内存中的 ROBDD 也将指向<strong>完全相同的节点</strong> [38]！</li></ul>
+<h3>3. 符号化 CTL 验证与后继计算</h3>
+<ul><li><strong>存在前像（$\text{Pre}_\exists(Z)$）：</strong> 能够经由单步迁移进入集合 $Z$ 的所有状态集合（对应 <code>EX</code> 的语义！）[38]。</li><li><strong>符号化不动点：</strong> 在 ROBDD 上反复迭代计算 $\text{Pre}_\exists$ 来求取 <code>EF</code>、<code>AF</code>、<code>EG</code>、<code>AG</code>，直到集合不再增长（$Z_{k+1} = Z_k$）[38]。</li><li><strong>IC3 / PDR（<em>Property Directed Reachability</em>）：</strong> <strong>nuXmv</strong> 中搭载的现代基于 SAT/SMT 的算法，无需构造庞大的 ROBDD 或展开系统，即可逐帧综合归纳不变式 [1]。</li></ul>
+<hr />
+<h2>1. 逐步实战：从 Shannon 决策树到规范 ROBDD</h2>
+<p>我们来<strong>逐步构建</strong>布尔函数 $f(x_1, x_2, x_3) = (x_1 \land x_2) \lor x_3$ 在固定变量序 $x_1 &lt; x_2 &lt; x_3$ 下的 ROBDD：</p>
+<h3>第 1 步：完整决策树（Shannon 展开）</h3>
+<p>3 个变量的完整二叉树有 $1 + 2 + 4 = 7$ 个内部节点与底部的 8 个叶节点：</p>
+<ul><li>第 1 层（<code>x1</code>）：<ul><li>若 <code>x1 = 0</code>，则 $f$ 化简为 <code>(0 ∧ x2) ∨ x3 = x3</code>。在未约简的树中我们仍测试 <code>x2</code>：<ul><li><code>x1=0, x2=0</code>：<code>x3=0 -&gt; 0</code>，<code>x3=1 -&gt; 1</code></li><li><code>x1=0, x2=1</code>：<code>x3=0 -&gt; 0</code>，<code>x3=1 -&gt; 1</code></li></ul></li><li>若 <code>x1 = 1</code>，则 $f$ 化简为 <code>x2 ∨ x3</code>：<ul><li><code>x1=1, x2=0</code>：<code>x3=0 -&gt; 0</code>，<code>x3=1 -&gt; 1</code></li><li><code>x1=1, x2=1</code>：<code>x3=0 -&gt; 1</code>，<code>x3=1 -&gt; 1</code></li></ul></li></ul></li></ul>
+<h3>第 2 步：自底向上应用 2 条约简规则</h3>
+<ol><li><strong>规则 1 — 消除冗余节点：</strong> 若某节点 $v$ 满足 <code>low(v) == high(v) = w</code>（即测试该变量对结果毫无影响！），则删除 $v$ 并将其所有父节点直接连向 $w$ [38]。<ul><li>在 <code>(x1=1, x2=1)</code> 处的 <code>x3</code> 节点：<code>x3=0</code> 与 <code>x3=1</code> 的结果都是 <strong><code>1</code></strong>！因此该 <code>x3</code> 节点冗余并被消除，父边直接指向终端 <strong><code>1</code></strong>！</li><li><code>x3</code> 层的其余三个节点在 <code>x3=0</code> 时得 <code>0</code>、在 <code>x3=1</code> 时得 <code>1</code>（均非冗余）。</li></ul></li><li><strong>规则 2 — 合并同构子图（<em>Merging</em>）：</strong> 若两个节点测试同一变量 $x_i$，且拥有相同的 <code>low</code> 与相同的 <code>high</code>，则将它们合并为单个节点 [38]。<ul><li>幸存的三个 <code>x3</code> 节点全部满足 <code>low = 0</code> 且 <code>high = 1</code>！于是它们合并为一个<strong>共享的 <code>x3</code> 节点</strong>！</li></ul></li><li><strong>在 <code>x2</code> 层自底向上重复：</strong><ul><li>左侧的 <code>x2</code> 节点（位于 <code>x1=0</code> 之下）的两个子节点如今都指向了同一个 <code>x3</code> 节点（<code>low == high == x3</code>）！由<strong>规则 1（消除）</strong>，该 <code>x2</code> 节点冗余并消失：<code>x1</code> 的 <code>low</code> 分支直接指向 <code>x3</code>！</li><li>右侧的 <code>x2</code> 节点（位于 <code>x1=1</code> 之下）具有 <code>low = x3</code> 与 <code>high = 1</code>（两者不同，予以保留）。</li></ul></li></ol>
+<p><strong>最终结果：</strong> 从原本的 7 个内部节点 + 8 个叶节点（共 15 个节点），ROBDD 压缩至仅 <strong>3 个内部节点（<code>x1</code>、<code>x2</code>、<code>x3</code>）+ 2 个终端节点（<code>0</code>、<code>1</code>）= 5 个节点</strong>！</p>
+<div class="mermaid">
+flowchart TD
+    subgraph Tree ["1. 原始决策树 (7 个内部节点)"]
+        A1((x1)) -.-&gt;|0| B0((x2))
+        A1 --&gt;|1| B1((x2))
+        B0 -.-&gt;|0| C0((x3))
+        B0 --&gt;|1| C1((x3))
+        B1 -.-&gt;|0| C2((x3))
+        B1 --&gt;|1| C3((x3))
+    end
+    subgraph ROBDD ["2. 约简 ROBDD (3 个内部节点 + 2 个叶节点)"]
+        R1((x1)) -.-&gt;|"0 (low)"| R3((x3))
+        R1 --&gt;|"1 (high)"| R2((x2))
+        R2 -.-&gt;|"0"| R3
+        R2 --&gt;|"1"| T1["1"]
+        R3 -.-&gt;|"0"| T0["0"]
+        R3 --&gt;|"1"| T1
+    end
+</div>
+<h3>规范性带来的惊人推论（$O(1)$！）</h3>
+<p>由于每个 ROBDD 都存储在唯一的哈希表（<em>unique table</em>）中：</p>
+<ul><li><strong>判定 $f \equiv g$：</strong> $O(1)$——只需比较两个根节点指针是否相等！</li><li><strong>判定 $f$ 是否可满足（$f \neq \bot$）：</strong> $O(1)$——只需检查根节点是否不是终端 <code>0</code>！</li><li><strong>组合两个 BDD（<code>f AND g</code>、<code>f OR g</code>）：</strong> 带记忆化的递归算法 <code>Apply</code>，复杂度为 $O(|B_f| \cdot |B_g|)$ [38]。</li></ul>
+<hr />
+<h2>2. 恶劣变量排序的灾难性影响</h2>
+<p>并非所有变量序 $\pi$ 都能生成紧凑的 BDD！考虑 $n$ 位向量相等比较器函数：</p>
+<div class="math-block">$$f(x_1, \dots, x_n, y_1, \dots, y_n) = (x_1 \leftrightarrow y_1) \land (x_2 \leftrightarrow y_2) \land \dots \land (x_n \leftrightarrow y_n)$$</div>
+<p>我们以 <strong>$n = 2$</strong>（$f = (x_1 \leftrightarrow y_1) \land (x_2 \leftrightarrow y_2)$）为例逐步对比，再推广至一般情形：</p>
+<ol><li><strong>优良排序（交错序）：$x_1 &lt; y_1 &lt; x_2 &lt; y_2$</strong><ul><li><code>x1</code> 测试 $x_1 = 0$ 或 $1$，紧接着 <code>y1</code> 立即比对 $y_1$ 是否与 $x_1$ 一致。</li><li>一旦不匹配（$x_1 \neq y_1$），<strong>立刻跌入终端 <code>0</code></strong>！若匹配（$x_1 = y_1$），两条路径立即汇合到<strong>同一个</strong>子问题 $(x_2 \leftrightarrow y_2)$！</li><li>$n=2$ 时的精确内部节点数：1 个 <code>x1</code> + 2 个 <code>y1</code> + 1 个 <code>x2</code> + 2 个 <code>y2</code> = <strong>6 个内部节点</strong>（对任意 $n$ 仅需 $3n$ 个内部节点：<strong>线性增长 $O(n)$</strong>！）。</li></ul></li><li><strong>灾难性排序（分组序）：$x_1 &lt; x_2 &lt; y_1 &lt; y_2$</strong><ul><li>BDD 必须在读到 $\vec{y}$ 的任何一位<em>之前</em>，先读完 $\vec{x}$ 的全部比特！</li><li>因此，在 $x_2$ 与 $y_1$ 之间的层面上，图<strong>无法合并任何路径</strong>：它必须“记住”全部 $2^n$ 种可能组合 $(00, 01, 10, 11)$，直到开始读取 $\vec{y}$！</li><li>对于 $n=2$：1（<code>x1</code>）+ 2（<code>x2</code>）+ 4（<code>y1</code>）+ 4（<code>y2</code>）= <strong>11 个内部节点</strong>；当 $n=30$ 位时，优良排序仅需 <strong>$90$ 个节点</strong>，而恶劣排序会爆炸至 <strong>$&gt; 2^{30} \approx 10\text{ 亿}$ 个节点</strong>（<strong>指数增长 $O(2^n)$</strong>）！[38]</li></ul></li></ol>
+<p>更严峻的是，Bryant 证明了<strong>二进制乘法</strong>（$z = x \times y$）在<strong>任何</strong>变量排序下都需要指数规模的 BDD——这正是历史上催生基于 SAT 的 BMC（模块 02）的根本原因 [38]。</p>
+<hr />
+<h2>3. 基于不动点的符号化 CTL 检测与 NuSMV</h2>
+<p>为了仅利用 ROBDD 判定一条 CTL 公式，验证器自底向上计算满足集 $\text{Sat}(\Phi)$（以其函数特征表示）[38]：</p>
+<ul><li><strong>存在前像（<code>EX</code>）：</strong></li></ul>
+<div class="math-block">$$\text{Sat}(\text{EX}\,\Phi) = \text{Pre}_\exists(\text{Sat}(\Phi)) = \{ \vec{x} \mid \exists \vec{x}'.\; \Delta(\vec{x}, \vec{x}') \land \chi_{\text{Sat}(\Phi)}(\vec{x}') \}$$</div>
+<p><em>自然语言读法：</em> <strong>“所有这样的当前状态 $\vec{x}$：存在至少一个经由迁移关系 $\Delta$ 可达的下一状态 $\vec{x}'$，使得 $\vec{x}'$ 属于 $\text{Sat}(\Phi)$。”</strong>（存在量词消去 $\exists v. g$ 在 BDD 上直接通过 $g|_{v=0} \lor g|_{v=1}$ 完成。）</p>
+<ul><li><strong><code>EF error</code>（$\text{E}[\top \, U \, \text{error}]$）的逐步不动点计算：</strong><ul><li>从当下已经出错的状态出发（0 步）：$Z_0 = \text{Sat}(\text{error})$。</li><li>第 1 轮迭代（至多 1 步到错）：$Z_1 = Z_0 \cup \text{Pre}_\exists(Z_0)$。</li><li>第 $k+1$ 轮迭代：$Z_{k+1} = Z_k \cup \text{Pre}_\exists(Z_k)$。</li><li>当 $Z_{k+1} = Z_k$ 时（通过比较 ROBDD 指针在 <strong>$O(1)$</strong> 时间内判定！），迭代停止：$Z_k$ 包含了<strong>所有</strong>能够到达 <code>error</code> 的状态。最后只需在 $O(1)$ 时间内检查 $\chi_{\text{Init}} \land \chi_{Z_k} \equiv \bot$ 即可 [38]！</li></ul></li></ul>
+<h4>2 比特系统 $(x_1, x_2)$ 的具体不动点追踪</h4>
+<p>考虑一个 4 状态小系统 $\{00, 01, 10, 11\}$，其中 <code>Init = {00}</code>（$\chi_{\text{Init}} = \neg x_1 \land \neg x_2$），<code>error = {11}</code>（$\chi_{\text{error}} = x_1 \land x_2$），仅有的迁移为 $00 \to 01 \to 11$ 与 $10 \to 10$：</p>
+<ol><li><strong>$\Delta(\vec{x}, \vec{x}')$ 的编码：</strong></li></ol>
+<div class="math-block">$$\Delta \equiv (\neg x_1 \land \neg x_2 \land \neg x_1' \land x_2') \;\lor\; (\neg x_1 \land x_2 \land x_1' \land x_2') \;\lor\; (x_1 \land \neg x_2 \land x_1' \land \neg x_2')$$</div>
+<ol><li><strong>$Z_0 = \text{Sat}(\text{error})$：</strong> $\chi_{Z_0} = x_1 \land x_2$（集合 $\{11\}$）。</li><li><strong>$Z_1 = Z_0 \cup \text{Pre}_\exists(Z_0)$：</strong> 哪个状态转移到 $11$？只有 $01$！于是 $\chi_{Z_1} = (x_1 \land x_2) \lor (\neg x_1 \land x_2) = x_2$（注意 BDD 自动将 $\{01, 11\}$ 化简成了单个比特 <code>x2</code>！）。</li><li><strong>$Z_2 = Z_1 \cup \text{Pre}_\exists(Z_1)$：</strong> 哪个状态转移到 $\{01, 11\}$？状态 $00$！于是 $\chi_{Z_2} = x_2 \lor (\neg x_1 \land \neg x_2) = \neg x_1 \lor x_2$（集合 $\{00, 01, 11\}$）。</li><li><strong>$Z_3 = Z_2 \cup \text{Pre}_\exists(Z_2)$：</strong> 没有新状态加入（10 只转移到 10）。于是 <strong>$Z_3 = Z_2$</strong>（达到不动点！）。</li><li><strong>判定：</strong> $\chi_{\text{Init}} \land \chi_{Z_2} = (\neg x_1 \land \neg x_2) \land (\neg x_1 \lor x_2) \neq \bot$（<code>00</code> 在 <code>EF error</code> 中！）$\implies$ <strong><code>EF error</code> 为真</strong>（<code>AG !error</code> 为假）！全程无需枚举任何路径！</li></ol>
+<h3>3.1 NuSMV 完整实例（<code>arbiter.smv</code>）</h3>
+<pre><code class="language-nusmv">-- arbiter.smv — Árbitro síncrono de prioridade rotativa para 3 clientes
+MODULE client(grant)
+VAR
+  state : {idle, requesting, critical};
+ASSIGN
+  init(state) := idle;
+  next(state) := case
+    state = idle       : {idle, requesting}; -- Cliente pode pedir acesso ou ficar ocioso
+    state = requesting : grant ? critical : requesting; -- Entra se receber grant
+    state = critical   : {critical, idle};   -- Sai quando terminar trabalho
+  esac;
+DEFINE
+  req := (state = requesting);               -- Macro combinacional
+
+MODULE main
+VAR
+  token : 0..2;                              -- Ponteiro de prioridade rotativa
+  c0 : client(grant0);
+  c1 : client(grant1);
+  c2 : client(grant2);
+DEFINE
+  grant0 := (c0.req) &amp; (token = 0 | (!c1.req &amp; !c2.req));
+  grant1 := (c1.req) &amp; (token = 1 | (!c0.req &amp; !c2.req));
+  grant2 := (c2.req) &amp; (token = 2 | (!c0.req &amp; !c1.req));
+ASSIGN
+  init(token) := 0;
+  next(token) := (token + 1) mod 3;
+
+-- Exclusão Mútua (Safety em CTL)
+CTLSPEC AG !(c0.state = critical &amp; c1.state = critical)
+CTLSPEC AG !(c0.state = critical &amp; c2.state = critical)
+
+-- Vivacidade: todo pedido eventualmente entra (depende do token rotativo!)
+CTLSPEC AG (c0.state = requesting -&gt; AF c0.state = critical)
+
+-- Reiniciabilidade (exclusiva de CTL!)
+CTLSPEC AG EF (c0.state = idle &amp; c1.state = idle &amp; c2.state = idle)</code></pre>
+<p>使用 <code>NuSMV -dynamic arbiter.smv</code> 运行（<code>-dynamic</code> 参数启用 BDD 变量的自动 <em>sifting</em> 动态重排序启发式）。在现代继任工具 <strong>nuXmv</strong> 中，当模型规模继续扩大或包含无界整数时，你可以执行 <code>go_msat</code> 和 <code>check_invar_ic3</code>，从 BDD 引擎无缝切换至基于 <strong>IC3/PDR</strong> 算法的 SAT/SMT 引擎 [1]。</p>
+<hr />
+<h2>4. 关键陷阱</h2>
+<ol><li><strong>整体迁移关系 $\Delta$ 的爆炸：</strong> 即便状态集合 $Z_k$ 很小，为整个电路构建单一巨大的整体 ROBDD $\Delta(\vec{x}, \vec{x}')$ 也可能耗尽内存。NuSMV 通过对 $\Delta$ 进行合取分块（<em>conjunctive partitioning</em>）来规避此问题 [38]。</li><li><strong>误以为 NuSMV 中的 LTL 也具有与 CTL 相同的线性开销：</strong> NuSMV 通过将 $\neg\varphi$ 翻译为符号化 <em>tableau</em>（规模可达 $2^{O(|\varphi|)}$）并归约为公平 CTL 公式 <code>EG TRUE</code> 来验证 LTL。唯有纯 CTL 的算法复杂度才与 $|\Phi|$ 成线性关系 [38]。</li><li><strong><code>DEFINE</code> 中的组合环：</strong> <code>DEFINE</code> 创建的是当前状态的即时宏（类似组合逻辑导线）；若在未经过 <code>next()</code> 的情况下定义 <code>a := b;</code> 与 <code>b := !a;</code>，会立即触发组合环路错误。</li></ol>
+<hr />
+<h2>5. 实验指导（第 17 周）</h2>
+<p>基于第 17 周实验安排 [1, 38]：</p>
+<ol><li><strong>手工约简 ROBDD：</strong><ul><li>在纸上分别按交错序 $(x_1, y_1, x_2, y_2)$ 与分组序 $(x_1, x_2, y_1, y_2)$ 推演 $(x_1 \leftrightarrow y_1) \land (x_2 \leftrightarrow y_2)$ 的 ROBDD，标出规则 1 与规则 2 的应用位置，并统计最终内部节点数（6 vs. 11）[38]。</li></ul></li><li><strong>NuSMV / nuXmv 可扩展性测试：</strong><ul><li>安装 <strong>NuSMV</strong> 或 <strong>nuXmv</strong>，将 <code>arbiter.smv</code> 扩展至 $N = 3, 6, 10, 14$ 个客户端。</li><li>使用交互模式 <code>NuSMV -int</code> 与命令 <code>print_bdd_stats</code>，对比开启和关闭 <code>-dynamic</code> 时的运行时间与已分配 BDD 节点总数 [1]。</li></ul></li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI.</li><li><strong>[38]</strong> Christel Baier &amp; Joost-Pieter Katoen, <em>Principles of Model Checking</em>, MIT Press（第 6 章：<em>Symbolic Model Checking</em>）。</li></ul>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>顶部：</strong> <a href="README.html">返回关卡 09 目录</a></li><li><strong>下一节：</strong> <a href="02-bounded-model-checking-and-k-induction.html">02 — 有界模型检测（BMC）与 k-归纳法</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

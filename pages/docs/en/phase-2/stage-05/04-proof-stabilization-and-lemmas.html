@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04 — Proof Engineering &amp; Stabilization via Lemmas — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-2/stage-05/04-proof-stabilization-and-lemmas.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-2/stage-05/04-proof-stabilization-and-lemmas.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-2/stage-05/04-proof-stabilization-and-lemmas.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-2/stage-05/04-proof-stabilization-and-lemmas.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>04 — Proof Engineering &amp; Stabilization via Lemmas</h1>
+<p><a href="README.html">Stage Index</a> | <a href="03-dafny-and-systems-verifiers.html">Previous: 03 — Dafny, Frama-C/WP (ACSL), Why3, KeY, Verus &amp; Creusot</a> | <a href="../stage-06/README.html">Next Stage: 06 — Interactive Theorem Provers (ITP) →</a></p>
+<hr />
+<p>Early in a Dafny, Verus, or Frama-C/WP project, small 20-line functions verify in under 1 second. Yet as the codebase grows to 500 or 2,000 lines with 15 recursive predicates and nested invariants, the biggest nightmare of <em>auto-active</em> verification hits: <strong>mathematically valid proofs start timing out in Z3</strong> [26]!</p>
+<p>Worse still: if a teammate runs the same code on a slower laptop or a different CI runner, the proof may pass on your machine and fail in CI (<em>proof brittleness</em>). That happens because every open predicate and every quantifier in the file enters the <strong>same</strong> Verification Condition (VC), polluting the SMT solver's <em>E-graph</em> with thousands of irrelevant instantiations [6, 26]. This module systematizes practical techniques to turn fragile proofs into modular, deterministic ones.</p>
+<hr />
+<h2>Core Concepts &amp; Terminology</h2>
+<ul><li><strong>SMT Context Pollution / Explosion:</strong> Accumulation of open function definitions, axioms, and unrelated quantifiers inside the same VC. The larger the context, the more terms <em>E-matching</em> tries to match in a cascade, causing search time to spike exponentially [6, 26].</li><li><strong>Lemma (<code>lemma</code>):</strong> A purely <em>ghost</em> function or method with preconditions (<code>requires</code>) and postconditions (<code>ensures</code>) that proves an auxiliary mathematical property in isolation. When the main code calls the lemma, the SMT solver sees <strong>only</strong> the compact <code>ensures</code> conclusion—ignoring all intermediate steps and quantifiers used inside [26, 33].</li><li><strong><em>Stepping Stones</em> (Intermediate <code>assert</code>s):</strong> Small assertions placed mid-method to split one large logical leap into two small hops, supplying the exact terms the <em>E-graph</em> needs to fire the next step.</li><li><strong>Local Scope <code>assert P by { ... }</code>:</strong> A block in which temporary hints (<code>reveal</code>, lemma calls, helper <code>assert</code>s) stay <strong>confined inside the braces <code>{ ... }</code></strong>; only the proved fact <code>P</code> leaks to the rest of the method [26].</li><li><strong>Equational Calculation (<code>calc</code>):</strong> A structured Dafny block chaining equalities/inequalities step by step ($A == B == C$), justifying each transition in an isolated scope [33].</li><li><strong>Opacity (<code>opaque</code> / <code>{:opaque}</code> and <code>reveal</code>):</strong> A Dafny and Verus feature that seals the body of a predicate or recursive function as a "black box" (uninterpreted symbol) to the SMT solver. Its internal definition is exposed only where you explicitly write <code>reveal Name();</code> [26].</li><li><strong>Resource Budget (<code>rlimit</code> / <code>--resource-limit</code>):</strong> A deterministic count of internal Z3 "computational steps" (instead of wall-clock seconds!). It ensures a proof passes or fails identically on any CPU, making CI reproducible.</li><li><strong><code>-wp-split</code> (Frama-C):</strong> Option that splits a large postcondition formed by <code>A &amp;&amp; B &amp;&amp; C</code> into separate VCs (<code>goal 1</code>, <code>goal 2</code>, <code>goal 3</code>), allowing Z3 to solve one part and Alt-Ergo another [35].</li></ul>
+<hr />
+<h2>1. Diagnostic Workflow: Real Bug vs. Automation Failure</h2>
+<p>When the verifier fails or times out, <strong>do not</strong> guess random <code>assert</code>s or start doubling <code>--verification-time-limit</code>. Follow the decision tree below [26]:</p>
+<div class="mermaid">
+flowchart TD
+    FAIL["Verification Failed or Timed Out"] --&gt; Q1{"Did SMT report Timeout / rlimit?"}
+    Q1 --&gt;|"Yes"| POL["Context Pollution / Matching Loop"]
+    Q1 --&gt;|"No (Explicit assert/ensures error)"| Q2["Bisection via intermediate assert"]
+    Q2 --&gt;|"assert fails even on concrete case"| BUG["Real Bug in Code or Wrong Contract!"]
+    Q2 --&gt;|"Sub-steps pass, final step fails"| GAP["Inductive Gap or Hidden Fact -&gt; Extract Lemma"]
+    POL --&gt; FIX["Apply opaque/reveal + assert by + split function"]
+    GAP --&gt; FIX
+</div>
+<h3>Logical Bisection via <code>assert</code> (Step by Step)</h3>
+<p>Suppose a method has postcondition $A \land B \land C$ and fails on <code>ensures</code> without clearly showing why:</p>
+<ol><li>Right before <code>return</code>, insert:</li></ol>
+<pre><code class="language-dafny">   assert A;
+   assert B;
+   assert C;</code></pre>
+<ol><li>If <code>assert A</code> passes and <code>assert B</code> fails, the issue is isolated to $B$.</li><li>Test a concrete case right above (or check an intermediate premise with <code>assert</code>) to distinguish whether $B$ is false (code bug!) or the SMT solver merely lost the logical bridge.</li><li>If $A$, $B$, and $C$ pass individually yet time out together, you have context pollution—time to apply <strong>lemmas</strong>, <strong><code>calc</code></strong>, and <strong>opacity</strong> [26].</li></ol>
+<hr />
+<h2>2. Step-by-Step Case Study: Stabilizing Proofs with Lemmas, <code>calc</code>, and <code>opaque</code></h2>
+<p>Consider a sorted priority queue where we must prove that concatenating two sorted blocks <code>a</code> and <code>b</code> (with <code>a[|a|-1] &lt;= b[0]</code>) preserves sortedness and the invariant <code>ValidState</code>.</p>
+<h3>Original Problem: Polluted Context</h3>
+<p>If <code>ValidState</code>, <code>SortedSeq</code>, and 3 other predicates are all open in the main method <code>AppendBlock</code>, Z3 unfolds every <code>forall</code> simultaneously at every slice operation (<code>a + b</code>), easily blowing past <code>rlimit</code> with millions of spurious instantiations!</p>
+<h3>Step 1 — Isolate Sequence Reasoning in a Dedicated <code>lemma</code></h3>
+<p>We extract the concatenation proof into <code>LemmaConcatSorted</code> [26, 33]:</p>
+<pre><code class="language-dafny">predicate SortedSeq(s: seq&lt;int&gt;)
+{
+  forall i, j :: 0 &lt;= i &lt; j &lt; |s| ==&gt; s[i] &lt;= s[j]
+}
+
+// Isolated lemma: caller does NOT see the internal 'forall' or if/else branches!
+lemma LemmaConcatSorted(a: seq&lt;int&gt;, b: seq&lt;int&gt;)
+  requires SortedSeq(a) &amp;&amp; SortedSeq(b)
+  requires |a| == 0 || |b| == 0 || a[|a|-1] &lt;= b[0]
+  ensures SortedSeq(a + b)
+{
+  var c := a + b;
+  forall i, j | 0 &lt;= i &lt; j &lt; |c|
+    ensures c[i] &lt;= c[j]
+  {
+    if j &lt; |a| {
+      assert c[i] == a[i] &amp;&amp; c[j] == a[j];
+    } else if i &gt;= |a| {
+      assert c[i] == b[i - |a|] &amp;&amp; c[j] == b[j - |a|];
+    } else {
+      // Explicit chained step connecting a[i] &lt;= a[last] &lt;= b[0] &lt;= b[j - |a|]
+      calc &lt;= {
+        c[i];
+        == a[i];
+        &lt;= a[|a|-1];
+        &lt;= b[0];
+        &lt;= b[j - |a|];
+        == c[j];
+      }
+    }
+  }
+}</code></pre>
+<p>Notice the <strong><code>calc &lt;=</code></strong> block above: it guides the SMT solver step by step through the inequality chain, preventing Z3 from blindly pairing all indices of <code>a</code> and <code>b</code>!</p>
+<h3>Step 2 — Hide Heavy Predicates with <code>opaque</code> &amp; Scope with <code>assert ... by { ... }</code></h3>
+<p>We mark <code>ValidState</code> as <strong><code>opaque</code></strong> (in older Dafny versions: <code>{:opaque}</code>) and reveal its definition only inside a local <code>by { ... }</code> scope [26]:</p>
+<pre><code class="language-dafny">opaque predicate ValidState(s: seq&lt;int&gt;, limit: int)
+{
+  |s| &lt;= limit &amp;&amp; SortedSeq(s) &amp;&amp; (forall i :: 0 &lt;= i &lt; |s| ==&gt; s[i] &gt;= 0)
+}
+
+method AppendBlock(s: seq&lt;int&gt;, tail: seq&lt;int&gt;, limit: int) returns (res: seq&lt;int&gt;)
+  requires ValidState(s, limit) &amp;&amp; ValidState(tail, limit)
+  requires |s| + |tail| &lt;= limit
+  requires |s| == 0 || |tail| == 0 || s[|s|-1] &lt;= tail[0]
+  ensures ValidState(res, limit)
+{
+  res := s + tail;
+  // Everything inside "by { ... }" stays local to the braces: the rest of the method stays clean!
+  assert ValidState(res, limit) by {
+    reveal ValidState();
+    LemmaConcatSorted(s, tail);
+  }
+}</code></pre>
+<hr />
+<h2>3. Stabilization in Frama-C / WP (C + ACSL) &amp; Measuring with <code>rlimit</code></h2>
+<p>The exact same philosophy applies to <strong>Frama-C/WP</strong> using ACSL <strong><code>lemma</code></strong> declarations and <strong><code>-wp-split</code></strong> goal splitting [35]:</p>
+<pre><code class="language-c">/*@
+  lemma sum_step:
+    \forall integer n; n &gt;= 0 ==&gt; ((n + 1) * (n + 2)) / 2 == (n * (n + 1)) / 2 + (n + 1);
+*/</code></pre>
+<pre><code class="language-bash"># Dafny: set deterministic resource budget and export per-VC consumption to CSV
+dafny verify --resource-limit 1000000 --log-format csv append_block.dfy
+
+# Frama-C/WP: split large conjunctions into sub-goals and run multiple provers
+frama-c -wp -wp-split -wp-timeout 5 -wp-prover alt-ergo,z3,cvc5 module.c</code></pre>
+<p>Typical resource consumption before vs. after modular refactoring [26]:</p>
+<pre><code class="language-text"># Before (1 monolithic method with open predicates):
+AppendAndValidate: TIMEOUT (resource count &gt; 10,000,000)
+
+# After (ValidState opaque + LemmaConcatSorted + calc + assert by):
+LemmaConcatSorted: verified (resource count: 14,200)
+AppendBlock:       verified (resource count:  9,850)</code></pre>
+<p>The cost drops by over <strong>400x</strong>, eliminating random CI flakiness [26]!</p>
+<hr />
+<h2>Common Pitfalls</h2>
+<ol><li><strong>Raising the global <em>timeout</em> as the default fix:</strong> Passing <code>--verification-time-limit 120</code> only masks context pollution; renaming one variable can push the proof past 120 s as well (<em>butterfly effect</em>) [6, 26].</li><li><strong>Leaving a temporary <code>assume</code> inside <code>by { ... }</code>:</strong> During bisection debugging, some engineers insert <code>assume</code> to skip a block. Always audit the codebase for <code>assume</code> before finalizing any deliverable!</li><li><strong>Monolithic 150-line functions:</strong> If a function has 4 sequential loops, extract each phase into a helper method with clean <code>requires</code>/<code>ensures</code> contracts.</li></ol>
+<hr />
+<h2>Lab Guide (Week 10 — Final Part)</h2>
+<ol><li>Take a verified function from Week 9/10 (e.g., <code>BinarySearch</code>, partition, or merging sorted sequences) and <strong>deliberately provoke</strong> instability or slowdown by nesting 3–4 open predicates with quantifiers [26].</li><li>Apply in order:<ul><li><code>assert</code> bisection to pinpoint which sub-goal consumes the largest budget;</li><li>Extraction of a helper <strong>lemma</strong> (<code>lemma</code>) with a <code>calc</code> block and <code>assert ... by { ... }</code> [26, 33];</li><li>Marking heavy predicates with <code>opaque</code> / <code>reveal</code> (or <code>-wp-split</code> in Frama-C/WP) [26, 35].</li></ul></li><li>Compare <code>resource count</code> (via <code>--log-format csv</code>) before and after refactoring and record the stability gain.</li></ol>
+<hr />
+<h2>References</h2>
+<ul><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub (<a href="https://github.com/hohieuai/awesome-formal-verification">Repo</a>)</li><li><strong>[6]</strong> AVATAR Modulo Theories - EasyChair (<a href="https://easychair.org/publications/paper/7/open">Paper</a>)</li><li><strong>[26]</strong> Proof Engineering in Logika: Synergistically Integrating Automated (<a href="https://loonwerks.com/publications/pdf/hallerstede2025fmics.pdf">PDF</a>)</li><li><strong>[33]</strong> Book Review: Program Proofs - Formal Methods Europe (<a href="https://www.fmeurope.org/2023/11/16/book-review-program-proofs/">Link</a>)</li><li><strong>[35]</strong> Introduction to C program proof with Frama-C and its WP plugin (Allan Blanchard) (<a href="https://allan-blanchard.fr/publis/frama-c-wp-tutorial-master-en.pdf">PDF</a>)</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

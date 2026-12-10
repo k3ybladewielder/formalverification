@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01 — Sintaxe, Semântica Proposicional e CNF (Tseitin) — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-1/stage-01/01-propositional-syntax-semantics-and-cnf.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-1/stage-01/01-propositional-syntax-semantics-and-cnf.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-1/stage-01/01-propositional-syntax-semantics-and-cnf.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-1/stage-01/01-propositional-syntax-semantics-and-cnf.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>01 — Sintaxe, Semântica Proposicional e CNF (Tseitin)</h1>
+<p><a href="README.html">Índice do Estágio</a> | <a href="02-circuits-and-control-modeling.html">Próximo: 02 — Modelagem de Circuitos e Controlo</a></p>
+<hr />
+<p>Imagine que você escreveu a regra de controle de acesso de um sistema bancário:</p>
+<blockquote><p><em>"Se o usuário é administrador (<code>admin</code>), OU se possui token válido (<code>token</code>) E o IP está na lista branca (<code>ip_ok</code>), então o acesso é liberado (<code>acesso</code>). Mas se a conta estiver bloqueada (<code>bloqueado</code>), o acesso nunca pode ser liberado."</em></p></blockquote>
+<p>Em código apressado, alguém escreveu:</p>
+<pre><code class="language-python">acesso = admin or token and ip_ok and not bloqueado</code></pre>
+<p>Por causa da precedência de <code>and</code> sobre <code>or</code> em Python, se <code>admin</code> for <code>True</code> e <code>bloqueado</code> também for <code>True</code>, <strong><code>acesso</code> continua dando <code>True</code></strong>! Como descobrir automaticamente — para <strong>todas</strong> as combinações possíveis dessas 4 variáveis — se a regra implementada viola a especificação de segurança?</p>
+<p>Para responder a isso de forma mecânica, precisamos de duas coisas: (1) uma linguagem matemática exata para escrever regras booleanas (<strong>Lógica Proposicional</strong> [4]) e (2) uma forma padronizada para entregá-las a um motor automático de decisão (<strong>Forma Normal Conjuntiva — CNF</strong> via <strong>transformação de Tseitin</strong>).</p>
+<hr />
+<h2>Conceitos e Terminologia</h2>
+<p>Antes de qualquer fórmula, veja o significado exato de cada símbolo e termo utilizado neste módulo:</p>
+<ul><li><strong>Átomo Proposicional ($p \in \mathcal{P}$):</strong> uma variável booleana indivisível (como <code>admin</code> ou <code>x1</code>), que só pode assumir dois valores: $\top$ (verdadeiro / <code>1</code>) ou $\bot$ (falso / <code>0</code>). O símbolo $\mathcal{P}$ representa o conjunto de todos os átomos disponíveis e $\in$ lê-se "pertence a".</li><li><strong>Conectivos Lógicos:</strong> operadores que combinam átomos para formar fórmulas maiores:<ul><li>$\neg p$ ("não $p$"): inverte o valor de $p$.</li><li>$p \land q$ ("$p$ e $q$"): verdadeiro somente se ambos forem $\top$.</li><li>$p \lor q$ ("$p$ ou $q$"): verdadeiro se pelo menos um for $\top$.</li><li>$p \rightarrow q$ ("se $p$, então $q$"): falso apenas quando $p = \top$ e $q = \bot$.</li><li>$p \leftrightarrow q$ ("$p$ se e somente se $q$"): verdadeiro quando $p$ e $q$ têm o mesmo valor.</li><li>$p \oplus q$ ("$p$ ou-exclusivo $q$"): verdadeiro quando $p$ e $q$ têm valores opostos.</li></ul></li><li><strong>Literal ($l$):</strong> a unidade mais simples usada em algoritmos de verificação — é um átomo positivo ($p$) ou um átomo negado ($\neg p$).</li><li><strong>Cláusula:</strong> uma disjunção ($\lor$) de literais, por exemplo $(p \lor \neg q \lor r)$. Ela é satisfeita se <strong>pelo menos um</strong> de seus literais for verdadeiro.</li><li><strong>AST (<em>Abstract Syntax Tree</em>):</strong> árvore sintática que representa a estrutura de parênteses e operadores de uma fórmula (por exemplo, a raiz é $\lor$, com filhos $p$ e $\land$).</li><li><strong>Tabela-Verdade:</strong> tabela exaustiva que lista todas as $2^n$ combinações de <code>0</code> e <code>1</code> para $n$ variáveis e calcula o resultado final da fórmula em cada linha.</li><li><strong>Valoração ($\nu : \mathcal{P} \to \{\top, \bot\}$):</strong> uma função que escolhe um valor fixo ($\top$ ou $\bot$) para cada átomo — ou seja, <strong>uma linha específica</strong> da tabela-verdade.</li><li><strong>Satisfatível (SAT):</strong> escreve-se $\nu \models \varphi$ ("$\nu$ satisfaz $\varphi$") quando a fórmula $\varphi$ avalia para $\top$ sob $\nu$. Dizemos que $\varphi$ é <strong>SAT</strong> se existe <strong>pelo menos uma</strong> valoração $\nu$ com $\nu \models \varphi$.</li><li><strong>Insatisfatível (UNSAT):</strong> nenhuma valoração satisfaz $\varphi$ (a coluna final da tabela-verdade é só $\bot$). Formalmente: $\forall \nu, \nu \not\models \varphi$ ("para toda valoração $\nu$, $\nu$ não satisfaz $\varphi$").</li><li><strong>Tautologia / Validade ($\models \varphi$):</strong> toda valoração possível satisfaz $\varphi$ (a coluna final da tabela-verdade é só $\top$).</li><li><strong>Equivalência Lógica ($\varphi \equiv \psi$):</strong> $\varphi$ e $\psi$ produzem exatamente o mesmo valor ($\top$ ou $\bot$) em todas as $2^n$ linhas da tabela-verdade.</li><li><strong>Equisatisfatibilidade ($\varphi \equiv_{\text{sat}} \psi$):</strong> $\varphi$ é SAT se e somente se $\psi$ é SAT. Diferente de $\equiv$, a fórmula $\psi$ pode introduzir variáveis auxiliares novas e ter tabelas-verdade de tamanhos diferentes, desde que a resposta final "tem solução ou não tem?" seja idêntica.</li></ul>
+<hr />
+<h2>1. Tabela-Verdade e a Dualidade entre Validade e Refutação</h2>
+<p>Para não depender de memória, confira a tabela-verdade básica dos conectivos para dois átomos $p$ e $q$:</p>
+<table><thead><tr><th>$p$</th><th>$q$</th><th>$\neg p$</th><th>$p \land q$</th><th>$p \lor q$</th><th>$p \oplus q$</th><th>$p \rightarrow q$</th><th>$p \leftrightarrow q$</th></tr></thead><tbody><tr><td>$\bot$</td><td>$\bot$</td><td>$\top$</td><td>$\bot$</td><td>$\bot$</td><td>$\bot$</td><td>$\top$</td><td>$\top$</td></tr><tr><td>$\bot$</td><td>$\top$</td><td>$\top$</td><td>$\bot$</td><td>$\top$</td><td>$\top$</td><td>$\top$</td><td>$\bot$</td></tr><tr><td>$\top$</td><td>$\bot$</td><td>$\bot$</td><td>$\bot$</td><td>$\top$</td><td>$\top$</td><td>$\bot$</td><td>$\bot$</td></tr><tr><td>$\top$</td><td>$\top$</td><td>$\bot$</td><td>$\top$</td><td>$\top$</td><td>$\bot$</td><td>$\top$</td><td>$\top$</td></tr></tbody></table>
+<p>Observe a linha 3 de $p \rightarrow q$ ($p = \top, q = \bot$): é o <strong>único</strong> caso em que a implicação falha. Se você prometeu <em>"se chover ($p$), levo guarda-chuva ($q$)"</em>, você só quebra a promessa se chover e você não levar.</p>
+<p>Em verificação formal, queremos provar que uma propriedade $P$ vale <strong>sempre</strong> que o sistema $S$ executa, ou seja, que $S \rightarrow P$ é uma tautologia ($\models S \rightarrow P$). Construir uma tabela-verdade para 100 variáveis exigiria $2^{100}$ linhas — impossível fisicamente. Em vez disso, os verificadores usam a <strong>redução por refutação</strong>:</p>
+<div class="math-block">$$\models (S \rightarrow P) \quad \Longleftrightarrow \quad (S \land \neg P) \text{ é UNSAT}$$</div>
+<p><strong>Como ler em português:</strong> "A propriedade $P$ é sempre verdadeira no sistema $S$ se e somente se é <strong>impossível</strong> existir uma situação em que o sistema $S$ funcione e a propriedade $P$ seja falsa ao mesmo tempo."</p>
+<p><strong>Exemplo concreto (o bug do controle de acesso):</strong> Seja $S$ a regra implementada (<code>acesso</code> $\leftrightarrow (\text{admin} \lor (\text{token} \land \text{ip\_ok} \land \neg \text{bloqueado}))$) e $P$ a política de segurança (<code>bloqueado</code> $\rightarrow \neg \text{acesso}$). Testamos $S \land \neg P$:</p>
+<ul><li>$\neg P$ é $\neg(\text{bloqueado} \rightarrow \neg \text{acesso}) \equiv (\text{bloqueado} \land \text{acesso})$.</li><li>Escolhendo a valoração $\nu = \{\text{admin}=\top, \text{bloqueado}=\top, \text{token}=\bot, \text{ip\_ok}=\bot, \text{acesso}=\top\}$, temos $S = \top$ e $\neg P = \top$!</li><li>Logo $S \land \neg P$ é <strong>SAT</strong> — e $\nu$ é exatamente o <strong>contraexemplo</strong> (o caso de teste que prova o bug) [1]. Se corrigirmos o código para <code>(admin or (token and ip_ok)) and not bloqueado</code>, o motor responde <strong>UNSAT</strong>, provando a correção para todas as 16 combinações [1, 4].</li></ul>
+<hr />
+<h2>2. Formas Normais: NNF e CNF Ingênua vs. Explosão Exponencial</h2>
+<p>Os solucionadores SAT industriais (MiniSat, Kissat, CaDiCaL) não aceitam árvores arbitrárias com $\rightarrow$, $\leftrightarrow$ e parênteses aninhados; eles exigem que toda fórmula esteja na <strong>Forma Normal Conjuntiva (CNF)</strong>: um grande <code>AND</code> ($\bigwedge$) de cláusulas, onde cada cláusula é um <code>OR</code> ($\bigvee$) de literais:</p>
+<div class="math-block">$$\bigwedge_{i=1}^{m} \left( \bigvee_{j=1}^{k_i} l_{i,j} \right)$$</div>
+<p><strong>Como ler em português:</strong> "A fórmula inteira é uma lista de $m$ restrições (cláusulas) que precisam ser satisfeitas simultaneamente ($\bigwedge$), e cada restrição $i$ oferece $k_i$ alternativas ligadas por 'OU' ($\bigvee$)."</p>
+<h3>Como converter mantendo equivalência exata (Método Ingênuo)</h3>
+<ol><li><strong>Eliminar $\leftrightarrow$ e $\rightarrow$:</strong><ul><li>$(A \leftrightarrow B) \equiv (\neg A \lor B) \land (\neg B \lor A)$</li><li>$(A \rightarrow B) \equiv (\neg A \lor B)$</li></ul></li><li><strong>Converter para NNF (<em>Negation Normal Form</em>):</strong> empurrar toda negação $\neg$ para junto dos átomos usando De Morgan e dupla negação:<ul><li>$\neg(A \land B) \equiv \neg A \lor \neg B$</li><li>$\neg(A \lor B) \equiv \neg A \land \neg B$</li><li>$\neg\neg A \equiv A$</li></ul></li><li><strong>Distribuir $\lor$ sobre $\land$:</strong> usar $(A \land B) \lor C \equiv (A \lor C) \land (B \lor C)$ repetidamente até nenhum $\lor$ estar acima de um $\land$.</li></ol>
+<h3>Passo a Passo Completo: NNF $\to$ CNF Ingênua em uma Fórmula Real</h3>
+<p>Considere a fórmula $\varphi = \neg\big((p \rightarrow q) \land (r \lor s)\big) \lor (p \land t)$. Vamos convertê-la passo a passo:</p>
+<ol><li><strong>Eliminar $\rightarrow$:</strong> trocamos $(p \rightarrow q)$ por $(\neg p \lor q)$:</li></ol>
+<div class="math-block">$$\varphi_1 = \neg\big((\neg p \lor q) \land (r \lor s)\big) \lor (p \land t)$$</div>
+<ol><li><strong>Obter a NNF (empurrar $\neg$ para dentro):</strong> aplicamos $\neg(A \land B) \equiv \neg A \lor \neg B$ no bloco esquerdo:</li></ol>
+<div class="math-block">$$\varphi_2 = \big(\neg(\neg p \lor q) \lor \neg(r \lor s)\big) \lor (p \land t)$$</div>
+<p>Aplicamos novamente De Morgan em $\neg(\neg p \lor q) \equiv (\neg\neg p \land \neg q) \equiv (p \land \neg q)$ e em $\neg(r \lor s) \equiv (\neg r \land \neg s)$:</p>
+<div class="math-block">$$\varphi_{\text{NNF}} = \big((p \land \neg q) \lor (\neg r \land \neg s)\big) \lor (p \land t)$$</div>
+<p><em>(Chegamos à NNF: todas as negações estão coladas diretamente aos átomos $q, r, s$.)</em></p>
+<ol><li><strong>Distribuir $\lor$ sobre $\land$ (o gargalo!):</strong><ul><li>Primeiro distribuímos $(p \land \neg q) \lor (\neg r \land \neg s)$:</li></ul></li></ol>
+<div class="math-block">$$((p \land \neg q) \lor \neg r) \land ((p \land \neg q) \lor \neg s) \equiv (p \lor \neg r) \land (\neg q \lor \neg r) \land (p \lor \neg s) \land (\neg q \lor \neg s)$$</div>
+<ul><li>Agora temos 4 cláusulas e precisamos distribuir o termo restante $\lor (p \land t)$ sobre <strong>cada uma</strong> das 4 cláusulas! Como $(C \lor (p \land t)) \equiv (C \lor p) \land (C \lor t)$, as 4 cláusulas dobram para <strong>8 cláusulas</strong>:</li></ul>
+<div class="math-block">$$(p \lor \neg r \lor p) \land (p \lor \neg r \lor t) \land (\neg q \lor \neg r \lor p) \land (\neg q \lor \neg r \lor t) \land \dots$$</div>
+<p>Percebeu o perigo? Cada vez que um <code>OR</code> encontra um <code>AND</code>, o número de cláusulas <strong>multiplica</strong>. Na família $\varphi_n = (x_1 \land y_1) \lor (x_2 \land y_2) \lor \dots \lor (x_n \land y_n)$, que ocupa apenas $O(n)$ caracteres na memória, a distribuição gera <strong>$2^n$ cláusulas</strong>! Para $n = 30$, são mais de 1 bilhão de cláusulas.</p>
+<hr />
+<h2>3. A Transformação de Tseitin (CNF Linear)</h2>
+<p>Em 1968, <strong>G. S. Tseitin</strong> mostrou como contornar essa explosão [4, 25]: em vez de distribuir $\lor$ sobre $\land$, damos um <strong>nome de variável nova (auxiliar)</strong> $t_i$ para cada nó interno da AST da fórmula e adicionamos pequenas cláusulas locais que dizem <em>"o valor de $t_i$ é igual ao resultado daquela subfórmula"</em>.</p>
+<p>Isso não preserva equivalência lógica (porque agora existem variáveis $t_i$ que não existiam antes), mas preserva <strong>equisatisfatibilidade</strong> ($\varphi \equiv_{\text{sat}} \psi_{\text{Tseitin}}$) com crescimento estritamente <strong>linear</strong> $O(|\varphi|)$ [4].</p>
+<h3>Tabela de Tradução Local por Operador</h3>
+<table><thead><tr><th>Operador / Subfórmula</th><th>Definição do Fio Auxiliar</th><th>Cláusulas CNF Equivalentes (por quê?)</th></tr></thead><tbody><tr><td><strong>NOT</strong></td><td>$t \leftrightarrow \neg a$</td><td>$(\neg t \lor \neg a) \land (t \lor a)$ <em>(se $t=1 \Rightarrow a=0$; se $t=0 \Rightarrow a=1$)</em></td></tr><tr><td><strong>AND</strong></td><td>$t \leftrightarrow (a \land b)$</td><td>$(\neg t \lor a) \land (\neg t \lor b) \land (t \lor \neg a \lor \neg b)$</td></tr><tr><td><strong>OR</strong></td><td>$t \leftrightarrow (a \lor b)$</td><td>$(t \lor \neg a) \land (t \lor \neg b) \land (\neg t \lor a \lor b)$</td></tr><tr><td><strong>IMPLIES</strong></td><td>$t \leftrightarrow (a \rightarrow b)$</td><td>$(t \lor a) \land (t \lor \neg b) \land (\neg t \lor \neg a \lor b)$</td></tr><tr><td><strong>XOR</strong></td><td>$t \leftrightarrow (a \oplus b)$</td><td>$(\neg t \lor \neg a \lor \neg b) \land (\neg t \lor a \lor b) \land (t \lor \neg a \lor b) \land (t \lor a \lor \neg b)$</td></tr></tbody></table>
+<h3>Passo a Passo de Tseitin na Mesma Fórmula $\varphi$</h3>
+<p>Vamos aplicar Tseitin sobre $\varphi = \neg\big((p \rightarrow q) \land (r \lor s)\big) \lor (p \land t)$ sem fazer nenhuma distributividade! Nomeamos cada subexpressão de baixo para cima:</p>
+<ul><li>$v_1 \leftrightarrow (p \rightarrow q)$ $\implies (v_1 \lor p) \land (v_1 \lor \neg q) \land (\neg v_1 \lor \neg p \lor q)$ <em>(3 cláusulas)</em></li><li>$v_2 \leftrightarrow (r \lor s)$ $\implies (v_2 \lor \neg r) \land (v_2 \lor \neg s) \land (\neg v_2 \lor r \lor s)$ <em>(3 cláusulas)</em></li><li>$v_3 \leftrightarrow (v_1 \land v_2)$ $\implies (\neg v_3 \lor v_1) \land (\neg v_3 \lor v_2) \land (v_3 \lor \neg v_1 \lor \neg v_2)$ <em>(3 cláusulas)</em></li><li>$v_4 \leftrightarrow \neg v_3$ $\implies (\neg v_4 \lor \neg v_3) \land (v_4 \lor v_3)$ <em>(2 cláusulas)</em></li><li>$v_5 \leftrightarrow (p \land t)$ $\implies (\neg v_5 \lor p) \land (\neg v_5 \lor t) \land (v_5 \lor \neg p \lor \neg t)$ <em>(3 cláusulas)</em></li><li>$v_6 \leftrightarrow (v_4 \lor v_5)$ $\implies (v_6 \lor \neg v_4) \land (v_6 \lor \neg v_5) \land (\neg v_6 \lor v_4 \lor v_5)$ <em>(3 cláusulas)</em></li><li><strong>Asserção raiz:</strong> $(v_6)$ <em>(1 cláusula unitária exigindo que a fórmula toda seja verdadeira).</em></li></ul>
+<div class="mermaid">
+flowchart TD
+    V6["v6 ↔ (v4 ∨ v5) — Raiz"] --&gt; V4["v4 ↔ ¬v3"]
+    V6 --&gt; V5["v5 ↔ (p ∧ t)"]
+    V4 --&gt; V3["v3 ↔ (v1 ∧ v2)"]
+    V3 --&gt; V1["v1 ↔ (p → q)"]
+    V3 --&gt; V2["v2 ↔ (r ∨ s)"]
+    V6 -.-&gt;|"Cláusula unitária"| Root["(v6) = Verdadeiro"]
+</div>
+<p>Total: apenas <strong>18 cláusulas</strong> pequenas! E se a fórmula tivesse 20 blocos <code>AND</code> ligados por <code>OR</code>, Tseitin geraria cerca de <strong>61 cláusulas</strong> em vez de $2^{20} = 1\,048\,576$. <em>(Nota: a otimização de <strong>Plaisted–Greenbaum</strong> observa que se uma subfórmula só aparece positivamente, basta $t \rightarrow (a \circ b)$ em vez de $\leftrightarrow$, cortando quase metade das cláusulas.)</em></p>
+<hr />
+<h2>4. Formato DIMACS CNF e Codificador Tseitin em Python</h2>
+<p>Solucionadores SAT usam o formato texto <strong>DIMACS CNF</strong>: variáveis são inteiros (<code>1, 2, 3...</code>), negações são negativos (<code>-1, -2</code>), cada cláusula termina com <code>0</code>, e o cabeçalho é <code>p cnf &lt;num_vars&gt; &lt;num_clauses&gt;</code>.</p>
+<p>Abaixo está um codificador Tseitin completo e executável em Python (suportando <code>Var</code>, <code>Not</code>, <code>And</code>, <code>Or</code>, <code>Implies</code>, <code>Xor</code>) com saída direta em DIMACS:</p>
+<pre><code class="language-python">from dataclasses import dataclass
+from typing import Union
+
+@dataclass(frozen=True)
+class Var: name: str
+@dataclass(frozen=True)
+class Not: child: "Expr"
+@dataclass(frozen=True)
+class And: left: "Expr"; right: "Expr"
+@dataclass(frozen=True)
+class Or: left: "Expr"; right: "Expr"
+@dataclass(frozen=True)
+class Implies: left: "Expr"; right: "Expr"
+@dataclass(frozen=True)
+class Xor: left: "Expr"; right: "Expr"
+
+Expr = Union[Var, Not, And, Or, Implies, Xor]
+
+class TseitinEncoder:
+    def __init__(self) -&gt; None:
+        self.var_ids: dict[str, int] = {}
+        self.memo: dict[Expr, int] = {}
+        self.next_id: int = 1
+        self.clauses: list[list[int]] = []
+
+    def _fresh(self) -&gt; int:
+        vid = self.next_id
+        self.next_id += 1
+        return vid
+
+    def _encode_node(self, expr: Expr) -&gt; int:
+        if isinstance(expr, Var):
+            if expr.name not in self.var_ids:
+                self.var_ids[expr.name] = self._fresh()
+            return self.var_ids[expr.name]
+        if expr in self.memo:  # Reaproveita subfórmulas repetidas (DAG sharing)
+            return self.memo[expr]
+        t = self._fresh()
+        if isinstance(expr, Not):
+            a = self._encode_node(expr.child)
+            self.clauses.extend([[-t, -a], [t, a]])
+        elif isinstance(expr, And):
+            a, b = self._encode_node(expr.left), self._encode_node(expr.right)
+            self.clauses.extend([[-t, a], [-t, b], [t, -a, -b]])
+        elif isinstance(expr, Or):
+            a, b = self._encode_node(expr.left), self._encode_node(expr.right)
+            self.clauses.extend([[t, -a], [t, -b], [-t, a, b]])
+        elif isinstance(expr, Implies):
+            a, b = self._encode_node(expr.left), self._encode_node(expr.right)
+            self.clauses.extend([[t, a], [t, -b], [-t, -a, b]])
+        elif isinstance(expr, Xor):
+            a, b = self._encode_node(expr.left), self._encode_node(expr.right)
+            self.clauses.extend([[-t, -a, -b], [-t, a, b], [t, -a, b], [t, a, -b]])
+        self.memo[expr] = t
+        return t
+
+    def to_dimacs(self, expr: Expr, assert_true: bool = True) -&gt; str:
+        root = self._encode_node(expr)
+        self.clauses.append([root if assert_true else -root])
+        lines = [f"c Variaveis originais: {self.var_ids}",
+                 f"p cnf {self.next_id - 1} {len(self.clauses)}"]
+        lines.extend(" ".join(map(str, cl)) + " 0" for cl in self.clauses)
+        return "\n".join(lines)
+
+if __name__ == "__main__":
+    # Testa DNF com 20 pares: (x0 ∧ y0) ∨ ... ∨ (x19 ∧ y19)
+    dnf_20: Expr = And(Var("x0"), Var("y0"))
+    for i in range(1, 20):
+        dnf_20 = Or(dnf_20, And(Var(f"x{i}"), Var(f"y{i}")))
+    enc = TseitinEncoder()
+    dimacs = enc.to_dimacs(dnf_20)
+    print(f"Tseitin gerou {len(enc.clauses)} clausulas (vs 2^20 = 1.048.576 na CNF ingenua)!")
+    print("\n".join(dimacs.splitlines()[:8]))</code></pre>
+<hr />
+<h2>Roteiro de Laboratório</h2>
+<ol><li>Converta $(p \rightarrow q) \land (q \rightarrow r) \rightarrow (p \rightarrow r)$ para CNF negada manualmente e verifique via tabela-verdade ou substituição que não existe valoração que a torne verdadeira (provando que a transitividade da implicação é uma tautologia).</li><li>Salve o codificador Python acima em <code>tseitin.py</code>, execute-o e compare o número de cláusulas gerado para $\varphi_{20}$ (118 cláusulas!) com o limite exponencial da CNF distribuída ($1\,048\,576$ cláusulas).</li><li>Adicione ao <code>TseitinEncoder</code> o caso <code>Iff</code> ($a \leftrightarrow b$) usando equivalência com <code>Not(Xor(a, b))</code> ou expandindo suas 4 cláusulas diretamente, e codifique o bug do controle de acesso da introdução verificando a saída DIMACS.</li></ol>
+<hr />
+<h2>Referências</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods — Introduction (IS MUNI).</li><li><strong>[4]</strong> John Harrison — <em>Formal verification</em> (University of Cambridge).</li><li><strong>[25]</strong> <em>Appendix: Essential Tools &amp; Resources — Program Synthesis</em> (<em>bit-blasting</em> e codificações booleanas).</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

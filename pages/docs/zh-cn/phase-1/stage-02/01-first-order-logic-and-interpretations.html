@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01 — 一阶逻辑、等词与语义解释 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-1/stage-02/01-first-order-logic-and-interpretations.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-1/stage-02/01-first-order-logic-and-interpretations.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-1/stage-02/01-first-order-logic-and-interpretations.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-1/stage-02/01-first-order-logic-and-interpretations.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>01 — 一阶逻辑、等词与语义解释</h1>
+<p><a href="README.html">关卡目录</a> | <a href="02-unification-and-mgu.html">下一篇：02 — 合一算法与最一般合一子（MGU）</a></p>
+<hr />
+<p>假设你想为一个针对长度为 <code>n</code> 的数组 <code>arr</code> 进行二分查找或排序的函数编写一条简单的契约：</p>
+<blockquote><p><em>“对于 <code>0</code> 到 <code>n - 2</code> 之间的<strong>每一个</strong>下标 <code>i</code>，都有 <code>arr[i] &lt;= arr[i + 1]</code>。”</em></p></blockquote>
+<p>试着仅用关卡 01 的命题逻辑来写出这句话！你做不到——除非你事先知道 <code>n</code> 的固定值（例如 <code>n = 4</code>），然后手工创建一堆孤立变量 <code>arr0_le_arr1</code>、<code>arr1_le_arr2</code>、<code>arr2_le_arr3</code>。如果明天 <code>n</code> 变成 <code>1,000</code>，或者 <code>n</code> 是一个编译期未知的参数，命题逻辑就会彻底束手无策，因为它根本没有<strong>个体对象</strong>、<strong>函数</strong>（<code>arr[i]</code>、<code>i + 1</code>）以及<strong>量词</strong>（“对所有 <code>i</code>”、“存在一个 <code>x</code>”）的概念。</p>
+<p><strong>带等词的一阶逻辑（FOL，<em>First-Order Logic</em>）</strong>正好解决了这一局限 [1, 19]。几乎所有工业级规约语言与自动证明工具——如 SMT-LIB（Z3/cvc5）、Dafny、ACSL（Frama-C）和 TPTP（Vampire）——都构建于 FOL 或其直接扩展之上 [1, 19]。</p>
+<hr />
+<h2>核心概念与术语</h2>
+<ul><li><strong>签名 $\Sigma = (\mathcal{F}, \mathcal{P}, \text{ar})$：</strong> 问题的带类型“词汇表”。$\mathcal{F}$ 是<strong>函数</strong>符号集合（如 <code>soma</code>、<code>pai_de</code>，以及元数为 0 的常量如 <code>0</code> 和 <code>pi</code>）；$\mathcal{P}$ 是<strong>谓词/关系</strong>符号集合（如 <code>Maior</code>、<code>Par</code>、<code>Ordenado</code>）；$\text{ar}$ 指定每个符号接收多少个参数（即其<strong>元数</strong>）。</li><li><strong>项（$t$）vs. 公式（$\varphi$）：</strong> 最根本的语法区分！<ul><li><strong>项（Term）</strong>（$t ::= x \mid f(t_1, \dots, t_n)$）指代论域中的某个<strong>对象/数据</strong>（如 <code>x + 1</code> 或 <code>pai(joao)</code>）。项<strong>本身没有真假之分</strong>。</li><li><strong>公式（Formula）</strong>表示一条<strong>布尔断言</strong>（<code>True</code> 或 <code>False</code>），由原子公式 $P(t_1, \dots, t_n)$ 或 $t_1 = t_2$ 通过 $\neg, \land, \lor, \rightarrow, \forall, \exists$ 连接而成。</li><li><em>黄金法则：</em> 绝不能写成 <code>soma(x, P(y))</code>（把公式塞进函数参数），也不能写成 <code>∀ x. x + 1</code>（$\forall$ 的体部必须是布尔断言，而不能是一个数字！）。</li></ul></li><li><strong>量词（$\forall$ 与 $\exists$）：</strong><ul><li>$\forall x.\, \varphi$（“对所有 $x$，$\varphi$ 成立”）：断言 $\varphi$ 对论域中的<strong>所有</strong>对象都为真。</li><li>$\exists x.\, \varphi$（“存在 $x$ 使得 $\varphi$ 成立”）：断言论域中至少有<strong>一个</strong>对象能使 $\varphi$ 为真。</li></ul></li><li><strong>自由变量 vs. 约束变量：</strong> 处于 $\forall x$ 或 $\exists x$ 作用域（<em>scope</em>）内的 $x$ 出现称为<strong>约束变量</strong>（只是局部参数名，就像 <code>for i in ...</code> 循环中的 <code>i</code>）。未落在任何 $x$ 量词作用域内的出现则为<strong>自由变量</strong>（如同全局变量）。</li><li><strong>子集记号（$A \subseteq B$）与笛卡尔积（$D^n$）：</strong> $A \subseteq B$ 读作“$A$ 是 $B$ 的子集”（$A$ 中每个元素也都在 $B$ 中）。$D^n$ 是由 $D$ 中元素构成的所有 $n$ 元组的集合（例如，若 $D = \{1, 2\}$，则 $D^2 = \{(1,1), (1,2), (2,1), (2,2)\}$）。</li><li><strong>$\Sigma$-结构或 Tarski 语义解释（$\mathcal{M} = (D, \mathcal{I})$）：</strong> 赋予语法符号具体意义的“具体世界”。$D$ 是非空对象集合（<strong>论域</strong>），而 $\mathcal{I}$ 是把每个函数符号 $f$ 映射为真实函数 $\mathcal{I}(f) : D^n \to D$、把每个谓词符号 $P$ 映射为成真元组集合 $\mathcal{I}(P) \subseteq D^n$ 的解释映射。</li><li><strong>未解释符号（Uninterpreted Symbol）：</strong> 语义解释<strong>未</strong>事先固定的函数或谓词（如 <code>f</code> 或 <code>hash</code>），仅需遵循“作为确定性数学函数”这一条性质 [1, 19]。</li><li><strong>已解释符号（Interpreted Symbol）：</strong> 遵循某背景理论所强加固定规则的函数或谓词（例如整数算术中的 <code>+</code>、<code>*</code>、<code>&lt;</code>）[1]。</li><li><strong>$\alpha$-变换（$\alpha$-conversion）：</strong> 对约束变量进行安全重命名（例如将 $\forall y.\, P(y)$ 改为 $\forall z.\, P(z)$），正如在不改变程序语义的前提下重命名函数的局部参数。</li></ul>
+<hr />
+<h2>1. 实践中的 Tarski 语义（具体论域 $D = \{1, 2, 3\}$）</h2>
+<p>在求值公式之前，先直观对比<strong>项</strong>与<strong>公式</strong>在抽象语法树（AST）上的差异：</p>
+<div class="mermaid">
+flowchart TD
+    F["公式: ∀x. (Maior(soma(x, 1), x))"] --&gt; Q["量词 ∀x"]
+    Q --&gt; Pred["谓词 Maior(_, _) — 返回真/假"]
+    Pred --&gt; T1["项: soma(x, 1) — 返回 D 中的对象"]
+    Pred --&gt; T2["项: x — 返回 D 中的对象"]
+    T1 --&gt; X1["变量 x"]
+    T1 --&gt; C1["常量 1 (元数 0)"]
+</div>
+<p>在命题逻辑中，真值赋值只给每个字母分配 <code>True</code> 或 <code>False</code>。而在 FOL 中，像 $\forall x \, \exists y.\, R(x, y)$ 这样的公式脱离上下文既不真也不假：它取决于所选择的<strong>世界</strong> $\mathcal{M} = (D, \mathcal{I})$！</p>
+<p>给定结构 $\mathcal{M} = (D, \mathcal{I})$ 与自由变量指派 $\sigma : \mathcal{V} \to D$（其中 $\sigma[x \mapsto d]$ 表示“保持 $\sigma$ 其余映射不变，仅将 $x$ 的值改为 $d$”）：</p>
+<div class="math-block">$$\mathcal{M}, \sigma \models \forall x.\, \varphi \quad \Longleftrightarrow \quad \text{对所有 } d \in D,\; \mathcal{M}, \sigma[x \mapsto d] \models \varphi$$</div>
+<div class="math-block">$$\mathcal{M}, \sigma \models \exists x.\, \varphi \quad \Longleftrightarrow \quad \text{存在至少一个 } d \in D \text{ 使得 } \mathcal{M}, \sigma[x \mapsto d] \models \varphi$$</div>
+<p><strong>如何用通俗语言阅读：</strong> “在世界 $\mathcal{M}$ 和环境 $\sigma$ 下，‘对所有 $x$，$\varphi$’为真，当且仅当把论域 $D$ 里的每一个元素 $d$ 依次代入 $x$ 进行测试，$\varphi$ 全部通过。而‘存在 $x$，$\varphi$’只要在 $D$ 中至少找到一个通过测试的 $d$ 即为真。”</p>
+<h3>在 $D = \{1, 2, 3\}$ 上的分步求值示例</h3>
+<p>定义一个包含一元函数 $s(x)$ 和二元谓词 $R(x, y)$ 的签名。我们构造如下具体世界 $\mathcal{M} = (D, \mathcal{I})$：</p>
+<ul><li><strong>论域：</strong> $D = \{1, 2, 3\}$</li><li><strong>函数 $\mathcal{I}(s)$：</strong> $1 \mapsto 2,\; 2 \mapsto 3,\; 3 \mapsto 3$ <em>（可把 $s(x)$ 理解为“上限截断为 3 的后继步”）</em>。</li><li><strong>谓词 $\mathcal{I}(R)$：</strong> $\{(1, 2),\; (2, 3),\; (3, 3)\}$ <em>（可把 $R(x, y)$ 理解为“存在有向边 $x \to y$”）</em>。</li><li><strong>初始环境：</strong> $\sigma = \{z \mapsto 2\}$ <em>（仅用于自由变量）</em>。</li></ul>
+<p>让我们在这个精确的世界里逐步求值<strong>四条</strong>不同的公式：</p>
+<table><thead><tr><th>公式</th><th>在 $D = \{1, 2, 3\}$ 上的分步求值</th><th>结果（$\mathcal{M}, \sigma \models \varphi$？）</th></tr></thead><tbody><tr><td><strong>1. $\forall x \, \exists y.\, R(x, y)$</strong></td><td>对 $x=1$，可选 $y=2 \in \mathcal{I}(R)$；对 $x=2$，可选 $y=3$；对 $x=3$，可选 $y=3$。全部通过！</td><td><strong>真</strong>（$\top$）</td></tr><tr><td><strong>2. $\exists y \, \forall x.\, R(x, y)$</strong></td><td>$y=1$ 在 $(1,1)$ 失败；$y=2$ 在 $(2,2)$ 失败；$y=3$ 在 $(1,3) \notin \mathcal{I}(R)$ 失败。没有单个 $y$ 能服务所有 $x$！</td><td><strong>假</strong>（$\bot$）</td></tr><tr><td><strong>3. $\forall x.\, R(x, s(x))$</strong></td><td>$x=1 \Rightarrow R(1, 2)$（$\top$）；$x=2 \Rightarrow R(2, 3)$（$\top$）；$x=3 \Rightarrow R(3, 3)$（$\top$）。</td><td><strong>真</strong>（$\top$）</td></tr><tr><td><strong>4. $\exists x.\, R(z, x) \land (x = z)$</strong></td><td>由于 $z$ 是<strong>自由变量</strong>，读取 $\sigma(z) = 2$。需要找 $x$ 满足 $(2, x) \in \mathcal{I}(R)$ 且 $x = 2$，但 $(2, 2) \notin \mathcal{I}(R)$！</td><td><strong>假</strong>（$\bot$）</td></tr></tbody></table>
+<p>对比第 1 行与第 2 行：把量词顺序从 $\forall x \, \exists y$ 对调为 $\exists y \, \forall x$，会把一句真话彻底变成假话！用日常语言说：<em>“每个人都有一位母亲”</em>（$\forall x \, \exists y$）为真；<em>“存在唯一一位女性是所有人的母亲”</em>（$\exists y \, \forall x$）为假。</p>
+<h3>变量捕获（可视化解析）</h3>
+<p>将公式中的自由变量 $x$ 代换为项 $t$（记作 $\varphi[x \mapsto t]$）时，必须严防<strong>变量捕获（Variable Capture）</strong>！考虑：</p>
+<div class="math-block">$$\varphi = \exists y.\; (x \neq y) \qquad \text{（“对于当前的 } x \text{，存在某个不同于它的元素 } y \text{”）}$$</div>
+<p>如果我们试图直接把自由变量 $x$ 替换为项 $y$（另一个外部变量）：</p>
+<pre><code class="language-text">错误（朴素直接代换）：
+  (∃ y. x != y)[x |-&gt; y]  ===&gt;  ∃ y. (y != y)   &lt;-- 自由的 'y' 被 ∃y 捕获了！
+                                                    含义瞬间篡改为恒假（FALSE）！
+
+正确（先执行 α-变换）：
+  1. 将约束变量 y 重命名为 z：   ∃ z. (x != z)
+  2. 再执行代换 [x |-&gt; y]：      ∃ z. (y != z)  &lt;-- 原语义完好无损！</code></pre>
+<h3>将自然语言需求翻译为 FOL（4 个经典模式与常见陷阱）</h3>
+<p>初学者编写 FOL 规约时最常犯的错误之一，就是在量词内部混用 $\rightarrow$ 与 $\land$：</p>
+<ol><li><strong>“所有学生都修微积分”（$\forall$ 配 $\rightarrow$，绝不配 $\land$）：</strong><ul><li><strong>正确：</strong> $\forall x.\; (\text{学生}(x) \rightarrow \text{修微积分}(x))$ <em>“对所有 $x$，<strong>如果</strong> $x$ 是学生，那么修微积分”</em>。</li><li><strong>致命错误：</strong> $\forall x.\; (\text{学生}(x) \land \text{修微积分}(x))$ 断言了<strong>宇宙里的万物</strong>（包括石头和数字！）全都是学生！</li></ul></li><li><strong>“有学生修微积分”（$\exists$ 配 $\land$，绝不配 $\rightarrow$）：</strong><ul><li><strong>正确：</strong> $\exists x.\; (\text{学生}(x) \land \text{修微积分}(x))$ <em>“存在至少一个 $x$，既是学生<strong>又</strong>修微积分”</em>。</li><li><strong>致命错误：</strong> $\exists x.\; (\text{学生}(x) \rightarrow \text{修微积分}(x))$ 会因为存在一只<em>不是</em>学生的小狗而平凡地成立（前件为假导致 $\rightarrow$ 为真）！</li></ul></li><li><strong>“不同元素具有不同像”（单射函数）：</strong></li></ol>
+<div class="math-block">$$\forall x, y.\; (x \neq y) \rightarrow \big(f(x) \neq f(y)\big) \quad \equiv \quad \forall x, y.\; \big(f(x) = f(y)\big) \rightarrow (x = y)$$</div>
+<ol><li><strong>“存在唯一一个满足性质 $P$ 的元素”（$\exists! x.\, P(x)$）：</strong></li></ol>
+<div class="math-block">$$\exists x.\; \Big(P(x) \;\land\; \forall y.\; \big(P(y) \rightarrow y = x\big)\Big)$$</div>
+<p><em>（存在一个满足 $P$ 的 $x$，且任何同样满足 $P$ 的 $y$ 都必须等于 $x$。）</em></p>
+<h3>在 $D = \{1, 2, 3\}$ 上实测 $\forall x.\, (P(x) \rightarrow Q(x))$ vs. $\forall x.\, (P(x) \land Q(x))$</h3>
+<p>为了彻底告别混淆，请在 $D = \{1, 2, 3\}$ 上以 $\mathcal{I}(P) = \{2\}$（<em>“只有 2 是偶素数”</em>）和 $\mathcal{I}(Q) = \{2, 3\}$ 进行求值：</p>
+<ul><li><strong>使用 $\rightarrow$：$\forall x.\, (P(x) \rightarrow Q(x))$</strong><ul><li>$x = 1$：$1 \notin \mathcal{I}(P)$（前件为假 $\rightarrow$ <strong>虚真成立</strong>！）。</li><li>$x = 2$：$2 \in \mathcal{I}(P)$ 且 $2 \in \mathcal{I}(Q)$（<strong>为真</strong>！）。</li><li>$x = 3$：$3 \notin \mathcal{I}(P)$（<strong>虚真成立</strong>！）。</li><li><strong>结果：</strong> <strong>$\top$</strong>（<em>“所有 $P$ 也都是 $Q$”</em>）。</li></ul></li><li><strong>使用 $\land$：$\forall x.\, (P(x) \land Q(x))$</strong><ul><li>在 $x = 1$ 处立即失败，因为 $1 \notin \mathcal{I}(P)$！<strong>结果：</strong> <strong>$\bot$</strong>。</li></ul></li></ul>
+<hr />
+<h2>2. 等词、未解释符号（EUF）vs. 已解释符号（LIA）</h2>
+<p>原生等词（$=$）在 FOL 中享有特殊地位：每个世界 $\mathcal{M}$ 都必须将其解释为真正的等价关系（自反、对称、传递），并遵守<strong>同余公理（Congruence Axioms）</strong> [1, 19]：</p>
+<div class="math-block">$$\forall x, y.\; (x = y) \rightarrow \big(f(\dots, x, \dots) = f(\dots, y, \dots)\big)$$</div>
+<div class="math-block">$$\forall x, y.\; (x = y) \rightarrow \big(P(\dots, x, \dots) \leftrightarrow P(\dots, y, \dots)\big)$$</div>
+<p><strong>如何用通俗语言阅读：</strong> “如果 $x$ 和 $y$ 是同一个对象，那么对 $x$ 应用任意函数 $f$（或检验任意谓词 $P$）得到的结果与对 $y$ 完全相同——纯数学函数是确定性的。”</p>
+<h3>工程实战差异：验证工程中的 EUF vs. LIA</h3>
+<p>假设你需要验证一段真实代码中的两条性质 [1]：</p>
+<ol><li><strong>EUF（<em>Equality with Uninterpreted Functions</em>，带等词的未解释函数）情形：</strong> <code>if (a == b) { assert(sha256(a) == sha256(b)); }</code> 我们需要把 <code>sha256</code> 算法成千上万轮的比特运算全部建模出来吗？<strong>完全不需要！</strong> 该性质成立仅仅因为 <code>sha256</code> 是确定性的：相同输入必得相同输出。将 <code>sha256</code> 视为<strong>未解释符号</strong> $f$ 后，$(a = b) \rightarrow (f(a) = f(b))$ 仅凭同余公理就能在微秒级判定完毕！</li><li><strong>LIA（<em>Linear Integer Arithmetic</em>，线性整数算术）情形：</strong> <code>if (x &gt; 0) { assert(x + 1 &gt; 1); }</code> 如果我们把 <code>+</code> 和 <code>&gt;</code> 当成未解释符号，验证器就能捏造一个荒诞的世界，其中 $1 = 1$，$x = 2$，$\mathcal{I}(+)(2, 1) = 0$ 且 $\mathcal{I}(&gt;)(0, 1) = \bot$——从而返回一个虚假反例！由于证明依赖于整数加法和大小关系的真实数学定律，我们必须使用 LIA 理论中的<strong>已解释符号</strong> [1]。</li></ol>
+<h3>基于同余性的分步证明（EUF）</h3>
+<p>假设编译器优化了两个表达式，而我们要在完全不知晓 <code>f</code> 和 <code>g</code> 具体实现的前提下，证明以下前提与否定缺陷的合取式是 <strong>UNSAT</strong>：</p>
+<div class="math-block">$$a = b \quad \land \quad f(a) = c \quad \land \quad g(c) \neq g(f(b))$$</div>
+<ol><li>由 $a = b$ 以及函数 $f$ 的同余公理，推导出 <strong>$f(a) = f(b)$</strong>。</li><li>由 $f(a) = c$ 及等词的对称性与传递性，推导出 <strong>$c = f(b)$</strong>。</li><li>接着对函数 $g$ 应用同余公理，由 $c = f(b)$ 推导出 <strong>$g(c) = g(f(b))$</strong>。</li><li>这与前提 $g(c) \neq g(f(b))$ 直接矛盾！因此为 <strong>UNSAT</strong>——无论 <code>f</code> 和 <code>g</code> 内部究竟计算什么，该编译器优化都绝对合法 [1, 19]。</li></ol>
+<hr />
+<h2>3. 前束范式（PNF）与 Skolem 化分步推演</h2>
+<p>一阶自动定理证明器（如 Vampire 与 E Prover）[19] 同样采用<strong>基于子句的反驳证明</strong>（正如关卡 01 所示）——但必须先消去所有 $\forall$ 和 $\exists$，同时保持等可满足性。</p>
+<div class="mermaid">
+flowchart LR
+    F["任意一阶逻辑公式"] --&gt;|"1. 消去 → 与 ↔；下推 ¬（NNF）"| NNF["一阶否定范式 NNF"]
+    NNF --&gt;|"2. α-重命名约束变量并将量词前移"| PNF["前束范式（PNF）"]
+    PNF --&gt;|"3. 将 ∃y 替换为 sk(x1..xr)"| Sk["Skolem 范式（仅含 ∀）"]
+    Sk --&gt;|"4. 消去隐式 ∀ 并分配为 CNF"| Cl["用于合一 / 归结的子句集"]
+</div>
+<h3>分步示例 1（Skolem 常量）</h3>
+<p>转换 $\Phi = \neg\big(\forall x.\, (P(x) \rightarrow \exists y.\, Q(x, y))\big)$：</p>
+<ol><li><strong>一阶 NNF：</strong> 利用 $\neg(\forall x.\, A) \equiv \exists x.\, \neg A$ 与 $\neg(\exists x.\, A) \equiv \forall x.\, \neg A$：<ul><li>消去 $\rightarrow$：$\neg\big(\forall x.\, (\neg P(x) \lor \exists y.\, Q(x, y))\big)$</li><li>将 $\neg$ 推过 $\forall x$：$\exists x.\, \neg\big(\neg P(x) \lor \exists y.\, Q(x, y)\big)$</li><li>应用德摩根律并将 $\neg$ 推过 $\exists y$：$\exists x.\, \big(P(x) \land \forall y.\, \neg Q(x, y)\big)$</li></ul></li><li><strong>PNF：</strong> 保持相对顺序将 $\forall y$ 移至最前端：</li></ol>
+<div class="math-block">$$\Phi_{\text{PNF}} = \exists x \, \forall y.\; \big(P(x) \land \neg Q(x, y)\big)$$</div>
+<ol><li><strong>Skolem 化：</strong> 由于 $\exists x$ 左侧没有任何 $\forall$（$r = 0$），我们用一个新的 <strong>Skolem 常量</strong> $c_0$ 替换 $x$：</li></ol>
+<div class="math-block">$$\Phi_{\text{Skolem}} = \forall y.\; \big(P(c_0) \land \neg Q(c_0, y)\big)$$</div>
+<ol><li><strong>子句集（$\forall y$ 隐式省略）：</strong> $\{ P(c_0),\quad \neg Q(c_0, y) \}$。</li></ol>
+<h3>分步示例 2（多层嵌套 Skolem 函数）</h3>
+<p>观察 Skolem 函数的参数个数如何取决于每个 $\exists$ 左侧有多少个 $\forall$：</p>
+<div class="math-block">$$\Psi = \forall x.\; \Big( \big(\exists y.\, R(x, y)\big) \;\land\; \forall z \, \exists w.\, S(x, z, w) \Big)$$</div>
+<ol><li><strong>PNF</strong>（所有变量名称互不冲突，因此保持原有相对顺序将量词前移）：</li></ol>
+<div class="math-block">$$\Psi_{\text{PNF}} = \forall x \, \exists y \, \forall z \, \exists w.\; \big(R(x, y) \land S(x, z, w)\big)$$</div>
+<ol><li><strong>从左到右执行 Skolem 化：</strong><ul><li>量词 $\exists y$ 之前只有 $\forall x$。因此 $y$ 可以依赖于 $x$：将 $y$ 替换为<strong>一元 Skolem 函数</strong> $f(x)$！</li><li>量词 $\exists w$ 之前有 $\forall x$ 和 $\forall z$。因此 $w$ 可以同时依赖于两者：将 $w$ 替换为<strong>二元 Skolem 函数</strong> $g(x, z)$！</li></ul></li></ol>
+<div class="math-block">$$\Psi_{\text{Skolem}} = \forall x \, \forall z.\; \big(R(x, f(x)) \land S(x, z, g(x, z))\big)$$</div>
+<ol><li><strong>最终子句：</strong> $\{ R(x, f(x)),\quad S(x, z, g(x, z)) \}$ [19]。</li></ol>
+<h3>分步示例 3（括号在蕴含中的关键作用）</h3>
+<p>对比两条几乎一模一样的公式：</p>
+<ul><li><strong>版本 A：</strong> $\big(\forall x.\, P(x)\big) \rightarrow Q$ <em>（$\forall x$ 的作用域仅限于 $\rightarrow$ 的左侧！）</em><ol><li>消去 $\rightarrow$：$\neg(\forall x.\, P(x)) \lor Q$。</li><li>将 $\neg$ 推过 $\forall x$：$(\exists x.\, \neg P(x)) \lor Q$。</li><li>将量词前移：<strong>$\exists x.\; (\neg P(x) \lor Q)$</strong>！ <em>（它变成了 <strong>$\exists x$</strong>！通俗地说：“如果‘所有人都会死’能推出 Q，那么只要存在一个不死之人就足以满足其否定前件”。）</em></li></ol></li><li><strong>版本 B：</strong> $\forall x.\; \big(P(x) \rightarrow Q\big)$ <em>（$\forall x$ 笼罩了整条蕴含式！）</em> 此时量词本来就在最前端：$\forall x.\; (\neg P(x) \lor Q)$，这里要求的是 <strong>$\forall x$</strong> 而不是 $\exists x$！在把任何量词移入 PNF 之前，务必看清括号的精确作用域。</li></ul>
+<h3>速查汇总表：4 条否定与 PNF 规则</h3>
+<table><thead><tr><th>原始公式</th><th>等价 PNF 形式</th><th>记忆口诀</th></tr></thead><tbody><tr><td>$\neg(\forall x.\, \varphi(x))$</td><td>$\exists x.\, \neg \varphi(x)$</td><td>“并非所有人及格” = “存在某个人挂科”</td></tr><tr><td>$\neg(\exists x.\, \varphi(x))$</td><td>$\forall x.\, \neg \varphi(x)$</td><td>“不存在及格的人” = “所有人都挂科”</td></tr><tr><td>$(\forall x.\, \varphi(x)) \rightarrow \psi$ <em>（$x$ 在 $\psi$ 中不自由）</em></td><td>$\exists x.\, (\varphi(x) \rightarrow \psi)$</td><td>前件中的隐式否定会把 $\forall$ 翻转为 $\exists$！</td></tr><tr><td>$\psi \rightarrow (\forall x.\, \varphi(x))$ <em>（$x$ 在 $\psi$ 中不自由）</em></td><td>$\forall x.\, (\psi \rightarrow \varphi(x))$</td><td>在后件（正位置）中，$\forall$ 保持为 $\forall$</td></tr></tbody></table>
+<h3>为什么 Skolem 化仅保持等可满足性？</h3>
+<p>比较 $\varphi = \forall x \, \exists y.\, R(x, y)$ 与其 Skolem 化形式 $\varphi_{\text{Sk}} = \forall x.\, R(x, f(x))$：</p>
+<ul><li>$\varphi$ 只涉及谓词 $R$（原始签名中并不存在符号 $f$）。任何满足 $\varphi$ 的模型 $\mathcal{M}$，都可以通过为每个 $x$ 挑出一个存在的 $y$ 作为 $f(x)$ 的值而扩展成满足 $\varphi_{\text{Sk}}$ 的模型。</li><li>反过来，若 $\varphi_{\text{Sk}}$ 可满足，直接忘掉函数 $f$ 后，$\varphi$ 在同一论域上依然满足！</li><li>因此，$\varphi$ 是 SAT <strong>当且仅当</strong> $\varphi_{\text{Sk}}$ 是 SAT（$\varphi \equiv_{\text{sat}} \varphi_{\text{Sk}}$）——这正是反驳型定理证明器所需要的全部性质 [19]。</li></ul>
+<hr />
+<h2>实验指导</h2>
+<ol><li>在 $D = \{1, 2, 3\}$ 上设计一个不同于第 1 节所用的语义解释 $\mathcal{I}(R)$，使得 $\forall x \, \exists y.\, R(x, y)$ 与 $\exists y \, \forall x.\, R(x, y)$ <strong>同时为真</strong>。</li><li>用带等词的一阶逻辑写出等价关系的三大公理（自反性、对称性、传递性）。</li><li>对公式 $\neg\big(\exists x \, \forall y.\, R(x, y) \rightarrow \forall y \, \exists x.\, R(x, y)\big)$ 手工执行 NNF、PNF、Skolem 化与子句化，并对比生成出的 Skolem 常量与 Skolem 函数。</li><li>分析代码 <code>if (x == y &amp;&amp; a &gt; 0) { assert(f(x) + a &gt; f(y)); }</code>，分类说明哪些符号属于 EUF（<code>f</code>），哪些符号需要 LIA（<code>+</code>、<code>&gt;</code>、<code>0</code>）[1]。</li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods — Introduction (IS MUNI).</li><li><strong>[19]</strong> Laura Kovács &amp; Andrei Voronkov — <em>First-Order Theorem Proving and VAMPIRE</em>.</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

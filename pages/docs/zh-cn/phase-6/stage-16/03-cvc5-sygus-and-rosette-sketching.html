@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 — cvc5（SyGuS-IF）、Rosette 与问题建模对性能的影响（#10578） — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-6/stage-16/03-cvc5-sygus-and-rosette-sketching.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-6/stage-16/03-cvc5-sygus-and-rosette-sketching.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-6/stage-16/03-cvc5-sygus-and-rosette-sketching.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-6/stage-16/03-cvc5-sygus-and-rosette-sketching.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>03 — cvc5（SyGuS-IF）、Rosette 与问题建模对性能的影响（<code>#10578</code>）</h1>
+<p><a href="README.html">返回关卡 16 目录</a> | <a href="02-cegis-and-solution-fitting.html">上一节：02 — CEGIS 归纳循环与 <em>Solution Fitting</em></a> | <a href="04-capstone-multi-paradigm-verification.html">下一节：04 — 最终综合项目（Capstone）：多范式验证流水线</a></p>
+<hr />
+<p>在模块 01 与 02 中，我们学习了 SyGuS 与 CEGIS 循环的理论基础。现在我们正式上手生态中最核心的两款实用工具：SMT 求解器 <strong>cvc5</strong> 的 SyGuS 引擎（使用带 <code>--lang=sygus2</code> 的 <code>.sy</code> 文件）[59, 60]，以及嵌入在 Racket 中的求解器辅助编程语言 <strong>Rosette</strong>（<code>#lang rosette</code>）[7, 61]。除了提供带注释的可运行示例外，我们还将从零剖析 <strong>cvc5</strong> 仓库官方讨论 <strong><code>#10578</code></strong> 中记录的一项著名实证结论：为何同一项<strong>1 比特旋转（<em>1-bit rotation</em>）</strong>任务在 <strong>Rosette 中仅耗时约 2 秒</strong>，而在<strong>直接 SyGuS 中却耗时 1.5 小时</strong>——尽管两者底层调用的是<strong>完全相同的 <code>cvc5</code> 求解器</strong>[62]！</p>
+<h2>核心概念与基础术语</h2>
+<h3>1. 求解器辅助编程、<em>Sketching</em> 与符号执行</h3>
+<ul><li><strong>cvc5（<code>--lang=sygus2</code>）：</strong> SyGuS 国际竞赛中的标杆开源 SMT 求解器。可直接读取 <strong>SyGuS-IF</strong> 格式的 <code>.sy</code> 文件，内部结合枚举 CEGIS、合一（unification）与 <em>solution fitting</em>[5, 59]。</li><li><strong>草图综合（<em>Sketching</em>，由 Armando Solar-Lezama 提出）：</strong> 一种综合范式——程序员<strong>不</strong>要求求解器从开放文法中凭空发明算法，而是先写出已知整体结构的<strong>代码骨架（<em>sketch</em>）</strong>，仅在其中留下少量被称为<strong>“空洞（holes）”</strong>的待定位置（<code>??</code>、<code>choose</code>、符号常量），再辅以断言（<code>assert</code>）[7, 61]。</li><li><strong>Rosette（<code>#lang rosette</code>）：</strong> 嵌入在 <strong>Racket</strong> 中的<em>求解器辅助（solver-aided）</em>编程语言（由 Emina Torlak 等人开发），原生提供验证（<code>verify</code>）、综合（<code>synthesize</code>）与 <em>sketching</em>（<code>choose</code>、<code>define-symbolic</code>）原语，并将程序编译为 SMT 查询交由 <strong>Z3</strong> 或 <strong>cvc5</strong> 求解[7, 61]。</li><li><strong>部分符号求值（<em>Symbolic Evaluation</em>）：</strong> Rosette 在调用求解器<em>之前</em>先用符号值逐步执行骨架代码的技术：程序中的所有固定部分（已知上界的循环、数据结构、函数间连线）都由 Racket 本身在求值期代数化简完毕，最终只生成一条仅含空洞选择比特的极简 SMT 公式[7, 61, 62]。</li></ul>
+<hr />
+<h2>1. <code>cvc5</code>（<code>--lang=sygus2</code>）可运行示例</h2>
+<p>在现代 <strong>cvc5</strong> 中运行 SyGuS-IF 问题时，需显式传入 <code>--lang=sygus2</code> 标志：</p>
+<pre><code class="language-bash"># cvc5 运行 SyGuS-IF v2 文件的推荐语法
+cvc5 --lang=sygus2 problema.sy
+
+# 可选：测试合一模式或快速枚举 CEGIS 进行对比
+cvc5 --lang=sygus2 --sygus-si=all problema.sy</code></pre>
+<h3>示例 A：线性算术中的分段函数（<code>max3.sy</code>）</h3>
+<pre><code class="language-lisp">(set-logic LIA)
+
+; 使用比较运算与 ite 综合 max3(x, y, z)
+(synth-fun max3 ((x Int) (y Int) (z Int)) Int
+  ((Start Int) (StartBool Bool))
+  ((Start Int (x y z 0 1
+               (+ Start Start)
+               (- Start Start)
+               (ite StartBool Start Start)))
+   (StartBool Bool ((&lt;= Start Start)
+                    (= Start Start)
+                    (and StartBool StartBool)
+                    (or StartBool StartBool)
+                    (not StartBool)))))
+
+(declare-var x Int)
+(declare-var y Int)
+(declare-var z Int)
+
+(constraint (&gt;= (max3 x y z) x))
+(constraint (&gt;= (max3 x y z) y))
+(constraint (&gt;= (max3 x y z) z))
+(constraint (or (= (max3 x y z) x)
+                (or (= (max3 x y z) y)
+                    (= (max3 x y z) z))))
+
+(check-synth)</code></pre>
+<p>运行 <code>cvc5 --lang=sygus2 max3.sy</code> 后，求解器会迅速打印出与 <code>(define-fun max3 ((x Int) (y Int) (z Int)) Int (ite (&lt;= x y) (ite (&lt;= y z) z y) (ite (&lt;= x z) z x)))</code> 等价的定义。</p>
+<h3>示例 B：自动综合循环不变式（<code>loop_inv.sy</code>）</h3>
+<p>考虑如下命令式循环：<code>x = 0; y = 10; while (x &lt; 10) { x++; y--; } assert(y == 0);</code>。我们不必像关卡 5 那样手工猜测循环不变式，而是通过 <code>synth-inv</code> 让 <code>cvc5</code> 自动发现：</p>
+<pre><code class="language-lisp">(set-logic LIA)
+
+(synth-inv inv-f ((x Int) (y Int)))
+
+; 前置条件：x = 0 且 y = 10
+(define-fun pre-f ((x Int) (y Int)) Bool
+  (and (= x 0) (= y 10)))
+
+; 循环体转移：当 x &lt; 10 时，x' = x + 1 且 y' = y - 1
+(define-fun trans-f ((x Int) (y Int) (x! Int) (y! Int)) Bool
+  (and (&lt; x 10) (= x! (+ x 1)) (= y! (- y 1))))
+
+; 后置条件：退出循环（x &gt;= 10）时，y 必须为 0
+(define-fun post-f ((x Int) (y Int)) Bool
+  (not (and (&gt;= x 10) (not (= y 0)))))
+
+(inv-constraint inv-f pre-f trans-f post-f)
+(check-synth)</code></pre>
+<p>运行 <code>cvc5 --lang=sygus2 loop_inv.sy</code>，引擎会直接综合出 <code>(define-fun inv-f ((x Int) (y Int)) Bool (= (+ x y) 10))</code>——自动发现了证明该循环所需的线性关系 $x + y = 10$[59]！</p>
+<hr />
+<h2>2. Rosette（<code>#lang rosette</code>）可运行示例</h2>
+<p>在 <strong>Rosette</strong> 中，你几乎就像写普通 Racket 函数式程序一样编写骨架，只需注入符号变量（<code>define-symbolic</code>）与选择空洞（<code>choose</code>），再调用 <code>(synthesize #:forall ... #:guarantee ...)</code> 即可[7, 61]。</p>
+<h3>示例 1：32 位位向量上的无分支最小值（<em>Branchless Min</em>）</h3>
+<pre><code class="language-racket">#lang rosette
+
+(require rosette/lib/synthax) ; 启用 choose 与 print-forms
+
+; 可选：指定使用 cvc5 代替默认的 Z3 作为底层 SMT 求解器
+; (require rosette/solver/smt/cvc5)
+; (current-solver (cvc5))
+
+; 声明 32 位符号输入（在 #:forall 中被全称量化）
+(define-symbolic x y (bitvector 32))
+
+; 骨架（sketch）：我们知道该技巧使用了比较掩码 + XOR，
+; 但记不清比较是 &lt; 还是 &lt;=，也不确定 XOR 中操作数的顺序
+(define (fast-min-mask a b)
+  (define c (choose (bvult a b) (bvule a b) (bvugt a b)))
+  (define mask (bvneg (bool-&gt;bitvector c (bitvector 32))))
+  (define inner (choose (bvxor a b) (bvand a b)))
+  (bvxor (choose a b) (bvand inner mask)))
+
+; 综合：寻找 3 个 'choose' 的取值，使得对所有 32 位 x, y，
+; fast-min-mask(x, y) 均与标准无符号最小值完全一致
+(define sol
+  (synthesize
+   #:forall (list x y)
+   #:guarantee (assert (bveq (fast-min-mask x y)
+                             (if (bvult x y) x y)))))
+
+; 打印填入空洞后的具体 Racket 代码！
+(print-forms sol)</code></pre>
+<p>执行 <code>racket fast_min.rkt</code> 时，Rosette 对 <code>fast-min-mask</code> 执行符号求值，将 3 个 <code>choose</code> 压缩为仅 4–5 个布尔选择比特，向求解器（Z3 或 cvc5）发送一条极小的 <code>QF_BV</code> 公式，并在不到 1 秒内打印出无分支的具体代码！</p>
+<hr />
+<h2>3. <code>#10578</code> 案例分析：为什么 Rosette 只需约 2 秒而直接 SyGuS 耗时 1.5 小时？</h2>
+<p>整个形式化综合工程领域最具启发性的实证研究之一，记录在 <strong>cvc5</strong> 仓库的官方讨论 <strong><code>#10578</code></strong> 中[62]：</p>
+<ul><li><strong>目标问题：</strong> 在位向量上综合一个简单的<strong>1 比特旋转（<em>1-bit rotation</em>）</strong>操作（例如利用移位与掩码将所有比特向左/向右旋转 1 位，或找出等价的位操作表达式）[62]。</li><li><strong>实测对比：</strong><ul><li>在 <strong>Rosette</strong> 中建模为 <em>sketch</em> 时，该问题在<strong>约 2 秒</strong>内求解完成[62]。</li><li>直接用 <strong>SyGuS-IF</strong>（<code>.sy</code>）建模时，同一问题耗时<strong>约 1.5 小时</strong>（约 5,400 秒）——<strong>尽管两者底层调用的是完全相同的 <code>cvc5</code> 求解器！</strong>[62]</li></ul></li></ul>
+<div class="mermaid">
+flowchart TD
+    Prob["目标问题: 1 比特旋转 (Bit-Vectors)"] --&gt; PathA["路径 A: 直接 SyGuS-IF (.sy)"]
+    Prob --&gt; PathB["路径 B: Rosette Sketching (#lang rosette)"]
+
+    PathA --&gt; SearchA["在开放 CFG 文法中搜索（成千上万冗余语法树 + CEGIS）"]
+    SearchA --&gt; TimeA["cvc5 (SyGuS): 约 1.5 小时"]
+
+    PathB --&gt; EvalB["Racket 中的部分符号执行（固定骨架并化简常量）"]
+    EvalB --&gt; QueryB["紧凑 SMT 公式（仅含空洞的选择比特）"]
+    QueryB --&gt; TimeB["cvc5 (SMT 后端): 约 2 秒"]
+</div>
+<h3>约 2,700 倍性能差距的技术解剖</h3>
+<p>为什么<em>同一个</em> <code>cvc5</code> 引擎在由 Rosette 驱动时竟快了<strong>约 2,700 倍</strong>？让我们用 8 位左旋 1 比特（<code>rotl1(x) = (x &lt;&lt; 1) | (x &gt;&gt; 7)</code>）的 <em>sketch</em> 来对比两条路径：</p>
+<pre><code class="language-racket">#lang rosette
+(require rosette/lib/synthax)
+
+(define-symbolic x (bitvector 8))
+
+; Rosette 中的 Sketch：我们知道旋转由两次移位经 OR/XOR 组合而成，
+; 但不确定移位方向与移位位数 (k1, k2)
+(define (rotl1-sketch v)
+  (define shift1 (choose bvshl bvlshr bvashr))
+  (define shift2 (choose bvshl bvlshr bvashr))
+  (define k1 (choose (bv 1 8) (bv 2 8) (bv 7 8)))
+  (define k2 (choose (bv 1 8) (bv 2 8) (bv 7 8)))
+  (bvor (shift1 v k1) (shift2 v k2)))
+
+(define sol
+  (synthesize
+   #:forall (list x)
+   #:guarantee (assert (bveq (rotl1-sketch x)
+                             (concat (extract 6 0 x) (extract 7 7 x))))))
+(print-forms sol)</code></pre>
+<p>对比 <code>cvc5</code> 在两种场景下各自必须完成的工作：</p>
+<ol><li><strong>在直接 SyGuS-IF 中（1.5 小时）：</strong><ul><li>由于没有固定骨架，CFG 必须允许 <code>bvshl</code>、<code>bvlshr</code>、<code>bvor</code>、<code>bvand</code> 以及常量（<code>0..7</code> 或 <code>#x01</code>）等以<strong>任意深度和任意顺序</strong>组合。</li><li>在包含 6 个二元算子与 4 个叶子的 CFG 中，深度为 4 的语法树有多少棵？<strong>数十万棵</strong>，其中 99.9% 都是无意义或语义重复的变体（如 <code>(bvor (bvshl x #x00) x)</code>、<code>(bvor a b)</code> vs. <code>(bvor b a)</code>）。</li><li>此外，在较宽的位向量（32 或 64 位）上，诸如 <code>31</code> 或 <code>63</code> 这样的移位常量往往没有直接列在文法叶节点中，迫使 CEGIS 必须通过反复拼凑 <code>1 + 1 + ...</code> 来合成常量，或在几十轮迭代中不断测试大量无用候选！</li></ul></li><li><strong>在 Rosette 中（约 2 秒）：</strong><ul><li><strong>有限且结构化的搜索树：</strong> <em>sketch</em> 已经把形状固定为 <code>(bvor (shift1 v k1) (shift2 v k2))</code>！唯一的自由度只是 <strong>4 个有限选择变量</strong>（<code>shift1</code>、<code>shift2</code>、<code>k1</code>、<code>k2</code> $\implies$ 结构组合总数仅有 $3 \times 3 \times 3 \times 3 = 81$ 种！）。</li><li><strong>调用 SMT 前的部分符号求值与化简：</strong> 在把公式交给 <code>cvc5</code> 之前，Rosette 先用布尔选择比特 $b_1, b_2, \dots$ 展开这棵固定语法树并化简所有常量。<code>cvc5</code> 收到的是单一且干净的一阶 SMT 查询，完全无需枚举任何文法——底层 <strong>CDCL($T$) + bit-blasting</strong> 算法瞬间就能解出这 4 个选择器[7, 61, 62]！</li></ul></li></ol>
+<p><strong>工程实践启示：</strong></p>
+<ul><li>当你<strong>不知道</strong>算法的结构形态、希望从小巧文法中发现意想不到的代数恒等式（或自动生成 <code>synth-inv</code> 循环不变式）时，使用<strong>直接 SyGuS-IF（<code>cvc5</code>）</strong>[59, 60]。</li><li>当你<strong>已经掌握例程的大体架构</strong>（如“两次移位组合”或“带掩码与步长的循环”）、只想在几秒钟内填出微妙细节、魔数常量或边界条件时，使用 <strong>Rosette <em>sketching</strong></em>[7, 61, 62]。</li></ul>
+<hr />
+<h2>4. 实战实验路线（第 31 周）</h2>
+<ol><li>安装 <strong><code>cvc5</code></strong>（验证 <code>cvc5 --version</code>）与 <strong>Racket + Rosette</strong>（<code>raco pkg install rosette</code>）[7, 59, 61]。</li><li>使用 <code>cvc5 --lang=sygus2</code> 运行 <code>max3.sy</code>、<code>loop_inv.sy</code> 与 <code>isolate_lsb.sy</code>（来自模块 01），记录耗时并检查输出的 <code>(define-fun ...)</code>。</li><li>编写上述 <code>#lang rosette</code> 版的 <code>rotl1.rkt</code>，并编写一个开放位向量文法（含 <code>BV</code> 算子与常量 <code>#x00..#x07</code>）的等价 SyGuS-IF 版本 <code>rotl1.sy</code>，实际测量并对比两者运行时间，亲手复现 <strong><code>#10578</code></strong> 所揭示的性能差异[62]。</li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[5]</strong> <code>hohieuai/awesome-formal-verification</code> — <a href="https://github.com/hohieuai/awesome-formal-verification">GitHub</a></li><li><strong>[7]</strong> <em>A Procedure for SyGuS Solution Fitting via Matching and Rewrite</em> — <a href="https://repositum.tuwien.at/bitstream/20.500.12708/188826/1/Mohamed-2023-A%20Procedure%20for%20SyGuS%20Solution%20Fitting%20via%20Matching%20and%20Rewr...-vor.pdf">TU Wien Repositum</a></li><li><strong>[59]</strong> <em>Syntax-Guided Synthesis in an SMT Solver</em> (Andrew Reynolds) — <a href="http://homepage.divms.uiowa.edu/~ajreynol/pres-sygus2023.pdf">Slides PDF</a></li><li><strong>[60]</strong> <em>Search-based Program Synthesis</em> (Alur et al., CACM 2018) — <a href="https://www.cis.upenn.edu/~alur/CACM18.pdf">PDF</a></li><li><strong>[61]</strong> <em>Lecture 7: Synthesis with constraints</em> — MIT CSAIL (Armando Solar-Lezama) — <a href="https://people.csail.mit.edu/asolar/SynthesisCourse/Lecture7.htm">MIT</a></li><li><strong>[62]</strong> <em>SyGuS vs. Rosette performance #10578</em> — cvc5 — <a href="https://github.com/cvc5/cvc5/discussions/10578">GitHub Discussions</a></li></ul>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>返回上级：</strong> <a href="README.html">关卡 16：程序综合与 Capstone</a></li><li><strong>上一节：</strong> <a href="02-cegis-and-solution-fitting.html">02 — CEGIS 归纳循环与 <em>Solution Fitting</em></a></li><li><strong>下一节：</strong> <a href="04-capstone-multi-paradigm-verification.html">04 — 最终综合项目（Capstone）：多范式验证流水线</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

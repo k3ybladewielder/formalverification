@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 — SMT-LIB 标准与 Z3、cvc5、Bitwuzla 实战 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-2/stage-03/03-smt-lib-z3-cvc5-bitwuzla.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-2/stage-03/03-smt-lib-z3-cvc5-bitwuzla.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-2/stage-03/03-smt-lib-z3-cvc5-bitwuzla.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-2/stage-03/03-smt-lib-z3-cvc5-bitwuzla.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>03 — SMT-LIB 标准与 Z3、cvc5、Bitwuzla 实战</h1>
+<p><a href="README.html">关卡目录</a> | <a href="02-dpll-t-and-smt-theories.html">上一篇：02 — DPLL(T) 架构与核心 SMT 理论</a> | <a href="04-quantifier-instantiation-and-stability.html">下一篇：04 — 量词实例化与规模扩展脆弱性</a></p>
+<hr />
+<p>2006 年，Joshua Bloch 披露了一个在 Java 标准库（<code>java.util.Arrays.binarySearch</code>）及几乎所有 C 语言教材中潜伏了<strong>九年</strong>的著名缺陷：计算区间中点的代码 <code>int mid = (lo + hi) / 2;</code>。在常规单元测试中（数组长度为 10 或 10,000 个元素），<code>lo + hi</code> 永远不会出错。但如果数组超过 $2^{30}$ 个元素且 <code>lo + hi</code> 超过 $2^{31} - 1$，求和就会发生<strong>有符号溢出（<em>signed overflow</em>）</strong>并变为负数——导致运行时出现负数数组索引！</p>
+<p>手工测试 $2^{64}$ 对 <code>(lo, hi)</code> 是不可能的。然而，只需用 <strong>SMT-LIB v2</strong>（或结合 <strong>Z3/cvc5</strong> 的 Python）编写 10 行代码，SMT 求解器就能在不到 10 毫秒内符号化地检查<strong>全部 $2^{64}$ 种情况</strong>并吐出一个具体反例 [1, 5]。</p>
+<hr />
+<h2>核心概念与术语</h2>
+<ul><li><strong>SMT-LIB v2（<code>.smt2</code>）：</strong> 与任意 SMT 求解器通信的全球标准文本语言。它采用带括号的前缀语法（S-表达式，Lisp 风格）：不再写 <code>x + y &lt;= 10</code>，而是写 <code>(&lt;= (+ x y) 10)</code>。</li><li><strong>核心 SMT-LIB 命令：</strong><ul><li><code>(set-logic &lt;L&gt;)</code>：声明需要启用的理论组合。</li><li><code>(declare-const x Int)</code> / <code>(declare-fun f (Int) Int)</code>：声明常量或函数。</li><li><code>(define-fun nome (...) Tipo corpo)</code>：创建可复用的缩写（宏）。</li><li><code>(assert &lt;expr&gt;)</code>：向当前上下文添加一条约束。</li><li><code>(check-sat)</code>：询问是否存在满足所有断言的赋值（返回 <code>sat</code>、<code>unsat</code> 或 <code>unknown</code>）。</li><li><code>(get-model)</code> / <code>(get-unsat-core)</code>：提取反例（当结果为 <code>sat</code> 时）或最小矛盾约束集（当结果为 <code>unsat</code> 时）。</li><li><code>(push)</code> / <code>(pop)</code>：创建并撤销增量检查点，以便在不丢失已学状态的情况下测试变体。</li></ul></li><li><strong><code>QF_*</code> 逻辑（<em>Quantifier-Free</em>，无量词片段）：</strong> 添加 <code>QF_</code> 前缀向求解器保证<strong>不存在量词</strong>（<code>forall</code>/<code>exists</code>），从而保持搜索的可判定性：<ul><li><code>QF_LIA</code>：线性数学整数（$\mathbb{Z}$）。</li><li><code>QF_BV</code>：固定位宽的位向量（<em>bit-vectors</em>）。</li><li><code>QF_ALIA</code> / <code>QF_ABV</code>：分别与整数或位向量组合的数组（<em>arrays</em>）。</li></ul></li><li><strong>Z3（Microsoft Research）：</strong> 通用型 SMT 求解器，也是 Dafny、Alive2、Rosette 及众多工业验证器的默认后端；拥有成熟的 Python API（<code>z3-solver</code>）[5]。</li><li><strong>cvc5：</strong> CVC4 的继任者（Stanford / UIowa），高度模块化，在字符串（<em>strings</em>）、量词、证明证书与 SyGuS 综合方面处于领先地位 [5, 7]。</li><li><strong>Bitwuzla：</strong> 高度专注于位向量（<code>BV</code>）、数组（<code>ABV</code>）与浮点（<code>FP</code>）的引擎，在 <strong>SMT-COMP</strong> 竞赛的相应赛道中常年位居榜首 [5]。</li><li><strong>反例（<code>get-model</code>）对比不可满足核（<code>get-unsat-core</code>）：</strong> 由于我们通过“取反性质”来验证，因此 <code>sat</code> 表示<strong>发现缺陷</strong>（<code>get-model</code> 给出精确的测试用例！），而 <code>unsat</code> 表示<strong>性质得证</strong>（<code>get-unsat-core</code> 有助于确认前置假设本身没有暗藏矛盾）。</li></ul>
+<hr />
+<h2>1. 基于 SMT 验证的黄金法则</h2>
+<p>为了证明前置条件 $P$ 总能保证后置条件 $Q$，我们绝不能询问 $P \rightarrow Q$ 是否可满足（因为只要存在一个使 $P \rightarrow Q$ 为真的输入，即使它在其他输入下失败，求解器也会返回 <code>sat</code>！）。我们必须检查该蕴含式的<strong>否定</strong>是否不可能成立：</p>
+<div class="math-block">$$\text{Valid}(P \rightarrow Q) \;\iff\; \text{UNSAT}(P \land \neg Q)$$</div>
+<ul><li><strong>通俗读法：</strong> “$P$ 总是蕴含 $Q$”这一规则对所有输入成立，当且仅当不存在任何输入（<code>UNSAT</code>）同时满足 $P$ 为真且 $Q$ 为假。</li><li><strong>具体示例：</strong> 我们想证明“若 $x \ge 5$，则 $x &gt; 0$”。我们向求解器发送 <code>x &gt;= 5</code> <strong>且</strong> <code>NOT (x &gt; 0)</code>（即 <code>x &lt;= 0</code>）。不存在既 $\ge 5$ 又 $\le 0$ 的数 $\implies$ <code>unsat</code> $\implies$ 规则得证！</li></ul>
+<div class="mermaid">
+flowchart LR
+    SPEC["性质 P -&gt; Q"] --&gt;|"取反：assert P AND (NOT Q)"| SMT2["SMT-LIB 脚本（.smt2）/ Python API"]
+    SMT2 --&gt; Z3["Z3"]
+    SMT2 --&gt; CVC5["cvc5"]
+    SMT2 --&gt; BW["Bitwuzla（BV / ABV / FP）"]
+    Z3 &amp; CVC5 &amp; BW --&gt; RES{"check-sat"}
+    RES --&gt;|"unsat"| PROOF["性质得证（+ get-unsat-core）"]
+    RES --&gt;|"sat"| CEX["发现缺陷！（get-model -&gt; 反例）"]
+    RES --&gt;|"unknown"| UNK["超时 / 不可判定理论"]
+</div>
+<hr />
+<h2>2. 完整 SMT-LIB v2（<code>.smt2</code>）脚本与带注释输出</h2>
+<h3>示例 A：<code>QF_LIA</code> 中的算术不变式</h3>
+<p>我们想证明：若 $x \ge 0$、$y \ge 0$ 且 $x + y \le 10$，则 $2x + y \le 20$。在文件 <code>arith_inv.smt2</code> 中对结论取反：</p>
+<pre><code class="language-smt2">(set-logic QF_LIA)
+(declare-const x Int)
+(declare-const y Int)
+
+; Hipoteses (P)
+(assert (&gt;= x 0))
+(assert (&gt;= y 0))
+(assert (&lt;= (+ x y) 10))
+
+; Negacao da conclusao (NOT Q): queremos que seja impossivel!
+(assert (not (&lt;= (+ (* 2 x) y) 20)))
+
+(check-sat)</code></pre>
+<p>在两个引擎上的运行与输出：</p>
+<pre><code class="language-bash">$ z3 arith_inv.smt2
+unsat
+
+$ cvc5 --lang smt2 arith_inv.smt2
+unsat</code></pre>
+<p><em>结果解读：</em> <code>unsat</code> 从数学上证明不存在任何整数对 $(x, y) \in \mathbb{Z}^2$ 在满足前置假设的同时违反 $2x + y \le 20$。</p>
+<hr />
+<h3>示例 B：捕获二分查找中的溢出缺陷（<code>QF_BV</code>）</h3>
+<p>现在我们对 32 位有符号整数（<code>(_ BitVec 32)</code>）建模。注意有符号操作中的前缀 <code>s</code>：<code>bvsle</code>（<em>signed less-or-equal</em>）与 <code>bvsdiv</code>（<em>signed division</em>），因为在二进制补码下 <code>#x80000000</code> 是负数（$-2^{31}$），而在无符号语义下却是正数（$+2^{31}$）！</p>
+<p>保存为 <code>binary_search_overflow.smt2</code>：</p>
+<pre><code class="language-smt2">(set-logic QF_BV)
+(declare-const lo (_ BitVec 32))
+(declare-const hi (_ BitVec 32))
+
+; Pre-condicao: 0 &lt;= lo &lt;= hi (comparacao COM sinal: bvsle)
+(assert (bvsle #x00000000 lo))
+(assert (bvsle lo hi))
+
+; Formula com bug: mid = (lo + hi) / 2
+(define-fun mid_bug () (_ BitVec 32)
+  (bvsdiv (bvadd lo hi) #x00000002))
+
+; Negacao da propriedade esperada: queremos achar algum caso onde mid_bug saia de [lo, hi]
+(assert (not (and (bvsle lo mid_bug) (bvsle mid_bug hi))))
+
+(check-sat)
+(get-model)</code></pre>
+<p>在 <strong>Z3</strong>、<strong>cvc5</strong> 与 <strong>Bitwuzla</strong> 上运行：</p>
+<pre><code class="language-bash">$ z3 binary_search_overflow.smt2
+sat
+(
+  (define-fun hi () (_ BitVec 32) #x40000000)
+  (define-fun lo () (_ BitVec 32) #x40000000)
+)
+
+$ bitwuzla binary_search_overflow.smt2
+sat
+(
+  (define-fun lo () (_ BitVec 32) #b01000000000000000000000000000000)
+  (define-fun hi () (_ BitVec 32) #b01000000000000000000000000000000)
+)</code></pre>
+<p><em>如何解读输出：</em></p>
+<ul><li>十六进制 <code>#x40000000</code> 等于 $2^{30} = 1\,073\,741\,824$。</li><li><code>lo</code> 与 <code>hi</code> 均被赋值为 $2^{30}$（满足 <code>0 &lt;= lo &lt;= hi</code>！）。</li><li>然而 <code>bvadd lo hi</code> 产生 <code>#x80000000</code>，在 32 位二进制补码中等于 <strong>$-2\,147\,483\,648$</strong>。除以 2（<code>bvsdiv</code>）后，<code>mid_bug</code> 变为 <code>#xc0000000</code>（<strong>$-1\,073\,741\,824$</strong>），这是一个负数，直接违反 <code>lo &lt;= mid_bug</code>！</li><li>如果将 <code>mid_bug</code> 替换为安全公式 <code>(bvadd lo (bvsdiv (bvsub hi lo) #x00000002))</code>，Z3、cvc5 与 Bitwuzla 会立刻返回 <strong><code>unsat</code></strong>——从而对全部 $2^{64}$ 对 <code>(lo, hi)</code> 证明绝对安全 [5]。</li></ul>
+<hr />
+<h3>示例 C：元素交换后的数组保持性（<code>QF_ALIA</code>）</h3>
+<p>我们对数组 <code>a</code> 中位置 <code>i</code> 与 <code>j</code> 的元素交换建模，并验证这两个位置的值是否已交换，以及任意其他索引 <code>k</code>（$k \neq i, k \neq j$）是否保持不变：</p>
+<pre><code class="language-smt2">(set-logic QF_ALIA)
+(declare-const a (Array Int Int))
+(declare-const i Int)
+(declare-const j Int)
+(declare-const k Int)
+
+; Troca funcional: a1 = store(a, i, a[j]); a_swapped = store(a1, j, a[i])
+(define-fun a_swapped () (Array Int Int)
+  (store (store a i (select a j)) j (select a i)))
+
+; Negacao das 3 propriedades esperadas apos a troca
+(assert (not (and
+  (= (select a_swapped i) (select a j))
+  (= (select a_swapped j) (select a i))
+  (=&gt; (and (distinct k i) (distinct k j))
+      (= (select a_swapped k) (select a k)))
+)))
+
+(check-sat)</code></pre>
+<p>Z3 与 cvc5 上的预期输出：</p>
+<pre><code class="language-text">unsat</code></pre>
+<p>即使当 <code>i = j</code> 时，该表达式依然完全成立（注意：内层 <code>store</code> 先在位置 <code>i</code> 写入 <code>a[i]</code>，外层 <code>store</code> 再写入先前读取的原值 <code>a[i]</code>）。</p>
+<hr />
+<h2>3. 完整 Python 脚本：Z3（<code>z3-solver</code>）与 cvc5（<code>cvc5</code>）</h2>
+<p>在验证工程中，我们通常用 Python 编写查询生成器，将 SMT 集成进分析流水线。下面给出一个完整的 <strong>Z3</strong> 脚本，展示：（1）使用 <code>push()</code>/<code>pop()</code> 进行模型搜索与增量证明；（2）使用 <code>unsat_core()</code> 诊断相互冲突的前置假设 [5]：</p>
+<pre><code class="language-python">from z3 import (
+    And, BitVec, BitVecVal, Int, Not, Solver, sat, unsat
+)
+
+
+def check_midpoint_safe() -&gt; None:
+    s = Solver()
+    lo = BitVec("lo", 32)
+    hi = BitVec("hi", 32)
+    zero = BitVecVal(0, 32)
+    two = BitVecVal(2, 32)
+
+    # Em Z3 Python, &lt;= e / sobre BitVec sao SIGNED (com sinal) por padrao!
+    s.add(zero &lt;= lo, lo &lt;= hi)
+
+    # 1. Testar formula com bug: (lo + hi) / 2 dentro de um escopo incremental
+    mid_bug = (lo + hi) / two
+    s.push()
+    s.add(Not(And(lo &lt;= mid_bug, mid_bug &lt;= hi)))
+    if s.check() == sat:
+        m = s.model()
+        print("BUG encontrado em (lo + hi) / 2! Contraexemplo:")
+        print(f"  lo = {m[lo].as_signed_long()}, hi = {m[hi].as_signed_long()}")
+        print(f"  mid_bug = {m.eval(mid_bug).as_signed_long()}")
+    s.pop()  # Remove apenas a assercao de bug, preservando (0 &lt;= lo &lt;= hi)
+
+    # 2. Testar formula segura: lo + (hi - lo) / 2
+    mid_safe = lo + (hi - lo) / two
+    s.push()
+    s.add(Not(And(lo &lt;= mid_safe, mid_safe &lt;= hi)))
+    print("Formula segura lo + (hi - lo) / 2:", s.check())
+    s.pop()
+
+
+def diagnose_contradictory_spec() -&gt; None:
+    """Usa assert_and_track e unsat_core() para isolar pre-condicoes impossíveis."""
+    s = Solver()
+    x, y = Int("x"), Int("y")
+
+    s.assert_and_track(x &gt; 10, "req_x_min")
+    s.assert_and_track(y &gt;= 0, "req_y_nonneg")
+    s.assert_and_track(x + y &lt; 5, "req_sum_bound")
+    s.assert_and_track(y == 2 * x, "req_unused_relation")
+
+    if s.check() == unsat:
+        print("Especificacao inconsistente! Unsat core:", s.unsat_core())
+
+
+if __name__ == "__main__":
+    check_midpoint_safe()
+    diagnose_contradictory_spec()</code></pre>
+<h3>Z3 脚本的带注释真实输出</h3>
+<pre><code class="language-text">BUG encontrado em (lo + hi) / 2! Contraexemplo:
+  lo = 1073741824, hi = 1073741824
+  mid_bug = -1073741824
+Formula segura lo + (hi - lo) / 2: unsat
+Especificacao inconsistente! Unsat core: [req_x_min, req_y_nonneg, req_sum_bound]</code></pre>
+<p>注意 <code>req_unused_relation</code>（<code>y == 2 * x</code>）<strong>并未</strong>进入 <code>unsat_core()</code>，因为仅前三条约束就足以引发矛盾！这一点对于防止因空洞假设意外得出 <code>unsat</code> 而盲目庆祝至关重要。</p>
+<h3><strong>cvc5</strong> Python API 等价实现（<code>pip install cvc5</code>）</h3>
+<pre><code class="language-python">import cvc5
+from cvc5 import Kind
+
+solver = cvc5.Solver()
+solver.setLogic("QF_BV")
+solver.setOption("produce-models", "true")
+
+bv32 = solver.mkBitVectorSort(32)
+lo = solver.mkConst(bv32, "lo")
+hi = solver.mkConst(bv32, "hi")
+zero = solver.mkBitVector(32, 0)
+two = solver.mkBitVector(32, 2)
+
+solver.assertFormula(solver.mkTerm(Kind.BITVECTOR_SLE, zero, lo))
+solver.assertFormula(solver.mkTerm(Kind.BITVECTOR_SLE, lo, hi))
+
+mid_bug = solver.mkTerm(Kind.BITVECTOR_SDIV, solver.mkTerm(Kind.BITVECTOR_ADD, lo, hi), two)
+ok = solver.mkTerm(
+    Kind.AND,
+    solver.mkTerm(Kind.BITVECTOR_SLE, lo, mid_bug),
+    solver.mkTerm(Kind.BITVECTOR_SLE, mid_bug, hi),
+)
+solver.assertFormula(solver.mkTerm(Kind.NOT, ok))
+
+print("cvc5 result:", solver.checkSat())
+print("lo =", solver.getValue(lo), "hi =", solver.getValue(hi))</code></pre>
+<p><strong>cvc5</strong> 预期输出：</p>
+<pre><code class="language-text">cvc5 result: sat
+lo = #b01000000000000000000000000000000 hi = #b01000000000000000000000000000000</code></pre>
+<hr />
+<h2>常见陷阱</h2>
+<ol><li><strong>混用位向量的有符号（<code>signed</code>）与无符号（<code>unsigned</code>）运算符：</strong> 在 SMT-LIB v2 中两者的区分是显式的（<code>bvsle</code>/<code>bvsdiv</code> 对比 <code>bvule</code>/<code>bvudiv</code>）。在 Z3 Python 中，<code>BitVec</code> 上的 <code>&lt;</code>、<code>&lt;=</code>、<code>/</code>、<code>&gt;&gt;</code> 默认均为<strong>有符号</strong>运算；如果要对 <code>size_t</code> 索引或内存地址建模，必须显式使用 <code>ULT</code>、<code>ULE</code>、<code>UDiv</code> 与 <code>LShR</code>！</li><li><strong>因前置条件本身已为 <code>UNSAT</code> 而“意外得证”：</strong> 如果输入前提中同时包含 <code>x &gt; 10</code> 与 <code>x &lt; 5</code>，那么对任何取反后的性质 <code>Q</code> 都会返回 <code>unsat</code>（即 <em>Ex Falso Quodlibet</em>，爆炸原理）。务必先在不加 <code>Not(Q)</code> 的情况下做一次预检，确认前置假设至少允许一个合法状态（<code>sat</code>）。</li><li><strong>在 SMT-LIB 中忘记开启 <code>:produce-unsat-cores</code>：</strong> 在命令行模式下，<code>get-unsat-core</code> 要求在文件顶部声明 <code>(set-option :produce-unsat-cores true)</code> 并为每条断言打上标签 <code>(! expr :named my_name)</code>。</li><li><strong>无必要地将 <code>BitVec</code> 转换为 <code>Int</code>（<code>bv2int</code>）：</strong> 混用 <code>BV</code> 与 <code>LIA</code> 会阻碍 Bitwuzla 发挥纯位向量引擎优势，并可能在比特与整数之间引入非线性或指数级约束。</li></ol>
+<hr />
+<h2>实验指导（第 6 周 — 第 1 与第 2 部分）</h2>
+<ol><li>安装 <strong>Z3</strong>（<code>z3</code> 命令行 + <code>pip install z3-solver</code>）、<strong>cvc5</strong> 与 <strong>Bitwuzla</strong> [5]。</li><li>在相应引擎上运行上述三个 <code>.smt2</code> 脚本（<code>QF_LIA</code>、<code>QF_BV</code>、<code>QF_ALIA</code>），并对比求解耗时与输出格式。</li><li>修改 <code>QF_BV</code> 脚本以检验 C 语言中的另一经典缺陷：对于 <code>int32_t x</code>，何时会出现 <code>abs(x) &lt; 0</code>？（提示：<code>INT_MIN = -2^31</code> 在 32 位下没有对应的正数！）</li><li>在 Python（<code>z3-solver</code>）中对资源分配或访问控制规则建模，使用 <code>solver.model()</code> 检查违例反例，并使用 <code>assert_and_track</code> + <code>unsat_core()</code> 诊断人为注入的矛盾 [5]。</li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI (<a href="https://is.muni.cz/el/fi/jaro2018/IA159/um/01_intro.pdf?stahnout=1;dk%3DeqQQqZ1V">PDF</a>)</li><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub (<a href="https://github.com/hohieuai/awesome-formal-verification">Repo</a>)</li><li><strong>[7]</strong> A Procedure for SyGuS Solution Fitting via Matching and Rewrite (<a href="https://repositum.tuwien.at/bitstream/20.500.12708/188826/1/Mohamed-2023-A%20Procedure%20for%20SyGuS%20Solution%20Fitting%20via%20Matching%20and%20Rewr...-vor.pdf">PDF</a>)</li><li><strong>[25]</strong> Appendix: Essential Tools &amp; Resources — Program Synthesis (<a href="https://leanpub.com/read/neural-symbolic/appendix-essential-tools--resources">Texto</a>)</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

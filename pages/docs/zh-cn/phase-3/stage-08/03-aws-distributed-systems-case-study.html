@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 — 工业案例剖析：AWS 分布式系统实战 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-3/stage-08/03-aws-distributed-systems-case-study.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-08/03-aws-distributed-systems-case-study.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-08/03-aws-distributed-systems-case-study.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-08/03-aws-distributed-systems-case-study.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>03 — 工业案例剖析：AWS 分布式系统实战</h1>
+<p><a href="README.html">返回关卡 08 目录</a> | <a href="02-tla-plus-and-tlc.html">上一节：02 — TLA+ 时序行动逻辑与 TLC 验证器</a> | <a href="04-spin-promela-and-debugging.html">下一节：04 — SPIN、Promela 与反例调试</a></p>
+<hr />
+<p>数十年来，一个流传甚广的迷思阻碍了形式化方法在航空航天和微处理器以外行业的应用：<em>“形式化验证必须由博士团队操刀，证明一个程序要花好几年，完全跟不上敏捷软件工程的节奏。”</em> 2015 年，<strong>Amazon Web Services（AWS）</strong> 的工程师——Chris Newcombe、Tim Rath、Fan Zhang、Bogdan Munteanu、Marc Brooker 与 Michael Deardeuff——在 <em>Communications of the ACM</em> 发表了《<em>How Amazon Web Services Uses Formal Methods</em>》，彻底打破了这一迷思 [5]。</p>
+<p>该论文展示了普通分布式系统工程师如何通过学习 <strong>TLA+ 与 TLC</strong>，在云基础设施核心服务——<strong>S3</strong>、<strong>DynamoDB</strong>、<strong>EBS（<em>Elastic Block Store</em>）</strong>以及<strong>内部分布式锁管理器</strong>——中发现了极其隐蔽且严重的缺陷；而这些缺陷此前均已通过了严格的专家评审以及大规模自动化测试套件的检验 [5]。</p>
+<hr />
+<h2>核心概念与术语</h2>
+<h3>1. 分布式系统故障词汇表</h3>
+<ul><li><strong>崩溃-停止（<em>Crash-Stop</em>）vs. 崩溃-恢复（<em>Crash-Recovery</em>）：</strong> 在 <em>crash-stop</em> 模型中，服务器宕机后永不重启；而在真实的云环境（<em>crash-recovery</em>）中，服务器重启后会丢失全部易失性内存（RAM），仅保留宕机前持久化到磁盘的状态。</li><li><strong>网络分区（<em>Network Partition</em>）：</strong> 当网线、交换机或过载将服务器隔离为两组时：A 组以为 B 组已死，B 组也以为 A 组已死，然而两组其实都在正常运行并各自响应客户端请求。</li><li><strong>脑裂（<em>Split-Brain</em>）：</strong> 副本存储系统最可怕的噩梦：在网络分区或极端消息延迟期间，两台不同的服务器同时认为自己是<strong>唯一主节点</strong>（或租约持有者），进而接受互相冲突的写入，彻底损坏客户数据。</li><li><strong>租约（<em>Lease</em>）与纪元（<em>Epoch</em> / <em>Term</em>）：</strong> 租约是带有超时期限的锁；纪元是一个单调递增的代数编号，用于标识领导权世代，防止过时的旧主节点延迟写入并覆盖新主节点的决策。</li><li><strong>小规模作用域假设（<em>Small Scope Hypothesis</em>）：</strong> 支撑 TLC 工程有效性的关键经验观察：分布式协议中几乎所有逻辑缺陷都会在极小的实例规模下暴露——例如 2 到 3 个节点、少量消息以及 1 到 2 次故障 [5]。</li></ul>
+<hr />
+<h2>1. 为何测试与代码评审在分布式系统中会失效？</h2>
+<p>在 AWS，S3、DynamoDB 和 EBS 在数万台机器上全天候运行。实验室里被视为“罕见”的事件（丢包、漫长的垃圾回收停顿、副本重配置期间的节点重启）在全球尺度下<strong>每天都在发生</strong> [5]。在此环境下，传统手段由于三个结构性原因而失效 [5]：</p>
+<ol><li><strong>单元测试、集成测试与模糊测试（<em>Fuzzing</em>）：</strong> 即便随机注入故障数百万次，每次随机测试也只能从万亿级可能组合中抽取<strong>一条</strong>序列。若某个缺陷需要<strong>数十个并发步骤</strong>以特定罕见顺序交错触发，随机测试命中该序列的概率几乎为零。</li><li><strong>人工代码与设计评审：</strong> 人类工程师非常擅长推演“正常路径”以及单点故障（“如果主节点现在宕机怎么办？”）。然而，当三个异步事件交织在一起——<em>节点 A 遭遇网络延迟 + 节点 B 启动配置变更 + 节点 C 从磁盘重启并读入一条陈旧消息</em>——人脑根本无法追踪所有状态组合。</li><li><strong>错误的非对称代价：</strong> 在云基础设施中，协议缺陷很少只表现为显眼的 <code>HTTP 500</code>；它可能引发<strong>静默数据丢失</strong>或<strong>副本间永久分歧</strong>，造成极其严重的业务后果 [5]。</li></ol>
+<h3>1.1 协议缺陷逃逸评审的具体实例</h3>
+<p>设想一个基于租约（<em>lease</em>）的简化分布式锁协议，规定只有当前租约持有者才能向存储卷写入数据：</p>
+<ol><li>服务器 <strong>A</strong> 在纪元 <code>e = 1</code> 获得租约。</li><li><strong>A</strong> 遭遇漫长停顿（或网络延迟），但仍自认为租约有效。</li><li>协调者检测到 <strong>A</strong> 的租约已过期，于是将纪元 <code>e = 2</code> 的新租约授予服务器 <strong>B</strong>。</li><li><strong>B</strong> 开始向存储卷写入数据。</li><li><strong>就在这一瞬间</strong>，<strong>A</strong> 在纪元 <code>1</code> 发出的延迟写请求抵达存储卷磁盘——若磁盘未在每次原子写操作内部校验纪元 <code>e</code>（或者 <strong>A</strong> 在部分重启后未能重新加载最新纪元），<strong>A</strong> 的旧写入就会直接覆盖 <strong>B</strong> 的新写入！</li></ol>
+<p>人类评审员检查 <strong>A</strong> 的代码，看到 <code>if (has_lease) write();</code> 便予以放行；快速单元测试中租约也不会恰好在写入调用中途过期，测试同样通过！而 <strong>TLC</strong> 显式建模了任意消息延迟（<code>msgs&#x27; = msgs \cup {m}</code>）与租约过期，在数秒内即可捕获该交错路径：</p>
+<div class="mermaid">
+sequenceDiagram
+    participant A as "服务器 A (纪元 1)"
+    participant Coord as "租约协调者"
+    participant B as "服务器 B (纪元 2)"
+    participant Disk as "存储卷"
+
+    A-&gt;&gt;Coord: 获取租约 (纪元 = 1)
+    A-&gt;&gt;A: 检查 "has_lease" 后发生长停顿 / 网络延迟
+    Note over Coord: 超时! 协调者使 A 的租约过期
+    Coord-&gt;&gt;B: 授予新租约 (纪元 = 2)
+    B-&gt;&gt;Disk: 写入数据块 X (新值, 纪元 = 2)
+    A-&gt;&gt;Disk: A 的延迟写请求到达 (纪元 = 1)!
+    Note over Disk: 若磁盘未校验 纪元 = 2, A 将破坏数据块 X!
+</div>
+<p>倘若 <strong>B</strong> 此时还发生崩溃恢复（<em>crash-recovery</em>）并丢失了保存最新已知纪元的易失性变量，这就恰恰构成了传统测试无法覆盖的多步异步交互序列 [5]。</p>
+<hr />
+<h2>2. AWS 用 TLA+ 发现了什么（Newcombe et al., 2015）</h2>
+<p>Newcombe 等人（2015）[5] 记录了 AWS 工程师在多个核心系统中应用 TLA+（及 PlusCal）+ TLC 的实战成果：</p>
+<table><thead><tr><th>AWS 服务 / 组件</th><th>TLA+ 建模对象</th><th>论文记载的发现与影响</th></tr></thead><tbody><tr><td><strong>S3</strong></td><td>内部状态管理、副本复制与容错协议</td><td>在尚处设计阶段的新算法中捕获多处隐蔽缺陷；让团队敢于实施激进优化而无需担忧破坏不变式 [5]</td></tr><tr><td><strong>DynamoDB</strong></td><td>副本复制与成员关系（<em>membership</em> / 多副本共识）协议</td><td>发现了<strong>一个长达 35 步反例的真实缺陷</strong>，涉及并发故障与重配置——而该设计此前已通过所有专家评审 [5]！</td></tr><tr><td><strong>EBS（<em>Elastic Block Store</em>）</strong></td><td>复制卷管理与故障恢复</td><td>识别出在常规测试中需数月才能偶现、或仅在生产极端负载下才触发的恢复边界缺陷 [5]</td></tr><tr><td><strong>内部分布式锁管理器</strong></td><td>租约（<em>leases</em>）与故障检测协议</td><td>揭示了消息延迟与时钟偏移下的互斥违例，在上线前指导完成修复 [5]</td></tr></tbody></table>
+<div class="mermaid">
+flowchart TD
+    DESIGN["设计文档与人工评审"] --&gt;|"用 TLA+ 形式化 (100 至 1000 行)"| SPEC["数学规约 + 不变式"]
+    SPEC --&gt;|"TLC 穷举探索 (小规模模型)"| TLC["TLC 验证器 (BFS / DFS)"]
+    TLC --&gt;|"发现反例 (例如 DynamoDB 35 步缺陷)"| FIX["在编码前修正算法"]
+    FIX --&gt; SPEC
+    TLC --&gt;|"0 错误 + 激进优化验证通过"| PROD["充满信心地投入生产实现"]
+</div>
+<h3>2.1 为何选择 TLA+ 而非其他路径？</h3>
+<p>论文中作者解释，他们曾评估过交互式定理证明器（如关卡 06 所学的 Rocq/Isabelle），但最终在分布式协议设计中选择了 <strong>TLA+ / TLC</strong>，原因如下 [5]：</p>
+<ul><li>系统工程师无需逻辑学博士学位，只需约 <strong>2 到 3 周</strong>的学习与实践，即可掌握 TLA+ 并写出有用的规约 [5]。</li><li>AWS 的典型规约长度在 <strong>100 到 1,000 行</strong>之间，足够精炼，能随系统设计同步演进 [5]。</li><li>TLC 的错误反馈<strong>直接且具体</strong>（一条带编号的状态序列直指缺陷），而每当算法微调时，手工证明往往需要耗费长得多的时间去重新维护。</li></ul>
+<hr />
+<h2>3. AWS 案例的四条工程启示</h2>
+<p>Newcombe 等人（2015）总结的方法论结论已成为工业界应用模型检测的黄金准则 [5]：</p>
+<ol><li><strong>验证设计本身，而非仅验证代码：</strong> 在写下数千行生产代码<em>之前</em>就揪出一个 35 步的协议缺陷，能够省去数月的返工并避免重大生产事故 [5]。</li><li><strong>借助 <em>Small Scope Hypothesis</em> 捕获逻辑缺陷：</strong> TLC 虽无法从数学上直接证明 $N = 10,000$ 台服务器的情况，但 DynamoDB 著名的 35 步缺陷以及 S3 和 EBS 中的故障，全部都在极小规模模型（少数几个节点和少量并发故障）中暴露无遗——在这个尺度下 TLC 足以完成穷举 [5]。</li><li><strong>形式化验证解放激进优化：</strong> 这一收益常令初学者感到意外。没有形式化验证时，工程团队出于对未知隐患的恐惧，往往会在协议中保留慢速锁与冗余同步。有了在 TLC 中验证通过的规约作为保底，AWS 工程师得以<strong>大胆移除冗余步骤与锁</strong>，并在数学上确信不变式依然成立 [5]。</li><li><strong>警惕模型–代码鸿沟（<em>Code-to-Model Gap</em>）：</strong> TLA+ 验证的是<strong>抽象算法</strong>，而不是 C++/Java/Rust 源码，也管不到编译器或内存安全问题！忠实的工程落地需要配合其他手段来弥合这一鸿沟：将规约连接到轨迹验证测试（<em>trace validation</em>），并对真实代码使用 <strong>CBMC / Kani</strong>（关卡 09）和 <strong>Frama-C</strong>（关卡 12）等代码级验证器。</li></ol>
+<hr />
+<h2>4. 关键陷阱</h2>
+<ol><li><strong>企图在 TLA+ 中建模实现细节：</strong> 把 JSON 解析器、TCP <em>socket</em> 和线程池结构塞进 TLA+ 模型，会在几秒钟内引爆 TLC 的状态空间。应当仅对<strong>核心逻辑状态</strong>建模（纪元、法定人数 <em>quorum</em>、磁盘 vs. 易失性内存、在途消息）。</li><li><strong>遗漏环境的对抗性动作：</strong> 如果你的 TLA+ 模型只允许完美发送与接收，没有 <code>Crash</code>、丢包、重复或乱序动作，TLC 就会放行一个脆弱协议——而它在生产环境中第一根网线松动时就会崩溃。</li><li><strong>以为 TLA+ 可以取代代码验证：</strong> 哪怕拥有完美通过（<code>0 errors</code>）的 TLA+ 模型，C/Rust 实现代码依然可能出现缓冲区溢出、整数溢出或编码错误——这正是我们在关卡 09 与 10 学习 CBMC、Kani 与 CPAchecker 的原因！</li></ol>
+<hr />
+<h2>5. 实验指导（第 15 周 — 第三部分）</h2>
+<p>将 Newcombe 等人（2015）[5] 的论文直接与你的 TLC 实践相结合：</p>
+<ol><li><strong>引导阅读：</strong><ul><li>阅读 <em>"How Amazon Web Services Uses Formal Methods"</em>（Newcombe et al., CACM 2015，见 [5]），用一段话总结：(a) AWS 如何运用 <em>Small Scope Hypothesis</em>；(b) TLA+ 如何为 S3 的性能优化赋能；(c) 团队为何在初始设计阶段更青睐全自动的 TLC。</li></ul></li><li><strong><code>TwoPhase.tla</code> 中的 AWS 风格故障实验：</strong><ul><li>取出模块 02 的 <code>TwoPhase.tla</code>，添加一个贴近现实的宕机动作：<code>TMCrash == tmState = &quot;init&quot; /\ tmState&#x27; = &quot;crashed&quot; /\ UNCHANGED ...</code>（协调者在发出 <code>Commit</code>/<code>Abort</code> 之前崩溃）。</li><li>在 TLC 中观察活性性质（<code>AllCommitIfNoAbort</code>）的结果：协议会<strong>无限期阻塞</strong>，所有 RM 均被困在 <code>&quot;prepared&quot;</code> 状态！这直观地解释了为何 DynamoDB 等系统必须采用能容忍协调者宕机的协议（如 Paxos/Raft）。</li></ul></li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[5]</strong> hohieuai/awesome-formal-verification - GitHub（收录 <em>How Amazon Web Services Uses Formal Methods</em>, Newcombe et al., <em>Communications of the ACM</em>, 2015）。</li></ul>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>顶部：</strong> <a href="README.html">返回关卡 08 目录</a></li><li><strong>上一节：</strong> <a href="02-tla-plus-and-tlc.html">02 — TLA+ 时序行动逻辑与 TLC 验证器</a></li><li><strong>下一节：</strong> <a href="04-spin-promela-and-debugging.html">04 — SPIN、Promela 与反例调试</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

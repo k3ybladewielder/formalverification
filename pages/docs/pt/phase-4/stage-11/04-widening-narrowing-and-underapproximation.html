@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04 — Widening, Narrowing, Particionamento e Subaproximação — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-4/stage-11/04-widening-narrowing-and-underapproximation.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-4/stage-11/04-widening-narrowing-and-underapproximation.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-4/stage-11/04-widening-narrowing-and-underapproximation.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-4/stage-11/04-widening-narrowing-and-underapproximation.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>04 — Widening, Narrowing, Particionamento e Subaproximação</h1>
+<p><a href="README.html">Índice do Estágio 11</a> | <a href="03-abstract-domains-spectrum.html">Anterior: 03 — Espectro de Domínios Abstratos</a> | <a href="../stage-12/01-frama-c-eva-architecture.html">Próximo Estágio: 01 — Arquitetura do Frama-C/Eva →</a></p>
+<hr />
+<p>No módulo anterior, vimos que o domínio de <strong>Intervalos</strong> representa conjuntos infinitos de inteiros usando apenas dois números $[l, u]$. Porém, esse poder traz um perigo operacional sério: <strong>o reticulado de Intervalos não satisfaz a Condição de Cadeia Ascendente (ACC)</strong> [3, 43]. Podemos construir cadeias crescentes infinitas:</p>
+<div class="math-block">$$[0, 0] \sqsubset^\sharp [0, 1] \sqsubset^\sharp [0, 2] \sqsubset^\sharp [0, 3] \sqsubset^\sharp \dots$$</div>
+<p>Num programa com um laço <code>while</code>, o analisador não pode esperar milhões de passos — ou para sempre — até a cadeia estabilizar. Precisamos de um mecanismo que <strong>acelere a convergência e garanta terminação em tempo finito</strong> sem perder <em>soundness</em>, e depois de outro mecanismo que <strong>recupere a precisão perdida</strong> nessa aceleração [3, 43]. Por fim, contrastamos essa abordagem clássica de <strong>sobreaproximação</strong> (Cousot &amp; Cousot) com o paradigma moderno de <strong>subaproximação</strong> (<em>Incorrectness Logic</em> de O'Hearn) [3].</p>
+<hr />
+<h2>Conceitos Fundamentais e Terminologia</h2>
+<h3>1. Aceleração e Refinamento de Pontos Fixos</h3>
+<ul><li><strong>Operador de Alargamento (<em>Widening</em>, $\nabla : A \times A \to A$):</strong> Um operador binário que compara o estado da iteração anterior ($x$) com o novo estado candidato ($y$) e <strong>extrapola diretamente para o infinito</strong> (ou para um teto finito pré-selecionado) qualquer limite que tenha crescido, forçando o laço a estabilizar em pouquíssimos passos [3, 43].<ul><li><strong>Como ler em português:</strong> $x \nabla y$ lê-se <em>"$x$ alargado por $y$"</em> — <em>"mantenha o que não mudou entre $x$ e $y$, e jogue para $\pm\infty$ a ponta que se moveu!"</em></li><li><strong>Exemplo numérico imediato:</strong> $[0, 0] \nabla [0, 1] = [0, +\infty)$ (o piso $0$ ficou parado, mas o teto subiu de $0$ para $1$, então salta para $+\infty$).</li></ul></li><li><strong>Operador de Estreitamento (<em>Narrowing</em>, $\triangle : A \times A \to A$):</strong> Um operador aplicado <strong>somente após</strong> o <em>widening</em> ter convergido para um pós-ponto fixo <em>sound</em>. Ele conduz uma iteração descendente finita que usa as guardas do laço para substituir limites $\pm\infty$ excessivos pelos valores reais permitidos pelo código [3, 43].<ul><li><strong>Como ler em português:</strong> $x \triangle y$ lê-se <em>"$x$ estreitado por $y$"</em> — <em>"se alguma ponta de $x$ ainda estiver no infinito ($\pm\infty$), troque-a pela ponta finita que $y$ descobriu."</em></li><li><strong>Exemplo numérico imediato:</strong> $[0, +\infty) \triangle [0, 10] = [0, 10]$.</li></ul></li><li><strong>Iteração Retardada (<em>Delayed Widening</em>) e Limiares (<em>Thresholds</em>):</strong> Heurísticas práticas usadas em analisadores reais: em vez de ligar $\nabla$ na 1.ª volta do laço, o analisador faz $k$ iterações normais com $\sqcup^\sharp$ (para laços curtos de 3 ou 4 voltas terminarem com precisão exata), ou salta o teto primeiro para constantes extraídas do código (ex.: tamanho de <em>array</em> <code>16</code> ou <code>256</code>) antes de saltar para $+\infty$.</li><li><strong>Particionamento de Estados / Traços (<em>State / Trace Partitioning</em>):</strong> Técnica que mantém vários estados abstratos separados por ponto do programa (ex.: separando a 1.ª iteração do laço das iterações seguintes) em vez de fundir tudo num único <code>join</code> prematuro [3, 43].</li></ul>
+<h3>2. Sobreaproximação vs. Subaproximação</h3>
+<ul><li><strong>Sobreaproximação (<em>Over-Approximation</em> — Cousot &amp; Cousot, 1977):</strong> Garante $\text{Estados Reais} \subseteq \gamma(a)$ [1, 3]. Prova <strong>ausência de bugs</strong> (zero falsos negativos = <em>sound</em>), mas aceita <strong>falsos positivos</strong> (falsos alarmes).</li><li><strong>Subaproximação (<em>Under-Approximation</em> / <em>Incorrectness Logic</em> — O'Hearn, 2019+):</strong> Garante $\gamma(a) \subseteq \text{Estados Reais}$ [3]. Prova <strong>presença de bugs</strong> com <strong>zero falsos positivos</strong> (todo bug reportado é alcançável na prática), mas aceita <strong>falsos negativos</strong> (pode ignorar caminhos complexos).</li></ul>
+<hr />
+<h2>1. Traço Completo Linha a Linha: Sem <em>Widening</em>, Com <em>Widening</em> e Com <em>Narrowing</em></h2>
+<p>Vamos analisar o mesmo programa em C sob três regimes diferentes no domínio de <strong>Intervalos</strong>:</p>
+<pre><code class="language-c">int i = 0;        // p0 -&gt; p1 (entrada)
+while (i &lt; 10) {  // p1 (cabecalho do laco)
+    i = i + 1;    // p2 (corpo: i &lt; 10)
+}
+// p3 (saida: i &gt;= 10)</code></pre>
+<p>Em cada passo, a equação no cabeçalho $p_1$ junta a entrada inicial $[0, 0]$ com o retorno do corpo:</p>
+<div class="math-block">$$F^\sharp_{\text{cab}}(I) = [0, 0] \;\sqcup^\sharp\; \Big(\big(I \sqcap^\sharp (-\infty, 9]\big) +^\sharp [1, 1]\Big)$$</div>
+<h3>Cenário A: Iteração Padrão de Kleene (Sem <em>Widening</em>)</h3>
+<p>Partindo de $I_0 = [0, 0]$ no cabeçalho após a atribuição <code>i = 0</code>:</p>
+<ol><li>$I_0 = [0, 0]$. Corpo ($I_0 \sqcap^\sharp (-\infty, 9]$) = $[0, 0]$. Após <code>i++</code>: $[1, 1]$. $I_1 = [0, 0] \sqcup^\sharp [1, 1] = [0, 1]$.</li><li>$I_1 = [0, 1]$. Corpo = $[0, 1]$. Após <code>i++</code>: $[1, 2]$. $I_2 = [0, 0] \sqcup^\sharp [1, 2] = [0, 2]$.</li><li>$I_2 = [0, 2] \implies I_3 = [0, 3]$.</li><li>$\dots$ cresce 1 unidade por iteração: $[0, 4], [0, 5], [0, 6], [0, 7], [0, 8], [0, 9] \dots$</li><li><strong>Passo 10:</strong> $I_{10} = [0, 10]$. Corpo ($[0, 10] \sqcap^\sharp (-\infty, 9]$) = $[0, 9]$. Após <code>i++</code>: $[1, 10]$. $I_{11} = [0, 0] \sqcup^\sharp [1, 10] = [0, 10] = I_{10}$!</li></ol>
+<p>Levou <strong>11 iterações</strong> para <code>while (i &lt; 10)</code>. Se o limite fosse <code>while (i &lt; 1000000)</code>, levaria <strong>1.000.001 iterações</strong>; e se fosse <code>while (i &lt; n)</code> (com <code>n</code> desconhecido) ou <code>while (le_sensor() &gt; 0) i++</code>, <strong>não terminaria jamais!</strong></p>
+<h3>Cenário B: Iteração com <em>Widening</em> ($\nabla$) — Convergência em 2 Passos!</h3>
+<p>A definição formal de um operador de <em>widening</em> válido $\nabla : A \times A \to A$ exige [3, 43]:</p>
+<ol><li><strong>Cobertura:</strong> $\forall x, y.\; x \sqsubseteq^\sharp x \nabla y \;\land\; y \sqsubseteq^\sharp x \nabla y$.</li><li><strong>Estabilização finita:</strong> Toda sequência $x_{n+1} = x_n \nabla y_{n+1}$ estabiliza em um número finito de passos.</li></ol>
+<p>Em Intervalos, o <em>widening</em> clássico de Cousot &amp; Cousot é:</p>
+<div class="math-block">$$[a, b] \nabla [c, d] = \big[\; \text{se } c &lt; a \text{ então } -\infty \text{ senão } a,\quad \text{se } d &gt; b \text{ então } +\infty \text{ senão } b \;\big]$$</div>
+<p><em>(e $\bot \nabla y = y$, $x \nabla \bot = x$).</em></p>
+<p>Executando linha a linha em <code>while (i &lt; 10) { i = i + 1; }</code>:</p>
+<ul><li><strong>Início ($I_0$):</strong> $[0, 0]$.</li><li><strong>Passo 1:</strong><ul><li>Corpo: $I_0 \sqcap^\sharp (-\infty, 9] = [0, 0]$.</li><li>Após <code>i = i + 1</code>: $[0, 0] +^\sharp [1, 1] = [1, 1]$.</li><li>Candidato pelo <em>join</em>: $Y_1 = [0, 0] \sqcup^\sharp [1, 1] = [0, 1]$.</li><li>Aplicando $\nabla$: $I_1 = I_0 \nabla Y_1 = [0, 0] \nabla [0, 1]$. Como $0 \not&lt; 0$ (piso estável) e $1 &gt; 0$ (teto cresceu!), o teto salta para $+\infty$:</li></ul></li></ul>
+<div class="math-block">$$I_1 = \mathbf{[0, +\infty)}$$</div>
+<ul><li><strong>Passo 2:</strong><ul><li>Corpo: $[0, +\infty) \sqcap^\sharp (-\infty, 9] = [0, 9]$.</li><li>Após <code>i = i + 1</code>: $[0, 9] +^\sharp [1, 1] = [1, 10]$.</li><li>Candidato pelo <em>join</em>: $Y_2 = [0, 0] \sqcup^\sharp [1, 10] = [0, 10]$.</li><li>Aplicando $\nabla$: $I_2 = I_1 \nabla Y_2 = [0, +\infty) \nabla [0, 10]$. Como $0 \not&lt; 0$ e $10 \not&gt; +\infty$:</li></ul></li></ul>
+<div class="math-block">$$I_2 = [0, +\infty) = I_1 \quad \textbf{(Ponto fixo atingido em 2 passos!)}$$</div>
+<ul><li><strong>Saída do laço (<code>i &gt;= 10</code>):</strong></li></ul>
+<div class="math-block">$$I_{\text{saída}} = [0, +\infty) \sqcap^\sharp [10, +\infty) = \mathbf{[10, +\infty)}$$</div>
+<p><strong>Observe o ganho e o custo:</strong> Terminou em <strong>2 passos</strong> (e funcionaria em 2 passos mesmo se fosse <code>i &lt; 1000000000</code>!). E $[0, +\infty)$ é garantidamente um <strong>pós-ponto fixo <em>sound</strong></em> ($F^\sharp([0, +\infty)) = [0, 10] \sqsubseteq^\sharp [0, +\infty)$). Porém, na saída obtivemos $i \in [10, +\infty)$ em vez de $[10, 10]$ — se o programa fizesse <code>buf[i] = 0</code> com <code>buf[11]</code> após o laço, teríamos um <strong>falso alarme</strong>!</p>
+<h3>Cenário C: Fase Descendente com <em>Narrowing</em> ($\triangle$) — Recuperando <code>[0, 10]</code> e <code>[10, 10]</code>!</h3>
+<p>Como $I_{\text{wid}} = [0, +\infty)$ já é um pós-ponto fixo confirmado ($F^\sharp(I_{\text{wid}}) \sqsubseteq^\sharp I_{\text{wid}}$), podemos aplicar o <strong>estreitamento (<em>narrowing</em>, $\triangle$)</strong> para apertar limites infinitos sem jamais cruzar abaixo da semântica real [3, 43].</p>
+<p>Um <em>narrowing</em> válido satisfaz: (1) $y \sqsubseteq^\sharp x \implies y \sqsubseteq^\sharp (x \triangle y) \sqsubseteq^\sharp x$, e (2) toda sequência descendente estabiliza em passos finitos. Em Intervalos:</p>
+<div class="math-block">$$[a, b] \triangle [c, d] = \big[\; \text{se } a = -\infty \text{ então } c \text{ senão } a,\quad \text{se } b = +\infty \text{ então } d \text{ senão } b \;\big]$$</div>
+<p>Executando linha a linha a partir de $J_0 = I_{\text{wid}} = [0, +\infty)$:</p>
+<ul><li><strong>Passo 1 de Narrowing:</strong><ul><li>Calculamos $F^\sharp(J_0)$:<ul><li>Corpo: $[0, +\infty) \sqcap^\sharp (-\infty, 9] = [0, 9]$.</li><li>Após <code>i = i + 1</code>: $[1, 10]$.</li><li><em>Join</em> com entrada $[0, 0]$: $F^\sharp(J_0) = [0, 10]$.</li></ul></li><li>Aplicamos $\triangle$:</li></ul></li></ul>
+<div class="math-block">$$J_1 = J_0 \triangle F^\sharp(J_0) = [0, +\infty) \triangle [0, 10] = \mathbf{[0, 10]}$$</div>
+<p><em>(Porque $a = 0 \neq -\infty$ manteve $0$, e $b = +\infty$ foi substituído por $d = 10$!)</em></p>
+<ul><li><strong>Passo 2 de Narrowing (verificação):</strong><ul><li>$F^\sharp([0, 10]) = [0, 0] \sqcup^\sharp (([0, 10] \sqcap^\sharp (-\infty, 9]) +^\sharp [1, 1]) = [0, 10]$.</li><li>$J_2 = [0, 10] \triangle [0, 10] = [0, 10] = J_1$ (estabilizou!).</li></ul></li><li><strong>Saída do laço (<code>i &gt;= 10</code>):</strong></li></ul>
+<div class="math-block">$$J_{\text{saída}} = [0, 10] \sqcap^\sharp [10, +\infty) = \mathbf{[10, 10]} \quad \text{(Valor exato } i = 10\text{!)}$$</div>
+<div class="mermaid">
+flowchart LR
+    Init["Cabecalho inicial I_0 = [0, 0]"] --&gt;|"Ascendente + Widening (2 passos)"| Wid["Pos-Ponto Fixo Sound [0, +inf)"]
+    Wid --&gt;|"Descendente + Narrowing (1 passo)"| Nar["Refinado [0, 10] -&gt; Saida [10, 10]"]
+    Part["Particionamento de Estados"] -.-&gt;|"Evita joins prematuros em flags/if"| Wid
+</div>
+<blockquote class="alert alert-warning"><p><strong>WARNING</strong> — <strong>Armadilha de <em>Soundness</em>:</strong> Nunca aplique <em>narrowing</em> antes de a fase com <em>widening</em> ter convergido para um pós-ponto fixo real ($F^\sharp(x) \sqsubseteq^\sharp x$). Se você interromper o <em>widening</em> no meio por limite de iterações e aplicar $\triangle$, o resultado pode cair <strong>abaixo</strong> de $\text{lfp } F$ e perder <em>soundness</em> [3, 43]! Além disso, lembre-se de que $\nabla$ não é comutativo nem monótono, e só deve ser aplicado em <strong>pontos de corte de ciclos</strong> (cabeçalhos de laços), nunca em junções simples de <code>if/else</code> [43].</p></blockquote>
+<hr />
+<h2>2. Código Completo em Python: Analisador Estático de Intervalos</h2>
+<p>O script completo abaixo implementa o domínio <code>Interval</code> (tratando $\bot$, $\pm\infty$, <code>0 * inf</code> seguro, <code>join</code>, <code>meet</code>, <code>widen</code>, <code>narrow</code> e aritmética) e executa o laço <code>i = 0; while (i &lt; 10) { i = i + 1; }</code> nos três regimes:</p>
+<pre><code class="language-python">import math
+
+INF = math.inf
+
+def safe_mul(x, y):
+    return 0 if x == 0 or y == 0 else x * y
+
+class Interval:
+    def __init__(self, lo, hi):
+        self.lo = lo
+        self.hi = hi
+        self.is_bot = (lo &gt; hi)
+
+    @staticmethod
+    def bot():
+        return Interval(1, 0)
+
+    @staticmethod
+    def top():
+        return Interval(-INF, INF)
+
+    def __eq__(self, other):
+        if self.is_bot and other.is_bot:
+            return True
+        return (not self.is_bot and not other.is_bot and
+                self.lo == other.lo and self.hi == other.hi)
+
+    def __repr__(self):
+        if self.is_bot:
+            return "bot"
+        lo_s = "-inf" if self.lo == -INF else str(int(self.lo))
+        hi_s = "+inf" if self.hi == INF else str(int(self.hi))
+        return f"[{lo_s}, {hi_s}]"
+
+    def join(self, other):
+        if self.is_bot: return other
+        if other.is_bot: return self
+        return Interval(min(self.lo, other.lo), max(self.hi, other.hi))
+
+    def meet(self, other):
+        if self.is_bot or other.is_bot: return Interval.bot()
+        return Interval(max(self.lo, other.lo), min(self.hi, other.hi))
+
+    def widen(self, other):
+        if self.is_bot: return other
+        if other.is_bot: return self
+        lo = -INF if other.lo &lt; self.lo else self.lo
+        hi = INF if other.hi &gt; self.hi else self.hi
+        return Interval(lo, hi)
+
+    def narrow(self, other):
+        if self.is_bot or other.is_bot: return Interval.bot()
+        lo = other.lo if self.lo == -INF else self.lo
+        hi = other.hi if self.hi == INF else self.hi
+        return Interval(lo, hi)
+
+    def add(self, other):
+        if self.is_bot or other.is_bot: return Interval.bot()
+        return Interval(self.lo + other.lo, self.hi + other.hi)
+
+    def sub(self, other):
+        if self.is_bot or other.is_bot: return Interval.bot()
+        return Interval(self.lo - other.hi, self.hi - other.lo)
+
+    def mul(self, other):
+        if self.is_bot or other.is_bot: return Interval.bot()
+        pts = [safe_mul(a, b) for a in (self.lo, self.hi) for b in (other.lo, other.hi)]
+        return Interval(min(pts), max(pts))
+
+def loop_step(header, limit=10):
+    entry = Interval(0, 0)
+    body_in = header.meet(Interval(-INF, limit - 1))
+    body_out = body_in.add(Interval(1, 1))
+    return entry.join(body_out), body_in
+
+def analyze_loop(limit=10, use_widen=True, use_narrow=True):
+    h = Interval(0, 0)
+    step = 0
+    while True:
+        step += 1
+        cand, body = loop_step(h, limit)
+        nxt = h.widen(cand) if use_widen else cand
+        if nxt == h:
+            break
+        h = nxt
+    out_exit = h.meet(Interval(limit, INF))
+    print(f"Ascendente ({'widening' if use_widen else 'kleene'}): "
+          f"cabecalho={h}, corpo={body}, saida={out_exit} ({step} passos)")
+    if use_narrow:
+        for _ in range(5):
+            cand, body = loop_step(h, limit)
+            nxt = h.narrow(cand)
+            if nxt == h:
+                break
+            h = nxt
+        _, body = loop_step(h, limit)
+        out_exit = h.meet(Interval(limit, INF))
+        print(f"Apos narrowing: cabecalho={h}, corpo={body}, saida={out_exit}")
+
+if __name__ == "__main__":
+    analyze_loop(10, use_widen=False, use_narrow=False)
+    analyze_loop(10, use_widen=True, use_narrow=False)
+    analyze_loop(10, use_widen=True, use_narrow=True)</code></pre>
+<p>Saída exata ao executar o script:</p>
+<pre><code class="language-text">Ascendente (kleene): cabecalho=[0, 10], corpo=[0, 9], saida=[10, 10] (11 passos)
+Ascendente (widening): cabecalho=[0, +inf], corpo=[0, 9], saida=[10, +inf] (2 passos)
+Ascendente (widening): cabecalho=[0, +inf], corpo=[0, 9], saida=[10, +inf] (2 passos)
+Apos narrowing: cabecalho=[0, 10], corpo=[0, 9], saida=[10, 10]</code></pre>
+<hr />
+<h2>3. Particionamento de Estados e <em>Incorrectness Logic</em> (Subaproximação)</h2>
+<h3>3.1 Particionamento de Traços: Evitando <em>Joins</em> Prematuros</h3>
+<p>Considere uma variável <code>init</code> que marca se um <em>buffer</em> foi preenchido na 1.ª iteração:</p>
+<pre><code class="language-c">int init = 0, buf[10], acc = 0;
+for (int k = 0; k &lt; 10; k++) {
+    if (init == 0) { buf[0] = 5; init = 1; }
+    acc += buf[0];
+}</code></pre>
+<p>Se juntarmos imediatamente <code>init = 0</code> (entrada) com <code>init = 1</code> (fim da 1.ª volta), teremos <code>init in [0, 1]</code> e <code>buf[0]</code> parecerá <code>UNINITIALIZED</code> em todas as voltas! Com <strong>particionamento de traços</strong> (ex.: <code>-eva-slevel</code> no Frama-C/Eva), o analisador separa a 1.ª iteração (<code>init == 0</code>, que inicializa <code>buf[0]</code>) das iterações seguintes (<code>init == 1</code>, onde <code>buf[0] == 5</code> já é garantido) [11, 43].</p>
+<h3>3.2 Sobreaproximação (Cousot) vs. Subaproximação (<em>Incorrectness Logic</em>)</h3>
+<p>Mesmo com <em>narrowing</em> e particionamento, analisadores por sobreaproximação ainda podem emitir falsos positivos em códigos comerciais gigantescos (levando à <strong>fadiga de alarmes</strong>: engenheiros ignoram ferramentas que dão 90% de alertas falsos) [1, 3]. Para resolver esse problema, Peter O'Hearn (2019+) formalizou a <strong>Lógica de Incorreção (<em>Incorrectness Logic</em>)</strong>, que inverte o sentido da aproximação [3]:</p>
+<p>Considere o código:</p>
+<pre><code class="language-c">int *p = maybe_null(); // pode retornar NULL ou ponteiro valido
+if (complex_hash(x) == 42) {
+    // caminho complexo dificil de analisar estaticamente
+}
+*p = 10; // bug se p == NULL!</code></pre>
+<ul><li><strong>Analisador por Sobreaproximação (Cousot):</strong> Precisa cobrir <strong>todos</strong> os caminhos ($\text{Real} \subseteq \gamma(a)$). Mesmo que <code>maybe_null()</code> só retornasse <code>NULL</code> dentro de uma condição impossível que o domínio não entendeu, o analisador mantém <code>NULL</code> no conjunto abstrato e reporta um possível falso alarme. Em contrapartida, se reportar <strong>0 alarmes</strong>, prova ausência total de <em>null dereference</em>.</li><li><strong>Analisador por Subaproximação (<em>Incorrectness Logic</em> / Meta Pulse):</strong> Mantém apenas conjuntos de estados <strong>provadamente alcançáveis</strong> ($\gamma(a) \subseteq \text{Real}$). Ao encontrar um ramo complexo (<code>complex_hash(x) == 42</code>) cujo efeito é caro demais, ele <strong>pode descartar esse ramo com segurança</strong> e focar apenas no caminho mais curto onde provou <code>p == NULL</code>! Se encontrar um bug ali, há uma entrada real garantida (<strong>0 falsos positivos</strong>); se não encontrar nenhum bug, não prova que o código é seguro (pode haver bugs nos ramos descartados) [3, 51].</li></ul>
+<table><thead><tr><th>Dimensão</th><th>Sobreaproximação (Cousot &amp; Cousot, 1977)</th><th>Subaproximação / <em>Incorrectness Logic</em> (O'Hearn, 2019+)</th></tr></thead><tbody><tr><td><strong>Inclusão semântica</strong></td><td>$\text{Semântica Real} \subseteq \gamma(a)$</td><td>$\gamma(a) \subseteq \text{Semântica Real}$</td></tr><tr><td><strong>Objetivo</strong></td><td>Provar <strong>ausência de bugs</strong> (certificação)</td><td>Provar <strong>presença de bugs reais</strong> (CI/CD sem ruído)</td></tr><tr><td><strong>Falsos Negativos</strong></td><td><strong>Zero</strong> (dentro das hipóteses — <em>sound</em>)</td><td>Possíveis (caminhos difíceis são podados)</td></tr><tr><td><strong>Falsos Positivos</strong></td><td>Possíveis (de <em>joins</em>, <em>widening</em>, caixas)</td><td><strong>Zero</strong> (todo alerta possui trilha real reproduzível)</td></tr><tr><td><strong>Ferramentas típicas</strong></td><td>Astrée, Frama-C/Eva, NASA IKOS [4, 11, 41, 48]</td><td>Meta Infer (motor <em>Pulse</em>) [3, 51]</td></tr></tbody></table>
+<hr />
+<h2>4. Laboratório Prático (Semanas 21 e 22 — Entregável do Estágio 11)</h2>
+<ol><li><strong>Estenda o Analisador Python:</strong> Adicione à classe <code>Interval</code> da Seção 2 o método <code>div(self, other)</code> tratando os 3 casos de divisão com zero (Seção 1 do Módulo 03) e execute o analisador sobre <code>while (i &lt; 100) { i = i + 1; }</code>, confirmando <code>widening</code> $\to$ <code>[0, +inf]</code> e <code>narrowing</code> $\to$ <code>[0, 100]</code> (saída <code>[100, 100]</code>).</li><li><strong>Teste de Limite Simbólico:</strong> Adapte o código para simular <code>i = 0; while (i &lt; n)</code> onde <code>n</code> entra como <code>[1, 100]</code>, observando por que um analisador puramente intervalar gera alarme em <code>a[i]</code> e exigindo Octógonos para fechar a prova [43].</li></ol>
+<hr />
+<h2>Referências</h2>
+<blockquote><p><em> <strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI (<a href="https://is.muni.cz/el/fi/jaro2018/IA159/um/01_intro.pdf?stahnout=1;dk%3DeqQQqZ1V">PDF</a>) </em> <strong>[3]</strong> Theoretical Advances and Emerging Applications in Abstract Interpretation — Dagstuhl Report 23281 (<a href="https://drops.dagstuhl.de/storage/04dagstuhl-reports/volume13/issue07/23281/DagRep.13.7.66/DagRep.13.7.66.pdf">PDF</a>) <em> <strong>[4]</strong> Formal verification — University of Cambridge / John Harrison (<a href="https://www.cl.cam.ac.uk/~jrh13/papers/mark10.pdf">PDF</a>) </em> <strong>[11]</strong> A gentle introduction to C code verification using the Frama-C platform — Baptiste Pollien (<a href="https://baptiste-pollien.fr/uploads/frama-c_verification_process.pdf">PDF</a>) <em> <strong>[41]</strong> CS615: Formal Specification and Verification of Programs — IIT Bombay (<a href="https://www.cse.iitb.ac.in/~supratik/courses/cs615/">Link</a>) </em> <strong>[43]</strong> The Compiler Science Behind Abstract Interpretation (<a href="https://systemscoder.substack.com/p/the-compiler-science-behind-abstract">Link</a>) <em> <strong>[48]</strong> Exploring Frama-C Resources by Verifying Space Software — INESC TEC (<a href="https://repositorio.inesctec.pt/bitstreams/3d8ad557-7cf0-4772-8ca9-e72b70a622e8/download">PDF</a>) </em> <strong>[51]</strong> NYU, CIMS, CSCI-GA.3140-001, Spring 2019, Abstract Interpretation — Patrick Cousot (<a href="https://cs.nyu.edu/~pcousot/courses/spring19/CSCI-GA.3140-001/">Link</a>)</p></blockquote>
+<hr />
+<h2>Navegação</h2>
+<ul><li><strong>Anterior:</strong> <a href="03-abstract-domains-spectrum.html">03 — Espectro de Domínios Abstratos: Não-Relacionais e Relacionais</a></li><li><strong>Acima:</strong> <a href="README.html">Índice do Estágio 11</a></li><li><strong>Próximo Estágio:</strong> <a href="../stage-12/01-frama-c-eva-architecture.html">Estágio 12 — 01: Contexto Aeronáutico e Arquitetura do Frama-C/Eva →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

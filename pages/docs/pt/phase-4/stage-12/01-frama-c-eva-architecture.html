@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01 — Contexto Aeronáutico e Arquitetura do Frama-C/Eva — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-4/stage-12/01-frama-c-eva-architecture.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-4/stage-12/01-frama-c-eva-architecture.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-4/stage-12/01-frama-c-eva-architecture.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-4/stage-12/01-frama-c-eva-architecture.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>01 — Contexto Aeronáutico e Arquitetura do Frama-C/Eva</h1>
+<p><a href="README.html">Índice do Estágio 12</a> | <a href="../stage-11/04-widening-narrowing-and-underapproximation.html">Anterior: Estágio 11 — 04: Widening, Narrowing e Subaproximação ←</a> | <a href="02-eva-cli-rte-and-tuning.html">Próximo: 02 — Fluxo CLI, Stubs ACSL, Plugin RTE e Afinação do Eva</a></p>
+<hr />
+<p>No Estágio 11, analisamos pequenos programas sobre inteiros matemáticos ideais $\mathbb{Z}$. Mas quando um engenheiro verifica código C embarcado real — como o <em>software</em> de controlo de voo primário da aviação civil ou firmware aeroespacial —, o analisador enfrenta um mundo muito mais hostil [4, 11, 48]: variáveis têm largura fixa (8, 16, 32 ou 64 bits), ponteiros apontam para endereços numéricos e deslocamentos em bytes, <code>struct</code> e <code>union</code> compartilham os mesmos bits na RAM, e certas operações disparam <strong>Comportamento Indefinido (<em>Undefined Behavior</em>)</strong> no padrão ISO C (permitindo que o compilador gere código imprevisível).</p>
+<p>Este módulo explica do zero como a teoria da Interpretação Abstrata se adapta à <strong>ABI (<em>Application Binary Interface</em>)</strong> real da linguagem C, contextualiza a história industrial da <strong>Airbus (A380)</strong> e do <strong>Astrée</strong> (explicitando a lacuna documental dessa ferramenta proprietária), e disseca a arquitetura interna do motor aberto <strong>Frama-C/Eva</strong> [4, 11, 47, 48, 49].</p>
+<hr />
+<h2>Conceitos Fundamentais e Terminologia</h2>
+<h3>1. Semântica Real de C, ABI e Segurança de Execução</h3>
+<ul><li><strong>ABI C (<em>Application Binary Interface</em>) e <code>-machdep</code>:</strong> Conjunto de regras binárias do processador e compilador alvo que determinam quantos bytes ocupa um <code>int</code> (4 bytes em x86_64/ARM32, mas 2 bytes em microcontroladores AVR de 16 bits), o tamanho de um ponteiro (4 ou 8 bytes), o alinhamento exigido em memória e a ordenação de bytes (<em>little-endian</em> vs. <em>big-endian</em>). Como um analisador C <em>sound</em> precisa modelar <em>overflows</em> e deslocamentos de ponteiros exatos, o Frama-C exige saber a máquina alvo via <code>-machdep</code> [11, 48].</li><li><strong>Erro em Tempo de Execução (<em>Runtime Error</em> — RTE / <em>Undefined Behavior</em>):</strong> Operação ilegal segundo o padrão ISO C cuja ocorrência invalida qualquer garantia sobre o restante da execução do programa [11, 48]. Os 5 principais RTEs verificados em análise estática são:<ol><li><strong>Divisão por zero:</strong> <code>a / b</code> ou <code>a % b</code> com <code>b == 0</code>.</li><li><strong>Overflow de inteiro com sinal (<em>signed overflow</em>):</strong> por exemplo, somar <code>1</code> a <code>INT_MAX</code> (<code>2147483647</code> em 32 bits) em <code>int</code> com sinal (diferente de <code>unsigned int</code>, que faz <em>wraparound</em> modular bem definido!).</li><li><strong>Deslocamento de bits inválido (<em>invalid bit-shift</em>):</strong> <code>x &lt;&lt; k</code> onde <code>k &lt; 0</code> ou <code>k &gt;= largura_em_bits(x)</code>.</li><li><strong>Desreferenciação de ponteiro inválido:</strong> ler ou escrever <code>*p</code> quando <code>p == NULL</code>, aponta para memória já libertada ou fora de um bloco alocado.</li><li><strong>Acesso fora dos limites de <em>array</em> (<em>out-of-bounds</em>):</strong> ler <code>buf[i]</code> com <code>i &lt; 0</code> ou <code>i &gt;= N</code>.</li></ol></li><li><strong>Astrée (Contexto Histórico e Lacuna Documental Explícita):</strong> Analisador estático comercial criado na École Normale Supérieure (Cousot, Blanchet, Feret, Mauborgne, Miné, Rival) e célebre por provar <strong>ausência total de RTE</strong> no código C de controlo de voo primário da família <strong>Airbus A380</strong> [4]. <em>(Calibração documental explícita: as fontes consultadas para este currículo documentam os fundamentos matemáticos do Astrée e seu impacto aeronáutico, mas não contêm manuais operacionais nem flags CLI dessa ferramenta proprietária [4, 11]. Por isso, toda a prática laboratorial deste estágio utiliza o equivalente aberto com a mesma base matemática: o <strong>Frama-C/Eva</strong> [11, 48]).</em></li></ul>
+<h3>2. Arquitetura do Frama-C e do Motor Eva</h3>
+<ul><li><strong>Frama-C (<em>Framework for Modular Analysis of C programs</em>):</strong> Plataforma aberta em OCaml desenvolvida pelo CEA List. Em vez de um analisador monolítico, ela funciona como um núcleo central que traduz o código C para uma representação normalizada chamada <strong>CIL (<em>C Intermediate Language</em>)</strong>, anexa contratos em <strong>ACSL (<em>ANSI/ISO C Specification Language</em>)</strong> e coordena múltiplos <em>plugins</em> especializados (<strong>RTE</strong>, <strong>Eva</strong>, <strong>WP</strong>) por meio de uma tabela compartilhada de propriedades (<em>Property Status Consolidation</em>) [11, 48, 50].</li><li><strong>Eva (<em>Evolved Value Analysis</em>):</strong> O <em>plugin</em> principal de interpretação abstrata do Frama-C [11, 47, 48, 49]. Executa uma análise de fluxo de dados para a frente (<strong>forward dataflow</strong>) <em>sound</em>, propagando conjuntos abstratos de valores e endereços do ponto de entrada (<code>main</code> ou <code>-main &lt;fn&gt;</code>) até todas as instruções alcançáveis.</li><li><strong>Análise Sensível ao Contexto (<em>Context-Sensitive</em>):</strong> Ao analisar uma função <code>f(x)</code> chamada em dois lugares distintos — uma vez com <code>x = 4</code> e outra com <code>x = 0</code> —, o Eva <strong>não</strong> mistura <code>4</code> e <code>0</code> num único estado global antes de analisar <code>f</code>. Ele analisa <code>f</code> separadamente para cada contexto de chamada (com <em>memoization</em> para reutilizar resultados se o mesmo contexto se repetir) [11, 47].</li><li><strong>Análise Sensível ao Caminho (<em>Path-Sensitive</em>):</strong> Em desvios <code>if/else</code> ou laços, o Eva pode manter vários estados abstratos separados em lista (em vez de fundi-los imediatamente com $\sqcup^\sharp$) até atingir o limite configurado por <code>-eva-slevel</code> [11, 49].</li><li><strong>Poda Automática de Ramos Mortos (<em>Dead Code Pruning</em>):</strong> Se uma guarda condicional <code>if (cond)</code> produz $\bot$ após o <em>meet</em> $\sqcap^\sharp$, o Eva conclui que aquele ramo nunca é atingido naquele contexto e interrompe a análise dentro dele, evitando falsos alarmes em código inalcançável [11, 48].</li></ul>
+<hr />
+<h2>1. Da Aviação Crítica (Airbus A380) ao Frama-C/Eva</h2>
+<p>Por que a indústria aeronáutica adotou a interpretação abstrata antes de praticamente qualquer outro setor? Nos computadores de controlo de voo da <strong>Airbus (A380)</strong>, o código C embarcado — centenas de milhares de linhas geradas a partir de diagramas de controlo síncrono (SCADE/Lustre) ou escritas sob regras estritas — possui características favoráveis à verificação estática [4, 48]:</p>
+<ul><li><strong>Zero alocação dinâmica em voo:</strong> não há <code>malloc</code>/<code>free</code> após a inicialização (toda a memória é estática e conhecida em tempo de compilação).</li><li><strong>Zero recursão arbitrária:</strong> a profundidade máxima da pilha de chamadas é fixa.</li><li><strong>Laços limitados e filtros digitais periódicos:</strong> o programa executa um grande laço de controlo de amostragem que lê sensores, aplica filtros lineares/saturações e envia comandos aos atuadores.</li></ul>
+<p>Testes dinâmicos cobrem apenas uma gota no oceano das combinações possíveis de leituras de sensores ao longo de milhares de ciclos de voo. O <strong>Astrée</strong> combinou Intervalos, Octógonos, domínios especializados de filtros digitais lineares, relógios e particionamento de traços para provar a <strong>ausência completa de RTE</strong> em centenas de milhares de linhas de C aeronáutico (como no <strong>Airbus A380</strong>) em poucas horas de CPU, reduzindo centenas de potenciais alarmes a zero [4].</p>
+<p>A tabela abaixo resume o paralelo entre o predecessor histórico <strong>Astrée</strong> e o <strong>Frama-C/Eva</strong> utilizado na prática aberta deste currículo [4, 11, 48]:</p>
+<table><thead><tr><th>Dimensão</th><th>Astrée <em>(Referência Histórica / Proprietário)</em></th><th>Frama-C/Eva <em>(Prática Aberta do Currículo)</em></th></tr></thead><tbody><tr><td><strong>Aplicação emblemática</strong></td><td>Controlo primário de voo Airbus A340 / A380 [4]</td><td><em>Software</em> espacial, embarcado e sistemas críticos C [11, 48]</td></tr><tr><td><strong>Motor matemático</strong></td><td>Interpretação Abstrata <em>sound</em> (Cousot, Blanchet, Miné, Rival)</td><td>Interpretação Abstrata <em>sound</em> (<code>cvalue</code>, <code>ival</code>, <code>octagon</code>, <code>gauges</code>)</td></tr><tr><td><strong>Domínios especializados</strong></td><td>Filtros digitais IIR/FIR, relógios, aritmética de ponto flutuante e octógonos</td><td>Intervalos+congruências (<code>ival</code>), <code>equality</code>, <code>gauges</code>, <code>octagon</code>, <code>symbolic-locations</code></td></tr><tr><td><strong>Integração dedutiva</strong></td><td>Ferramenta focada puramente em interpretação abstrata</td><td>Integração nativa com <strong>RTE</strong> e provador SMT <strong>WP</strong> na mesma AST CIL [50]</td></tr><tr><td><strong>Documentação operacional</strong></td><td>Proprietária (sem manuais/flags nas fontes consultadas) [4]</td><td>Aberta, com CLI e GUI reprodutíveis (<code>frama-c</code>, <code>ivette</code>) [11, 49]</td></tr></tbody></table>
+<p>O <strong>Frama-C/Eva</strong> traz essa mesma engenharia para o ecossistema aberto, validada inclusive em estudos documentados de <em>software</em> espacial [11, 48]:</p>
+<div class="mermaid">
+flowchart TD
+    Src["Codigo C Real + Headers + Contratos ACSL"] --&gt; Kernel["Nucleo Frama-C: Normalizacao CIL + Tabela de Propriedades"]
+    Kernel --&gt; RTE["Plugin RTE: Injeta asserts explicitos de Undefined Behavior"]
+    RTE --&gt; Eva["Motor Eva: Analise Forward Sensivel a Contexto e Caminho"]
+    Eva --&gt; Dom1["Dominio Base cvalue: Enderecos (base, offset) + ival"]
+    Eva --&gt; Dom2["Dominios Opcionais: equality, gauges, octagon, symbolic-locations"]
+    Eva --&gt;|"Meet com guarda = bot"| Prune["Poda Automatica de Codigo Morto"]
+    Eva --&gt;|"Consolidacao de Propriedades"| Status{"Valid / Unknown / Invalid"}
+    Status --&gt;|"Unknown restante"| WP["Plugin Dedutivo WP (Alt-Ergo / Z3 / cvc5)"]
+</div>
+<hr />
+<h2>2. Anatomia Interna do Motor Eva</h2>
+<h3>2.1 Modelo de Memória (<code>cvalue</code>), ABI C e Valores Escalares (<code>ival</code>)</h3>
+<p>Antes de analisar qualquer ponteiro, o Frama-C precisa conhecer as regras binárias (<strong>ABI C</strong>) da plataforma alvo via <code>-machdep</code> [11, 48]. Por que isso muda a verificação?</p>
+<ul><li><strong>Tamanhos de tipos (<code>sizeof</code>):</strong> Num microcontrolador de 16 bits (<code>avr_16</code>), <code>int</code> tem 2 bytes (<code>[-32768, 32767]</code>), logo <code>30000 + 10000</code> é <strong><code>Invalid</code> (<em>signed overflow</em>)</strong>! Em <code>x86_64</code>, <code>int</code> tem 4 bytes (<code>[-2147483648, 2147483647]</code>), logo a mesma soma é <strong><code>Valid</code></strong>.</li><li><strong>Sinalização e <em>Wraparound</em>:</strong> Em C padrão, estourar um <code>unsigned int</code> faz <em>wraparound</em> modular bem definido (<code>0xFFFFFFFFu + 1u == 0u</code>), enquanto estourar um <code>int</code> com sinal é <strong>Comportamento Indefinido (UB)</strong> — o compilador assume que nunca acontece e pode até apagar checagens de segurança (<code>if (x + 1 &lt; x)</code>)!</li><li><strong><em>Endianness</em> (ordenação de bytes):</strong> Em <code>x86_64</code> (<em>little-endian</em>), o inteiro de 32 bits <code>0x12345678</code> é gravado na RAM com o byte menos significativo primeiro (<code>78 56 34 12</code>). Num processador <em>big-endian</em> (como certos PowerPC aeronáuticos), grava-se <code>12 34 56 78</code>.</li></ul>
+<p>Para modelar C real sem ser enganado por <em>casts</em> ou ponteiros, o domínio padrão <strong><code>cvalue</code></strong> do Eva enxerga a memória não como "variáveis matemáticas", mas como um mapa de <strong>blocos de memória (bases)</strong> indexados por <strong>deslocamentos em bits/bytes (<code>offsets</code>)</strong> [11, 47, 48]:</p>
+<ol><li><strong>Representação de Ponteiros <code>(base, offset)</code>:</strong> Um ponteiro abstrato é um conjunto de pares <code>(base, offset)</code>, onde <code>base</code> identifica o objeto de memória (uma variável global, local, literal de <em>string</em> ou <code>NULL</code>), e <code>offset</code> é o deslocamento em bytes/bits desde o início daquele bloco, armazenado no tipo <strong><code>ival</code></strong>.<ul><li><strong>Exemplo passo a passo:</strong> Considere <code>int buf[10];</code> (40 bytes em <code>x86_64</code>, índices <code>0..9</code>, logo offsets de byte <code>0, 4, 8, ..., 36</code>). Se um índice <code>i</code> está no intervalo <code>[0, 9]</code>, o ponteiro <code>p = &amp;buf[0] + i</code> em C avança <code>4 * i</code> bytes! O <code>ival</code> representa exatamente o <strong>produto reduzido</strong> de intervalo com congruência (Estágio 11, Módulo 03):</li></ul></li></ol>
+<div class="math-block">$$p \mapsto \big(\text{base} = \texttt{buf},\; \text{offset} = [0, 36] \text{ bytes com } \text{offset} \equiv 0 \pmod 4\big)$$</div>
+<p>Ao executar <code>*p</code> (leitura de 4 bytes = 32 bits), o Eva verifica que os bytes acessados vão de <code>0</code> até <code>36 + 3 = 39</code>, cabendo inteiramente dentro dos <code>40</code> bytes de <code>buf</code> — provando o acesso <strong><code>Valid</code></strong> e garantindo ainda que o ponteiro está alinhado de 4 em 4 bytes!</p>
+<ol><li><strong>Representação de Escalares (<code>ival</code>):</strong> O tipo <code>ival</code> usa <strong>três representações internas</strong> conforme a necessidade [11, 48]:<ul><li><strong>Conjunto pequeno explícito:</strong> até ~8 valores exatos (ex.: <code>{0, 4, 8}</code> para <em>flags</em> ou <code>enum</code>), sem preencher buracos intermediários!</li><li><strong>Intervalo + Congruência:</strong> quando o conjunto cresce, muda automaticamente para $[l, u]$ acompanhado de $(a \bmod m)$.</li><li><strong>Ponto flutuante IEEE-754:</strong> intervalos contínuos <code>[min_float, max_float]</code> mais <em>flags</em> explícitas rastreando se <code>NaN</code>, <code>+inf</code> ou <code>-inf</code> podem ocorrer [48].</li></ul></li><li><strong>Memória por Bits, <code>union</code> e <em>Type Punning</em>:</strong> Como cada <code>base</code> guarda seus conteúdos indexados por intervalo de <strong>bits</strong> (<code>[0..31]</code>), o Eva modela de forma <em>sound</em> acessos via <code>union</code>, cópias byte a byte (<code>memcpy</code>) ou <em>casts</em> de <code>uint8_t*</code> sobre um <code>uint32_t</code> [48]:</li></ol>
+<pre><code class="language-c">   union Frame { uint32_t word; uint8_t bytes[4]; };
+   union Frame f;
+   f.word = 0x12345678u; // Em little-endian x86_64:
+   // Mapa cvalue de f:
+   //   bits [0..7]   (bytes[0]) -&gt; {0x78}
+   //   bits [8..15]  (bytes[1]) -&gt; {0x56}
+   //   bits [16..23] (bytes[2]) -&gt; {0x34}
+   //   bits [24..31] (bytes[3]) -&gt; {0x12}
+   uint8_t low = f.bytes[0]; // Eva deduz exatamente low == {0x78} (120)!</code></pre>
+<p>Se <code>f.word</code> recebesse apenas <code>[0, 255]</code>, o Eva saberia que os bits <code>[8..31]</code> são exatamente <code>{0}</code> enquanto os bits <code>[0..7]</code> ficam em <code>[0, 255]</code>. Da mesma forma, numa <code>struct Sensor { uint16_t id; uint32_t reading; };</code>, o Eva armazena <code>id</code> nos bits <code>[0..15]</code>, o <em>padding</em> de alinhamento nos bits <code>[16..31]</code> (marcado como não inicializado até ser escrito) e <code>reading</code> nos bits <code>[32..63]</code> — permitindo que um <code>memcpy</code> entre <em>structs</em> ou <em>buffers</em> de rede seja analisado com exatidão binária sem falsos alarmes!</p>
+<ol><li><strong>Ponteiros Incertos (<code>NULL</code> + Bloco Válido) e <em>Join</em> de Endereços:</strong> Se um ramo faz <code>p = &amp;a;</code> e o ramo <code>else</code> faz <code>p = NULL;</code>, após o <em>join</em> no <code>cvalue</code> temos:</li></ol>
+<div class="math-block">$$p \mapsto \{ (\texttt{NULL}, [0, 0]),\; (\texttt{a}, [0, 0]) \}$$</div>
+<p>Na próxima linha, ao executar <code>*p = 5;</code>:</p>
+<ul><li>O Eva detecta a presença de <code>NULL</code> no conjunto de bases e emite o alarme <strong><code>Unknown: mem_access: \valid(p)</code></strong>!</li><li>Porém — e isso é vital — para continuar analisando as linhas seguintes <em>supondo que o programa não travou</em> (<em>alarm reduction</em>), o Eva <strong>reduz</strong> o estado de <code>p</code> para conter apenas os endereços válidos <code>{ (a, [0, 0]) }</code> após o acesso! Assim, um único ponteiro suspeito não dispara 50 alarmes em cascata nas linhas seguintes!</li></ul>
+<h3>2.2 Sensibilidade ao Contexto, Sensibilidade ao Caminho e Poda de Ramos</h3>
+<p>Como o Eva evita falsos alarmes entre chamadas e desvios sem precisar de anotações manuais? [11, 47, 48]</p>
+<ul><li><strong>Sensibilidade ao Contexto (Inlining Abstrato + <em>Memoization</em>):</strong> Cada chamada de função cria um contexto de execução próprio na pilha de chamadas. Se duas chamadas distintas passarem exatamente os mesmos valores abstratos para os argumentos e globais relevantes, o Eva reaproveita o resultado memorizado (<em>memoization</em>), evitando reanalisar o corpo.</li><li><strong>Sensibilidade ao Caminho (<code>-eva-slevel</code>):</strong> Ao longo de desvios <code>if/else</code> ou das primeiras voltas de um laço, o Eva mantém estados abstratos separados numa lista de trabalho em vez de colapsá-los imediatamente via $\sqcup^\sharp$.</li></ul>
+<p>Veja um exemplo completo (<code>demo_eva.c</code>) mostrando a propagação passo a passo:</p>
+<pre><code class="language-c">// demo_eva.c
+int divide_seguro(int x) {
+    if (x != 0) {
+        return 100 / x;
+    }
+    return 0;
+}
+
+int main(void) {
+    int a = divide_seguro(4);
+    int b = divide_seguro(0);
+    return a + b;
+}</code></pre>
+<p>Ao rodar <code>frama-c -rte -then -eva demo_eva.c</code>, o Eva constrói o seguinte rastro:</p>
+<ul><li><strong>Contexto 1 (<code>main -&gt; divide_seguro(4)</code>):</strong> Na entrada da função, <code>x == {4}</code>. A guarda <code>x != 0</code> mantém <code>{4}</code> no ramo verdadeiro e devolve $\bot$ no ramo falso. A divisão <code>100 / x</code> é avaliada com <code>x == {4}</code> (<code>division_by_zero: Valid</code>, <code>signed_overflow: Valid</code>) e retorna <code>{25}</code> para <code>a</code>.</li><li><strong>Contexto 2 (<code>main -&gt; divide_seguro(0)</code>):</strong> Na entrada, <code>x == {0}</code>. Na guarda <code>if (x != 0)</code>, o <em>meet</em> $\{0\} \sqcap \{z \neq 0\}$ resulta em <strong>$\bot$</strong>! O Eva <strong>poda o ramo verdadeiro</strong> (<code>100 / x</code> é marcado como inalcançável neste contexto!), executa apenas <code>return 0;</code> e devolve <code>{0}</code> para <code>b</code>.</li><li><strong>Final de <code>main</code>:</strong> <code>a == {25}</code>, <code>b == {0}</code>, logo <code>a + b == {25}</code> (<code>Valid</code>). Se um analisador fosse <em>context-insensitive</em>, teria fundido <code>4 ⊔ 0 = {0, 4}</code> logo na entrada de <code>divide_seguro</code>; e se não podasse o ramo falso no Contexto 2, dispararia um falso alarme na divisão por zero!</li></ul>
+<h3>2.3 Os Estados de Propriedade no Frama-C</h3>
+<p>Toda asserção ACSL ou RTE recebe um veredito na tabela central do Frama-C [11, 47, 49]:</p>
+<table><thead><tr><th>Estado</th><th>Significado Matemático ($\gamma(a)$)</th><th>Como o Engenheiro Deve Agir</th></tr></thead><tbody><tr><td><strong><code>Valid</code></strong> (Verde)</td><td><strong>Todos</strong> os estados em $\gamma(a)$ cumprem a asserção</td><td><strong>Provado livre de erro!</strong> (Garantia <em>sound</em> sob as hipóteses/ABI do modelo).</td></tr><tr><td><strong><code>Unknown</code></strong> (Amarelo/Laranja)</td><td>Alguns estados em $\gamma(a)$ cumprem e outros violam</td><td><strong>Alarme:</strong> investigar se é um <strong>bug real</strong> ou um <strong>falso alarme</strong> por perda de precisão (afinar Eva ou usar WP).</td></tr><tr><td><strong><code>Invalid</code></strong> (Vermelho)</td><td><strong>Nenhum</strong> estado em $\gamma(a)$ em pelo menos uma trilha alcançável cumpre a asserção</td><td><strong>Defeito garantido!</strong> Há uma execução concreta que dispara erro naquele ponto (ou pré-condição violada).</td></tr><tr><td><strong><code>Invalid (dead)</code> / Inalcançável</strong></td><td>O estado abstrato que chega ao ponto é $\bot$</td><td>Código morto sob as entradas fornecidas.</td></tr></tbody></table>
+<hr />
+<h2>3. Armadilhas Comuns e Erros de Engenharia</h2>
+<ul><li><strong>Procurar Flags do Astrée em Tutoriais do Frama-C:</strong> Conforme explicitado no cronograma, o Astrée é proprietário e suas opções de CLI não estão nas fontes abertas deste curso [4, 11]. Ao praticar, use os nomes e <em>plugins</em> do <strong>Frama-C/Eva</strong> (<code>-eva</code>, <code>-rte</code>, <code>-wp</code>).</li><li><strong>Confundir <code>Valid</code> no Eva com Correção Funcional Completa:</strong> Por padrão, o Eva foca em provar ausência de <strong>RTE / Undefined Behavior</strong> e limites numéricos simples. Ele não prova automaticamente pós-condições funcionais ricas (ex.: <em>"a saída está ordenada"</em>), que exigem o <em>plugin</em> dedutivo <strong>WP</strong> [11, 50].</li><li><strong>Esquecer <code>-machdep</code> ou Analisar Funções Isoladas Sem Pré-Condições:</strong> Se você analisar <code>divide_seguro</code> diretamente como <code>-main divide_seguro</code> sem <code>requires</code> ACSL, o Eva assume corretamente que o argumento desconhecido <code>x</code> é <code>Top</code> (<code>[-2147483648, 2147483647]</code>). Em arquiteturas de 16 ou 32 bits, omitir <code>-machdep</code> faz o Frama-C usar o padrão do <em>host</em> (<code>x86_64</code>), podendo mascarar <em>overflows</em> de <code>long</code> ou tamanhos de ponteiro!</li><li><strong>Confundir Inicialização Padrão de Globais vs. Locais (Pilha):</strong> Em C padrão, variáveis globais e <code>static</code> começam zeradas (<code>{0}</code>), enquanto variáveis locais na pilha começam com lixo (<strong><code>UNINITIALIZED</code></strong> no Eva). Por padrão a partir de <code>main</code>, o Eva inicializa globais com seus valores iniciais; se você ativar <code>-lib-entry</code> (para analisar uma função de biblioteca assumindo que globais já podem ter sido modificadas antes), o Eva coloca as globais como <code>Top</code> (ou dentro de seus tipos), o que frequentemente gera novos alarmes caso não haja contratos ACSL adequados [11, 49].</li><li><strong>Ignorar Mensagens de <code>UNINITIALIZED</code> em Vetores Parciais:</strong> Quando um vetor local <code>int buf[16]</code> é preenchido parcialmente num laço e lido logo depois, a mistura de <code>UNINITIALIZED</code> com números válidos no <code>cvalue</code> dispara <code>Unknown: initialization</code> — sinal clássico de que é preciso aumentar <code>-eva-slevel</code> ou ligar um domínio relacional (próximo módulo).</li></ul>
+<hr />
+<h2>4. Laboratório Prático (Semana 23 — Parte 1)</h2>
+<ol><li><strong>Inspeção do Ambiente Frama-C:</strong> Verifique sua instalação e liste os <em>plugins</em> instalados:</li></ol>
+<pre><code class="language-bash">   frama-c -version
+   frama-c -plugins | grep -E "eva|rte|wp"
+   frama-c -machdep help</code></pre>
+<ol><li><strong>Experimento com <code>demo_eva.c</code>, <code>INT_MIN</code> e ABI (<code>-machdep</code>):</strong><ul><li>Execute <code>frama-c -rte -then -eva demo_eva.c</code> e observe os dois contextos de <code>divide_seguro</code> e a poda do ramo <code>if (x != 0)</code> quando <code>x == 0</code>.</li><li>Em seguida, rode <code>frama-c -main divide_seguro -rte -then -eva demo_eva.c</code> (sem <code>main</code>) e observe que <code>100 / x</code> continua <code>Valid</code> graças à guarda <code>if (x != 0)</code>, mas troque <code>100 / x</code> por <code>-x</code> ou <code>x / (-1)</code> e observe o surgimento exato do alarme <code>signed_overflow</code> quando <code>x == INT_MIN</code> (<code>-2147483648</code>).</li><li>Por fim, compare o impacto da ABI C trocando <code>-machdep</code> (por exemplo, <code>x86_64</code> vs. uma arquitetura de 16 bits listada em <code>frama-c -machdep help</code>): confirme como uma soma aparentemente inocente (<code>30000 + 10000</code>) passa de <code>Valid</code> em 32 bits para <code>Invalid</code> (<em>signed overflow</em>) em 16 bits!</li></ul></li><li><strong>Inspeção de <code>union</code> no <code>cvalue</code>:</strong> Execute <code>frama-c -eva</code> no trecho <code>union Frame</code> da Seção 2.1 e confirme no console/GUI que <code>low</code> é avaliado exatamente como <code>{120}</code> (<code>0x78</code>), demonstrando o rastreio em nível de bits do Eva [48].</li></ol>
+<hr />
+<h2>Referências</h2>
+<blockquote><p><em> <strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI (<a href="https://is.muni.cz/el/fi/jaro2018/IA159/um/01_intro.pdf?stahnout=1;dk%3DeqQQqZ1V">PDF</a>) </em> <strong>[4]</strong> Formal verification — University of Cambridge / John Harrison (<a href="https://www.cl.cam.ac.uk/~jrh13/papers/mark10.pdf">PDF</a>) <em> <strong>[11]</strong> A gentle introduction to C code verification using the Frama-C platform — Baptiste Pollien (<a href="https://baptiste-pollien.fr/uploads/frama-c_verification_process.pdf">PDF</a>) </em> <strong>[47]</strong> On-the-fly Abstract Debugging for Frama-C/Eva — HAL (<a href="https://cea.hal.science/cea-05673292/document">PDF</a>) <em> <strong>[48]</strong> Exploring Frama-C Resources by Verifying Space Software — INESC TEC (<a href="https://repositorio.inesctec.pt/bitstreams/3d8ad557-7cf0-4772-8ca9-e72b70a622e8/download">PDF</a>) </em> <strong>[49]</strong> A simple Eva tutorial, part 1 — Frama-C Blog (<a href="https://www.frama-c.com/2017/03/07/A-simple-Eva-tutorial-part-1.html">Link</a>) * <strong>[50]</strong> Combined Static and Dynamic Analyses in Frama-C: An Overview — Nikolai Kosmatov (<a href="https://nikolai-kosmatov.eu/publications/tutorial_2018_03_20_costrv2018.pdf">PDF</a>)</p></blockquote>
+<hr />
+<h2>Navegação</h2>
+<ul><li><strong>Anterior:</strong> <a href="../stage-11/04-widening-narrowing-and-underapproximation.html">Estágio 11 — 04: Widening, Narrowing, Particionamento e Subaproximação ←</a></li><li><strong>Acima:</strong> <a href="README.html">Índice do Estágio 12</a></li><li><strong>Próximo:</strong> <a href="02-eva-cli-rte-and-tuning.html">02 — Fluxo CLI, Stubs ACSL, Plugin RTE e Afinação do Eva</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

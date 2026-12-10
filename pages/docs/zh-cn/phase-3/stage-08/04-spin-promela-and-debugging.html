@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04 — SPIN、Promela 与反例调试 — 形式化验证工程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: left; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=zh-cn" class="brand">形式化验证工程</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=zh-cn">路线图</a>
+        <a href="../../../../../pages/docs/zh-cn/syllabus.html">教学大纲</a>
+        <a href="../../../../../pages/docs/zh-cn/schedule.html">32 周计划</a>
+        <a href="../../../../../docs/zh-cn/phase-3/stage-08/04-spin-promela-and-debugging.md">Markdown 源码</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-3/stage-08/04-spin-promela-and-debugging.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-3/stage-08/04-spin-promela-and-debugging.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-3/stage-08/04-spin-promela-and-debugging.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>04 — SPIN、Promela 与反例调试</h1>
+<p><a href="README.html">返回关卡 08 目录</a> | <a href="03-aws-distributed-systems-case-study.html">上一节：03 — 工业案例剖析：AWS 分布式系统实战</a> | <a href="../stage-09/README.html">下一关卡：关卡 09 →</a></p>
+<hr />
+<p><strong>TLA+</strong> 擅长刻画以集合数学描述的分布式协议，而许多工程师更需要用接近 C 语言的命令式语法来建模<strong>并发进程、驱动程序、消息队列以及点对点网络协议</strong>。针对这一领域，贝尔实验室的 Gerard Holzmann 开发了 <strong>SPIN</strong>（<em>Simple Promela Interpreter</em>），该工具荣获了 ACM 软件系统奖 [1, 38]。</p>
+<p>SPIN 所使用的建模语言名为 <strong>Promela</strong>（<em>Process Meta Language</em>）。与依赖操作系统调度器运气的普通 C 程序测试不同，SPIN 会将你的 Promela 模型<strong>编译</strong>为一个高度定制的 C 验证器（<code>pan.c</code>），自动应用<strong>偏序约简（POR）</strong>与 <strong>NDFS</strong>（关卡 07，模块 04），并在发现任何故障时保存一条可复现轨迹，供你使用 <code>spin -t -p</code> 逐指令调试 [1, 38]。</p>
+<hr />
+<h2>核心概念与术语</h2>
+<h3>1. 从零掌握 Promela 语言原语</h3>
+<ul><li><strong><code>proctype</code> 与 <code>active</code>：</strong> <code>proctype Name() { ... }</code> 声明一个进程模板（类似于线程函数）。加上 <code>active</code> 或 <code>active [2] proctype ...</code> 会在启动时自动创建 1 个或 2 个实例；也可以在 <code>init { run Name(); }</code> 中动态启动 [1]。</li><li><strong><code>mtype</code> 与 <code>bit</code> / <code>byte</code>：</strong> <code>mtype = { MSG, ACK };</code> 定义易读的符号常量（类似 C 中的 <code>enum</code>）。<code>bit</code> 仅存储 <code>0</code> 或 <code>1</code>；<code>byte</code> 存储 <code>0..255</code>（请务必保持变量值域紧凑，以免引爆状态空间！）。</li><li><strong>信道（<code>chan</code>）：</strong> 进程间的强类型通信队列：<ul><li><strong>带容量为 $N$ 缓冲区的异步信道：</strong> <code>chan q = [2] of { mtype, bit };</code>（发送 <code>q ! MSG, 0</code> 将消息入队，仅在队列已有 2 项时阻塞；接收 <code>q ? type, s</code> 从队首取出，仅在队列为空时阻塞）。</li><li><strong>同步 / 汇合（<em>Rendezvous</em>）信道（<code>[0]</code>）：</strong> <code>chan q = [0] of { byte };</code> 没有缓冲区；发送方与接收方必须在<strong>同一步</strong>同时就绪（<em>handshaking</em>，关卡 07，模块 01）[1, 38]。</li></ul></li><li><strong>阻塞式守卫（Blocking Guards）：</strong> 在 Promela 中，一条独立的布尔表达式（如 <code>(turn == 0);</code>）<strong>不会</strong>在为假时继续向下执行——它会<strong>阻塞该进程</strong>，直到 <code>turn == 0</code> 变为真！这省去了人为编写忙等待循环的麻烦。</li><li><strong>非确定性分支（<code>if :: ... fi</code> 与 <code>do :: ... od</code>）：</strong> 每个分支以 <code>:: guard -&gt; statements</code> 开头。当<strong>多个</strong>守卫同时为真时，SPIN 会<strong>探索所有可能分支</strong>！在 <code>do ... od</code> 中循环无限重复，直到执行 <code>break</code> [1]。</li><li><strong><code>atomic { ... }</code> 与 <code>d_step { ... }</code>：</strong> 在不让其他进程穿插其中的情况下执行一段语句块。（<code>atomic</code> 在内部语句阻塞时会让出控制权；<code>d_step</code> 要求代码完全确定且无阻塞，并将其合并为单一迁移以节省内存。）</li></ul>
+<h3>2. SPIN 中的验证与调试</h3>
+<ul><li><strong><code>assert(cond)</code>：</strong> 局部不变式：若在任意交错调度下 <code>cond</code> 为假，SPIN 立即停止并写出 <code>.trail</code> 错误轨迹 [1]。</li><li><strong><code>invalid end state</code>：</strong> SPIN 自动检测<strong>死锁</strong>的机制！任何没有停在右花括号 <code>}</code>（或以 <code>end:</code> 命名的标签）处的进程都处于非法终态——若所有进程在结束前全部卡死，SPIN 就会报告 <code>invalid end state</code> [1]。</li><li><strong><code>ltl name { ... }</code> / <code>never claim</code>：</strong> 使用 <code>[]</code>（$\Box$）、<code>&lt;&gt;</code>（$\Diamond$）、<code>&amp;&amp;</code>、<code>||</code>、<code>!</code>、<code>-&gt;</code>、<code>U</code> 编写的 LTL 公式。运行 <code>spin -a</code> 时，SPIN 会自动把否定公式 $\neg\varphi$ 翻译为一段被称为 <code>never claim</code> 的 Promela Büchi 自动机代码 [1, 38]。</li></ul>
+<hr />
+<h2>1. SPIN 完整工作流</h2>
+<div class="mermaid">
+flowchart LR
+    PML["Promela 模型 + ltl (model.pml)"] --&gt;|"1. spin -a model.pml"| PANC["生成 C 验证器 (pan.c + never claim)"]
+    PANC --&gt;|"2. gcc -O2 -o pan pan.c"| BIN["可执行文件 ./pan"]
+    BIN --&gt;|"3. ./pan -a -f"| RES{"发现错误?"}
+    RES --&gt;|"errors: 0"| OK["模型验证通过!"]
+    RES --&gt;|"assert / deadlock / LTL"| TRAIL["保存 model.pml.trail"]
+    TRAIL --&gt;|"4. spin -t -p -g -l model.pml"| DBG["逐步骤输出反例"]
+</div>
+<p><code>./pan</code> 验证器的核心运行参数：</p>
+<ul><li><code>-a</code>：启用基于 NDFS 的接受环搜索（用于检查 LTL 公式对应的 <code>never claims</code>）！<em>（若不加 <code>-a</code>，<code>pan</code> 会直接忽略 LTL！）</em></li><li><code>-f</code>：在活跃进程间启用<strong>弱公平性（<em>Weak Fairness</em>）</strong>，防止调度器永远忽略已就绪的进程！</li><li><code>-i</code>：迭代搜索最短反例。</li></ul>
+<hr />
+<h2>2. 逐步实战：注入缺陷的模型、<code>pan</code> 验证与 <code>spin -t -p</code> 调试</h2>
+<p>下面我们构建一个完整、自包含的 Promela 模型（<code>peterson_bug.pml</code>），模拟两个进程争抢临界区，<strong>故意在 <code>P0</code> 中注入经典顺序错误</strong>（在设置 <code>flag[0] = 1</code> <strong>之前</strong>先执行 <code>turn = 1</code>），并完整追踪工具的真实输出！</p>
+<pre><code class="language-promela">/* peterson_bug.pml — Exclusão mútua de Peterson com BUG INJETADO em P0 */
+bool flag[2] = { false, false };
+byte turn = 0;
+byte in_cs = 0;   /* Quantos processos estão simultaneamente na secção crítica */
+
+active proctype P0() {
+    do
+    :: /* BUG INJETADO: P0 cede a vez ANTES de anunciar flag[0] = true! */
+       turn = 1;
+       flag[0] = true;
+
+       !(flag[1] &amp;&amp; turn == 1);   /* Espera ocupada bloqueante (guarda) */
+
+       in_cs++;
+       assert(in_cs &lt;= 1);        /* Propriedade de Safety: exclusão mútua */
+       in_cs--;
+
+       flag[0] = false
+    od
+}
+
+active proctype P1() {
+    do
+    :: flag[1] = true;            /* P1 segue a ordem correta */
+       turn = 0;
+
+       !(flag[0] &amp;&amp; turn == 0);
+
+       in_cs++;
+       assert(in_cs &lt;= 1);
+       in_cs--;
+
+       flag[1] = false
+    od
+}
+
+/* Propriedade LTL de Liveness: se P0 quer entrar, eventualmente entra */
+ltl no_starvation_p0 { [] (flag[0] -&gt; &lt;&gt; (in_cs &gt; 0)) }</code></pre>
+<h3>第 1、2 步：生成 <code>pan.c</code> 并编译验证器 <code>pan</code></h3>
+<pre><code class="language-bash">spin -a peterson_bug.pml
+gcc -O2 -o pan pan.c
+./pan</code></pre>
+<p><em>（注：不带 <code>-a</code> 运行 <code>./pan</code> 时，它会立即验证 <code>assert</code> 与死锁！）</em></p>
+<h3>第 3 步：解读 <code>./pan</code> 的错误输出</h3>
+<pre><code class="language-text">pan:1: assertion violated (in_cs&lt;=1) (at depth 11)
+pan: wrote peterson_bug.pml.trail
+
+(Spin Version 6.5.2 -- 6 December 2019)
+Warning: Search not completed
+	+ Partial Order Reduction
+
+Full statespace search for:
+	never claim         	- (not selected)
+	assertion violations	+
+	cycle checks       	- (disabled by -DSAFETY)
+	invalid end states	+
+
+State-vector 28 byte, depth reached 11, errors: 1</code></pre>
+<p>SPIN 在搜索深度 11 处捕获了 <code>assert(in_cs &lt;= 1)</code> 违例，并将轨迹写入了 <code>peterson_bug.pml.trail</code>！</p>
+<h3>第 4 步：使用 <code>spin -t -p -g -l</code> 检查反例</h3>
+<pre><code class="language-bash">spin -t -p -g -l peterson_bug.pml</code></pre>
+<p>以下带注释的输出精确展示了两个进程如何同时闯入临界区：</p>
+<pre><code class="language-text">  1:	proc  0 (P0:1) peterson_bug.pml:9 (state 1)	[turn = 1]
+		turn = 1
+  2:	proc  1 (P1:1) peterson_bug.pml:23 (state 1)	[flag[1] = 1]
+		flag[1] = 1
+  3:	proc  1 (P1:1) peterson_bug.pml:24 (state 2)	[turn = 0]
+		turn = 0
+  4:	proc  1 (P1:1) peterson_bug.pml:26 (state 3)	[((!(flag[0])||(turn!=0)))]
+  5:	proc  1 (P1:1) peterson_bug.pml:28 (state 4)	[in_cs = (in_cs+1)]
+		in_cs = 1
+  6:	proc  0 (P0:1) peterson_bug.pml:10 (state 2)	[flag[0] = 1]
+		flag[0] = 1
+  7:	proc  0 (P0:1) peterson_bug.pml:12 (state 3)	[((!(flag[1])||(turn!=1)))]
+  8:	proc  0 (P0:1) peterson_bug.pml:14 (state 4)	[in_cs = (in_cs+1)]
+		in_cs = 2
+  9:	proc  0 (P0:1) peterson_bug.pml:15 (state 5)	[assert((in_cs&lt;=1))]
+spin: peterson_bug.pml:15, Error: assertion violated
+spin: text of failed assertion: assert((in_cs&lt;=1))</code></pre>
+<p><strong>清晰读出竞态过程：</strong></p>
+<ul><li>第 1 步：<code>P0</code> 在设置 <code>flag[0]</code> <strong>之前</strong>先执行 <code>turn = 1</code>。</li><li>第 2–5 步：<code>P1</code> 执行，在第 26 行看到 <code>flag[0] == 0</code>，于是<strong>进入临界区</strong>（<code>in_cs = 1</code>）！</li><li>第 6–8 步：<code>P0</code> 恢复执行，设置 <code>flag[0] = 1</code>，检查第 12 行的守卫条件（此时 <code>turn</code> 已被 <code>P1</code> 在第 3 步改成了 <code>0 != 1</code>！），于是<strong>也进入临界区</strong>（<code>in_cs = 2</code>），在第 9 步触发 <code>assert(in_cs &lt;= 1)</code> 失败！</li></ul>
+<h3>第 5 步：修复缺陷并使用 <code>-a</code> 与 <code>-f</code> 验证 LTL</h3>
+<p>我们修改 <code>P0</code>，把 <code>flag[0] = true;</code> 放回 <code>turn = 1;</code> <strong>之前</strong>。随后在不加 <code>-DSAFETY</code> 的情况下重新编译（如上文 <code>gcc -O2 -o pan pan.c</code>），并先<strong>不带</strong> <code>-f</code> 运行 LTL 验证：</p>
+<pre><code class="language-bash">spin -a peterson_fix.pml
+gcc -O2 -o pan pan.c
+./pan -a</code></pre>
+<p>不带 <code>-f</code> 时，<code>./pan -a</code> 可能会报告一条违反 <code>ltl</code> 的 <strong>lasso</strong>，因为在没有公平性限制时 <code>P1</code> 可以独自无限运行而把 <code>P0</code> 晾在一边（或 <code>P0</code> 等待的恰是尚未进入的临界区点）。运行 <code>spin -t -p -g -l peterson_fix.pml</code> 时，留意输出中的这一标志：</p>
+<pre><code class="language-text">  ...
+  &lt;&lt;&lt;&lt;&lt;START OF CYCLE&gt;&gt;&gt;&gt;&gt;
+  ... (passos que se repetem infinitamente no ciclo do lasso!)</code></pre>
+<p><code>&lt;&lt;&lt;&lt;&lt;START OF CYCLE&gt;&gt;&gt;&gt;&gt;</code> 上方是有限前缀；下方则是违反 LTL 承诺的无穷重复环！加上弱公平性参数 <strong><code>./pan -a -f</code></strong>（或将 LTL 公式精准绑定到等待状态与 <code>crit0</code>）后，SPIN 会检验所有公平环并输出期望结果：</p>
+<pre><code class="language-text">(Spin Version 6.5.2 -- 6 December 2019)
+	+ Partial Order Reduction
+
+Full statespace search for:
+	never claim         	+ (no_starvation_p0)
+	assertion violations	+ (if within scope of claim)
+	acceptance   cycles 	+ (fairness enabled)
+	invalid end states	- (disabled by never claim)
+
+State-vector 36 byte, depth reached 24, errors: 0</code></pre>
+<p><code>errors: 0</code> 证明了互斥性与弱公平性下的 LTL 活性性质均已通过穷举验证！</p>
+<h3>2.1 Promela 信道操作速查表</h3>
+<p>由于 SPIN 中的网络协议大量依赖信道，请牢记这张速查表：</p>
+<table><thead><tr><th>Promela 语句</th><th>含义</th><th>是否阻塞？</th></tr></thead><tbody><tr><td><code>ch ! val1, val2</code></td><td>向 FIFO 队列尾部发送消息</td><td>若信道已满则阻塞（对于 <code>[0]</code>，若无接收方就绪则阻塞）</td></tr><tr><td><code>ch ? var1, var2</code></td><td>取出队首消息并写入 <code>var1, var2</code></td><td>若信道为空则阻塞</td></tr><tr><td><code>ch ? MSG, var2</code></td><td>仅当队首第一个字段精确匹配 <code>MSG</code> 时才取出</td><td>若为空或队首不匹配则阻塞</td></tr><tr><td><code>len(ch)</code> / <code>full(ch)</code> / <code>empty(ch)</code></td><td>在不消费消息的前提下检查队列状态</td><td>永不阻塞（立即返回布尔值或整数）</td></tr></tbody></table>
+<hr />
+<h2>3. 关键陷阱</h2>
+<ol><li><strong>验证 <code>ltl</code> 性质时忘记加 <code>-a</code>：</strong> 若不带 <code>-a</code> 运行 <code>./pan</code>，验证器只会检查 <code>assert</code> 与死锁，即便 LTL 存在反例也会报告 <code>errors: 0</code>，<strong>根本不会执行 LTL 的 <code>never claim</code></strong> [1]！</li><li><strong>验证 <em>liveness</em> 性质时忘记加 <code>-f</code>：</strong> 若不加 <code>-f</code>，SPIN 调度器可能只无限执行其中一个进程，制造出虚假饥饿 <em>lasso</em>。同时请牢记：SPIN 的 <code>-f</code> 仅实现了<strong>弱公平性（WF）</strong>；如果模型中的信号量需要<strong>强公平性（SF）</strong>（关卡 07，模块 02），必须把 SF 直接写进 <code>ltl</code> 公式本身（<code>([]&lt;&gt; enabled -&gt; []&lt;&gt; taken) -&gt; prop</code>）[38]！</li><li><strong>误以为 Promela 中的 <code>timeout</code> 测量真实秒数：</strong> Promela 的关键字 <code>timeout</code> 仅表示<em>“当前整个系统中没有任何语句处于可执行状态”</em>（死锁逃生口）！如果某个对抗进程正卡在 <code>do :: skip od</code> 空循环里，<code>timeout</code> <strong>永远不会</strong>触发。若需要毫秒级真实时间约束，请使用 <strong>UPPAAL</strong>（关卡 10）[12]。</li><li><strong>运行 <code>./pan -a</code> 会禁用 <code>invalid end states</code> 检查：</strong> 如上面输出所示（<code>invalid end states - (disabled by never claim)</code>），当激活 <code>never claim</code> 时，务必另行单独运行不带 <code>-a</code>（或使用 <code>-DSAFETY</code> 编译）的 <code>./pan</code> 来检查死锁！</li></ol>
+<hr />
+<h2>4. 实验指导（第 16 周）</h2>
+<p>完全基于第 16 周实验安排 [1]：</p>
+<ol><li><strong>安装与首次验证：</strong><ul><li>安装 <strong>SPIN</strong> 与 <code>gcc</code>，编写 <code>peterson_bug.pml</code>，运行 <code>spin -a</code>，编译 <code>pan.c</code>，并使用 <code>spin -t -p -g -l</code> 复现 <code>assert(in_cs &lt;= 1)</code> 失败轨迹。</li></ul></li><li><strong>带信道的完整协议模型（<em>Alternating Bit Protocol</em> 或环形选主）：</strong><ul><li>使用信道 <code>chan to_recv = [2] of { mtype, bit, byte };</code> 与一个会丢包的 <code>LossyDaemon</code> 进程建模 <strong>ABP</strong>。</li><li><strong>实验 1（死锁）：</strong> 移除重传分支以人为制造死锁（<code>invalid end state</code>），运行不带 <code>-a</code> 的 <code>./pan</code> 观察死锁报告。</li><li><strong>实验 2（活性）：</strong> 添加 <code>ltl progress { []&lt;&gt; (recv_ok) }</code> 并运行 <code>./pan -a -f</code>。当 <code>LossyDaemon</code> 无限丢包时检查 <code>&lt;&lt;&lt;&lt;&lt;START OF CYCLE&gt;&gt;&gt;&gt;&gt;</code>，随后对信道施加公平性约束直到达到 <code>errors: 0</code> [1, 38]。</li></ul></li></ol>
+<hr />
+<h2>参考文献</h2>
+<ul><li><strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI.</li><li><strong>[38]</strong> Christel Baier &amp; Joost-Pieter Katoen, <em>Principles of Model Checking</em>, MIT Press（第 5 章与第 8 章）。</li></ul>
+<hr />
+<h2>导航</h2>
+<ul><li><strong>顶部：</strong> <a href="README.html">返回关卡 08 目录</a></li><li><strong>上一节：</strong> <a href="03-aws-distributed-systems-case-study.html">03 — 工业案例剖析：AWS 分布式系统实战</a></li><li><strong>下一关卡：</strong> <a href="../stage-09/README.html">关卡 09：符号化模型检测（BDD 与 BMC） →</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

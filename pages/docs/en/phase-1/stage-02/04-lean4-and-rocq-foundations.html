@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04 — Practical Foundations in Lean 4 &amp; Rocq — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-1/stage-02/04-lean4-and-rocq-foundations.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-1/stage-02/04-lean4-and-rocq-foundations.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-1/stage-02/04-lean4-and-rocq-foundations.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-1/stage-02/04-lean4-and-rocq-foundations.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>04 — Practical Foundations in Lean 4 &amp; Rocq</h1>
+<p><a href="README.html">Stage Index</a> | <a href="03-functional-programming-and-curry-howard.html">Previous: 03 — Pure Functional Programming &amp; Curry–Howard Isomorphism</a> | <a href="../../phase-2/stage-03/README.html">Next Phase: Stage 03 — SAT &amp; SMT Solvers →</a></p>
+<hr />
+<p>In Module 03 we saw that proving theorems via the Curry–Howard Isomorphism means constructing pure typed functions. For small theorems like <code>(A → B) → A → B</code>, writing <code>fun f ha =&gt; f ha</code> by hand is easy. Now try writing out by hand, with no interactive help, the raw $\lambda$-term proving <code>reverse (reverse xs) = xs</code> for any list! It would contain dozens of unreadable equality eliminators and nested recursions.</p>
+<p>That is why modern proof assistants (<strong>Lean 4</strong> and <strong>Rocq Prover</strong>) provide <strong>Tactic Mode</strong>: instead of crafting the entire proof term from memory, you converse step by step with the checker—looking at what you <em>have</em> (hypotheses) and what remains to <em>prove</em> (the goal)—while the assistant builds the giant $\lambda$-term behind the scenes and verifies it in its trusted kernel [20, 24].</p>
+<hr />
+<h2>Concepts &amp; Terminology</h2>
+<ul><li><strong>Lean 4:</strong> a modern pure functional language and proof assistant based on dependent type theory, managed by <strong><code>elan</code></strong> (toolchain version manager) and <strong><code>lake</code></strong> (project build tool), with real-time VS Code integration (<code>leanprover.lean4</code>) [20, 36].</li><li><strong>Rocq Prover (formerly Coq):</strong> a classic proof assistant based on the Calculus of Inductive Constructions (CIC), foundation of the renowned <em>Software Foundations</em> series [24, 37].</li><li><strong>Definitional vs. Propositional Equality (<code>=</code>):</strong><ul><li><strong>Definitional:</strong> two terms are equal simply by evaluating/reducing definitions (e.g., <code>2 + 2</code> and <code>4</code>, or <code>myAppend [] ys</code> and <code>ys</code>). The <code>rfl</code> tactic (Lean) or <code>reflexivity</code> (Rocq) closes this instantly!</li><li><strong>Propositional (<code>a = b</code>):</strong> equality requiring a proof via logical steps or induction (e.g., <code>n + 0 = n</code> when <code>n</code> is an unknown symbolic variable).</li></ul></li><li><strong>Tactic Mode (<code>by</code> in Lean 4 / <code>Proof. ... Qed.</code> in Rocq):</strong> an interactive mode where commands called <strong>tactics</strong> transform or split the current goal until no open subgoals remain (<code>No goals</code>).</li><li><strong>Infoview / Goal Buffer:</strong> an editor side panel showing, right at your cursor position, your current hypotheses and the goal (<code>⊢</code>) remaining to prove.</li><li><strong><code>sorry</code> (Lean) / <code>Admitted</code> (Rocq):</strong> an "escape hatch" command pretending a theorem is proved so the file keeps compiling with a yellow warning. <strong>Strictly forbidden</strong> in final verified deliverables!</li></ul>
+<hr />
+<h2>1. Step-by-Step Installation (Lean 4 or Rocq)</h2>
+<p>Choose <strong>one</strong> primary ecosystem for the entire track (concepts transfer 1-to-1 between both) [20, 24, 36]:</p>
+<h3>Track A — Lean 4 (Recommended for modern automation)</h3>
+<ol><li><strong>Install <code>elan</code> (Linux/macOS):</strong></li></ol>
+<pre><code class="language-bash">   curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh</code></pre>
+<p><em>(On Windows, download and run <code>elan-init.exe</code> from the official <code>lean-lang.org</code> website.)</em></p>
+<ol><li><strong>Install the VS Code extension:</strong> open VS Code, search for <strong><code>lean4</code></strong> (<code>leanprover.lean4</code>), and install it.</li><li><strong>Create your Phase 1 project:</strong></li></ol>
+<pre><code class="language-bash">   lake new phase1_lean
+   cd phase1_lean
+   code .</code></pre>
+<p>Open <code>Main.lean</code> (or create <code>Phase1.lean</code>). Press <code>Ctrl+Shift+P</code> $\to$ <code>Lean 4: Toggle InfoView</code> to pin the right-hand panel.</p>
+<h3>Track B — Rocq Prover (Classic <em>Software Foundations</em> reference)</h3>
+<ol><li><strong>Install via <code>opam</code> (OCaml package manager):</strong></li></ol>
+<pre><code class="language-bash">   opam install coq coqide</code></pre>
+<p>Or install the <strong>VsCoq</strong> extension in VS Code.</p>
+<ol><li><strong>Download <em>Software Foundations</em> Vol. 1 (<em>Logical Foundations</em>) [24]:</strong> Extract the files (<code>Basics.v</code>, <code>Induction.v</code>, <code>Lists.v</code>, <code>Logic.v</code>) and run <code>make</code> in the terminal to build the initial <code>.vo</code> files.</li></ol>
+<hr />
+<h2>2. How to Read the <em>Infoview</em> and Master the 7 Essential Tactics</h2>
+<p>When you place your cursor inside a proof, the <strong>Infoview</strong> (or <em>Goal buffer</em> in Rocq) looks like this:</p>
+<pre><code class="language-text">1 goal                  &lt;-- How many cases remain to be proved
+α : Type                &lt;-- Hypothesis: a generic type α
+xs ys zs : List α       &lt;-- Hypotheses: three lists available in context
+ih : myAppend xs ys = ... &lt;-- Inductive hypothesis (in the recursive step)
+⊢ myAppend (xs ++ ys) zs = myAppend xs (ys ++ zs)   &lt;-- The GOAL (after ⊢)</code></pre>
+<p>Everything <strong>above</strong> the <code>⊢</code> symbol (<em>turnstile</em>, read "remains to prove") is a tool already in your hand; everything <strong>below/to the right</strong> of <code>⊢</code> is the target you must transform or close.</p>
+<h3>Exact Guide to the 7 Core Tactics</h3>
+<table><thead><tr><th>Tactic (Lean 4 / Rocq)</th><th>What it does in the <em>Infoview</em> / <em>Goal buffer</em></th><th>When to use</th></tr></thead><tbody><tr><td><strong><code>intro x</code> / <code>intros x</code></strong></td><td>Moves a hypothesis <code>A → ...</code> or quantifier <code>∀ x, ...</code> from the goal (<code>⊢</code>) above the line (as a local variable).</td><td>Whenever the goal begins with <code>∀</code> or <code>→</code>.</td></tr><tr><td><strong><code>rfl</code> / <code>reflexivity</code></strong></td><td>Closes the goal <code>a = b</code> if both sides match after definitional reduction.</td><td>When both sides of <code>=</code> are already identical (<code>x = x</code>, <code>0 + n = n</code>).</td></tr><tr><td><strong><code>exact h</code> / <code>exact h</code></strong></td><td>Closes the goal immediately if you already have a hypothesis <code>h</code> of the exact type below <code>⊢</code>.</td><td>When the ready-made answer is already in your hypotheses.</td></tr><tr><td><strong><code>cases h</code> / <code>destruct h</code></strong></td><td>Splits a value or hypothesis into its constructors (<code>A ∧ B</code> yields <code>ha</code> and <code>hb</code>; <code>A ∨ B</code> opens 2 subgoals).</td><td>To unpack <code>∧</code>, <code>∨</code>, <code>∃</code>, <code>Bool</code>, or <code>Option</code>.</td></tr><tr><td><strong><code>induction xs</code> / <code>induction xs</code></strong></td><td>Opens 2 subgoals (base case <code>[]</code> and step <code>x :: xs&#x27;</code> with hypothesis <code>ih</code> ready above <code>⊢</code>).</td><td>When <code>rfl</code>/<code>simp</code> stalls because of a variable in the recursive argument.</td></tr><tr><td><strong><code>rw [h]</code> / <code>rewrite h</code></strong></td><td>Given <code>h : A = B</code>, replaces every <code>A</code> in the goal with <code>B</code> (use <code>rw [← h]</code> or <code>rewrite &lt;- h</code> to replace <code>B</code> with <code>A</code>).</td><td>To apply known equalities or the inductive hypothesis <code>ih</code>.</td></tr><tr><td><strong><code>simp [fn]</code> / <code>simpl</code></strong></td><td>Evaluates/simplifies recursive function calls and applies basic lemmas automatically (<code>simp</code> closes the goal if trivial).</td><td>To unfold definitions (<code>myAppend</code>, <code>add</code>) and clean up equations.</td></tr></tbody></table>
+<hr />
+<h2>3. Diagnosing the 4 Most Common Beginner Errors</h2>
+<ol><li><strong><code>type mismatch: expected n + 0 = n, got ...</code> or <code>rfl</code> fails on <code>add n 0 = n</code>:</strong><ul><li><em>Cause:</em> if <code>add</code> recurses on its <strong>1st argument</strong> (<code>match x with | 0 =&gt; y | k+1 =&gt; ...</code>), then <code>add 0 n</code> reduces to <code>n</code> immediately by <code>rfl</code>, whereas <code>add n 0</code> does <strong>not</strong> reduce because <code>n</code> is symbolic!</li><li><em>Solution:</em> apply <code>induction n</code> on the argument that the function matches on.</li></ul></li><li><strong><code>induction</code> error leaving other variables pinned (<code>generalizing</code>):</strong><ul><li><em>Cause:</em> when proving <code>add n m = add m n</code>, if you ran <code>intro n m</code> before calling <code>induction</code> in a theorem where <code>m</code> needs to vary inside the inductive hypothesis, <code>ih</code> remains pinned to the old <code>m</code>.</li><li><em>Solution:</em> prove an auxiliary lemma <code>add_succ : add n (m + 1) = (add n m) + 1</code> first, or use <code>induction n generalizing m</code> in Lean (<code>generalize dependent m</code> in Rocq).</li></ul></li><li><strong><code>rw</code> cannot find the pattern (<code>tactic &#x27;rewrite&#x27; failed, did not find instance of pattern</code>):</strong><ul><li><em>Cause:</em> you have <code>h : a = b</code>, but the goal contains <code>b</code>, not <code>a</code>!</li><li><em>Solution:</em> flip the rewrite direction with <code>rw [← h]</code> (Lean: type <code>\l</code> + space for <code>←</code>) or <code>rewrite &lt;- h</code> (Rocq).</li></ul></li><li><strong>Forgetting the auxiliary lemma in <code>reverse (reverse xs) = xs</code>:</strong><ul><li><em>Cause:</em> when doing induction on <code>xs = x :: xs&#x27;</code>, you reach <code>reverse (reverse xs&#x27; ++ [x]) = x :: xs&#x27;</code>. No basic tactic knows how to distribute <code>reverse</code> over <code>++</code>!</li><li><em>Solution:</em> first prove the lemma <code>reverse_append : reverse (xs ++ ys) = reverse ys ++ reverse xs</code>.</li></ul></li></ol>
+<hr />
+<h2>4. Verified Solutions for the Phase 1 Practical Milestone</h2>
+<p>Below are <strong>all</strong> the proofs required in the Phase 1 Milestone implemented in <strong>Lean 4</strong> (with zero <code>sorry</code>) alongside the key <strong>Rocq</strong> equivalent for you to check and test in your environment [20, 24]:</p>
+<h3>Complete Lean 4 Solution (<code>Phase1.lean</code>)</h3>
+<pre><code class="language-lean">-- 1. Propositional and First-Order Theorems
+theorem and_comm_prop (P Q : Prop) : P ∧ Q → Q ∧ P := by
+  intro h
+  cases h with
+  | intro hp hq =&gt; exact ⟨hq, hp⟩
+
+theorem or_comm_prop (P Q : Prop) : P ∨ Q → Q ∨ P := by
+  intro h
+  cases h with
+  | inl hp =&gt; exact Or.inr hp
+  | inr hq =&gt; exact Or.inl hq
+
+theorem contrapositive (P Q : Prop) : (P → Q) → (¬Q → ¬P) := by
+  intro hpq hnq hp
+  exact hnq (hpq hp)
+
+theorem forall_and_dist {α : Type} (P Q : α → Prop) :
+    (∀ x, P x ∧ Q x) ↔ (∀ x, P x) ∧ (∀ x, Q x) := by
+  constructor
+  · intro h
+    exact ⟨fun x =&gt; (h x).left, fun x =&gt; (h x).right⟩
+  · intro h x
+    exact ⟨h.left x, h.right x⟩
+
+-- 2. Pure Functions over Naturals (Nat)
+def myAdd : Nat → Nat → Nat
+  | 0, m =&gt; m
+  | n + 1, m =&gt; (myAdd n m) + 1
+
+theorem myAdd_zero (n : Nat) : myAdd n 0 = n := by
+  induction n with
+  | zero =&gt; rfl
+  | succ k ih =&gt; simp [myAdd, ih]
+
+theorem myAdd_succ (n m : Nat) : myAdd n (m + 1) = (myAdd n m) + 1 := by
+  induction n with
+  | zero =&gt; rfl
+  | succ k ih =&gt; simp [myAdd, ih]
+
+theorem myAdd_comm (n m : Nat) : myAdd n m = myAdd m n := by
+  induction n with
+  | zero =&gt; simp [myAdd, myAdd_zero]
+  | succ k ih =&gt; simp [myAdd, ih, myAdd_succ]
+
+-- 3. Pure Functions over Lists (List)
+def myAppend {α : Type} : List α → List α → List α
+  | [], ys =&gt; ys
+  | x :: xs, ys =&gt; x :: myAppend xs ys
+
+def myLength {α : Type} : List α → Nat
+  | [] =&gt; 0
+  | _ :: xs =&gt; myLength xs + 1
+
+def myReverse {α : Type} : List α → List α
+  | [] =&gt; []
+  | x :: xs =&gt; myAppend (myReverse xs) [x]
+
+theorem myAppend_nil {α : Type} (xs : List α) : myAppend xs [] = xs := by
+  induction xs with
+  | nil =&gt; rfl
+  | cons x xs ih =&gt; simp [myAppend, ih]
+
+theorem myAppend_assoc {α : Type} (xs ys zs : List α) :
+    myAppend (myAppend xs ys) zs = myAppend xs (myAppend ys zs) := by
+  induction xs with
+  | nil =&gt; rfl
+  | cons x xs ih =&gt; simp [myAppend, ih]
+
+theorem myLength_append {α : Type} (xs ys : List α) :
+    myLength (myAppend xs ys) = myLength xs + myLength ys := by
+  induction xs with
+  | nil =&gt; simp [myAppend, myLength]
+  | cons x xs ih =&gt; simp [myAppend, myLength, ih]; omega
+
+theorem myReverse_append {α : Type} (xs ys : List α) :
+    myReverse (myAppend xs ys) = myAppend (myReverse ys) (myReverse xs) := by
+  induction xs with
+  | nil =&gt; simp [myAppend, myReverse, myAppend_nil]
+  | cons x xs ih =&gt; simp [myAppend, myReverse, ih, myAppend_assoc]
+
+theorem myReverse_reverse {α : Type} (xs : List α) :
+    myReverse (myReverse xs) = xs := by
+  induction xs with
+  | nil =&gt; rfl
+  | cons x xs ih =&gt; simp [myReverse, myReverse_append, ih, myAppend]</code></pre>
+<h3>Key Rocq Equivalent (<code>phase1.v</code>)</h3>
+<pre><code class="language-coq">Require Import Coq.Lists.List.
+Import ListNotations.
+
+Fixpoint my_app {A : Type} (xs ys : list A) : list A :=
+  match xs with
+  | [] =&gt; ys
+  | x :: xs' =&gt; x :: (my_app xs' ys)
+  end.
+
+Fixpoint my_rev {A : Type} (xs : list A) : list A :=
+  match xs with
+  | [] =&gt; []
+  | x :: xs' =&gt; my_app (my_rev xs') [x]
+  end.
+
+Lemma my_app_nil : forall A (xs : list A), my_app xs [] = xs.
+Proof.
+  intros A xs. induction xs as [| x xs' IH].
+  - reflexivity.
+  - simpl. rewrite IH. reflexivity.
+Qed.
+
+Lemma my_app_assoc : forall A (xs ys zs : list A),
+  my_app (my_app xs ys) zs = my_app xs (my_app ys zs).
+Proof.
+  intros A xs ys zs. induction xs as [| x xs' IH].
+  - reflexivity.
+  - simpl. rewrite IH. reflexivity.
+Qed.
+
+Lemma my_rev_app : forall A (xs ys : list A),
+  my_rev (my_app xs ys) = my_app (my_rev ys) (my_rev xs).
+Proof.
+  intros A xs ys. induction xs as [| x xs' IH].
+  - simpl. rewrite my_app_nil. reflexivity.
+  - simpl. rewrite IH. rewrite my_app_assoc. reflexivity.
+Qed.
+
+Theorem my_rev_rev : forall A (xs : list A), my_rev (my_rev xs) = xs.
+Proof.
+  intros A xs. induction xs as [| x xs' IH].
+  - reflexivity.
+  - simpl. rewrite my_rev_app. simpl. rewrite IH. reflexivity.
+Qed.</code></pre>
+<hr />
+<h2>Phase 1 Practical Milestone (Final Checklist)</h2>
+<p>Before advancing to Stage 03 (SAT &amp; SMT Solvers), confirm that you have independently completed:</p>
+<ol><li>Lean 4 or Rocq environment installed and running with zero <code>sorry</code> or <code>Admitted</code> warnings;</li><li>All propositional and FOL theorems (<code>and_comm</code>, <code>or_comm</code>, <code>contrapositive</code>, <code>forall_and_dist</code>) typed and verified while understanding every change in the <em>Infoview</em>;</li><li>The proofs over <code>Nat</code> (<code>myAdd_zero</code>, <code>myAdd_comm</code>) and over <code>List</code> (<code>myAppend_assoc</code>, <code>myLength_append</code>, <code>myReverse_reverse</code>) compiling cleanly;</li><li>Initial reading of the introductory chapters of <em>Theorem Proving in Lean 4</em> [20] / <em>Functional Programming in Lean</em> [36] or <em>Logical Foundations</em> [24].</li></ol>
+<hr />
+<h2>References</h2>
+<ul><li><strong>[20]</strong> <em>Theorem Proving in Lean 4</em>.</li><li><strong>[21]</strong> <em>Theorem Proving in Lean 4</em> (PDF Print).</li><li><strong>[24]</strong> Benjamin C. Pierce et al. — <em>Software Foundations</em>.</li><li><strong>[36]</strong> David Thrane Christiansen — <em>Functional Programming in Lean</em> — Next Steps.</li><li><strong>[37]</strong> <em>Rocq Books</em>.</li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

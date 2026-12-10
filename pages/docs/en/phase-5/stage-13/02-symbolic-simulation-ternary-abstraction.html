@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 — Symbolic Simulation &amp; Ternary Abstraction {0, 1, X} — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=en">Roadmap</a>
+        <a href="../../../../../pages/docs/en/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/en/schedule.html">32-Week Schedule</a>
+        <a href="../../../../../docs/en/phase-5/stage-13/02-symbolic-simulation-ternary-abstraction.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-5/stage-13/02-symbolic-simulation-ternary-abstraction.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-5/stage-13/02-symbolic-simulation-ternary-abstraction.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-5/stage-13/02-symbolic-simulation-ternary-abstraction.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>02 — Symbolic Simulation &amp; Ternary Abstraction <code>{0, 1, X}</code></h1>
+<p><a href="README.html">Stage 13 Index</a> | <a href="01-combinational-equivalence-and-miters.html">Previous: 01 — Combinational Equivalence Checking (CEC) &amp; Miter Construction</a> | <a href="03-sequential-equivalence-concepts.html">Next: 03 — Sequential Equivalence (SEC) &amp; Tooling Boundaries</a></p>
+<hr />
+<p>In the previous module, we proved equivalence by treating every wire of the circuit as an exact Boolean variable (<code>0</code> or <code>1</code>). However, when verifying large units of a processor—such as a 32-register bank of 64-bit registers (2,048 state bits) or an entire cache memory—we face two opposite extremes [4]:</p>
+<ol><li><strong>Concrete simulation</strong> (placing specific <code>0</code>s and <code>1</code>s on each wire) requires testing $2^k$ combinations. For $k = 2,048$, that is physically impossible [4].</li><li><strong>Pure symbolic simulation</strong> (placing a distinct symbolic Boolean variable $a_1, a_2, \dots, a_{2048}$ on each wire) avoids running $2^{2048}$ tests, yet constructs gigantic Boolean formulas even for the thousands of bits that <strong>do not even influence the current operation</strong> [4].</li></ol>
+<p>The classic hardware formal verification solution—which gave rise to the industrial method <strong>STE (<em>Symbolic Trajectory Evaluation</em>)</strong>—is to combine <strong>Boolean symbolic variables</strong> on the wires of interest with a third abstract value <strong><code>X</code></strong> ("unknown" / <em>don't care</em>) on irrelevant wires, operating over <strong>Kleene's ternary algebra</strong> $\{0, 1, X\}$ [4].</p>
+<hr />
+<h2>Concepts &amp; Terminology</h2>
+<h3>1. Concrete Simulation vs. Symbolic Simulation</h3>
+<ul><li><strong>Concrete (Binary) Simulation:</strong> Executes the circuit by assigning fixed constants <code>0</code> or <code>1</code> to each input. Each run tests only <strong>a single point</strong> in the universe of $2^k$ possible inputs [4].</li><li><strong>Symbolic Simulation:</strong> Instead of passing <code>0</code> or <code>1</code>, assigns <strong>symbolic variables</strong> ($a, b, s, \dots$) to the inputs and propagates algebraic/logical expressions through the gates. A single symbolic pass simultaneously represents billions or trillions of concrete executions [4].</li></ul>
+<h3>2. Ternary Abstraction, Kleene Algebra, and STE</h3>
+<ul><li><strong>Ternary Abstraction ($\mathcal{T} = \{0, 1, X\}$):</strong> Extension of the Boolean set $\{0, 1\}$ with a third value <strong><code>X</code></strong> (<em>unknown</em>), meaning "this wire may hold <code>0</code> or <code>1</code> in real hardware, and we do not wish to track which one it is" [4].</li><li><strong>Information Partial Order ($\sqsubseteq_i$):</strong> Relation ordering the three values by the degree of certainty we have about the wire: <code>X</code> carries less information than <code>0</code> and less information than <code>1</code> ($X \sqsubseteq_i 0$ and $X \sqsubseteq_i 1$), whereas <code>0</code> and <code>1</code> are incomparable (both represent complete knowledge).</li><li><strong>Kleene's Ternary Algebra (Strong Three-Valued Logic):</strong> Exact definition of how <code>NOT</code>, <code>AND</code>, <code>OR</code>, <code>XOR</code>, and <code>MUX</code> gates respond when given <code>X</code> on input, guaranteeing the mathematical property of <strong>monotonicity</strong> (replacing <code>X</code> with <code>0</code> or <code>1</code> never contradicts an output that had already resolved to <code>0</code> or <code>1</code>) [4].</li><li><strong>Loss of Correlation (<em>X-Pessimism</em>):</strong> Phenomenon in which pure ternary abstraction treats two occurrences of the same <code>X</code> as independent (for example, $X \oplus X = X$ instead of <code>0</code>), producing overly conservative results (<code>X</code>) where the real circuit would always yield a constant [4].</li><li><strong><em>Dual-Rail</em> Encoding:</strong> Technique for representing $\{0, 1, X\}$ and Boolean symbols together inside a SAT/SMT solver using <strong>two Boolean bits per wire</strong>: <code>(can_be_1, can_be_0)</code> [4].</li><li><strong>STE (<em>Symbolic Trajectory Evaluation</em>):</strong> Formal technique created by Bryant and Seger (widely used at Intel, IBM, and Arm) that mixes Boolean symbolic values and <code>X</code> over finite windows of clock cycles to verify caches, memories, and entire arithmetic units [4].</li></ul>
+<hr />
+<h2>1. Symbolic Simulation: From Constants to Expressions</h2>
+<p>Consider a $2:1$ multiplexer with a selector bit $s$ and two 64-bit buses $\vec{A}$ and $\vec{B}$:</p>
+<div class="math-block">$$Y = \text{MUX}(s, \vec{A}, \vec{B}) = (\neg s \land \vec{A}) \lor (s \land \vec{B})$$</div>
+<blockquote><p><strong>How to read this in plain English:</strong> "If selector $s$ is <code>0</code> ($\neg s = 1$), output $Y$ copies $\vec{A}$; if selector $s$ is <code>1</code>, output $Y$ copies $\vec{B}$." * <strong>Concrete example:</strong> If $s = 0$, $\vec{A} = \text{0xFF}$, and $\vec{B} = \text{0x12}$, then $Y = (1 \land \text{0xFF}) \lor (0 \land \text{0x12}) = \text{0xFF}$.</p></blockquote>
+<p>In concrete simulation, testing all combinations of $(s, \vec{A}, \vec{B})$ would require $2^{1 + 64 + 64} = 2^{129}$ runs. In <strong>symbolic simulation</strong> [4]:</p>
+<ol><li>We assign symbolic variables $\vec{a} = (a_0, \dots, a_{63})$ to $\vec{A}$ and $\vec{b} = (b_0, \dots, b_{63})$ to $\vec{B}$.</li><li>We fix selector $s = 0$ and propagate expressions: $\neg 0 \land a_i = 1 \land a_i = a_i$, while $0 \land b_i = 0$.</li><li>Thus $Y = \vec{a} \lor 0 = \vec{a}$. With <strong>a single symbolic run</strong>, we prove that $\text{MUX}(0, \vec{A}, \vec{B}) = \vec{A}$ holds for all $2^{128}$ pairs of 64-bit words!</li></ol>
+<p>Yet notice the waste: if $\vec{B}$ comes from the output of a giant 64-bit multiplier before reaching the multiplexer, pure symbolic simulation will build the entire giant multiplier formula in $\vec{b}$ only to multiply it by <code>0</code> at the end [4]. If we set $\vec{B} = X$, propagation skips the multiplier altogether!</p>
+<hr />
+<h2>2. Complete Truth Tables of Kleene's Ternary Algebra (<code>{0, 1, X}</code>)</h2>
+<p>In Kleene's strong three-valued algebra, a gate returns <code>0</code> or <code>1</code> only when <strong>all</strong> possible concrete substitutions of <code>X</code> from <code>{0, 1}</code> produce that exact same bit. Otherwise, the gate returns <code>X</code> [4].</p>
+<p>Below are the complete tables for the five fundamental operators: <code>NOT</code>, <code>AND</code>, <code>OR</code>, <code>XOR</code>, and <code>MUX</code>.</p>
+<h3><code>NOT</code> ($\neg a$)</h3>
+<table><thead><tr><th>$a$</th><th>$\neg a$</th><th>Justification</th></tr></thead><tbody><tr><td><code>0</code></td><td><code>1</code></td><td>Classical negation</td></tr><tr><td><code>1</code></td><td><code>0</code></td><td>Classical negation</td></tr><tr><td><code>X</code></td><td><strong><code>X</code></strong></td><td>If <code>X</code> is <code>0</code> it becomes <code>1</code>; if <code>X</code> is <code>1</code> it becomes <code>0</code></td></tr></tbody></table>
+<h3><code>AND</code> ($a \land b$)</h3>
+<table><thead><tr><th><code>AND</code></th><th><code>0</code></th><th><code>1</code></th><th><code>X</code></th></tr></thead><tbody><tr><td><strong><code>0</code></strong></td><td><code>0</code></td><td><code>0</code></td><td><strong><code>0</code></strong></td></tr><tr><td><strong><code>1</code></strong></td><td><code>0</code></td><td><code>1</code></td><td><code>X</code></td></tr><tr><td><strong><code>X</code></strong></td><td><strong><code>0</code></strong></td><td><code>X</code></td><td><code>X</code></td></tr></tbody></table>
+<blockquote><p><strong>Why is <code>0 AND X = 0</code>?</strong> Because <code>0 AND 0 = 0</code> and <code>0 AND 1 = 0</code>. No matter what real bit is hidden behind <code>X</code>, the result will always be <code>0</code>! We say <code>0</code> <strong>absorbs</strong> <code>X</code> [4].</p></blockquote>
+<h3><code>OR</code> ($a \lor b$)</h3>
+<table><thead><tr><th><code>OR</code></th><th><code>0</code></th><th><code>1</code></th><th><code>X</code></th></tr></thead><tbody><tr><td><strong><code>0</code></strong></td><td><code>0</code></td><td><code>1</code></td><td><code>X</code></td></tr><tr><td><strong><code>1</code></strong></td><td><code>1</code></td><td><code>1</code></td><td><strong><code>1</code></strong></td></tr><tr><td><strong><code>X</code></strong></td><td><code>X</code></td><td><strong><code>1</code></strong></td><td><code>X</code></td></tr></tbody></table>
+<blockquote><p><strong>Why is <code>1 OR X = 1</code>?</strong> Because <code>1 OR 0 = 1</code> and <code>1 OR 1 = 1</code>: <code>1</code> dominates the <code>OR</code> gate and absorbs <code>X</code> [4].</p></blockquote>
+<h3><code>XOR</code> ($a \oplus b$)</h3>
+<table><thead><tr><th><code>XOR</code></th><th><code>0</code></th><th><code>1</code></th><th><code>X</code></th></tr></thead><tbody><tr><td><strong><code>0</code></strong></td><td><code>0</code></td><td><code>1</code></td><td><code>X</code></td></tr><tr><td><strong><code>1</code></strong></td><td><code>1</code></td><td><code>0</code></td><td><code>X</code></td></tr><tr><td><strong><code>X</code></strong></td><td><code>X</code></td><td><code>X</code></td><td><strong><code>X</code></strong></td></tr></tbody></table>
+<blockquote><p><strong>Why is <code>X XOR X = X</code> (and not <code>0</code>)?</strong> Because pure ternary algebra does not track identity across distinct occurrences of the symbol <code>X</code>, the first <code>X</code> may represent wire <code>p</code> and the second <code>X</code> may represent another wire <code>q</code>. For <code>(p=0, q=1)</code>, <code>0 XOR 1 = 1</code>; for <code>(p=0, q=0)</code>, <code>0 XOR 0 = 0</code>. Since both are possible, the table returns <code>X</code>.</p></blockquote>
+<h3><code>MUX(sel, d0, d1)</code> (Selector <code>sel</code> picks <code>d0</code> when <code>0</code> and <code>d1</code> when <code>1</code>)</h3>
+<table><thead><tr><th><code>sel</code></th><th><code>d0</code></th><th><code>d1</code></th><th><code>MUX(sel, d0, d1)</code></th><th>Justification</th></tr></thead><tbody><tr><td><code>0</code></td><td><code>v</code></td><td><code>X</code></td><td><strong><code>v</code></strong></td><td><code>0</code> absorbs the inactive branch <code>d1</code> (<code>v</code> can be <code>0</code>, <code>1</code>, or <code>X</code>)</td></tr><tr><td><code>1</code></td><td><code>X</code></td><td><code>v</code></td><td><strong><code>v</code></strong></td><td><code>1</code> absorbs the inactive branch <code>d0</code></td></tr><tr><td><code>X</code></td><td><code>0</code></td><td><code>0</code></td><td><strong><code>0</code></strong> (ideal) / <code>X</code> (via gates)</td><td>Both branches give <code>0</code> (see Section 4 on <em>X-pessimism</em>!)</td></tr><tr><td><code>X</code></td><td><code>1</code></td><td><code>1</code></td><td><strong><code>1</code></strong> (ideal) / <code>X</code> (via gates)</td><td>Both branches give <code>1</code></td></tr><tr><td><code>X</code></td><td><code>0</code></td><td><code>1</code></td><td><strong><code>X</code></strong></td><td>Depends on whether <code>sel</code> is <code>0</code> or <code>1</code></td></tr></tbody></table>
+<hr />
+<h2>3. The Monotonicity Theorem (<em>Soundness</em> of Abstraction)</h2>
+<p>We define the information order $\sqsubseteq_i$ on $\mathcal{T} = \{0, 1, X\}$ by:</p>
+<div class="math-block">$$X \sqsubseteq_i 0, \quad X \sqsubseteq_i 1, \quad \forall v \in \mathcal{T}.\; v \sqsubseteq_i v$$</div>
+<blockquote><p><strong>How to read this in plain English:</strong> "<code>X</code> is less informative than <code>0</code> and less informative than <code>1</code>; any value is at least as informative as itself."</p></blockquote>
+<p>Every operator of Kleene's algebra is <strong>monotonic</strong> with respect to $\sqsubseteq_i$:</p>
+<div class="math-block">$$\vec{u} \sqsubseteq_i \vec{v} \implies f^{\mathcal{T}}(\vec{u}) \sqsubseteq_i f^{\mathcal{T}}(\vec{v})$$</div>
+<blockquote><p><strong>How to read this in plain English:</strong> "If we replace <code>X</code> inputs with concrete <code>0</code> or <code>1</code> values (increasing information from $\vec{u}$ to $\vec{v}$), the output can only stay the same or become more precise—it can <strong>never</strong> flip from <code>0</code> to <code>1</code> or from <code>1</code> to <code>0</code>." * <strong>Concrete example:</strong> With $\vec{u} = (0, X)$, <code>AND(0, X) = 0</code>. Refining $X \to 1$ ($\vec{v} = (0, 1)$), <code>AND(0, 1) = 0</code>, which satisfies $0 \sqsubseteq_i 0$.</p></blockquote>
+<div class="mermaid">
+flowchart TD
+    In1["Active Input A = sym(a) in {0, 1}"] --&gt; Gate1["Selected Path Logic"]
+    In2["Inactive Registers B = X"] --&gt;|"Ternary Propagation"| Gate2["Secondary Circuit -&gt; X"]
+    Gate1 --&gt; MUX["MUX(sel=0, In1, In2)"]
+    Gate2 --&gt; MUX
+    MUX --&gt;|"0 AND X = 0 (Absorption)"| Out["Output Y = sym(a) (X-free!)"]
+    Out --&gt;|"Monotonicity Theorem"| Proof["Sound Proof for Any Concrete Value in B"]
+</div>
+<p>Direct engineering consequence [4]: if you assign <code>X</code> to 99% of the unread registers and keep only the active-path wires as Boolean symbols, and the observed output turns out to be <strong>free of <code>X</code></strong>, then <strong>by monotonicity</strong>, the proof is mathematically valid (<em>sound</em>) for all $2^{2000}$ possible combinations in the ignored registers!</p>
+<hr />
+<h2>4. Loss of Correlation (<em>X-Pessimism</em>) vs. Symbolic Simulation</h2>
+<p>Although pure ternary algebra never lies when it returns <code>0</code> or <code>1</code> (<em>soundness</em>), it is <strong>incomplete</strong>: sometimes it returns <code>X</code> even when the real circuit would always produce a fixed constant [4].</p>
+<p>Look at two classic examples of <strong>loss of correlation (<em>X-pessimism</em>)</strong>:</p>
+<ol><li><strong><code>p XOR p</code> (or <code>p OR ~p</code>):</strong><ul><li>In <strong>pure ternary abstraction</strong>, if we set $p = X$, we lose the information that both sides are the <em>same</em> wire! Thus $X \oplus X = X$ and $X \lor \neg X = X \lor X = X$.</li><li>In <strong>symbolic simulation</strong>, we assign the Boolean symbol $p$ to the wire. Then $p \oplus p$ simplifies to <code>0</code>, and $p \lor \neg p$ simplifies to <code>1</code>!</li></ul></li><li><strong><code>MUX(X, 1, 1)</code> decomposed into gates:</strong><ul><li>If we build <code>MUX(s, d0, d1)</code> as <code>(~s &amp; d0) | (s &amp; d1)</code> and pass <code>s = X, d0 = 1, d1 = 1</code>, ternary algebra computes <code>(~X &amp; 1) | (X &amp; 1) = X | X = X</code>, forgetting that <code>s</code> and <code>~s</code> can never both be <code>0</code> at the same time!</li></ul></li></ol>
+<p><strong>How does industry (STE) solve this [4]?</strong> By using <strong><em>dual-rail</em> encoding</strong>: each wire carries a pair of Boolean expressions <code>(c1, c0)</code> ("can it be 1?", "can it be 0?"). Inactive data wires stay at <code>X = (True, True)</code>, while any wire causing correlated reconvergence (such as <code>sel</code> or <code>p</code>) is selectively promoted to a Boolean symbol <code>(p, Not(p))</code>!</p>
+<hr />
+<h2>5. Practical Example: <em>Dual-Rail</em> Ternary-Symbolic Simulator in Python + Z3</h2>
+<p>The code below implements a complete simulator in Python + <code>z3-solver</code> with <code>NOT</code>, <code>AND</code>, <code>OR</code>, <code>XOR</code>, and <code>MUX</code> over <em>dual-rail</em> <code>(c1, c0)</code> encoding [4]. It demonstrates:</p>
+<ol><li>Exact symbolic reading in a bank of four 4-bit registers when the 3 unaddressed registers are <code>X</code>;</li><li>Loss of correlation (<code>X ^ X</code> yielding <code>X-PESSIMISM</code>) in pure ternary abstraction and its immediate resolution when promoting the wire to a Boolean symbol <code>p</code>.</li></ol>
+<pre><code class="language-python">from z3 import Bool, And, Or, Not, Solver, unsat
+
+
+class TernaryVal:
+    """
+    Symbolic Dual-Rail Encoding of {0, 1, X}:
+    Each wire is a Boolean pair (can_be_1, can_be_0):
+      - Concrete '0' : (False, True)
+      - Concrete '1' : (True,  False)
+      - Abstract 'X' : (True,  True)   -&gt; can take 1 or 0
+      - Symbol b     : (b, Not(b))     -&gt; exact symbolic Boolean
+    """
+    def __init__(self, can_1, can_0):
+        self.c1 = can_1
+        self.c0 = can_0
+
+    @staticmethod
+    def const0():
+        return TernaryVal(False, True)
+
+    @staticmethod
+    def const1():
+        return TernaryVal(True, False)
+
+    @staticmethod
+    def unknown_x():
+        return TernaryVal(True, True)
+
+    @staticmethod
+    def symbolic_bool(name):
+        b = Bool(name)
+        return TernaryVal(b, Not(b))
+
+    def __invert__(self):
+        return TernaryVal(self.c0, self.c1)
+
+    def __and__(self, other):
+        # Can be 1 iff both can be 1; can be 0 iff either can be 0
+        return TernaryVal(And(self.c1, other.c1), Or(self.c0, other.c0))
+
+    def __or__(self, other):
+        # Can be 1 iff either can be 1; can be 0 iff both can be 0
+        return TernaryVal(Or(self.c1, other.c1), And(self.c0, other.c0))
+
+    def __xor__(self, other):
+        # Can be 1 iff (A=1 and B=0) or (A=0 and B=1); can be 0 iff (A=1 and B=1) or (A=0 and B=0)
+        can_1 = Or(And(self.c1, other.c0), And(self.c0, other.c1))
+        can_0 = Or(And(self.c1, other.c1), And(self.c0, other.c0))
+        return TernaryVal(can_1, can_0)
+
+
+def mux2(sel, d0, d1):
+    """MUX(sel, d0, d1) = (~sel &amp; d0) | (sel &amp; d1)."""
+    return ((~sel) &amp; d0) | (sel &amp; d1)
+
+
+def mux4_word(addr_bits, words):
+    """Selects one word (list of TernaryVal) among 4 using addr=[a1, a0]."""
+    w01 = [mux2(addr_bits[0], words[0][i], words[1][i]) for i in range(len(words[0]))]
+    w23 = [mux2(addr_bits[0], words[2][i], words[3][i]) for i in range(len(words[0]))]
+    return [mux2(addr_bits[1], w01[i], w23[i]) for i in range(len(words[0]))]
+
+
+def prove_word_equals(word_a, word_b, desc):
+    """Proves via Z3 that word_a == word_b and no bit contains X ambiguity."""
+    s = Solver()
+    disagrees = [
+        Or(And(a.c1, b.c0), And(a.c0, b.c1))
+        for a, b in zip(word_a, word_b)
+    ]
+    s.add(Or(*disagrees))
+    res = s.check()
+    print(f"{desc}: {'PROVED (UNSAT)' if res == unsat else 'FAILED / X-PESSIMISM (SAT)'}")
+
+
+if __name__ == "__main__":
+    # 1. Bank of four 4-bit registers: we want to read register 1 (addr = [1, 0])
+    # Only reg1 has symbols; reg0, reg2, and reg3 are completely abstract (X)!
+    reg1 = [TernaryVal.symbolic_bool(f"r1_{i}") for i in range(4)]
+    reg_x = [TernaryVal.unknown_x() for _ in range(4)]
+    regs = [reg_x, reg1, reg_x, reg_x]
+
+    addr = [TernaryVal.const1(), TernaryVal.const0()]  # bit0=1, bit1=0 -&gt; index 1
+    out_word = mux4_word(addr, regs)
+    prove_word_equals(out_word, reg1, "Case 1 (Read reg1 with reg0, reg2, reg3 = X)")
+
+    # 2. Loss of correlation (X-pessimism) in X ^ X == 0
+    x_val = TernaryVal.unknown_x()
+    prove_word_equals([x_val ^ x_val], [TernaryVal.const0()], "Case 2a (X ^ X == 0 with pure X)")
+
+    # 3. Promoting the wire to Boolean symbol p recovers exact correlation
+    p_sym = TernaryVal.symbolic_bool("p")
+    prove_word_equals([p_sym ^ p_sym], [TernaryVal.const0()], "Case 2b (p ^ p == 0 with symbolic p)")</code></pre>
+<p>Notice the elegance of this construction: <code>Case 1</code> proves exact readout across all combinations of <code>reg1</code> and all registers abstracted to <code>X</code>; <code>Case 2a</code> fails due to <em>X-pessimism</em> because <code>X</code> lost correlation with itself; and <code>Case 2b</code> proves <code>UNSAT</code> immediately once <code>p</code> is promoted to a Boolean symbol.</p>
+<hr />
+<h2>6. Common Pitfalls in Ternary Symbolic Simulation</h2>
+<ol><li><strong>Confusing Kleene's <code>X</code> with Verilog RTL's <code>x</code>:</strong> In standard Verilog simulation, <code>if (x)</code> or <code>case (x)</code> often takes the <code>else</code>/<code>default</code> branch <em>optimistically</em>, which can hide real silicon bugs. In <strong>Kleene's ternary algebra</strong>, <code>X</code> is a conservative (<em>sound</em>) over-approximation: it never hides a real bug; at worst, it produces a false alarm due to <em>X-pessimism</em>.</li><li><strong>Abstracting Control Signals to <code>X</code>:</strong> Setting <em>clock enable</em>, <em>reset</em>, or address bits to <code>X</code> propagates <code>X</code> across the entire multiplexer tree. The practical rule of STE is to keep <strong>control</strong> signals symbolic or fixed per case and abstract only unselected <strong>data paths</strong> to <code>X</code> [4].</li></ol>
+<hr />
+<h2>Lab (Week 26 — Part 1)</h2>
+<ol><li>Run the <em>dual-rail</em> simulator above and expand the register bank to 4 words of 8 bits with a conditional <code>XOR</code> operation at the output [4].</li><li>Symbolically prove that when selecting address <code>[0, 1]</code>, the output matches the word in register 2 even with all 24 bits of registers 0, 1, and 3 set to <code>X</code> [4].</li><li>Test <code>mux2(TernaryVal.unknown_x(), TernaryVal.const1(), TernaryVal.const1())</code> and verify why it suffers from <em>X-pessimism</em>, then implement a normalization rule in <code>mux2</code> or promote <code>sel</code> to a Boolean symbol.</li></ol>
+<hr />
+<h2>References</h2>
+<ul><li><strong>[4]</strong> John Harrison, <em>Formal Verification</em> (Cambridge Notes — Symbolic Simulation, Ternary Algebra <code>{0, 1, X}</code>, and <em>Symbolic Trajectory Evaluation</em>).</li></ul>
+<hr />
+<h2>Navigation</h2>
+<ul><li><strong>Up:</strong> <a href="README.html">Stage 13 Index</a></li><li><strong>Previous:</strong> <a href="01-combinational-equivalence-and-miters.html">01 — Combinational Equivalence Checking (CEC) &amp; Miter Construction</a></li><li><strong>Next:</strong> <a href="03-sequential-equivalence-concepts.html">03 — Sequential Equivalence (SEC) &amp; Tooling Boundaries</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>

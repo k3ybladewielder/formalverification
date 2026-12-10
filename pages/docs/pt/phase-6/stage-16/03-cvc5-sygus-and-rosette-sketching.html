@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 — cvc5 (SyGuS-IF), Rosette e Impacto da Formulação (#10578) — Engenharia de Verificação Formal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 3.8vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.2rem;
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  li { margin-bottom: 6px; }
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  blockquote.alert-warning, blockquote.alert-caution {
+    border-left-color: #b45309;
+  }
+  ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../../../index.html?lang=pt" class="brand">Engenharia de Verificação Formal</a>
+      <nav class="top-links">
+        <a href="../../../../../index.html?lang=pt">Roadmap</a>
+        <a href="../../../../../pages/docs/pt/syllabus.html">Syllabus</a>
+        <a href="../../../../../pages/docs/pt/schedule.html">Cronograma 32 Sem</a>
+        <a href="../../../../../docs/pt/phase-6/stage-16/03-cvc5-sygus-and-rosette-sketching.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../../../../pages/docs/pt/phase-6/stage-16/03-cvc5-sygus-and-rosette-sketching.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../../../../pages/docs/en/phase-6/stage-16/03-cvc5-sygus-and-rosette-sketching.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../../../../pages/docs/zh-cn/phase-6/stage-16/03-cvc5-sygus-and-rosette-sketching.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+<h1>03 — cvc5 (SyGuS-IF), Rosette e Impacto da Formulação (<code>#10578</code>)</h1>
+<p><a href="README.html">Índice do Estágio 16</a> | <a href="02-cegis-and-solution-fitting.html">Anterior: 02 — Ciclo Indutivo CEGIS e <em>Solution Fitting</em></a> | <a href="04-capstone-multi-paradigm-verification.html">Próximo: 04 — Projeto Integrador Final (<em>Capstone</em>)</a></p>
+<hr />
+<p>Nos módulos 01 e 02 aprendemos a teoria do SyGuS e do ciclo CEGIS. Agora colocamos a mão na massa com as duas principais ferramentas práticas do ecossistema: o motor SyGuS do solucionador SMT <strong>cvc5</strong> (usando arquivos <code>.sy</code> com <code>--lang=sygus2</code>) [59, 60] e a linguagem de programação auxiliada por solver <strong>Rosette</strong> (<code>#lang rosette</code>, embutida em Racket) [7, 61]. Além de apresentar exemplos executáveis comentados em ambas, explicamos do zero um resultado empírico famoso documentado na discussão <strong><code>#10578</code></strong> do repositório do <strong>cvc5</strong>: por que a mesma tarefa de <strong>rotação de 1 bit</strong> levou <strong>~2 segundos no Rosette</strong> contra <strong>1,5 horas no SyGuS direto</strong>, mesmo usando o <strong>mesmo <code>cvc5</code></strong> como solucionador por baixo dos panos [62]!</p>
+<h2>Conceitos e Terminologia Fundamentais</h2>
+<h3>1. <em>Solver-Aided Programming</em>, <em>Sketching</em> e Execução Simbólica</h3>
+<ul><li><strong>cvc5 (<code>--lang=sygus2</code>):</strong> Solucionador SMT de código aberto referência na competição SyGuS. Lê diretamente arquivos <code>.sy</code> em formato <strong>SyGuS-IF</strong>, executando CEGIS enumerativo, unificação e <em>solution fitting</em> [5, 59].</li><li><strong><em>Sketching</em> (Armando Solar-Lezama):</strong> Paradigma de síntese em que o programador <strong>não</strong> pede ao solver para inventar o algoritmo do zero a partir de uma gramática aberta; em vez disso, o programador escreve o <strong>esqueleto (<em>sketch</em>)</strong> da estrutura conhecida do programa e deixa apenas pequenas lacunas — chamadas de <strong>"buracos"</strong> (<code>??</code>, <code>choose</code>, constantes simbólicas) — junto de asserções (<code>assert</code>) [7, 61].</li><li><strong>Rosette (<code>#lang rosette</code>):</strong> Linguagem de programação <em>solver-aided</em> embutida em <strong>Racket</strong> (desenvolvida por Emina Torlak et al.) que oferece primitivas nativas para verificação (<code>verify</code>), síntese (<code>synthesize</code>) e <em>sketching</em> (<code>choose</code>, <code>define-symbolic</code>), compilando o programa para consultas SMT enviadas ao <strong>Z3</strong> ou ao <strong>cvc5</strong> [7, 61].</li><li><strong>Execução Simbólica Parcial (<em>Symbolic Evaluation</em>):</strong> Técnica usada pelo Rosette para executar o código do esqueleto passo a passo com valores simbólicos <em>antes</em> de chamar o solver: toda parte fixa do programa (laços com limites conhecidos, estruturas de dados, conexões entre funções) é simplificada algebricamente pelo próprio Racket, gerando uma fórmula SMT enxuta contendo apenas os bits de decisão dos buracos [7, 61, 62].</li></ul>
+<hr />
+<h2>1. Exemplos Executáveis no <code>cvc5</code> (<code>--lang=sygus2</code>)</h2>
+<p>Para executar problemas SyGuS-IF no <strong>cvc5</strong> moderno, passamos explicitamente a flag <code>--lang=sygus2</code>:</p>
+<pre><code class="language-bash"># Sintaxe recomendada para arquivos SyGuS-IF v2 no cvc5
+cvc5 --lang=sygus2 problema.sy
+
+# Opcional: testar modo de unificação ou CEGIS enumerativo rápido
+cvc5 --lang=sygus2 --sygus-si=all problema.sy</code></pre>
+<h3>Exemplo A: Função por Partes em Aritmética Linear (<code>max3.sy</code>)</h3>
+<pre><code class="language-lisp">(set-logic LIA)
+
+; Síntese de max3(x, y, z) usando comparações e ite
+(synth-fun max3 ((x Int) (y Int) (z Int)) Int
+  ((Start Int) (StartBool Bool))
+  ((Start Int (x y z 0 1
+               (+ Start Start)
+               (- Start Start)
+               (ite StartBool Start Start)))
+   (StartBool Bool ((&lt;= Start Start)
+                    (= Start Start)
+                    (and StartBool StartBool)
+                    (or StartBool StartBool)
+                    (not StartBool)))))
+
+(declare-var x Int)
+(declare-var y Int)
+(declare-var z Int)
+
+(constraint (&gt;= (max3 x y z) x))
+(constraint (&gt;= (max3 x y z) y))
+(constraint (&gt;= (max3 x y z) z))
+(constraint (or (= (max3 x y z) x)
+                (or (= (max3 x y z) y)
+                    (= (max3 x y z) z))))
+
+(check-synth)</code></pre>
+<p>Ao executar <code>cvc5 --lang=sygus2 max3.sy</code>, o solver imprime rapidamente algo equivalente a <code>(define-fun max3 ((x Int) (y Int) (z Int)) Int (ite (&lt;= x y) (ite (&lt;= y z) z y) (ite (&lt;= x z) z x)))</code>.</p>
+<h3>Exemplo B: Síntese Automática de Invariante de Laço (<code>loop_inv.sy</code>)</h3>
+<p>Considere o laço imperativo: <code>x = 0; y = 10; while (x &lt; 10) { x++; y--; } assert(y == 0);</code>. Em vez de adivinhar o invariante manualmente (Estágio 5), pedimos ao <code>cvc5</code> via <code>synth-inv</code>:</p>
+<pre><code class="language-lisp">(set-logic LIA)
+
+(synth-inv inv-f ((x Int) (y Int)))
+
+; Pré-condição: x = 0 e y = 10
+(define-fun pre-f ((x Int) (y Int)) Bool
+  (and (= x 0) (= y 10)))
+
+; Corpo do laço: enquanto x &lt; 10, x' = x + 1 e y' = y - 1
+(define-fun trans-f ((x Int) (y Int) (x! Int) (y! Int)) Bool
+  (and (&lt; x 10) (= x! (+ x 1)) (= y! (- y 1))))
+
+; Pós-condição: ao sair do laço (x &gt;= 10), y deve ser 0
+(define-fun post-f ((x Int) (y Int)) Bool
+  (not (and (&gt;= x 10) (not (= y 0)))))
+
+(inv-constraint inv-f pre-f trans-f post-f)
+(check-synth)</code></pre>
+<p>Executando <code>cvc5 --lang=sygus2 loop_inv.sy</code>, o motor sintetiza <code>(define-fun inv-f ((x Int) (y Int)) Bool (= (+ x y) 10))</code> — descobrindo a relação linear $x + y = 10$ que prova o laço [59]!</p>
+<hr />
+<h2>2. Exemplos Executáveis em Rosette (<code>#lang rosette</code>)</h2>
+<p>No <strong>Rosette</strong>, você escreve um programa funcional quase normal em Racket, injeta variáveis simbólicas (<code>define-symbolic</code>) e buracos de escolha (<code>choose</code>), e chama <code>(synthesize #:forall ... #:guarantee ...)</code> [7, 61].</p>
+<h3>Exemplo 1: Mínimo Sem Desvios (<em>Branchless Min</em>) em Vetores de 32 Bits</h3>
+<pre><code class="language-racket">#lang rosette
+
+(require rosette/lib/synthax) ; Habilita choose e print-forms
+
+; Opcional: escolher cvc5 como backend SMT em vez do Z3 padrão
+; (require rosette/solver/smt/cvc5)
+; (current-solver (cvc5))
+
+; Declara entradas simbólicas de 32 bits (quantificadas universalmente em #:forall)
+(define-symbolic x y (bitvector 32))
+
+; Esqueleto (sketch): sabemos que a técnica usa máscara de comparação + XOR,
+; mas não lembramos se a comparação é &lt; ou &lt;=, nem a ordem dos operandos no XOR
+(define (fast-min-mask a b)
+  (define c (choose (bvult a b) (bvule a b) (bvugt a b)))
+  (define mask (bvneg (bool-&gt;bitvector c (bitvector 32))))
+  (define inner (choose (bvxor a b) (bvand a b)))
+  (bvxor (choose a b) (bvand inner mask)))
+
+; Síntese: encontre escolhas para os 3 'choose' tais que para TODO x, y de 32 bits
+; fast-min-mask(x, y) seja idêntico ao mínimo sem sinal padrão
+(define sol
+  (synthesize
+   #:forall (list x y)
+   #:guarantee (assert (bveq (fast-min-mask x y)
+                             (if (bvult x y) x y)))))
+
+; Imprime o código Racket concretizado com os buracos preenchidos!
+(print-forms sol)</code></pre>
+<p>Ao executar <code>racket fast_min.rkt</code>, o Rosette executa simbolicamente <code>fast-min-mask</code>, reduz os 3 <code>choose</code> a apenas 4–5 bits booleanos de escolha, envia uma fórmula <code>QF_BV</code> minúscula ao solver (Z3 ou cvc5), e imprime em menos de 1 segundo o código concreto sem ramificações!</p>
+<hr />
+<h2>3. O Caso <code>#10578</code>: Por Que o Rosette Levou ~2s e o SyGuS Direto 1,5h?</h2>
+<p>Um dos estudos empíricos mais instrutivos de toda a engenharia de síntese formal está registrado na discussão oficial <strong><code>#10578</code></strong> do repositório do <strong>cvc5</strong> [62]:</p>
+<ul><li><strong>O Problema Alvo:</strong> Sintetizar uma operação simples de <strong>rotação de 1 bit</strong> (<em>1-bit rotation</em>) sobre vetores de bits (por exemplo, rotacionar todos os bits para a esquerda/direita usando deslocamentos e máscaras, ou expressões equivalentes de manipulação de bits) [62].</li><li><strong>A Comparação Documentada:</strong><ul><li>Formulado como um <em>sketch</em> em <strong>Rosette</strong>, o problema foi resolvido em <strong>~2 segundos</strong> [62].</li><li>Formulado diretamente em <strong>SyGuS-IF</strong> (<code>.sy</code>), o mesmo problema demorou <strong>~1,5 horas</strong> (~5.400 segundos) — <strong>mesmo usando exatamente o mesmo solucionador <code>cvc5</code> por baixo em ambos os casos!</strong> [62]</li></ul></li></ul>
+<div class="mermaid">
+flowchart TD
+    Prob["Problema Alvo: Rotação de 1 Bit (Bit-Vectors)"] --&gt; PathA["Via A: SyGuS-IF Direto (.sy)"]
+    Prob --&gt; PathB["Via B: Sketching no Rosette (#lang rosette)"]
+
+    PathA --&gt; SearchA["Busca Aberta em Gramática CFG (Milhares de Árvores Redundantes + CEGIS)"]
+    SearchA --&gt; TimeA["cvc5 (SyGuS): ~1,5 horas"]
+
+    PathB --&gt; EvalB["Execução Simbólica Parcial no Racket (Fixa Esqueleto e Simplifica Constantes)"]
+    EvalB --&gt; QueryB["Fórmula SMT Compacta (Apenas Bits de Seleção dos Buracos)"]
+    QueryB --&gt; TimeB["cvc5 (Backend SMT): ~2 segundos"]
+</div>
+<h3>Anatomia Técnica da Diferença de ~2.700×</h3>
+<p>Por que o <em>mesmo</em> motor <code>cvc5</code> foi <strong>~2.700 vezes mais rápido</strong> quando acionado pelo Rosette? Vamos comparar os dois fluxos usando um <em>sketch</em> concreto de rotação de 1 bit à esquerda em 8 bits (<code>rotl1(x) = (x &lt;&lt; 1) | (x &gt;&gt; 7)</code>):</p>
+<pre><code class="language-racket">#lang rosette
+(require rosette/lib/synthax)
+
+(define-symbolic x (bitvector 8))
+
+; Sketch em Rosette: sabemos que uma rotação combina dois deslocamentos com OR/XOR,
+; mas não sabemos as direções nem as quantidades de shift (k1, k2)
+(define (rotl1-sketch v)
+  (define shift1 (choose bvshl bvlshr bvashr))
+  (define shift2 (choose bvshl bvlshr bvashr))
+  (define k1 (choose (bv 1 8) (bv 2 8) (bv 7 8)))
+  (define k2 (choose (bv 1 8) (bv 2 8) (bv 7 8)))
+  (bvor (shift1 v k1) (shift2 v k2)))
+
+(define sol
+  (synthesize
+   #:forall (list x)
+   #:guarantee (assert (bveq (rotl1-sketch x)
+                             (concat (extract 6 0 x) (extract 7 7 x))))))
+(print-forms sol)</code></pre>
+<p>Compare o que o <code>cvc5</code> precisa fazer nos dois cenários:</p>
+<ol><li><strong>No SyGuS-IF direto (1,5 horas):</strong><ul><li>Sem esqueleto fixo, a CFG precisa permitir <code>bvshl</code>, <code>bvlshr</code>, <code>bvor</code>, <code>bvand</code>, constantes (<code>0..7</code> ou <code>#x01</code>), etc., em <strong>qualquer profundidade e ordem</strong>.</li><li>Quantas árvores de profundidade 4 existem numa CFG com 6 operadores binários e 4 folhas? <strong>Centenas de milhares</strong>, sendo que 99,9% são variações inúteis ou semanticamente idênticas (<code>(bvor (bvshl x #x00) x)</code>, <code>(bvor a b)</code> vs. <code>(bvor b a)</code>).</li><li>Além disso, em vetores de bits largos (32 ou 64 bits), constantes de deslocamento como <code>31</code> ou <code>63</code> podem não estar isoladas na folha da gramática, forçando o CEGIS a sintetizá-las somando <code>1 + 1 + ...</code> ou testando centenas de candidatos inúteis em dezenas de iterações!</li></ul></li><li><strong>No Rosette (~2 segundos):</strong><ul><li><strong>Árvore de busca finita e estruturada:</strong> O <em>sketch</em> já fixou a forma <code>(bvor (shift1 v k1) (shift2 v k2))</code>! Os únicos graus de liberdade são <strong>4 variáveis de escolha finitas</strong> (<code>shift1</code>, <code>shift2</code>, <code>k1</code>, <code>k2</code> $\implies$ apenas $3 \times 3 \times 3 \times 3 = 81$ combinações estruturais!).</li><li><strong>Execução simbólica parcial + simplificação antes do SMT:</strong> Antes de chamar o <code>cvc5</code>, o Rosette expande a árvore fixa com seletores booleanos $b_1, b_2, \dots$ e simplifica constantes. O <code>cvc5</code> recebe uma única consulta SMT limpa e não precisa enumerar gramática nenhuma — o próprio algoritmo <strong>CDCL($T$) + bit-blasting</strong> resolve os 4 seletores instantaneamente [7, 61, 62]!</li></ul></li></ol>
+<p><strong>Lição de Engenharia:</strong></p>
+<ul><li>Use <strong>SyGuS-IF direto (<code>cvc5</code>)</strong> quando você <strong>não sabe</strong> a estrutura do algoritmo e quer descobrir identidades surpreendentes (ou invariantes <code>synth-inv</code>) a partir de uma gramática pequena [59, 60].</li><li>Use <strong><em>sketching</em> no Rosette</strong> quando você <strong>conhece a arquitetura geral</strong> da rotina (ex.: "dois shifts combinados", "um laço com máscara e passo") e quer preencher detalhes sutis, constantes mágicas ou condições de borda em segundos [7, 61, 62].</li></ul>
+<hr />
+<h2>4. Roteiro Prático (Semana 31)</h2>
+<ol><li>Instalar <strong><code>cvc5</code></strong> (verificando <code>cvc5 --version</code>) e <strong>Racket + Rosette</strong> (<code>raco pkg install rosette</code>) [7, 59, 61].</li><li>Executar os arquivos <code>max3.sy</code>, <code>loop_inv.sy</code> e <code>isolate_lsb.sy</code> (do Módulo 01) com <code>cvc5 --lang=sygus2</code>, medindo o tempo e inspecionando a saída <code>(define-fun ...)</code>.</li><li>Criar o arquivo <code>rotl1.rkt</code> em <code>#lang rosette</code> (acima) e uma versão equivalente em SyGuS-IF (<code>rotl1.sy</code> com CFG aberta de operadores <code>BV</code> e constantes <code>#x00..#x07</code>), comparando o tempo de execução na prática para reproduzir o efeito documentado em <strong><code>#10578</code></strong> [62].</li></ol>
+<hr />
+<h2>Referências</h2>
+<ul><li><strong>[5]</strong> <code>hohieuai/awesome-formal-verification</code> — <a href="https://github.com/hohieuai/awesome-formal-verification">GitHub</a></li><li><strong>[7]</strong> <em>A Procedure for SyGuS Solution Fitting via Matching and Rewrite</em> — <a href="https://repositum.tuwien.at/bitstream/20.500.12708/188826/1/Mohamed-2023-A%20Procedure%20for%20SyGuS%20Solution%20Fitting%20via%20Matching%20and%20Rewr...-vor.pdf">TU Wien Repositum</a></li><li><strong>[59]</strong> <em>Syntax-Guided Synthesis in an SMT Solver</em> (Andrew Reynolds) — <a href="http://homepage.divms.uiowa.edu/~ajreynol/pres-sygus2023.pdf">Slides PDF</a></li><li><strong>[60]</strong> <em>Search-based Program Synthesis</em> (Alur et al., CACM 2018) — <a href="https://www.cis.upenn.edu/~alur/CACM18.pdf">PDF</a></li><li><strong>[61]</strong> <em>Lecture 7: Synthesis with constraints</em> — MIT CSAIL (Armando Solar-Lezama) — <a href="https://people.csail.mit.edu/asolar/SynthesisCourse/Lecture7.htm">MIT</a></li><li><strong>[62]</strong> <em>SyGuS vs. Rosette performance #10578</em> — cvc5 — <a href="https://github.com/cvc5/cvc5/discussions/10578">GitHub Discussions</a></li></ul>
+<hr />
+<h2>Navegação</h2>
+<ul><li><strong>Subir:</strong> <a href="README.html">Estágio 16: Síntese de Programas e Capstone</a></li><li><strong>Anterior:</strong> <a href="02-cegis-and-solution-fitting.html">02 — Ciclo Indutivo CEGIS e <em>Solution Fitting</em></a></li><li><strong>Próximo:</strong> <a href="04-capstone-multi-paradigm-verification.html">04 — Projeto Integrador Final (<em>Capstone</em>): Pipeline Multi-Paradigma</a></li></ul>
+  </main>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+  <script>
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+  </script>
+</body>
+</html>
