@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stage 11: Semantic Approximation Theory &amp; Abstract Domains — Formal Verification Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"></script>
+  <style>
+  :root {
+    --bg: #fcfcfa;
+    --surface: #f6f6f3;
+    --text: #18181b;
+    --text-secondary: #64646b;
+    --border: #e6e6e1;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --done: #15803d;
+    --done-soft: rgba(21, 128, 61, 0.08);
+    --font-serif: "Newsreader", "Source Serif 4", Georgia, "Noto Serif SC", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --max-width: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition: none !important; }
+  }
+  body { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+  .top-bar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(252, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-bar-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+  }
+  .top-links > a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .top-links > a:hover { color: var(--accent); }
+  
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .lang-btn, .lang-link {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-btn:hover, .lang-link:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lang-btn.active, .lang-link.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.05s linear;
+  }
+  main {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  .breadcrumb {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin-bottom: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .breadcrumb a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .breadcrumb a:hover { color: var(--accent); }
+  h1 {
+    font-family: var(--font-serif);
+    font-size: clamp(1.85rem, 3.8vw, 2.4rem);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    margin: 0 0 12px;
+    text-align: left;
+  }
+  h2 {
+    font-family: var(--font-serif);
+    font-size: 1.4rem;
+    font-weight: 500;
+    margin: 36px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    text-align: left;
+  }
+  .lead {
+    font-size: 1.05rem;
+    color: var(--text-secondary);
+    margin: 0 0 24px;
+  }
+  .status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 28px;
+    gap: 12px;
+  }
+  .status-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+  .status-toggle input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--done);
+    cursor: pointer;
+  }
+  .badge {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+  }
+  .badge.done {
+    background: var(--done-soft);
+    color: var(--done);
+    border-color: rgba(21, 128, 61, 0.25);
+  }
+  .deliverable-box {
+    background: var(--surface);
+    border-left: 2px solid var(--accent);
+    padding: 14px 16px;
+    border-radius: 0 6px 6px 0;
+    margin: 20px 0;
+  }
+  .deliverable-box strong {
+    display: block;
+    margin-bottom: 4px;
+  }
+  .topic-list {
+    padding-left: 18px;
+    margin: 12px 0;
+  }
+  .topic-list li {
+    margin-bottom: 10px;
+  }
+  .topic-list a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .topic-list a:hover { text-decoration: underline; }
+  .stage-guide h3 {
+    font-family: var(--font-serif);
+    font-size: 1.18rem;
+    font-weight: 500;
+    margin: 24px 0 8px;
+    text-align: left;
+  }
+  .stage-guide p { margin: 0 0 16px; }
+  .stage-guide a { color: var(--accent); text-decoration: none; }
+  .stage-guide a:hover { text-decoration: underline; }
+  .stage-guide ul, .stage-guide ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+  }
+  .stage-guide li { margin-bottom: 6px; }
+  .stage-guide ul li.task-item {
+    list-style: none;
+    margin-left: -18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .stage-guide .task-box {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  .stage-guide blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 0 6px 6px 0;
+  }
+  .stage-guide blockquote p:last-child { margin-bottom: 0; }
+  .stage-guide code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .stage-guide pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  .stage-guide pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .stage-guide .math-block {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .stage-guide .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .stage-guide table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.925rem;
+    text-align: left;
+  }
+  .stage-guide th, .stage-guide td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .stage-guide th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    background: var(--surface);
+  }
+  .stage-guide hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+  .pager {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 48px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    gap: 12px;
+  }
+  .pager a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .pager a:hover { text-decoration: underline; }
+  @media (max-width: 640px) {
+    main { padding: 32px 20px 72px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="../../../index.html?lang=en" class="brand">Formal Verification Engineering</a>
+      <nav class="top-links">
+        <a href="../../../index.html?lang=en">Roadmap</a>
+        <a href="./index.html">Phase 4</a>
+        <a href="../../../docs/en/phase-4/stage-11/README.md">Markdown</a>
+        <span class="lang-switch" aria-label="Language selector"><a href="../../pt/phase-4/stage-11.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','pt')}catch(e){}">PT</a><a href="../../en/phase-4/stage-11.html" class="lang-link active" onclick="try{localStorage.setItem('fv_lang_v1','en')}catch(e){}">EN</a><a href="../../zh-cn/phase-4/stage-11.html" class="lang-link" onclick="try{localStorage.setItem('fv_lang_v1','zh-cn')}catch(e){}">简体中文</a></span>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+  <main>
+    <div class="breadcrumb">
+      <a href="../../../index.html?lang=en">Roadmap</a> <span>/</span>
+      <a href="./index.html">Phase 4</a> <span>/</span>
+      <span>Stage 11 · Weeks 21–22</span>
+    </div>
+    <h1>Semantic Approximation Theory &amp; Abstract Domains</h1>
+    <p class="lead">Complete lattices, Knaster–Tarski/Kleene, Galois Connections, relational domains (Zones/Octagons/Polyhedra), widening/narrowing, and under-approximation.</p>
+
+    <div class="status-bar">
+      <label class="status-toggle">
+        <input type="checkbox" id="stage-check" />
+        <span>Mark Stage 11 as completed</span>
+      </label>
+      <span class="badge" id="stage-badge">Pending</span>
+    </div>
+
+    <div class="deliverable-box">
+      <strong>Study Deliverable — Python Interval Abstract Analyzer</strong>
+      Implement a didactic Interval static analyzer with widening and narrowing in Python, demonstrating loop termination and precision recovery.
+    </div>
+
+    <h2>Study Modules &amp; Topics</h2>
+    <ul class="topic-list">
+            <li><a href="../../docs/en/phase-4/stage-11/README.html">Stage Overview (README)</a></li>
+      <li><a href="../../docs/en/phase-4/stage-11/01-complete-lattices-and-fixed-points.html">01 — Complete Lattices, Fixed Points &amp; Collecting Semantics</a>: From-scratch construction of the Signs lattice (Hasse diagram), partial orders, $\sqcup, \sqcap, \bot, \top$, collecting semantics $\mathcal{P}(\Sigma)$, Knaster–Tarski, and manual Kleene iteration</li>
+      <li><a href="../../docs/en/phase-4/stage-11/02-galois-connections-and-soundness.html">02 — Galois Connections &amp; Soundness Theorem</a>: Pair $(\alpha, \gamma)$ between $\mathcal{P}(\mathbb{Z})$ and Intervals with explicit numerical verification, <em>sound</em> vs. <em>unsound</em> transformers, Fundamental Approximation Theorem</li>
+      <li><a href="../../docs/en/phase-4/stage-11/03-abstract-domains-spectrum.html">03 — Spectrum of Abstract Domains: Non-Relational &amp; Relational</a>: Complete table of interval arithmetic ($+, -, \times, /$ with $0$ in the divisor), failures on <code>y = x</code> and <code>if (i &lt; n) a[i]</code>, $(x, y)$ geometry of Zones/Octagons/Polyhedra, and Reduced Product</li>
+      <li><a href="../../docs/en/phase-4/stage-11/04-widening-narrowing-and-underapproximation.html">04 — Widening, Narrowing, Partitioning &amp; Under-Approximation</a>: Line-by-line trace of <code>while (i &lt; 10) i++</code> (without $\nabla$, with $\nabla$ in 2 steps, and with $\triangle$), full Python analyzer, and <em>Incorrectness Logic</em></li>
+    </ul>
+
+    <section class="stage-guide">
+<h2>Why This Stage Matters</h2>
+<p>Software testing executes a program on <strong>a few dozen or a few thousand inputs</strong> chosen by humans or random generators—yet a real program with 32- or 64-bit integer variables admits trillions or infinitely many possible inputs [1]. Conversely, <em>model checking</em> (Phase 3) attempts to explore the state space exactly, risking memory exhaustion or non-termination whenever the program manipulates unbounded integers or long loops [1, 3].</p>
+<p><strong>Abstract Interpretation</strong>, formulated by Patrick and Radhia Cousot in 1977, resolves this impasse by replacing <strong>individual concrete values</strong> with <strong>compact abstract sets</strong> (such as signs, intervals $[l, u]$, or linear constraints $\pm x \pm y \le c$) and executing the program directly over those sets [3, 43]. By deliberately sacrificing completeness (accepting occasional <strong>false alarms</strong>), it delivers analyses that are <strong>100% automatic, always terminating, and <em>sound</strong></em>—that is, <strong>free of false negatives</strong> within model assumptions, scaling to industrial codebases of millions of lines [1, 3, 4].</p>
+<p><strong>Stage 11 (Weeks 21 and 22)</strong> builds the complete mathematical foundation of this theory from the ground up: order theory, complete lattices, fixed points, Galois Connections, the spectrum of numerical domains, acceleration via <em>widening</em>/<em>narrowing</em>, and the modern duality with under-approximation logics (<em>Incorrectness Logic</em>) [3, 43].</p>
+<hr />
+<h2>Prerequisites &amp; Symbol Guide</h2>
+<p>No prior background in order theory or abstract algebra is required: each module defines every symbol step by step with numerical examples. Basic familiarity with control-flow graphs (<code>if/else</code>, <code>while</code>) and elementary set notation ($\in, \subseteq, \cup, \cap, \emptyset, \mathbb{Z}$) is sufficient.</p>
+<table><thead><tr><th>Symbol</th><th>Technical Name</th><th>How to read this in plain English</th><th>Practical Meaning in Static Analysis</th></tr></thead><tbody><tr><td>$\mathcal{P}(\Sigma)$</td><td>Power set of $\Sigma$</td><td>"Set of all subsets of states"</td><td>Every possible group of memory states at a program point [3, 43]</td></tr><tr><td>$\sqsubseteq$ / $\sqsubseteq^\sharp$</td><td>Partial order (concrete / abstract)</td><td>"Is more precise than" / "is contained in"</td><td>Compares precision: $[1, 2] \sqsubseteq^\sharp [0, 5]$ (tighter = more precise)</td></tr><tr><td>$\sqcup$ / $\sqcup^\sharp$</td><td>Supremum (<em>join</em>)</td><td>"Merge" or "conservative union"</td><td>Combines two branches after an <code>if/else</code>: $[1, 2] \sqcup^\sharp [5, 7] = [1, 7]$</td></tr><tr><td>$\sqcap$ / $\sqcap^\sharp$</td><td>Infimum (<em>meet</em>)</td><td>"Intersection" or "constraint filter"</td><td>Filters a state by a guard <code>x &lt; 5</code>: $[0, 10] \sqcap^\sharp (-\infty, 4] = [0, 4]$</td></tr><tr><td>$\bot$ / $\bot^\sharp$</td><td><em>Bottom</em> (least element)</td><td>"Empty state" / "unreachable code"</td><td>No concrete state reaches this point (dead branch)</td></tr><tr><td>$\top$ / $\top^\sharp$</td><td><em>Top</em> (greatest element)</td><td>"Any possible value" / "no information"</td><td>The analyzer cannot constrain the variable (e.g., $[-\infty, +\infty]$)</td></tr><tr><td>$\alpha(c)$</td><td>Abstraction function</td><td>"Best abstract summary of set $c$"</td><td>Converts concrete states into a compact representation: $\alpha(\{-3, 2, 7\}) = [-3, 7]$</td></tr><tr><td>$\gamma(a)$</td><td>Concretization function</td><td>"All real values represented by $a$"</td><td>Expands an abstract summary into concrete states: $\gamma([1, 3]) = \{1, 2, 3\}$</td></tr><tr><td>$F$ / $F^\sharp$</td><td>Transformer (concrete / abstract)</td><td>"Execution step over states"</td><td>Updates values before $\to$ after statements and branches</td></tr><tr><td>$\nabla$</td><td><em>Widening</em></td><td>"Accelerated jump to guarantee termination"</td><td>Extrapolates unstable loop bounds (e.g., $[0,0] \nabla [0,1] = [0, +\infty)$)</td></tr><tr><td>$\triangle$</td><td><em>Narrowing</em></td><td>"Descending post-fixpoint refinement"</td><td>Uses loop guards to recover lost bounds (e.g., $[0, +\infty) \triangle [0, 10] = [0, 10]$)</td></tr></tbody></table>
+<hr />
+<h2>Conceptual Architecture Diagram</h2>
+<div class="mermaid">
+flowchart LR
+    Concrete["Concrete Collecting Semantics C = P(Sigma)"] --&gt;|"Abstraction alpha"| Abstract["Abstract Domain A (Signs, Intervals, Octagons, Polyhedra)"]
+    Abstract --&gt;|"Concretization gamma"| Concrete
+    Abstract --&gt;|"Abstract Transformer F#"| Fixpoint["Lattice Fixed-Point Iteration"]
+    Fixpoint --&gt;|"Infinite Chains -&gt; Widening (nabla)"| Widened["Sound Post-Fixpoint (lfp F &lt;= gamma(a))"]
+    Widened --&gt;|"Narrowing (triangle) + Partitioning"| Refined["Reduced Alarms (Fewer False Positives)"]
+    Under["Under-Approximation Logics (Incorrectness Logic)"] -.-&gt;|"Complement: 0 False Positives"| Refined
+</div>
+<hr />
+<h2>Weekly Plan (Weeks 21 and 22)</h2>
+<ul><li><strong>Week 21 — Algebraic Foundations, Galois &amp; Interval Engine [43]:</strong><ul><li>Read Modules <strong>01</strong> and <strong>02</strong> alongside the opening chapters of <em>Static Program Analysis</em> (Møller &amp; Schwartzbach) and notes from <em>Principles of Abstract Interpretation</em> (Cousot) [43].</li><li>Derive on paper the Hasse diagram of the Signs domain and manually verify the adjunction condition $\alpha(c) \sqsubseteq^\sharp a \iff c \sqsubseteq \gamma(a)$ on concrete examples.</li><li>Implement the core <code>Interval</code> class in Python (<code>join</code>, <code>meet</code>, <code>add</code>, <code>sub</code>, <code>mul</code>, <code>div</code> with safe zero handling).</li></ul></li><li><strong>Week 22 — Relational Domains, <em>Widening</em>/<em>Narrowing</em> &amp; Deliverable [3, 43]:</strong><ul><li>Read Modules <strong>03</strong> and <strong>04</strong>, reproducing geometrically in the $(x, y)$ plane the difference between Boxes (Intervals), Zones, Octagons, and Polyhedra.</li><li>Integrate <code>widen</code> ($\nabla$) and <code>narrow</code> ($\triangle$) into the Python control-flow graph (CFG) abstract interpreter for the <code>while</code> mini-language.</li><li>Run the comparative experiments (<code>while (i &lt; 10)</code> and <code>while (i &lt; 100)</code>) and write the technical note comparing Intervals vs. Octagons on <code>if (i &lt; n) a[i]</code>.</li></ul></li></ul>
+<hr />
+<h2>Deliverable Checklist</h2>
+<p>Upon completing Stage 11, confirm that you have:</p>
+<ul><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Manual Hasse diagram of the Signs lattice and Galois Connection verification table for Intervals;</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Functional and tested didactic static analyzer in Python (<code>Interval</code> + CFG interpreter with assignments, <code>assume</code>, and <code>while</code> loops);</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Execution log demonstrating: (1) step-by-step iteration without <em>widening</em>; (2) accelerated convergence with <em>widening</em> ($\nabla$) to $[0, +\infty)$; and (3) exact bound recovery via <em>narrowing</em> ($\triangle$);</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Short technical note demonstrating step by step why Intervals emit a false alarm on <code>if (i &lt; n) a[i]</code> and how Octagons ($i - n \le -1$) eliminate the alarm;</span></li><li class="task-item"><input type="checkbox" class="task-box" disabled /> <span>Summary table contrasting Over-Approximation (Cousot &amp; Cousot) and Under-Approximation (O'Hearn's <em>Incorrectness Logic</em>).</span></li></ul>
+<hr />
+<h2>References</h2>
+<blockquote><p><em> <strong>[1]</strong> IA159 Formal Verification Methods - Introduction - IS MUNI (<a href="https://is.muni.cz/el/fi/jaro2018/IA159/um/01_intro.pdf?stahnout=1;dk%3DeqQQqZ1V">PDF</a>) </em> <strong>[3]</strong> Theoretical Advances and Emerging Applications in Abstract Interpretation — Dagstuhl Report 23281 (<a href="https://drops.dagstuhl.de/storage/04dagstuhl-reports/volume13/issue07/23281/DagRep.13.7.66/DagRep.13.7.66.pdf">PDF</a>) <em> <strong>[4]</strong> Formal verification — University of Cambridge / John Harrison (<a href="https://www.cl.cam.ac.uk/~jrh13/papers/mark10.pdf">PDF</a>) </em> <strong>[43]</strong> The Compiler Science Behind Abstract Interpretation — and core texts <em>Static Program Analysis</em> (Møller &amp; Schwartzbach) and <em>Principles of Abstract Interpretation</em> (P. Cousot) (<a href="https://systemscoder.substack.com/p/the-compiler-science-behind-abstract">Link</a>)</p></blockquote>
+    </section>
+
+    <div class="pager">
+      <a href="../phase-3/stage-10.html">← Stage 10</a>
+      <a href="./stage-12.html">Stage 12 →</a>
+    </div>
+  </main>
+  <script>
+    const STORAGE_KEY = "formal_verification_roadmap_v1";
+    const STAGE_ID = "stage-11";
+    const STATUS_DONE = "Completed";
+    const STATUS_PENDING = "Pending";
+    const checkbox = document.getElementById("stage-check");
+    const badge = document.getElementById("stage-badge");
+
+    function syncUI() {
+      const set = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+      const done = set.has(STAGE_ID);
+      checkbox.checked = done;
+      badge.textContent = done ? STATUS_DONE : STATUS_PENDING;
+      badge.classList.toggle("done", done);
+    }
+
+    checkbox.addEventListener("change", () => {
+      const set = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+      if (checkbox.checked) set.add(STAGE_ID);
+      else set.delete(STAGE_ID);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...set]));
+      syncUI();
+    });
+
+    window.addEventListener("pageshow", syncUI);
+    window.addEventListener("storage", (e) => {
+      if (e.key === STORAGE_KEY) syncUI();
+    });
+
+    (function () {
+      const bar = document.getElementById("scroll-progress-bar");
+      if (!bar) return;
+      function updateScrollProgress() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = doc.scrollHeight - doc.clientHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+    })();
+
+    syncUI();
+  </script>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+</body>
+</html>
