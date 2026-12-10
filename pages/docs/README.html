@@ -274,22 +274,39 @@
   </header>
   <main>
 <h1>Formal Verification Engineering — Study Roadmap (<code>/docs</code>)</h1>
-<p>Base documental e curricular de <strong>Verificação Formal de Software (32 Semanas · 6 Fases · 16 Estágios)</strong>, estruturada a partir de <a href="../../.docs/Cronograma%20de%20Verifica%C3%A7%C3%A3o%20Formal.md">Cronograma de Verificação Formal</a>.</p>
+<p>Base documental e curricular de <strong>Verificação Formal de Software (32 Semanas · 6 Fases · 16 Estágios · 64 Módulos)</strong>, pensada para conduzir estudantes e engenheiros do zero absoluto em lógica matemática e decidibilidade até prova dedutiva, model checking, interpretação abstrata, equivalência/validação de compiladores e síntese formal.</p>
+<p>Acesse também o <a href="../../index.html"><strong>Roadmap Interativo (<code>index.html</code>)</strong></a> para navegar visualmente pelas fases e acompanhar o progresso diretamente no navegador.</p>
 <h2>Idiomas Disponíveis / Available Languages / 可用语言</h2>
 <ul><li><strong>Português (<code>pt/</code>):</strong> <a href="pt/README.html">Visão Geral</a> · <a href="pt/syllabus.html">Syllabus Completo</a> · <a href="pt/schedule.html">Cronograma de 32 Semanas</a></li><li><strong>English (<code>en/</code>):</strong> <a href="en/README.html">Overview</a> · <a href="en/syllabus.html">Complete Syllabus</a> · <a href="en/schedule.html">32-Week Schedule</a></li><li><strong>简体中文 (<code>zh-cn/</code>):</strong> <a href="zh-cn/README.html">课程概览</a> · <a href="zh-cn/syllabus.html">完整教学大纲</a> · <a href="zh-cn/schedule.html">32周学习计划</a></li></ul>
 <hr />
+<h2>Como Estudar Iterativamente Usando a Página</h2>
+<p>O roadmap foi desenhado para funcionar como um ambiente de estudo iterativo em ciclo contínuo, integrando a página interativa (<a href="../../index.html"><code>index.html</code></a>), os guias de estágio em HTML (<code>pages/</code>) e os módulos teóricos em Markdown (<code>docs/</code>).</p>
+<ol><li><strong>Abra a página principal e configure o ambiente</strong><ul><li>Abra <a href="../../index.html"><code>../index.html</code></a> diretamente no navegador ou sirva a raiz do repositório localmente (<code>python3 -m http.server</code>).</li><li>Escolha o idioma no seletor superior (<code>PT</code>, <code>EN</code> ou <code>简体中文</code>) e alterne entre tema claro e escuro conforme o conforto visual. A preferência de idioma fica salva em <code>localStorage</code> (<code>fv_lang_v1</code>) e é compartilhada entre todas as páginas.</li></ul></li><li><strong>Escolha o foco da iteração usando filtros e busca</strong><ul><li>Na página principal, utilize os filtros de status (<code>Todos</code>, <code>Pendentes</code>, <code>Concluídos</code>) para isolar o que ainda falta estudar e a barra de busca para localizar conceitos ou ferramentas específicas (por exemplo: <code>Z3</code>, <code>TLA+</code>, <code>Lean</code>, <code>Alive2</code>).</li><li>Siga a ordem sequencial das <strong>Fases 1 a 6</strong> caso esteja começando do zero, pois cada estágio assume domínio gradual dos fundamentos de lógica, autômatos e especificação introduzidos nos estágios anteriores.</li></ul></li><li><strong>Estude pela página do estágio e pelos módulos detalhados</strong><ul><li>Entre na página de cada fase (por exemplo, <a href="../pt/phase-1/index.html">Fase 1 em Português</a>) ou abra diretamente a página do estágio (por exemplo, <a href="../pt/phase-1/stage-01.html">Estágio 01</a>) para consultar a visão geral do estágio (<code>.stage-guide</code>), pré-requisitos, roteiro teórico, entregável prático e checklist de tarefas.</li><li>Aprofunde cada tópico pelos <strong>4 módulos por estágio</strong> em <code>pages/docs/</code> (com equações renderizadas via KaTeX, diagramas Mermaid e barra superior de progresso de leitura) ou leia os arquivos originais em Markdown dentro de <code>docs/&lt;idioma&gt;/</code>.</li></ul></li><li><strong>Execute o laboratório e marque o progresso somente após validar</strong><ul><li>Ao concluir a leitura e implementar o entregável prático de um estágio (provas, modelos formais ou scripts de verificação), marque os itens da checklist na página do estágio e o checkbox de conclusão do estágio.</li><li>O progresso completo fica salvo localmente no navegador (<code>formal_verification_roadmap_v1</code>) e sincroniza automaticamente entre o roadmap principal, as páginas de fase, as páginas de estágio e os três idiomas.</li></ul></li><li><strong>Revise em espiral antes de avançar</strong><ul><li>Ao iniciar uma nova fase, filtre por <code>Concluídos</code> para revisar rapidamente definições, tabelas de símbolos e invariantes das fases anteriores — em especial as <strong>Fases 1 e 2</strong>, que sustentam todo o restante do currículo.</li><li>Siga o ritmo sugerido de <strong>10 a 15 horas por semana</strong> ao longo de 32 semanas detalhado no <a href="pt/schedule.html">Cronograma de 32 Semanas</a>, ou utilize <code>Resetar progresso</code> quando quiser reiniciar um ciclo completo de estudos.</li></ul></li></ol>
+<hr />
 <h2>Estrutura de Pastas / Directory Layout / 目录结构</h2>
-<pre><code class="language-text">docs/
-├── README.md
-├── pt/
-│   ├── README.md · syllabus.md · schedule.md
-│   └── phase-1/ .. phase-6/ (stage-01 .. stage-16)
-├── en/
-│   ├── README.md · syllabus.md · schedule.md
-│   └── phase-1/ .. phase-6/ (stage-01 .. stage-16)
-└── zh-cn/
-    ├── README.md · syllabus.md · schedule.md
-    └── phase-1/ .. phase-6/ (stage-01 .. stage-16)</code></pre>
+<pre><code class="language-text">formalverification/
+├── index.html                        # Página inicial interativa (PT / EN / ZH-CN)
+├── docs/
+│   ├── README.md                     # Guia central da documentação
+│   ├── pt/                           # Currículo completo em Português
+│   │   ├── README.md · syllabus.md · schedule.md
+│   │   └── phase-1/ .. phase-6/      # 16 estágios · 64 módulos teóricos
+│   ├── en/                           # Complete curriculum in English
+│   │   ├── README.md · syllabus.md · schedule.md
+│   │   └── phase-1/ .. phase-6/
+│   └── zh-cn/                        # 简体中文完整课程
+│       ├── README.md · syllabus.md · schedule.md
+│       └── phase-1/ .. phase-6/
+└── pages/
+    ├── pt/ · en/ · zh-cn/            # Páginas HTML de fases e estágios com checklist
+    └── docs/                         # Páginas HTML renderizadas dos Markdowns</code></pre>
+<hr />
+<h2>Contribuições</h2>
+<p>Este roadmap é um projeto vivo e <strong>aceita contribuições</strong> da comunidade. Toda ajuda para tornar o estudo de Verificação Formal mais acessível, rigoroso e prático é bem-vinda.</p>
+<h3>Como você pode contribuir</h3>
+<ul><li><strong>Correções e clareza didática:</strong> ajustes ortográficos, correções em demonstrações matemáticas, fórmulas KaTeX, tabelas de símbolos ou diagramas Mermaid.</li><li><strong>Exercícios e laboratórios práticos:</strong> exemplos comentados, contraexemplos ou mini-projetos reprodutíveis em ferramentas como Z3, cvc5, Lean 4, Rocq, Dafny, TLA+, Spin, CBMC, Kani, Frama-C, Alive2, Rosette e Strix.</li><li><strong>Alinhamento trilíngue:</strong> melhorias de tradução e consistência terminológica entre <code>docs/pt/</code>, <code>docs/en/</code> e <code>docs/zh-cn/</code>.</li><li><strong>Melhorias na interface estática:</strong> acessibilidade, navegação entre módulos, experiência de busca e responsividade das páginas HTML.</li></ul>
+<h3>Fluxo recomendado para enviar um Pull Request</h3>
+<ol><li>Crie uma branch dedicada a partir de <code>main</code> (evite enviar alterações diretamente para <code>main</code>).</li><li>Ao editar conteúdo teórico, procure manter a mesma estrutura de seções e exemplos alinhada entre <code>docs/pt/</code>, <code>docs/en/</code> e <code>docs/zh-cn/</code>.</li><li>Valide todos os links internos e certifique-se de que fórmulas LaTeX e blocos Mermaid continuam válidos antes de submeter.</li><li>Abra um <strong>Pull Request</strong> descrevendo objetivamente <strong>o que foi feito</strong>, <strong>por quê</strong>, <strong>resultados</strong> e <strong>quais verificações foram executadas</strong>.</li></ol>
   </main>
   <script type="module">
     import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
