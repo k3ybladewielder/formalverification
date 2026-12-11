@@ -280,7 +280,7 @@
 <p>为真实 C、Rust 或 Dafny 程序中的每个函数手工编写数百行 SMT-LIB v2（关卡 03）或 TPTP 子句（关卡 04）是完全不切实际的。我们需要能够<strong>直接读取源代码</strong>并在后台为 Z3 或 Alt-Ergo 生成数学公式的工具 [5, 32]。</p>
 <p>这正是<strong>演绎式程序验证（<em>Auto-Active</em>）</strong>的作用。工程师无需像在交互式定理证明器中那样逐条策略地手工构造证明，而是在源代码本身标注契约（<code>requires</code>、<code>ensures</code>、<code>assigns</code>、<code>invariant</code>、<code>decreases</code>），由验证器自动将每条命令式语句——赋值、<code>if/else</code> 分支、<code>while</code> 循环与函数调用——翻译为可自动检验的逻辑义务 [5, 26, 32]。掌握本关卡将使你能够针对所有可能输入，在真实系统级代码中证明<strong>无内存漏洞、无算术溢出以及功能正确性</strong> [33, 35]。</p>
 <h2>概览</h2>
-<p><strong>关卡 05</strong>（第二阶段第 9–10 周）架起形式逻辑与命令式编程之间的完整桥梁 [5, 32, 33, 35]：</p>
+<p><strong>关卡 05</strong>（第二阶段第 9–10 周）将<strong>定理证明（Theorem Proving）</strong>直接引入命令式源代码，将程序契约编译为交由 SMT/ATP 引擎求解的验证条件 [5, 32, 33, 35]：</p>
 <ol><li><strong>霍尔逻辑与 $wp$ / VCGen 计算：</strong> 霍尔三元组 $\{P\}\, S \,\{Q\}$ 与最弱前置条件（<em>Weakest Precondition</em>）变换器如何将包含 <code>if</code> 与 <code>while</code> 的代码转化为送入 SMT 的验证条件（VC），以及为什么指针别名（<em>aliasing</em>）要求显式内存模型 [5, 32]。</li><li><strong>归纳不变式、帧条件（Framing）与终止性：</strong> 从零构造循环不变式的系统方法、使用 <code>modifies</code>/<code>assigns</code>/<code>\separated</code> 子句避免内存“失忆”，以及借助 <code>decreases</code> 证明终止性 [32, 33, 35]。</li><li><strong><em>Auto-Active</em> 生态实战：</strong> 在 <strong>Dafny</strong> 中完整验证二分查找（常见错误对比修复版）、在 <strong>C（Frama-C/WP + ACSL，<code> -wp-rte</code>）</strong> 中验证指针与数组，并与 <strong>Why3</strong>、<strong>KeY（Java）</strong>及 <strong>Verus/Creusot（Rust）</strong>进行架构对比 [5, 11, 33, 35]。</li><li><strong>证明工程与稳定性控制：</strong> 如何借助 <code>assert</code> 二分排查、辅助引理、<code>assert ... by { ... }</code> 局部作用域、<code>{:opaque}</code>/<code>reveal</code> 以及确定性资源预算（<code>rlimit</code>）诊断 SMT 超时问题 [26]。</li></ol>
 <hr />
 <h2>前置基础与符号速查指南</h2>
