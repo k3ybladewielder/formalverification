@@ -19,7 +19,7 @@ Its goal is to unite mathematical rigor (formal logics, type theory, axiomatic s
 * **`phase-1/` — Logical Foundations, Decidability & Dependent Types** *(Weeks 1–4)*
   * [Stage 01: Propositional Logic, Circuits & Decidability Limits](./phase-1/stage-01/README.md)
   * [Stage 02: First-Order Logic, Functional Programming & Dependent Types](./phase-1/stage-02/README.md)
-* **`phase-2/` — Deductive Methods & Theorem Proving** *(Weeks 5–12)*
+* **`phase-2/` — Theorem Proving & Deductive Methods** *(Weeks 5–12)*
   * [Stage 03: SAT & SMT Solvers](./phase-2/stage-03/README.md)
   * [Stage 04: Automated Theorem Provers (ATP)](./phase-2/stage-04/README.md)
   * [Stage 05: Deductive Program Verification (*Auto-Active*)](./phase-2/stage-05/README.md)
@@ -41,7 +41,7 @@ Its goal is to unite mathematical rigor (formal logics, type theory, axiomatic s
 
 ## Five Pillars of Formal Verification
 
-1. **Deductive Methods:** SAT/SMT engines, first-order ATPs, auto-active Hoare-logic verifiers, and interactive proof assistants (Rocq/Lean 4).
+1. **Theorem Proving & Deductive Methods:** SAT/SMT engines, first-order ATPs, auto-active Hoare-logic verifiers, and interactive proof assistants (Rocq/Lean 4).
 2. **Model Checking:** Automated verification of concurrent, timed, and probabilistic systems with exact counterexample generation.
 3. **Abstract Interpretation:** Sound static analysis over large codebases via complete lattices, Galois connections, and abstract domains.
 4. **Equivalence Checking:** Rigorous behavioral comparison across circuits and translation validation in optimizing compilers (LLVM/Alive2).
