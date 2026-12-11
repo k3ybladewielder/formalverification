@@ -31,7 +31,7 @@ Este cronograma distribui os **16 Estágios** e as **6 Fases** ao longo de **32 
 
 ---
 
-## Fase 2: Métodos Dedutivos e Prova de Teoremas (Semanas 5–12)
+## Fase 2: Theorem Proving — Métodos Dedutivos e Prova de Teoremas (Semanas 5–12)
 
 | Semana | Estágio | Foco Teórico e Laboratorial | Entregável & Validação |
 | :--- | :--- | :--- | :--- |

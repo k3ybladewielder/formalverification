@@ -12,7 +12,7 @@ Esse é o papel da **Verificação Dedutiva *Auto-Active***. Em vez de construir
 
 ## Visão Geral
 
-O **Estágio 05** (Semanas 9 e 10 da Fase 2) constrói a ponte completa entre lógica formal e programação imperativa [5, 32, 33, 35]:
+O **Estágio 05** (Semanas 9 e 10 da Fase 2) aplica o raciocínio de **Theorem Proving** diretamente ao código imperativo, gerando obrigações de prova automaticamente para motores SMT/ATP [5, 32, 33, 35]:
 1. **Lógica de Hoare e Cálculo $wp$ / VCGen:** como triplos $\{P\}\, S \,\{Q\}$ e o transformador *Weakest Precondition* convertem código com `if` e `while` em Condições de Verificação (VCs) enviadas ao SMT, e por que *aliasing* de ponteiros exige modelos de memória explícitos [5, 32].
 2. **Invariantes Indutivos, Framing e Terminação:** técnicas sistemáticas para construir invariantes de ciclo do zero, evitar amnésia de memória com cláusulas `modifies`/`assigns`/`\separated` e provar terminação com `decreases` [32, 33, 35].
 3. **Ecossistema *Auto-Active* na Prática:** verificação completa de busca binária em **Dafny** (erros comuns vs. código corrigido), ponteiros e *arrays* em **C com Frama-C/WP + ACSL** (`-wp-rte`), e contraste arquitetural com **Why3**, **KeY (Java)** e **Verus/Creusot (Rust)** [5, 11, 33, 35].

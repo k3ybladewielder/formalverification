@@ -12,7 +12,7 @@ Se você usar essas ferramentas como caixas pretas, qualquer `unknown` ou *timeo
 
 ## Visão Geral
 
-O **Estágio 03** (Semanas 5 e 6 da Fase 2) constrói a infraestrutura algorítmica dos métodos dedutivos modernos [1, 5]:
+O **Estágio 03** (Semanas 5 e 6 da Fase 2) constrói a infraestrutura algorítmica na base da pirâmide de **Theorem Proving** e verificação dedutiva moderna [1, 5]:
 1. **Núcleo Booleano (CDCL):** como o algoritmo *Conflict-Driven Clause Learning*, os literais vigiados (*Two-Watched Literals*), o corte **1-UIP** e os certificados **DRAT/LRAT** resolvem fórmulas proposicionais com milhões de cláusulas [5, 25].
 2. **Arquitetura DPLL($T$) e Teorias:** como combinar o núcleo SAT com teorias matemáticas decidíveis (`EUF`, `LIA`/`LRA`, `BV`, `Arrays`, `Strings`, `FP`) usando o coordenador de **Nelson–Oppen** sem destruir a estrutura algébrica [1, 5].
 3. **Prática em SMT-LIB v2, Z3, cvc5 e Bitwuzla:** modelagem de invariantes, detecção de *overflows* em complemento de 2, extração de contraexemplos (`get-model`) e diagnóstico de especificações contraditórias (`unsat_core`) [5].

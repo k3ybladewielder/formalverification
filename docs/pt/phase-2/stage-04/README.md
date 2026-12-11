@@ -1,4 +1,4 @@
-# Estágio 04: Provadores Automáticos de Teoremas (ATP)
+# Estágio 04: Automated Theorem Proving (ATP) — Provadores Automáticos de Teoremas
 
 [Voltar para Visão Geral](../../README.md) | [Syllabus Completo](../../syllabus.md)
 

@@ -30,9 +30,9 @@ Este syllabus unifica **16 estágios teórico-laboratoriais** organizados em **6
 
 ---
 
-## Fase 2: Métodos Dedutivos e Prova de Teoremas *(Semanas 5–12)*
+## Fase 2: Theorem Proving — Métodos Dedutivos e Prova de Teoremas *(Semanas 5–12)*
 
-*Foco: Dominar a hierarquia completa da prova dedutiva — dos motores SAT/SMT aos provadores automáticos (ATP), verificadores auto-active e assistentes interativos (ITP).*
+*Foco: Dominar o espectro completo de Theorem Proving e verificação dedutiva — dos motores SAT/SMT na base aos provadores automáticos (ATP), verificadores auto-active de código e assistentes interativos (ITP).*
 
 ### Estágio 03: Solucionadores SAT e SMT
 
@@ -43,7 +43,7 @@ Este syllabus unifica **16 estágios teórico-laboratoriais** organizados em **6
   * [`04` — Instanciação de Quantificadores e Fragilidade de Escala](./phase-2/stage-03/04-quantifier-instantiation-and-stability.md)
 * **Entregável de Estudo:** Codificar um problema combinatório em CNF para **CaDiCaL/MiniSat**, verificar invariantes de aritmética, *bit-vectors* (32 bits) e *arrays* em **SMT-LIB** com **Z3** e **cvc5**, e gerar contraexemplos automáticos via API Python.
 
-### Estágio 04: Provadores Automáticos de Teoremas (ATP)
+### Estágio 04: Automated Theorem Proving (ATP) — Provadores Automáticos de Teoremas
 
 * **Módulos:**
   * [`01` — Clausificação e Prova por Refutação e Saturação](./phase-2/stage-04/01-clausification-and-refutation.md)
@@ -61,7 +61,7 @@ Este syllabus unifica **16 estágios teórico-laboratoriais** organizados em **6
   * [`04` — Engenharia e Estabilização de Provas por Lemas](./phase-2/stage-05/04-proof-stabilization-and-lemmas.md)
 * **Entregável de Estudo:** Verificar algoritmos completos sobre *arrays* (busca binária, partição) em **Dafny** e funções sobre ponteiros/memória em C com **Frama-C/WP + ACSL** (ou Rust com **Verus/Creusot**).
 
-### Estágio 06: Provadores Interativos de Teoremas (ITP)
+### Estágio 06: Interactive Theorem Proving (ITP) — Provadores Interativos de Teoremas
 
 * **Módulos:**
   * [`01` — Arquitetura LCF e Núcleo Confiável Pequeno](./phase-2/stage-06/01-trusted-kernel-and-lcf-architecture.md)
