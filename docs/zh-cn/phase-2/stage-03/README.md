@@ -12,7 +12,7 @@
 
 ## 概览
 
-**关卡 03**（第二阶段第 5–6 周）构建现代演绎方法的算法基础设施 [1, 5]：
+**关卡 03**（第二阶段第 5–6 周）构建现代**定理证明（Theorem Proving）**与演绎验证体系最底层的决策引擎基础 [1, 5]：
 1. **布尔核心（CDCL）：** *Conflict-Driven Clause Learning*（冲突驱动子句学习）算法、监听文字（*Two-Watched Literals*）、**1-UIP** 割以及 **DRAT/LRAT** 证明证书如何求解包含数百万子句的命题公式 [5, 25]。
 2. **DPLL($T$) 架构与理论：** 如何借助 **Nelson–Oppen** 理论组合协调器，在不破坏代数结构的前提下将 SAT 核心与可判定数学理论（`EUF`、`LIA`/`LRA`、`BV`、`Arrays`、`Strings`、`FP`）耦合起来 [1, 5]。
 3. **SMT-LIB v2、Z3、cvc5 与 Bitwuzla 实战：** 不变式建模、二进制补码溢出（*overflow*）检测、反例提取（`get-model`）以及矛盾规约诊断（`unsat_core`）[5]。

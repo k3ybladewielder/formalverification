@@ -12,7 +12,7 @@ Moreover, a trust question arises: *how can you trust a proof if the verifier co
 
 ## Overview
 
-**Stage 06** (Weeks 11 and 12 of Phase 2) closes the Deductive Methods journey at the top of the expressiveness ladder [5, 20, 24]:
+**Stage 06** (Weeks 11 and 12 of Phase 2) closes the **Theorem Proving** track at the top of the expressiveness ladder [5, 20, 24]:
 1. **LCF Architecture & Trusted Kernel:** How the **De Bruijn Criterion** and the abstract `thm` type of the **LCF architecture** isolate the *Trusted Computing Base* (TCB) to a few thousand auditable lines [5, 20].
 2. **CIC vs. HOL vs. Agda:** Practical comparison among the **Calculus of Inductive Constructions** (**Rocq** and **Lean 4**—`Prop` vs. `Type` universes, *proof irrelevance*, dependent types), **Higher-Order Logic** (**Isabelle/HOL**—simple types, Isar, *seL4*), and **Agda** [5, 20, 23, 27].
 3. **Tactics & Certified Bridges:** Manipulating proof states (`intro`, `apply`, `cases`/`destruct`, `induction`, `rw`, `simp`), linear decision procedures (`lia`/`omega`), proof search (`auto`/`aesop`), and sound bridges to SAT/ATP (`bv_decide` with LRAT certificates and **Sledgehammer**) [5, 20, 23, 24].

@@ -284,8 +284,8 @@
 <h3>关卡 02：一阶逻辑、函数式编程与依赖类型</h3>
 <ul><li><strong>学习模块：</strong><ul><li><a href="phase-1/stage-02/01-first-order-logic-and-interpretations.html"><code>01</code> — 一阶逻辑、等词与语义解释</a></li><li><a href="phase-1/stage-02/02-unification-and-mgu.html"><code>02</code> — 合一算法与最一般合一子（MGU）</a></li><li><a href="phase-1/stage-02/03-functional-programming-and-curry-howard.html"><code>03</code> — 纯函数式编程与 Curry–Howard 同构</a></li><li><a href="phase-1/stage-02/04-lean4-and-rocq-foundations.html"><code>04</code> — Lean 4 与 Rocq 实践基础</a></li></ul></li><li><strong>学习交付物：</strong> 在 <strong>Lean 4</strong> 或 <strong>Rocq</strong> 中完成一个经机器验证的模块，包含基础逻辑定理以及自然数与列表纯函数的归纳性质证明（严禁使用 <code>sorry</code> / <code>Admitted</code>）。</li></ul>
 <hr />
-<h2>第二阶段：演绎验证方法与定理证明 <em>（第 5–12 周）</em></h2>
-<p><em>核心目标：掌握演绎证明的完整技术栈——从底层 SAT/SMT 引擎到自动定理证明器（ATP）、auto-active 验证器与交互式证明助手（ITP）。</em></p>
+<h2>第二阶段：定理证明（Theorem Proving）与演绎验证方法 <em>（第 5–12 周）</em></h2>
+<p><em>核心目标：掌握定理证明（Theorem Proving）与演绎验证的完整技术栈——从底层 SAT/SMT 引擎到自动定理证明器（ATP）、auto-active 程序验证器与交互式证明助手（ITP）。</em></p>
 <h3>关卡 03：SAT 与 SMT 求解器</h3>
 <ul><li><strong>学习模块：</strong><ul><li><a href="phase-2/stage-03/01-cdcl-and-modern-sat-solvers.html"><code>01</code> — CDCL 算法与现代 SAT 求解器</a></li><li><a href="phase-2/stage-03/02-dpll-t-and-smt-theories.html"><code>02</code> — DPLL(T) 架构与核心 SMT 理论</a></li><li><a href="phase-2/stage-03/03-smt-lib-z3-cvc5-bitwuzla.html"><code>03</code> — SMT-LIB 标准与 Z3、cvc5、Bitwuzla 实战</a></li><li><a href="phase-2/stage-03/04-quantifier-instantiation-and-stability.html"><code>04</code> — 量词实例化与规模扩展脆弱性</a></li></ul></li><li><strong>学习交付物：</strong> 将组合优化问题编码为 CNF 交由 <strong>CaDiCaL/MiniSat</strong> 求解；使用 <strong>SMT-LIB</strong> 在 <strong>Z3</strong> 与 <strong>cvc5</strong> 中验证算术、32 位位向量与数组不变式，并通过 Python API 自动提取反例。</li></ul>
 <h3>关卡 04：自动定理证明器（ATP）</h3>

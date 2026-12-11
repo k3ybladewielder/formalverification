@@ -12,7 +12,7 @@
 
 ## 概览
 
-**关卡 06**（第二阶段第 11–12 周）站在表达能力阶梯的顶端，为演绎验证方法画上句号 [5, 20, 24]：
+**关卡 06**（第二阶段第 11–12 周）站在表达能力阶梯的顶端，为**定理证明（Theorem Proving）**专题画上句号 [5, 20, 24]：
 1. **LCF 架构与最小可信证明核：** **De Bruijn 准则**与 **LCF 架构**中的抽象类型 `thm` 如何将可信计算基（*Trusted Computing Base*，TCB）隔离在区区几千行可人工审计的代码之内 [5, 20]。
 2. **CIC 对比 HOL 与 Agda：** 实践层面对比**归纳构造演算**（**Rocq** 与 **Lean 4** — `Prop` 对比 `Type` 宇宙、证明无关性 *proof irrelevance*、依赖类型）、**高阶逻辑**（**Isabelle/HOL** — 简单类型、Isar、*seL4*）以及 **Agda** [5, 20, 23, 27]。
 3. **策略语言、内嵌自动化与认证桥梁：** 证明状态操作（`intro`、`apply`、`cases`/`destruct`、`induction`、`rw`、`simp`）、线性算术决策器（`lia`/`omega`）、自动搜索（`auto`/`aesop`）以及通往 SAT/ATP 的安全桥梁（带 LRAT 证书的 `bv_decide` 与 **Sledgehammer**）[5, 20, 23, 24]。

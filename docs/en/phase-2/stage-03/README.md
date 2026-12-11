@@ -12,7 +12,7 @@ If you treat these engines as black boxes, any `unknown` or *timeout* looks rand
 
 ## Overview
 
-**Stage 03** (Weeks 5 and 6 of Phase 2) builds the algorithmic infrastructure of modern deductive methods [1, 5]:
+**Stage 03** (Weeks 5 and 6 of Phase 2) builds the decision-engine foundation at the base of modern **Theorem Proving** and deductive verification [1, 5]:
 1. **Boolean Core (CDCL):** How the *Conflict-Driven Clause Learning* algorithm, *Two-Watched Literals*, the **1-UIP** cut, and **DRAT/LRAT** certificates solve propositional formulas with millions of clauses [5, 25].
 2. **DPLL($T$) Architecture & Theories:** How to combine the SAT core with decidable mathematical theories (`EUF`, `LIA`/`LRA`, `BV`, `Arrays`, `Strings`, `FP`) using the **Nelson–Oppen** coordinator without destroying algebraic structure [1, 5].
 3. **SMT-LIB v2, Z3, cvc5 & Bitwuzla in Practice:** Modeling invariants, catching two's-complement *overflows*, extracting counterexamples (`get-model`), and diagnosing contradictory specifications (`unsat_core`) [5].

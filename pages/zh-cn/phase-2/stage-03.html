@@ -409,7 +409,7 @@
 <p>几乎所有现代自动验证工具——从 C 与 Rust 契约验证器（Frama-C、Kani、Verus）到 <em>auto-active</em> 验证器（Dafny）、符号模型检测器（CBMC、Apalache）以及交互式定理证明助手的策略（Lean 4 <code>bv_decide</code>、Isabelle <code>Sledgehammer</code>）——最终都会将同一个核心问题委托给决策引擎 [1, 5]：<em>“是否存在一组程序变量赋值，既满足前置假设，又违反待证性质？”</em></p>
 <p>如果你把这些工具当作黑箱使用，任何 <code>unknown</code> 或超时（<em>timeout</em>）都会显得随机而难以调试。掀开 <strong>SAT</strong>（布尔逻辑）与 <strong>SMT</strong>（<em>Satisfiability Modulo Theories</em>，可满足性模理论）求解器的引擎盖后，你将理解它们如何剪枝指数级搜索空间、为什么无量词的位向量（<em>bit-vectors</em>）与数组（<em>arrays</em>）如此高效，以及为什么仅仅一个构造不当的 <code>forall</code> 量词就足以让毫秒级求解退化为超时 [1, 5, 6, 25]。</p>
 <h2>概览</h2>
-<p><strong>关卡 03</strong>（第二阶段第 5–6 周）构建现代演绎方法的算法基础设施 [1, 5]：</p>
+<p><strong>关卡 03</strong>（第二阶段第 5–6 周）构建现代<strong>定理证明（Theorem Proving）</strong>与演绎验证体系最底层的决策引擎基础 [1, 5]：</p>
 <ol><li><strong>布尔核心（CDCL）：</strong> <em>Conflict-Driven Clause Learning</em>（冲突驱动子句学习）算法、监听文字（<em>Two-Watched Literals</em>）、<strong>1-UIP</strong> 割以及 <strong>DRAT/LRAT</strong> 证明证书如何求解包含数百万子句的命题公式 [5, 25]。</li><li><strong>DPLL($T$) 架构与理论：</strong> 如何借助 <strong>Nelson–Oppen</strong> 理论组合协调器，在不破坏代数结构的前提下将 SAT 核心与可判定数学理论（<code>EUF</code>、<code>LIA</code>/<code>LRA</code>、<code>BV</code>、<code>Arrays</code>、<code>Strings</code>、<code>FP</code>）耦合起来 [1, 5]。</li><li><strong>SMT-LIB v2、Z3、cvc5 与 Bitwuzla 实战：</strong> 不变式建模、二进制补码溢出（<em>overflow</em>）检测、反例提取（<code>get-model</code>）以及矛盾规约诊断（<code>unsat_core</code>）[5]。</li><li><strong>量词与不稳定性：</strong> 可判定的 <em>ground</em> 片段与基于 <em>E-matching</em>、触发模式（<em>triggers</em>）及 <strong>MBQI</strong> 的量化公式之间的边界，并解释“蝴蝶效应”（求解器不稳定性 <em>solver instability</em>）[6, 26]。</li></ol>
 <hr />
 <h2>前置基础与符号速查指南</h2>

@@ -12,7 +12,7 @@ That is the role of ***Auto-Active* Deductive Verification**. Instead of buildin
 
 ## Overview
 
-**Stage 05** (Weeks 9 and 10 of Phase 2) builds the complete bridge between formal logic and imperative programming [5, 32, 33, 35]:
+**Stage 05** (Weeks 9 and 10 of Phase 2) brings **Theorem Proving** directly onto imperative source code by compiling contracts into verification conditions discharged by SMT/ATP engines [5, 32, 33, 35]:
 1. **Hoare Logic & $wp$ / VCGen Calculus:** How $\{P\}\, S \,\{Q\}$ triples and the *Weakest Precondition* transformer turn code with `if` and `while` into Verification Conditions (VCs) sent to SMT, and why pointer *aliasing* demands explicit memory models [5, 32].
 2. **Inductive Loop Invariants, Framing & Termination:** Systematic techniques for constructing loop invariants from scratch, preventing memory amnesia with `modifies`/`assigns`/`\separated` clauses, and proving termination via `decreases` [32, 33, 35].
 3. ***Auto-Active* Ecosystem in Practice:** Full binary search verification in **Dafny** (common errors vs. fixed code), pointers and *arrays* in **C with Frama-C/WP + ACSL** (`-wp-rte`), and architectural contrast with **Why3**, **KeY (Java)**, and **Verus/Creusot (Rust)** [5, 11, 33, 35].

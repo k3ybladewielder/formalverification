@@ -2,7 +2,7 @@
 
 [English (Default)](./README.md) · **Português** · [简体中文](./README.zh-cn.md)
 
-Base documental e curricular de **Verificação Formal Aplicada ao Software (32 Semanas · 6 Fases · 16 Estágios · 64 Módulos)**, pensada para conduzir estudantes e engenheiros do zero absoluto em lógica matemática e decidibilidade até prova dedutiva, model checking, interpretação abstrata, equivalência/validação de compiladores e síntese formal.
+Base documental e curricular de **Verificação Formal Aplicada ao Software (32 Semanas · 6 Fases · 16 Estágios · 64 Módulos)**, pensada para conduzir estudantes e engenheiros do zero absoluto em lógica matemática e decidibilidade até theorem proving, model checking, interpretação abstrata, equivalência/validação de compiladores e síntese formal.
 
 Acesse também o [**Roadmap Interativo (`index.html`)**](../index.html) para navegar visualmente pelas fases e acompanhar o progresso diretamente no navegador.
 

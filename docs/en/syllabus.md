@@ -30,9 +30,9 @@ This syllabus unifies **16 theoretical and laboratory stages** organized into **
 
 ---
 
-## Phase 2: Deductive Methods & Theorem Proving *(Weeks 5–12)*
+## Phase 2: Theorem Proving & Deductive Methods *(Weeks 5–12)*
 
-*Focus: Master the complete deductive proving hierarchy—from SAT/SMT engines to automated theorem provers (ATPs), auto-active verifiers, and interactive proof assistants (ITPs).*
+*Focus: Master the complete Theorem Proving and deductive verification hierarchy—from foundational SAT/SMT engines to automated theorem provers (ATPs), auto-active program verifiers, and interactive proof assistants (ITPs).*
 
 ### Stage 03: SAT & SMT Solvers
 

@@ -19,11 +19,11 @@ O seu objetivo é unir rigor matemático (lógicas formais, teoria de tipos, sem
 * **`phase-1/` — Fundamentos Lógicos, Decidibilidade e Tipos Dependentes** *(Semanas 1–4)*
   * [Estágio 01: Lógica Proposicional, Circuitos e Limites de Decidibilidade](./phase-1/stage-01/README.md)
   * [Estágio 02: Lógica de Primeira Ordem, Programação Funcional e Tipos Dependentes](./phase-1/stage-02/README.md)
-* **`phase-2/` — Métodos Dedutivos e Prova de Teoremas** *(Semanas 5–12)*
+* **`phase-2/` — Theorem Proving — Métodos Dedutivos e Prova de Teoremas** *(Semanas 5–12)*
   * [Estágio 03: Solucionadores SAT e SMT](./phase-2/stage-03/README.md)
-  * [Estágio 04: Provadores Automáticos de Teoremas (ATP)](./phase-2/stage-04/README.md)
+  * [Estágio 04: Automated Theorem Proving (ATP) — Provadores Automáticos de Teoremas](./phase-2/stage-04/README.md)
   * [Estágio 05: Verificação Dedutiva de Programas (*Auto-Active*)](./phase-2/stage-05/README.md)
-  * [Estágio 06: Provadores Interativos de Teoremas (ITP)](./phase-2/stage-06/README.md)
+  * [Estágio 06: Interactive Theorem Proving (ITP) — Provadores Interativos de Teoremas](./phase-2/stage-06/README.md)
 * **`phase-3/` — Model Checking: Verificação de Modelos** *(Semanas 13–20)*
   * [Estágio 07: Sistemas de Transição e Lógicas Temporais (LTL e CTL)](./phase-3/stage-07/README.md)
   * [Estágio 08: Explicit-State Model Checking (TLA+ e SPIN)](./phase-3/stage-08/README.md)
@@ -41,7 +41,7 @@ O seu objetivo é unir rigor matemático (lógicas formais, teoria de tipos, sem
 
 ## Cinco Pilares da Verificação Formal
 
-1. **Métodos Dedutivos:** Motores SAT/SMT, provadores ATP em primeira ordem, verificadores *auto-active* em Lógica de Hoare e assistentes interativos de prova (Rocq/Lean 4).
+1. **Theorem Proving e Métodos Dedutivos:** Motores SAT/SMT, provadores ATP em primeira ordem, verificadores *auto-active* em Lógica de Hoare e assistentes interativos de prova (Rocq/Lean 4).
 2. **Model Checking:** Verificação automática de sistemas concorrentes, temporizados e probabilísticos com geração exata de contraexemplos.
 3. **Interpretação Abstrata:** Análise estática *sound* sobre grandes bases de código por meio de reticulados, conexões de Galois e domínios abstratos.
 4. **Verificação de Equivalência:** Comparação funcional rigorosa entre circuitos e validação de tradução em compiladores otimizadores (LLVM/Alive2).

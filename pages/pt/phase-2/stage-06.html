@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Estágio 06: Provadores Interativos de Teoremas (ITP) — Engenharia de Verificação Formal</title>
+  <title>Estágio 06: Interactive Theorem Proving (ITP) — Provadores Interativos de Teoremas — Engenharia de Verificação Formal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -379,7 +379,7 @@
       <a href="./index.html">Fase 2</a> <span>/</span>
       <span>Estágio 06 · Semanas 11–12</span>
     </div>
-    <h1>Provadores Interativos de Teoremas (ITP)</h1>
+    <h1>Interactive Theorem Proving (ITP) — Provadores Interativos de Teoremas</h1>
     <p class="lead">Núcleo confiável LCF, CIC (Rocq/Lean 4) vs. HOL (Isabelle/Sledgehammer) e Agda, táticas, automação em escala (SymM/Anneal) e ordenação verificada.</p>
 
     <div class="status-bar">
@@ -409,7 +409,7 @@
 <p>Os verificadores <em>auto-active</em> (Estágio 05) são fantásticos quando o problema cabe no orçamento heurístico de um solucionador SMT. Porém, na fronteira da engenharia de sistemas e da matemática formal, existem propriedades que nenhum SMT resolve sozinho: <strong>induções estruturais aninhadas</strong>, manipulação de <strong>estruturas ligadas por ponteiros</strong> (listas, árvores balanceadas, grafos concorrentes em <strong>Lógica de Separação</strong>), e <strong>metateoria de compiladores e linguagens</strong> (como provar que um compilador inteiro preserva a semântica de qualquer programa C, caso do <strong>CompCert</strong>) [5, 24].</p>
 <p>Além disso, surge uma questão de confiança: <em>como acreditar numa prova se o verificador tiver centenas de milhares de linhas de código complexo?</em> Os <strong>Provadores Interativos de Teoremas (ITPs — <em>Interactive Theorem Provers</em>)</strong> resolvem ambos os problemas: oferecem expressividade matemática ilimitada e validam cada passo através de um <strong>núcleo confiável minúsculo (<em>trusted kernel</em>)</strong>, garantindo solidez absoluta mesmo quando usamos táticas complexas, ATPs externos ou inteligência artificial [5, 20, 23].</p>
 <h2>Visão Geral</h2>
-<p>O <strong>Estágio 06</strong> (Semanas 11 e 12 da Fase 2) fecha a jornada dos Métodos Dedutivos no topo da escada de expressividade [5, 20, 24]:</p>
+<p>O <strong>Estágio 06</strong> (Semanas 11 e 12 da Fase 2) fecha a trilha de <strong>Theorem Proving</strong> no topo da escada de expressividade [5, 20, 24]:</p>
 <ol><li><strong>Arquitetura LCF e Núcleo Confiável:</strong> como o <strong>Critério de De Bruijn</strong> e o tipo abstrato <code>thm</code> da <strong>arquitetura LCF</strong> isolam a <em>Trusted Computing Base</em> (TCB) em poucos milhares de linhas auditáveis [5, 20].</li><li><strong>CIC vs. HOL vs. Agda:</strong> comparação prática entre o <strong>Cálculo de Construções Indutivas</strong> (<strong>Rocq</strong> e <strong>Lean 4</strong> — universos <code>Prop</code> vs. <code>Type</code>, <em>proof irrelevance</em>, tipos dependentes), a <strong>Lógica de Ordem Superior</strong> (<strong>Isabelle/HOL</strong> — tipos simples, Isar, <em>seL4</em>) e o <strong>Agda</strong> [5, 20, 23, 27].</li><li><strong>Táticas e Pontes Certificadas:</strong> manipulação do estado de prova (<code>intro</code>, <code>apply</code>, <code>cases</code>/<code>destruct</code>, <code>induction</code>, <code>rw</code>, <code>simp</code>), decisão linear (<code>lia</code>/<code>omega</code>), busca (<code>auto</code>/<code>aesop</code>) e pontes seguras para SAT/ATP (<code>bv_decide</code> com certificados LRAT e <strong>Sledgehammer</strong>) [5, 20, 23, 24].</li><li><strong>Marco Final da Fase 2:</strong> verificação completa, sem <code>sorry</code>/<code>Admitted</code> nem axiomas extras, da correção funcional de <strong>Insertion Sort</strong> (<code>Sorted</code> + <code>Permutation</code>) ou de uma <strong>Árvore Binária de Busca (BST)</strong> [24].</li></ol>
 <hr />
 <h2>Pré-requisitos e Guia Rápido de Símbolos</h2>

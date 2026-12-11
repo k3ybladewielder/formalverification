@@ -2,7 +2,7 @@
 
 **English (Default)** · [Português](./README.pt.md) · [简体中文](./README.zh-cn.md)
 
-Documentary and curriculum base for **Applied Software Formal Verification (32 Weeks · 6 Phases · 16 Stages · 64 Modules)**, designed to guide students and engineers from absolute zero in mathematical logic and decidability through deductive proving, model checking, abstract interpretation, equivalence/compiler validation, and formal synthesis.
+Documentary and curriculum base for **Applied Software Formal Verification (32 Weeks · 6 Phases · 16 Stages · 64 Modules)**, designed to guide students and engineers from absolute zero in mathematical logic and decidability through theorem proving, model checking, abstract interpretation, equivalence/compiler validation, and formal synthesis.
 
 Open the [**Interactive Roadmap (`index.html`)**](../index.html) to browse phases visually and track your study progress directly in the browser.
 

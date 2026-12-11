@@ -1,4 +1,4 @@
-# Estágio 06: Provadores Interativos de Teoremas (ITP)
+# Estágio 06: Interactive Theorem Proving (ITP) — Provadores Interativos de Teoremas
 
 [Voltar para Visão Geral](../../README.md) | [Syllabus Completo](../../syllabus.md)
 
@@ -12,7 +12,7 @@ Além disso, surge uma questão de confiança: *como acreditar numa prova se o v
 
 ## Visão Geral
 
-O **Estágio 06** (Semanas 11 e 12 da Fase 2) fecha a jornada dos Métodos Dedutivos no topo da escada de expressividade [5, 20, 24]:
+O **Estágio 06** (Semanas 11 e 12 da Fase 2) fecha a trilha de **Theorem Proving** no topo da escada de expressividade [5, 20, 24]:
 1. **Arquitetura LCF e Núcleo Confiável:** como o **Critério de De Bruijn** e o tipo abstrato `thm` da **arquitetura LCF** isolam a *Trusted Computing Base* (TCB) em poucos milhares de linhas auditáveis [5, 20].
 2. **CIC vs. HOL vs. Agda:** comparação prática entre o **Cálculo de Construções Indutivas** (**Rocq** e **Lean 4** — universos `Prop` vs. `Type`, *proof irrelevance*, tipos dependentes), a **Lógica de Ordem Superior** (**Isabelle/HOL** — tipos simples, Isar, *seL4*) e o **Agda** [5, 20, 23, 27].
 3. **Táticas e Pontes Certificadas:** manipulação do estado de prova (`intro`, `apply`, `cases`/`destruct`, `induction`, `rw`, `simp`), decisão linear (`lia`/`omega`), busca (`auto`/`aesop`) e pontes seguras para SAT/ATP (`bv_decide` com certificados LRAT e **Sledgehammer**) [5, 20, 23, 24].

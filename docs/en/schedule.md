@@ -31,7 +31,7 @@ This schedule distributes the **16 Stages** and **6 Phases** across **32 weeks**
 
 ---
 
-## Phase 2: Deductive Methods & Theorem Proving (Weeks 5–12)
+## Phase 2: Theorem Proving & Deductive Methods (Weeks 5–12)
 
 | Week | Stage | Theory & Lab Focus | Deliverable & Validation |
 | :--- | :--- | :--- | :--- |
